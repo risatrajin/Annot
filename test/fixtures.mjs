@@ -31,6 +31,11 @@ export const test = base.extend({
         oauthTokenUrl: `${fake.url}/-/oauth_token`,
         oauthRevokeUrl: `${fake.url}/-/oauth_revoke`,
         oauthClientId: OAUTH_CLIENT_ID,
+        // Same retry budget as production, on a clock the suite can afford.
+        // Retry-After is honored as sent, so the 429 test still waits a real
+        // second; only the self-chosen backoff is scaled down.
+        backoffMs: 60,
+        maxBackoffMs: 240,
       });
       await use(built.dir);
       await built.cleanup();

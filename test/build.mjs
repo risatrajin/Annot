@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const START = "// --- bmq:config ---";
 const END = "// --- bmq:config:end ---";
 
-/** Build a test copy of extension/ with CONFIG replaced by `config`. */
+/** Build a test copy of extension/ with `config` layered over its CONFIG. */
 export async function buildExtension(config) {
   const dir = await mkdtemp(join(tmpdir(), "bmq-build-"));
   await cp(join(ROOT, "extension"), dir, { recursive: true });
@@ -21,7 +21,10 @@ export async function buildExtension(config) {
   const end = src.indexOf(END);
   if (start === -1 || end === -1) throw new Error("background.js is missing the bmq:config markers");
 
-  const block = `${START} (rewritten by test/build.mjs)\nconst CONFIG = ${JSON.stringify(config, null, 2)};\n`;
-  await writeFile(file, src.slice(0, start) + block + src.slice(end), "utf8");
+  // Keep the real defaults and layer the test's overrides on top, so a value
+  // the test does not care about (retry budget, pacing) is the shipping one.
+  const original = src.slice(start, end);
+  const override = `Object.assign(CONFIG, ${JSON.stringify(config, null, 2)}); // test/build.mjs\n`;
+  await writeFile(file, src.slice(0, start) + original + override + src.slice(end), "utf8");
   return { dir, cleanup: () => rm(dir, { recursive: true, force: true }) };
 }

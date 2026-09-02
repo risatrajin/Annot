@@ -71,5 +71,17 @@ In-process tests reach the same state directly through the `fake` fixture
   access token, 401 → refresh → retry, a dead refresh token disconnecting with
   a readable message, migration of a 0.1.0 `token`, revoke on disconnect, and
   that `settings` never hands the credential out of `background.js`.
+- `resilience.spec.mjs` — 429 with `Retry-After` waited out, 5xx retried with a
+  growing backoff, one failing note not stranding the rest of the batch,
+  pressing Send again finishing the batch without duplicating a subtask, a
+  subtask whose answer never reached the tab not being created twice, a note
+  counted as sent when only its screenshot upload failed, and attachments
+  arriving paced apart.
+
+The test build keeps production's retry budget but scales the extension's own
+backoff down (`backoffMs: 60`, `maxBackoffMs: 240`), so the suite asserts the
+shape of the backoff rather than sitting through 500 ms → 8 s for real.
+`Retry-After` is honored exactly as Asana sends it, so that path is timed for
+real.
 
 Keep the suite under 30 s.

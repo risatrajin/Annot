@@ -1,6 +1,6 @@
 // BMQ background: talks to Asana with the reviewer's own token, takes screenshots, opens reports.
 
-// --- bmq:config --- (test builds replace this whole block; see test/build.mjs)
+// --- bmq:config --- (test builds append an Object.assign here; see test/build.mjs)
 const CONFIG = {
   apiBase: "https://app.asana.com/api/1.0",
   oauthAuthorizeUrl: "https://app.asana.com/-/oauth_authorize",
@@ -10,6 +10,13 @@ const CONFIG = {
   // before publishing, or the popup offers the token path only. PKCE is used,
   // so there is no client secret to ship.
   oauthClientId: "",
+  // Asana allows 150 requests/minute per user. Stay under it, and never fire
+  // attachments back to back.
+  perMinute: 140,
+  attachmentGapMs: 350,
+  retries: 4,
+  backoffMs: 500,
+  maxBackoffMs: 8000,
 };
 // --- bmq:config:end ---
 
@@ -119,20 +126,86 @@ function request(method, path, body, form, token) {
   return fetch(API + path, { method, headers, body: form ? form : body ? JSON.stringify({ data: body }) : undefined });
 }
 
+// ---- pacing and retries --------------------------------------------------
+// Asana answers 429 when a user goes over 150 requests a minute, and 5xx when
+// it is having a bad day. Both are worth waiting out rather than failing a
+// reviewer's batch.
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isRetryable = (status) => status === 408 || status === 429 || (status >= 500 && status < 600);
+
+const rate = { hits: [], lastAttachment: 0 };
+
+/** Blocks until sending one more request keeps us inside Asana's limits. */
+async function pace(isAttachment) {
+  const now = Date.now();
+  rate.hits = rate.hits.filter((t) => now - t < 60_000);
+  if (rate.hits.length >= CONFIG.perMinute) {
+    await sleep(60_000 - (now - rate.hits[0]) + 50);
+    return pace(isAttachment);
+  }
+  if (isAttachment) {
+    const wait = CONFIG.attachmentGapMs - (now - rate.lastAttachment);
+    if (wait > 0) await sleep(wait);
+    rate.lastAttachment = Date.now();
+  }
+  rate.hits.push(Date.now());
+}
+
+/** Retry-After is either a number of seconds or an HTTP date. */
+function retryAfterMs(res) {
+  const raw = res.headers.get("Retry-After");
+  if (!raw) return null;
+  const seconds = Number(raw);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(raw) - Date.now();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  return Math.min(ms, 60_000);
+}
+
+const backoff = (attempt) => Math.min(CONFIG.maxBackoffMs, CONFIG.backoffMs * 2 ** attempt) * (0.75 + Math.random() / 2);
+
+function httpError(status, json) {
+  const detail = json?.errors?.map((e) => e.message).join("; ");
+  if (status === 429) return new Error("Asana is rate limiting this account. Wait a minute and press Send again.");
+  if (status >= 500) return new Error(`Asana had a server error (${status}). Nothing was lost — press Send again.`);
+  return new Error(detail || `${status}`);
+}
+
 async function asana(method, path, body, form) {
-  const auth = await accessToken();
-  let res = await request(method, path, body, form, auth.token);
-  if (res.status === 401 && auth.kind === "oauth" && auth.refresh_token) {
-    const next = await refreshAccessToken(auth);
-    res = await request(method, path, body, form, next.token);
+  let attempt = 0;
+  for (;;) {
+    await pace(!!form);
+    const auth = await accessToken();
+
+    let res;
+    try {
+      res = await request(method, path, body, form, auth.token);
+      if (res.status === 401 && auth.kind === "oauth" && auth.refresh_token) {
+        const next = await refreshAccessToken(auth);
+        res = await request(method, path, body, form, next.token);
+      }
+    } catch (networkError) {
+      // Offline, DNS, a dropped connection: worth another try, then give up.
+      if (attempt >= CONFIG.retries) throw new Error("Could not reach Asana. Check your connection and press Send again.");
+      await sleep(backoff(attempt++));
+      continue;
+    }
+
+    if (res.status === 401) {
+      await forgetAuth();
+      throw new Error(TOKEN_REJECTED);
+    }
+    if (isRetryable(res.status) && attempt < CONFIG.retries) {
+      const wait = retryAfterMs(res) ?? backoff(attempt);
+      attempt += 1; // Retry-After must still count against the attempt budget
+      await sleep(wait);
+      continue;
+    }
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw httpError(res.status, json);
+    return json;
   }
-  const json = await res.json().catch(() => ({}));
-  if (res.status === 401) {
-    await forgetAuth();
-    throw new Error(TOKEN_REJECTED);
-  }
-  if (!res.ok) throw new Error(json?.errors?.map((e) => e.message).join("; ") || `${res.status} ${res.statusText}`);
-  return json;
 }
 
 // ---- setup calls used by the popup ----
@@ -231,10 +304,21 @@ async function listProjects(workspace) {
 // ---- sending a batch ----
 const dataUrlToBlob = async (dataUrl) => (await fetch(dataUrl)).blob();
 
+async function pagedGet(path) {
+  const all = [];
+  let next = path;
+  while (next) {
+    const r = await asana("GET", next);
+    all.push(...r.data);
+    next = r.next_page?.path || null;
+  }
+  return all;
+}
+
 async function findOrCreateParent(project, host, origin, reporter) {
   const name = `Prototype review: ${host}`;
-  const r = await asana("GET", `/tasks?project=${project}&opt_fields=name,completed,permalink_url&limit=100`);
-  const found = r.data.find((t) => t.name === name && !t.completed);
+  const tasks = await pagedGet(`/tasks?project=${project}&opt_fields=name,completed,permalink_url&limit=100`);
+  const found = tasks.find((t) => t.name === name && !t.completed);
   if (found) return found;
   const { data } = await asana("POST", "/tasks", {
     name,
@@ -254,36 +338,91 @@ async function tagGid(workspace, name) {
   return tag.gid;
 }
 
+// Every subtask carries the note's local id, so a batch that died halfway
+// through can be pressed again without creating the same subtask twice.
+const REF = "BMQ ref:";
+const refLine = (id) => `${REF} ${id}`;
+
+function bodyFor(n) {
+  return [
+    n.desc || "",
+    "",
+    `On: ${n.element}`,
+    `Page: ${n.page_url}`,
+    `Element: ${n.selector}`,
+    `Reported by: ${n.author_name}`,
+    `Browser: ${n.meta?.browser} · Viewport: ${n.meta?.viewport}`,
+    refLine(n.id),
+  ].join("\n").trim();
+}
+
+/** note id -> subtask, for subtasks a previous run already created. */
+async function alreadySent(parentGid) {
+  const map = new Map();
+  try {
+    const subs = await pagedGet(`/tasks/${parentGid}/subtasks?opt_fields=name,notes,permalink_url&limit=100`);
+    for (const sub of subs) {
+      const id = new RegExp(`${REF}\\s*(\\S+)`).exec(sub.notes || "")?.[1];
+      if (id) map.set(id, sub);
+    }
+  } catch {
+    // Worst case we cannot dedupe; better to send than to refuse the batch.
+  }
+  return map;
+}
+
 async function sendBatch({ notes, host, origin }, report) {
   const { project, workspace, me } = await settings();
   if (!project) throw new Error("Pick a project in the BMQ popup first.");
+
+  notes.forEach((n) => report({ id: n.id, status: "queued" }));
   const parent = await findOrCreateParent(project, host, origin, me?.name || "");
+  const seen = await alreadySent(parent.gid);
+
   const results = [];
+  let sent = 0;
+  let failed = 0;
+
   for (let i = 0; i < notes.length; i++) {
     const n = notes[i];
-    report(`Sending ${i + 1} of ${notes.length}…`);
-    const notesText = [
-      n.desc || "",
-      "",
-      `On: ${n.element}`,
-      `Page: ${n.page_url}`,
-      `Element: ${n.selector}`,
-      `Reported by: ${n.author_name}`,
-      `Browser: ${n.meta?.browser} · Viewport: ${n.meta?.viewport}`,
-    ].join("\n").trim();
-    const { data: sub } = await asana("POST", `/tasks/${parent.gid}/subtasks`, { name: n.title, notes: notesText });
-    for (const label of n.labels || []) {
-      try { await asana("POST", `/tasks/${sub.gid}/addTag`, { tag: await tagGid(workspace, label) }); } catch (e) { console.warn("tag", e.message); }
+    report({ id: n.id, status: "sending", text: `Sending ${i + 1} of ${notes.length}…` });
+    try {
+      const sub = seen.get(n.id) || (await asana("POST", `/tasks/${parent.gid}/subtasks`, { name: n.title, notes: bodyFor(n) })).data;
+
+      // The subtask exists, so the note counts as sent right now. Anything that
+      // fails after this point is a warning on a sent note, not a lost note.
+      const result = { id: n.id, gid: sub.gid, url: sub.permalink_url };
+      results.push(result);
+      sent += 1;
+
+      const warnings = [];
+      for (const label of n.labels || []) {
+        try {
+          await asana("POST", `/tasks/${sub.gid}/addTag`, { tag: await tagGid(workspace, label) });
+        } catch (e) {
+          warnings.push(`tag “${label}” (${e.message})`);
+        }
+      }
+      if (n.screenshot) {
+        try {
+          const form = new FormData();
+          form.append("parent", sub.gid);
+          form.append("file", await dataUrlToBlob(n.screenshot), `note-${i + 1}.jpg`);
+          await asana("POST", "/attachments", null, form);
+        } catch (e) {
+          warnings.push(`screenshot (${e.message})`);
+        }
+      }
+      result.warning = warnings.length ? `In Asana, but could not attach ${warnings.join(" and ")}.` : null;
+      report({ ...result, status: "sent", at: Date.now() });
+    } catch (e) {
+      failed += 1;
+      report({ id: n.id, status: "failed", error: e.message });
+      // Keep going: one bad note should not strand the rest of the batch.
     }
-    if (n.screenshot) {
-      const form = new FormData();
-      form.append("parent", sub.gid);
-      form.append("file", await dataUrlToBlob(n.screenshot), `note-${i + 1}.jpg`);
-      try { await asana("POST", "/attachments", null, form); } catch (e) { console.warn("attachment", e.message); }
-    }
-    results.push({ id: n.id, gid: sub.gid, url: sub.permalink_url });
   }
-  return { parent: { gid: parent.gid, url: parent.permalink_url, name: parent.name }, results };
+
+  return { parent: { gid: parent.gid, url: parent.permalink_url, name: parent.name }, results, sent, failed };
 }
 
 // ---- messages ----
@@ -301,7 +440,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
       case "send": {
         const tabId = sender.tab.id;
-        const progress = (text) => chrome.tabs.sendMessage(tabId, { type: "progress", text }).catch(() => {});
+        // Streamed one note at a time so the panel can persist each result the
+        // moment it lands, instead of only when the whole batch finishes.
+        const progress = (update) => chrome.tabs.sendMessage(tabId, { type: "note-status", ...update }).catch(() => {});
         return sendResponse({ ok: true, ...(await sendBatch(msg, progress)) });
       }
       case "report": {

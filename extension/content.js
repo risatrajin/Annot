@@ -12,6 +12,11 @@
   const stamp = () => new Date().toISOString().slice(0, 10);
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
+  // Per-note send state that only matters while a batch is in flight.
+  // Anything worth keeping (sent, lastError) lives on the note itself.
+  let sending = false;
+  let hint = null; // { html, error } — survives panel re-renders while sending
+  const liveStatus = new Map();
 
   const css = `
     :host { all: initial; }
@@ -46,6 +51,11 @@
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: 400 12px/16px Inter, sans-serif; color: #868685; margin-top: 8px; }
     .av { width: 26px; height: 26px; border-radius: 50%; background: #e8ebe6; color: #0e0f0c; display: grid; place-items: center; font: 700 11px/1 Inter, sans-serif; flex: none; }
     .pill { display: inline-flex; font: 600 12px/16px Inter, sans-serif; padding: 3px 10px; border-radius: 999px; background: #e8ebe6; color: #454745; }
+    .pill.queued { background: #e8ebe6; color: #454745; }
+    .pill.sending { background: #e2f6d5; color: #054d28; }
+    .pill.failed { background: #fbe3e4; color: #a72027; }
+    .why { font: 400 12px/16px Inter, sans-serif; color: #a72027; margin-top: 4px; }
+    .why.soft { color: #868685; }
     .pill.bug { background: #fbe3e4; color: #d03238; } .pill.design { background: #e2f6d5; color: #054d28; } .pill.copy { background: #fff3c4; color: #4a3b1c; } .pill.question { background: #dcf3ff; color: #0b4f6c; } .pill.idea { background: #ffe4cf; color: #7a3d00; } .pill.sent { background: #0e0f0c; color: #9fe870; }
     .msg { white-space: pre-wrap; font: 400 15px/22px Inter, sans-serif; margin: 10px 0 0; }
     .fab { position: fixed; right: 20px; bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 6px; background: #0e0f0c; color: #fff; padding: 8px 8px 8px 16px; border-radius: 999px; box-shadow: 0 8px 30px rgba(14,15,12,.35); font: 600 13px/18px Inter, sans-serif; }
@@ -202,17 +212,27 @@
     if (top - scrollY + h > innerHeight - 12) top = Math.max(y - h - 18, scrollY + 8);
     c.style.left = Math.max(scrollX + 8, left) + "px"; c.style.top = top + "px";
   }
-  function closeCard() { card?.remove(); card = null; ghost?.remove(); ghost = null; }
+  // `which` closes one specific card. Without it, whatever is open closes.
+  // A composer that is still capturing its screenshot must only ever close
+  // itself: by the time the capture returns, the reviewer may have opened a
+  // second composer, and that one is not ours to remove.
+  function closeCard(which) {
+    if (which && which !== card) { which.remove(); which.marker?.remove(); return; }
+    card?.remove(); card = null;
+    ghost?.remove(); ghost = null;
+  }
 
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1)); ghost.style.left = d.abs_x + "px"; ghost.style.top = d.abs_y + "px"; ui.layer.appendChild(ghost);
+    const mine = ghost;
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
       <label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
       <label>Description</label><textarea id="d" placeholder="Why, and what you expected instead"></textarea>
       <label>Labels</label><div class="chips">${LABELS.map((l) => `<button type="button" class="chip" data-l="${l}" aria-pressed="false">${l}</button>`).join("")}</div>
       <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
+    c.marker = mine;
     place(c, d.abs_x, d.abs_y);
     setTimeout(() => $("#t", c).focus(), 0);
     c.addEventListener("click", (e) => { const ch = e.target.closest("[data-l]"); if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true"); });
@@ -222,13 +242,14 @@
     async function submit() {
       const title = $("#t", c).value.trim(); if (!title) return $("#t", c).focus();
       const btn = $('[data-act="add"]', c); btn.disabled = true; btn.textContent = "Capturing…";
-      c.style.visibility = "hidden"; ghost.style.visibility = "hidden"; ui.fab.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
+      c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.fab.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
       const shot = await screenshot(d).catch(() => null);
       ui.fab.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       items.push({ id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
         page_url: location.href, page_title: document.title, author_name: me.name, created: Date.now(), sent: null });
-      await persist(); closeCard(); togglePanel(true); render(); toast("Added. Send when the list is done.");
+      hint = null;
+      await persist(); closeCard(c); togglePanel(true); render(); toast("Added. Send when the list is done.");
     }
   }
 
@@ -267,6 +288,16 @@
   }
 
   // ---------- render ----------
+  const STATUS = { queued: "Queued", sending: "Sending…", failed: "Failed" };
+  function statusPill(it) {
+    const live = liveStatus.get(it.id);
+    if (live && live !== "sent") return `<span class="pill ${live}">${STATUS[live]}</span>`;
+    if (it.sent) return `<span class="pill sent">In Asana</span>`;
+    if (it.lastError) return `<span class="pill failed">Failed</span>`;
+    return "";
+  }
+  const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to Asana`);
+
   function render() { renderMarkers(); if (panelOpen) renderPanel(); const n = items.filter((i) => !i.sent).length; $("#count").textContent = n ? `${n} to send` : items.length ? "All sent" : "BMQ"; }
   function renderMarkers() {
     if (!root) return;
@@ -285,12 +316,13 @@
       <div class="sub">${esc(location.hostname)} · ${items.length} note${items.length === 1 ? "" : "s"}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
       <div class="list">${items.length ? items.map((it, i) => `<div class="item ${it.sent ? "sent" : ""}" data-id="${it.id}">
         <span class="num">${i + 1}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-        <div class="m">${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In Asana</span>` : ""}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span></div></div></div>`).join("")
+        <div class="m">${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span></div>
+        ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></div>`).join("")
         : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
       <div class="foot">
-        <button class="btn-p" data-act="send" ${pending.length ? "" : "disabled"}>Send ${pending.length || ""} to Asana</button>
+        <button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
         <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>
-        <p class="hint" id="hint">Subtasks with screenshots, under “Prototype review: ${esc(location.hostname)}” in your chosen project.</p>
+        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : `Subtasks with screenshots, under “Prototype review: ${esc(location.hostname)}” in your chosen project.`}</p>
         <button class="btn-t" data-act="clear" style="align-self:center" ${items.length ? "" : "disabled"}>Clear list</button>
       </div>`);
     ui.panel = p; root.appendChild(p);
@@ -302,22 +334,66 @@
     $('[data-act="send"]', p).onclick = sendToAsana;
   }
 
+  function say(text, isError) { hint = { html: esc(text), error: !!isError }; paintHint(); }
+  function sayHtml(html) { hint = { html, error: false }; paintHint(); }
+  function paintHint() {
+    const h = ui.panel && $("#hint", ui.panel);
+    if (!h || !hint) return;
+    h.className = hint.error ? "err" : "hint";
+    h.innerHTML = hint.html;
+  }
+
+  // background.js reports each note as it lands. Persisting here, one note at a
+  // time, is what makes a half-finished batch safe to press Send on again.
+  async function onNoteStatus(u) {
+    const it = items.find((n) => n.id === u.id);
+    if (!it) return;
+    liveStatus.set(u.id, u.status);
+    if (u.status === "sent") {
+      it.sent = { gid: u.gid, url: u.url, at: u.at || Date.now() };
+      it.lastError = u.warning ? { message: u.warning, at: Date.now() } : null;
+      await persist();
+    } else if (u.status === "failed") {
+      it.lastError = { message: u.error, at: Date.now() };
+      await persist();
+    }
+    if (u.text) hint = { html: esc(u.text), error: false };
+    render();
+  }
+
   async function sendToAsana() {
-    const btn = $('[data-act="send"]', ui.panel), hint = $("#hint", ui.panel);
-    const pending = items.filter((i) => !i.sent); if (!pending.length) return;
-    btn.disabled = true; btn.textContent = "Sending…"; hint.className = "hint"; hint.textContent = "Talking to Asana…";
+    if (sending) return;
+    const pending = items.filter((i) => !i.sent);
+    if (!pending.length) return;
+
+    sending = true;
+    liveStatus.clear();
+    pending.forEach((n) => liveStatus.set(n.id, "queued"));
+    hint = { html: "Talking to Asana…", error: false };
+    render();
+
     const r = await send({ type: "send", notes: pending, host: location.hostname, origin: location.origin });
-    if (!r.ok) { hint.className = "err"; hint.textContent = r.error; btn.disabled = false; btn.textContent = `Send ${pending.length} to Asana`; return; }
-    for (const res of r.results) { const it = items.find((n) => n.id === res.id); if (it) it.sent = { gid: res.gid, url: res.url, at: Date.now() }; }
-    await persist(); render();
-    toast(`${r.results.length} note${r.results.length > 1 ? "s" : ""} sent to Asana`);
-    if (r.parent?.url) { const h = $("#hint", ui.panel); h.innerHTML = `Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in Asana ↗</a>`; }
+
+    sending = false;
+    liveStatus.clear();
+    render();
+
+    if (!r.ok) { say(r.error, true); return; }
+
+    // The per-note messages already wrote each result; this is the summary.
+    const failed = items.filter((i) => !i.sent && i.lastError).length;
+    if (failed) {
+      say(`${r.sent} sent, ${failed} still waiting. Press Send again to retry ${failed === 1 ? "it" : "them"}.`, true);
+    } else if (r.parent?.url) {
+      sayHtml(`Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in Asana ↗</a>`);
+    }
+    if (r.sent) toast(`${r.sent} note${r.sent > 1 ? "s" : ""} sent to Asana`);
   }
 
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
     if (msg.type === "start") mount().then(() => reply({ ok: true }));
     else if (msg.type === "stop") { unmount(); reply({ ok: true }); }
-    else if (msg.type === "progress") { const h = ui.panel && $("#hint", ui.panel); if (h) h.textContent = msg.text; reply({ ok: true }); }
+    else if (msg.type === "note-status") { onNoteStatus(msg).then(() => reply({ ok: true })); }
     return true;
   });
 
