@@ -1,0 +1,73 @@
+# BMQ: Chrome Web Store এ পাবলিশ
+
+## ০. আগে ঠিক করো: Unlisted না Public
+
+**Unlisted** (আমার পরামর্শ, শুরুতে): লিংক যার কাছে আছে সে-ই ইনস্টল করতে পারে, সার্চে আসে না। টিমকে একটা লিংক দিলেই হয়, "Load unpacked" আর লাগে না, আপডেট নিজে নিজে যায়। রিভিউ একই, কিন্তু Personal Access Token দিয়ে চালানো যায়।
+
+**Public**: সার্চে আসে, যে কেউ ইনস্টল করে। তখন Asana OAuth থাকা উচিত (কেউ টোকেন কপি করতে চাইবে না), প্রাইভেসি পলিসি পাবলিক URL এ, আর ব্র্যান্ডিং/স্ক্রিনশট ঠিকঠাক।
+
+## ১. ডেভেলপার অ্যাকাউন্ট (একবার)
+
+1. https://chrome.google.com/webstore/devconsole এ Google অ্যাকাউন্ট দিয়ে ঢোকো (কোম্পানির অ্যাকাউন্ট ব্যবহার করো, ব্যক্তিগত না; পরে হাতবদল কঠিন)।
+2. এককালীন $5 রেজিস্ট্রেশন ফি।
+3. Account ট্যাবে ইমেইল ভেরিফাই, আর "Publisher" নাম দাও (যেমন BlueMind)। এটাই স্টোরে দেখাবে।
+
+## ২. প্যাকেজ বানাও
+
+```
+cd bmq
+# manifest.json এ version বাড়াও (0.1.0 → 0.1.1 ...)। একই version আবার আপলোড হয় না।
+zip -r bmq-0.1.0.zip extension -x '*.DS_Store' '*.map'
+```
+
+zip এর ভেতরে সরাসরি `manifest.json` থাকতে হবে (`extension/manifest.json` নয়)। তাই নিরাপদ:
+```
+cd extension && zip -r ../bmq-0.1.0.zip . -x '*.DS_Store'
+```
+
+## ৩. আইটেম তৈরি আর লিস্টিং
+
+Developer Dashboard → **New item** → zip আপলোড। তারপর ট্যাবগুলো:
+
+**Store listing**
+- Title: BMQ
+- Summary (132 অক্ষর): Review live prototypes. Click anything, write what should change, send the list to Asana with screenshots.
+- Description: কী করে, কার জন্য, কীভাবে (৩-৪ প্যারা)। কোনো "best", "#1" জাতীয় দাবি না।
+- Category: Developer Tools (বা Productivity)
+- Language: English
+- Icon: 128×128 PNG (`icons/128.png`)
+- Screenshots: কমপক্ষে ১টা, 1280×800 বা 640×400 PNG/JPEG, সর্বোচ্চ ৫। হোভার হাইলাইট, ফর্ম, প্যানেল, Asana তে ফলাফল।
+- Promo tile (ঐচ্ছিক): 440×280
+
+**Privacy**
+- Single purpose: "Collect design feedback on live web pages and send it to Asana." এক লাইনে, এটা রিভিউয়ার পড়ে।
+- Permission justification, প্রতিটার জন্য এক লাইন:
+  - `activeTab`, `tabs`: reviewer যে ট্যাবে আছে সেটার স্ক্রিনশট আর URL নেওয়ার জন্য
+  - `scripting`: ইউজার "Review this page" চাপলে ওভারলে বসানোর জন্য
+  - `storage`, `unlimitedStorage`: নোট আর স্ক্রিনশট পাঠানোর আগে পর্যন্ত লোকালি রাখার জন্য
+  - Host permission `<all_urls>`: প্রোটোটাইপ যেকোনো ডোমেইনে থাকতে পারে (staging, Vercel, Webflow); `https://app.asana.com/*`: নোট পাঠানোর জন্য
+- Remote code: **No** (MV3 তে বাইরের স্ক্রিপ্ট লোড করা যায় না; আমরা করি না)
+- Data usage: "Website content" (স্ক্রিনশট, পেজ URL), "Authentication information" (Asana টোকেন)। প্রতিটার পাশে টিক: not sold, not used for unrelated purposes, not for creditworthiness। Certify করো।
+- Privacy policy URL: `docs/PRIVACY.md` কোথাও পাবলিক হোস্ট করো (GitHub Pages, Notion public page, তোমার সাইট)।
+
+**Distribution**
+- Visibility: Unlisted (শুরুতে) বা Public
+- Regions: All
+
+## ৪. সাবমিট আর রিভিউ
+
+Submit for review। সাধারণত ১-৩ দিন, `<all_urls>` থাকায় কখনো এক সপ্তাহ। রিজেক্ট হলে ইমেইলে কারণ আসে; সবচেয়ে সাধারণ কারণ: permission justification অস্পষ্ট, প্রাইভেসি পলিসি লিংক নেই, বা স্ক্রিনশটে extension এর কাজ বোঝা যায় না।
+
+`<all_urls>` নিয়ে রিভিউ দ্রুত করতে চাইলে বিকল্প: `optional_host_permissions` ব্যবহার করো, আর "Review this page" চাপলে `chrome.permissions.request` দিয়ে ওই সাইটের অনুমতি চাও। তাতে ইনস্টলে ভয়ঙ্কর warning দেখায় না, রিভিউ সহজ হয়। CLAUDE.md এ এটা production কাজের তালিকায় যোগ করতে পারো।
+
+## ৫. আপডেট
+
+manifest এ version বাড়াও → নতুন zip → Dashboard এ আইটেম খুলে **Package → Upload new package** → Submit। ইউজারদের Chrome কয়েক ঘণ্টার মধ্যে নিজে নিজে আপডেট নেয়।
+
+## ৬. রিভিউয়ের আগে নিজে চেক করো
+
+- fresh Chrome profile এ zip থেকে ইনস্টল করে পুরো ফ্লো (connect → project → note → send → report)
+- console এ কোনো error নেই
+- extension এর নাম, আইকন, description সব জায়গায় BMQ
+- টোকেন কোথাও লগ হচ্ছে না (`grep -rn "console.log" extension/`)
+- `manifest.json` এ `version` বেড়েছে
