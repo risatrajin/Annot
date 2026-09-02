@@ -29,6 +29,7 @@ export const test = base.extend({
         apiBase: fake.apiBase,
         oauthAuthorizeUrl: `${fake.url}/-/oauth_authorize`,
         oauthTokenUrl: `${fake.url}/-/oauth_token`,
+        oauthRevokeUrl: `${fake.url}/-/oauth_revoke`,
         oauthClientId: OAUTH_CLIENT_ID,
       });
       await use(built.dir);
@@ -72,7 +73,7 @@ export const test = base.extend({
     await use(async ({ sync = {}, local = {}, replace = false } = {}) => {
       const payload = {
         sync: replace ? sync : {
-          token: PAT,
+          auth: { kind: "pat", token: PAT },
           me: { gid: "42", name: "Test Reviewer", email: "reviewer@example.com" },
           workspaces: [{ gid: "900", name: "Test Workspace" }],
           workspace: "900",
@@ -100,6 +101,21 @@ export const test = base.extend({
       await page.locator("#bmq-host .fab").waitFor();
       return page;
     });
+  },
+
+  // A message to background.js, sent the way a real extension page sends it.
+  // The service worker cannot sendMessage to itself, so an extension page does
+  // it. report.html is the quietest one: it makes no Asana calls of its own.
+  bg: async ({ context, extensionId }, use) => {
+    let page;
+    await use(async (message) => {
+      if (!page) {
+        page = await context.newPage();
+        await page.goto(`chrome-extension://${extensionId}/report.html`);
+      }
+      return page.evaluate((m) => chrome.runtime.sendMessage(m), message);
+    });
+    await page?.close();
   },
 
   // Opens popup.html in a background tab so the demo page stays the active tab,

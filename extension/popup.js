@@ -7,8 +7,16 @@ async function init() {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try { origin = new URL(tab.url).origin; } catch { origin = null; }
   const s = await send({ type: "settings" });
-  if (!s.token || !s.me) { $("#connect").classList.remove("hide"); $("#ready").classList.add("hide"); return; }
+  if (!s.connected || !s.me) {
+    $("#connect").classList.remove("hide"); $("#ready").classList.add("hide");
+    $("#oauthBtn").disabled = !s.oauthAvailable;
+    if (!s.oauthAvailable) { $("#patBox").classList.remove("hide"); $("#showPat").classList.add("hide"); $("#msg").textContent = "This build has no Asana app configured, so use a personal access token."; }
+    return;
+  }
   $("#connect").classList.add("hide"); $("#ready").classList.remove("hide");
+  $("#how").innerHTML = s.authKind === "oauth"
+    ? `Connected with <b>your Asana sign-in</b>. It renews itself.`
+    : `Connected with a <b>personal access token</b> kept in this browser.`;
   $("#av").textContent = initials(s.me.name); $("#name").textContent = s.me.name; $("#email").textContent = s.me.email || "";
   const { activeOrigins = [] } = await chrome.storage.local.get("activeOrigins");
   const on = origin && activeOrigins.includes(origin);
@@ -39,17 +47,26 @@ $("#project").onchange = async () => {
   $("#msg").innerHTML = opt.value ? `<span class="ok">Notes will go to “${esc(opt.textContent)}”.</span>` : "";
 };
 
-$("#connectBtn").onclick = async () => {
+$("#showPat").onclick = () => { $("#patBox").classList.remove("hide"); $("#showPat").classList.add("hide"); $("#token").focus(); };
+
+async function attempt(button, label, message) {
+  const original = button.textContent;
+  button.disabled = true; button.textContent = label; $("#msg").textContent = "";
+  const r = await message();
+  button.disabled = false; button.textContent = original;
+  if (!r.ok) { $("#msg").textContent = r.error; return; }
+  init();
+}
+
+$("#oauthBtn").onclick = () => attempt($("#oauthBtn"), "Waiting for Asana…", () => send({ type: "connect-oauth" }));
+
+$("#connectBtn").onclick = () => {
   const token = $("#token").value.trim();
   if (!token) return ($("#msg").textContent = "Paste your token first.");
-  $("#connectBtn").disabled = true; $("#connectBtn").textContent = "Checking…"; $("#msg").textContent = "";
-  const r = await send({ type: "connect", token });
-  $("#connectBtn").disabled = false; $("#connectBtn").textContent = "Connect Asana";
-  if (!r.ok) { $("#msg").textContent = "Asana said: " + r.error; await chrome.storage.sync.remove("token"); return; }
-  init();
+  return attempt($("#connectBtn"), "Checking…", () => send({ type: "connect-pat", token }));
 };
 
-$("#disconnect").onclick = async () => { await chrome.storage.sync.remove(["token", "me", "workspaces", "project", "projectName", "workspace"]); init(); };
+$("#disconnect").onclick = async () => { await send({ type: "disconnect" }); $("#token").value = ""; init(); };
 
 $("#toggle").onclick = async () => {
   const { activeOrigins = [] } = await chrome.storage.local.get("activeOrigins");

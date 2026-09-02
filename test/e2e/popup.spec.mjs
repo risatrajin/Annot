@@ -15,6 +15,10 @@ test("connect with a token, pick a project, turn review on for this site", async
   await expect(popup.locator("#connect")).toBeVisible();
   await expect(popup.locator("#ready")).toBeHidden();
 
+  // The token path is tucked behind a link; OAuth is the button people see.
+  await expect(popup.locator("#oauthBtn")).toBeVisible();
+  await expect(popup.locator("#patBox")).toBeHidden();
+  await popup.locator("#showPat").click();
   await popup.locator("#token").fill(PAT);
   await popup.locator("#connectBtn").click();
 
@@ -22,6 +26,7 @@ test("connect with a token, pick a project, turn review on for this site", async
   await expect(popup.locator("#name")).toHaveText("Test Reviewer");
   await expect(popup.locator("#email")).toHaveText("reviewer@example.com");
   await expect(popup.locator("#av")).toHaveText("TR");
+  await expect(popup.locator("#how")).toContainText("personal access token");
 
   await expect(popup.locator("#project option")).toHaveCount(3); // placeholder + two projects
   await popup.locator("#project").selectOption("700");
@@ -42,12 +47,14 @@ test("a bad token is reported and never stored", async ({ context, fake, seed, o
   await page.goto(fake.demoUrl);
 
   const popup = await openPopup();
+  await popup.locator("#showPat").click();
   await popup.locator("#token").fill("1/not-a-real-token");
   await popup.locator("#connectBtn").click();
 
-  await expect(popup.locator("#msg")).toContainText("Asana said");
+  await expect(popup.locator("#msg")).toContainText("did not accept that token");
   await expect(popup.locator("#connect")).toBeVisible();
   const sync = await popup.evaluate(() => chrome.storage.sync.get(null));
+  expect(sync.auth).toBeUndefined();
   expect(sync.token).toBeUndefined();
 });
 
@@ -62,6 +69,7 @@ test("disconnect clears the credential", async ({ context, fake, seed, openPopup
   await expect(popup.locator("#connect")).toBeVisible();
 
   const sync = await popup.evaluate(() => chrome.storage.sync.get(null));
+  expect(sync.auth).toBeUndefined();
   expect(sync.token).toBeUndefined();
   expect(sync.me).toBeUndefined();
 });

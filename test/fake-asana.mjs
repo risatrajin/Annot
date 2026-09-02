@@ -195,6 +195,13 @@ export function createFakeAsana() {
       return json(res, 400, { error: "unsupported_grant_type" });
     }
 
+    if (path === "/-/oauth_revoke" && method === "POST") {
+      const form = Object.fromEntries(new URLSearchParams((await readBody(req)).toString("utf8")));
+      state.calls.push({ method, path, form });
+      state.tokens.delete(form.token);
+      return json(res, 200, {});
+    }
+
     // ---- Asana REST ------------------------------------------------------
     if (!path.startsWith("/api/1.0")) return json(res, 404, { errors: [{ message: "no such route" }] });
     const api = path.slice("/api/1.0".length);

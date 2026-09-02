@@ -16,7 +16,7 @@ BMQ is a Chrome extension (Manifest V3) for reviewing live prototypes. A reviewe
 
 ```
 extension/
-  manifest.json        MV3. permissions: storage, unlimitedStorage, activeTab, tabs, scripting. host_permissions: <all_urls> (needed for captureVisibleTab + injecting on any prototype URL) and https://app.asana.com/*
+  manifest.json        MV3. permissions: identity, storage, unlimitedStorage, activeTab, tabs, scripting. host_permissions: <all_urls> (needed for captureVisibleTab + injecting on any prototype URL) and https://app.asana.com/*
   background.js        Service worker. The only file that talks to Asana. Also: captureVisibleTab, opening the report tab.
   content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML. Sleeps unless the origin is in activeOrigins.
   popup.html/.js       Connect Asana, choose project, toggle review for the current tab.
@@ -24,12 +24,12 @@ extension/
   icons/
 ```
 
-Storage keys: `sync`: token, me, workspaces, workspace, project, projectName. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string).
+Storage keys: `sync`: auth (`{kind: "oauth"|"pat", token, refresh_token?, expires_at?}`; a bare `token` string from 0.1.0 is migrated on read), me, workspaces, workspace, project, projectName. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), bmqDebug (opens the shadow root for tests).
 
 Note shape (do not break; older notes in storage must keep loading):
 `{ id, title, desc, labels[], element, selector, rel_x, rel_y, abs_x, abs_y, screenshot (jpeg data URL | null), meta{browser, viewport}, page_url, page_title, author_name, created, sent: null | {gid, url, at} }`
 
-Asana calls used (background.js): `GET /users/me`, `GET /workspaces/{gid}/projects`, `GET /tasks?project=`, `POST /tasks`, `POST /tasks/{gid}/subtasks`, `GET /workspaces/{gid}/tags`, `POST /tags`, `POST /tasks/{gid}/addTag`, `POST /attachments` (multipart: parent, file).
+Asana calls used (background.js): `GET /users/me`, `GET /workspaces/{gid}/projects`, `GET /tasks?project=`, `POST /tasks`, `POST /tasks/{gid}/subtasks`, `GET /workspaces/{gid}/tags`, `POST /tags`, `POST /tasks/{gid}/addTag`, `POST /attachments` (multipart: parent, file). Outside `/api/1.0`: `/-/oauth_authorize`, `/-/oauth_token`, `/-/oauth_revoke`.
 
 ## Production work, in order
 

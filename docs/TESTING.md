@@ -66,5 +66,10 @@ In-process tests reach the same state directly through the `fake` fixture
   Also: nothing is sent before Send is pressed.
 - `popup.spec.mjs` — connect with a PAT, bad token is reported and not stored,
   project picker, turning review on for a site, disconnect.
+- `auth.spec.mjs` — the OAuth round trip through `launchWebAuthFlow` (PKCE
+  challenge and verifier are both asserted), proactive refresh of an expired
+  access token, 401 → refresh → retry, a dead refresh token disconnecting with
+  a readable message, migration of a 0.1.0 `token`, revoke on disconnect, and
+  that `settings` never hands the credential out of `background.js`.
 
 Keep the suite under 30 s.

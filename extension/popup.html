@@ -24,6 +24,9 @@
   .msg { font-size: 12px; margin-top: 8px; color: var(--negative); min-height: 1em; }
   .ok { color: var(--positive-deep); }
   .link { background: transparent; color: var(--mute); font-size: 12px; text-decoration: underline; padding: 4px; margin-top: 6px; width: auto; }
+  .lead { margin: 0 0 4px; color: var(--body); }
+  .how { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12px; line-height: 16px; color: var(--mute); }
+  .how b { color: var(--body); font-weight: 600; }
   .hide { display: none; }
 </style>
 </head>
@@ -31,14 +34,20 @@
 <h1><i></i> BMQ</h1>
 
 <section id="connect">
-  <label for="token">Asana personal access token</label>
-  <input id="token" type="password" placeholder="1/1234567890:abcdef…" autocomplete="off">
-  <button id="connectBtn" class="primary">Connect Asana</button>
-  <div class="fine">Asana → your avatar → Settings → Apps → Developer apps → <b>Create new token</b>. Paste it once. It stays in your own browser, and everything you send shows up under your name.</div>
+  <p class="lead">Connect your own Asana account. Notes you send arrive under your name, in a project you choose.</p>
+  <button id="oauthBtn" class="primary">Connect with Asana</button>
+  <button class="link" id="showPat">Use a personal access token instead</button>
+  <div id="patBox" class="hide">
+    <label for="token">Asana personal access token</label>
+    <input id="token" type="password" placeholder="1/1234567890:abcdef…" autocomplete="off">
+    <button id="connectBtn">Connect with token</button>
+    <div class="fine">Asana → your avatar → Settings → Apps → Developer apps → <b>Create new token</b>. Paste it once. It stays in your own browser.</div>
+  </div>
 </section>
 
 <section id="ready" class="hide">
   <div class="who"><div class="av" id="av"></div><div><b id="name"></b><span id="email"></span></div></div>
+  <p class="how" id="how"></p>
   <label for="project">Notes go to this project</label>
   <select id="project"><option value="">Loading projects…</option></select>
   <button id="toggle" class="primary">Review this page</button>

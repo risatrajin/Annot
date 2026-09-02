@@ -12,6 +12,20 @@
 2. এককালীন $5 রেজিস্ট্রেশন ফি।
 3. Account ট্যাবে ইমেইল ভেরিফাই, আর "Publisher" নাম দাও (যেমন BlueMind)। এটাই স্টোরে দেখাবে।
 
+## ১.৫. Asana OAuth অ্যাপ (Public লিস্টিং হলে বাধ্যতামূলক)
+
+Unlisted + PAT দিয়ে চালালে এই ধাপ বাদ দেওয়া যায়। Public এ OAuth লাগবেই।
+
+1. https://app.asana.com/0/my-apps → **Create new app**। নাম BMQ, ধরন "Chrome extension"/OAuth।
+2. **Redirect URL** এ দাও: `https://<extension-id>.chromiumapp.org/`
+   extension id পাওয়ার নিয়ম: `chrome://extensions` এ extension টা লোড করে id কপি করো। Store এ পাবলিশের পর id বদলায় না, কিন্তু "Load unpacked" আর Store এর id আলাদা — দুটোই Redirect URL হিসেবে যোগ করে রাখো।
+3. Client ID কপি করে `extension/background.js` এর `bmq:config` ব্লকে `oauthClientId` তে বসাও।
+4. Client **secret** লাগবে না, বসানোও যাবে না — extension এর ভেতরে secret রাখা মানে সেটা পাবলিক। BMQ PKCE (S256) ব্যবহার করে, তাই secret ছাড়াই টোকেন এক্সচেঞ্জ হয়। Asana অ্যাপে PKCE চালু আছে কিনা দেখে নাও।
+5. Scope: ডিফল্ট (`default`) যথেষ্ট — টাস্ক তৈরি, ট্যাগ, অ্যাটাচমেন্ট সব এতেই হয়।
+6. ইনস্টল করে popup এ **Connect with Asana** চেপে পুরো ফ্লো একবার নিজে টেস্ট করো। ভুল Redirect URL হলে Asana "redirect_uri mismatch" দেখাবে।
+
+`oauthClientId` খালি থাকলে popup নিজে থেকেই শুধু token এর পথ দেখায়, তাই ভুল করে অকেজো OAuth বোতাম পাবলিশ হবে না।
+
 ## ২. প্যাকেজ বানাও
 
 ```
@@ -42,6 +56,7 @@ Developer Dashboard → **New item** → zip আপলোড। তারপর 
 **Privacy**
 - Single purpose: "Collect design feedback on live web pages and send it to Asana." এক লাইনে, এটা রিভিউয়ার পড়ে।
 - Permission justification, প্রতিটার জন্য এক লাইন:
+  - `identity`: Asana OAuth সাইন-ইন উইন্ডো খোলার জন্য (`launchWebAuthFlow`)
   - `activeTab`, `tabs`: reviewer যে ট্যাবে আছে সেটার স্ক্রিনশট আর URL নেওয়ার জন্য
   - `scripting`: ইউজার "Review this page" চাপলে ওভারলে বসানোর জন্য
   - `storage`, `unlimitedStorage`: নোট আর স্ক্রিনশট পাঠানোর আগে পর্যন্ত লোকালি রাখার জন্য
@@ -70,4 +85,5 @@ manifest এ version বাড়াও → নতুন zip → Dashboard এ �
 - console এ কোনো error নেই
 - extension এর নাম, আইকন, description সব জায়গায় BMQ
 - টোকেন কোথাও লগ হচ্ছে না (`grep -rn "console.log" extension/`)
+- `npm test` পুরোটা সবুজ
 - `manifest.json` এ `version` বেড়েছে
