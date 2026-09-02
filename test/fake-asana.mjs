@@ -1,0 +1,322 @@
+// Fake Asana API for BMQ's end-to-end tests. No real Asana account is ever touched.
+//
+// Serves four things on one origin:
+//   /api/1.0/*   the Asana REST endpoints background.js calls
+//   /-/oauth_*   the OAuth authorize + token endpoints
+//   /demo/*      a static prototype page to leave notes on
+//   /__test/*    control plane for the tests (call log, scripted failures)
+//
+// Every request is recorded so a test can assert the exact order of calls
+// (parent task -> subtask -> tag -> attachment) and how many retries happened.
+
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join, normalize } from "node:path";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+export const PAT = "1/test-personal-access-token";
+export const OAUTH_CLIENT_ID = "1234567890";
+const OAUTH_CODE = "test-auth-code";
+
+const json = (res, status, body, headers = {}) => {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", ...headers });
+  res.end(text);
+};
+
+function parseMultipart(buf, contentType) {
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType || "");
+  if (!m) return [];
+  const boundary = `--${m[1] || m[2]}`;
+  const parts = [];
+  let start = buf.indexOf(boundary);
+  while (start !== -1) {
+    const bodyStart = buf.indexOf("\r\n\r\n", start);
+    if (bodyStart === -1) break;
+    const next = buf.indexOf(boundary, bodyStart);
+    if (next === -1) break;
+    const rawHeaders = buf.slice(start + boundary.length, bodyStart).toString("utf8");
+    const body = buf.slice(bodyStart + 4, next - 2); // strip the trailing CRLF
+    const name = /name="([^"]*)"/.exec(rawHeaders)?.[1];
+    if (name) {
+      parts.push({
+        name,
+        filename: /filename="([^"]*)"/.exec(rawHeaders)?.[1] || null,
+        contentType: /content-type:\s*([^\r\n]+)/i.exec(rawHeaders)?.[1] || null,
+        size: body.length,
+        text: body.length < 4096 ? body.toString("utf8") : null,
+      });
+    }
+    start = buf.slice(next, next + boundary.length + 2).toString() === `${boundary}--` ? -1 : next;
+  }
+  return parts;
+}
+
+const readBody = (req) =>
+  new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+
+export function createFakeAsana() {
+  const state = {
+    gid: 1000,
+    calls: [],
+    tasks: new Map(), // gid -> task
+    tags: new Map(), // lowercased name -> tag
+    attachments: [],
+    tokens: new Map(), // access token -> { kind, expires_at }
+    refreshTokens: new Map(), // refresh token -> access token issued last
+    // Scripted failures: [{ method, path (substring), status, times, retryAfter }]
+    failures: [],
+    accessTokenTtl: 3600,
+  };
+
+  state.tokens.set(PAT, { kind: "pat" });
+
+  const nextGid = () => String(++state.gid);
+  const me = { gid: "42", name: "Test Reviewer", email: "reviewer@example.com", workspaces: [{ gid: "900", name: "Test Workspace" }] };
+  const projects = [
+    { gid: "700", name: "Prototype feedback", team: { name: "Design" } },
+    { gid: "701", name: "Website rebuild", team: { name: "Design" } },
+  ];
+
+  function takeFailure(method, path) {
+    const i = state.failures.findIndex((f) => (!f.method || f.method === method) && path.includes(f.path) && f.times > 0);
+    if (i === -1) return null;
+    const f = state.failures[i];
+    f.times -= 1;
+    if (f.times <= 0) state.failures.splice(i, 1);
+    return f;
+  }
+
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    const path = url.pathname;
+    const method = req.method;
+
+    if (method === "OPTIONS") {
+      res.writeHead(204, {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "authorization,content-type,accept",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+      });
+      return res.end();
+    }
+
+    // ---- control plane -------------------------------------------------
+    if (path === "/__test/calls") {
+      if (method === "DELETE") {
+        state.calls = [];
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 200, { calls: state.calls });
+    }
+    if (path === "/__test/state") {
+      return json(res, 200, {
+        tasks: [...state.tasks.values()],
+        tags: [...state.tags.values()],
+        attachments: state.attachments,
+      });
+    }
+    if (path === "/__test/fail" && method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+      state.failures.push({ method: body.method || null, path: body.path, status: body.status || 500, times: body.times ?? 1, retryAfter: body.retryAfter ?? null });
+      return json(res, 200, { ok: true, failures: state.failures });
+    }
+    if (path === "/__test/reset" && method === "POST") {
+      state.calls = [];
+      state.tasks.clear();
+      state.tags.clear();
+      state.attachments = [];
+      state.failures = [];
+      return json(res, 200, { ok: true });
+    }
+    if (path === "/__test/token-ttl" && method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+      state.accessTokenTtl = body.ttl ?? 3600;
+      return json(res, 200, { ok: true });
+    }
+
+    // ---- static demo page ----------------------------------------------
+    if (path === "/" || path.startsWith("/demo")) {
+      const rel = path === "/" || path === "/demo" || path === "/demo/" ? "index.html" : normalize(path.replace(/^\/demo\/?/, ""));
+      if (rel.includes("..")) return json(res, 400, { error: "no" });
+      try {
+        const file = await readFile(join(HERE, "demo", rel));
+        const type = rel.endsWith(".css") ? "text/css" : rel.endsWith(".js") ? "text/javascript" : "text/html";
+        res.writeHead(200, { "Content-Type": `${type}; charset=utf-8` });
+        return res.end(file);
+      } catch {
+        res.writeHead(404, { "Content-Type": "text/html" });
+        return res.end("<h1>404</h1>");
+      }
+    }
+
+    // ---- OAuth ----------------------------------------------------------
+    if (path === "/-/oauth_authorize") {
+      const redirect = url.searchParams.get("redirect_uri");
+      state.calls.push({ method, path, query: Object.fromEntries(url.searchParams) });
+      const to = new URL(redirect);
+      to.searchParams.set("code", OAUTH_CODE);
+      to.searchParams.set("state", url.searchParams.get("state") || "");
+      res.writeHead(302, { Location: to.toString() });
+      return res.end();
+    }
+    if (path === "/-/oauth_token" && method === "POST") {
+      const raw = (await readBody(req)).toString("utf8");
+      const form = Object.fromEntries(new URLSearchParams(raw));
+      state.calls.push({ method, path, form: { ...form, code_verifier: form.code_verifier ? "<present>" : undefined } });
+      const failure = takeFailure(method, path);
+      if (failure) return json(res, failure.status, { error: "scripted_failure" }, failure.retryAfter ? { "Retry-After": String(failure.retryAfter) } : {});
+
+      if (form.grant_type === "authorization_code") {
+        if (form.code !== OAUTH_CODE) return json(res, 400, { error: "invalid_grant" });
+        if (!form.code_verifier) return json(res, 400, { error: "invalid_request", error_description: "PKCE code_verifier required" });
+        const access = "oauth-access-" + nextGid();
+        const refresh = "oauth-refresh-" + nextGid();
+        state.tokens.set(access, { kind: "oauth" });
+        state.refreshTokens.set(refresh, access);
+        return json(res, 200, { access_token: access, refresh_token: refresh, token_type: "bearer", expires_in: state.accessTokenTtl, data: me });
+      }
+      if (form.grant_type === "refresh_token") {
+        const old = state.refreshTokens.get(form.refresh_token);
+        if (!old) return json(res, 400, { error: "invalid_grant" });
+        state.tokens.delete(old);
+        const access = "oauth-access-" + nextGid();
+        state.tokens.set(access, { kind: "oauth" });
+        state.refreshTokens.set(form.refresh_token, access);
+        return json(res, 200, { access_token: access, token_type: "bearer", expires_in: state.accessTokenTtl, data: me });
+      }
+      return json(res, 400, { error: "unsupported_grant_type" });
+    }
+
+    // ---- Asana REST ------------------------------------------------------
+    if (!path.startsWith("/api/1.0")) return json(res, 404, { errors: [{ message: "no such route" }] });
+    const api = path.slice("/api/1.0".length);
+    const bodyBuf = await readBody(req);
+    const contentType = req.headers["content-type"] || "";
+    const auth = req.headers.authorization || "";
+    const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : null;
+
+    const call = { method, path: api, query: Object.fromEntries(url.searchParams), token: bearer, at: Date.now() };
+    state.calls.push(call);
+
+    if (!bearer || !state.tokens.has(bearer)) {
+      call.status = 401;
+      return json(res, 401, { errors: [{ message: "Not Authorized" }] });
+    }
+
+    const failure = takeFailure(method, api);
+    if (failure) {
+      call.status = failure.status;
+      call.scriptedFailure = true;
+      return json(res, failure.status, { errors: [{ message: "Server Error. Please retry." }] }, failure.retryAfter != null ? { "Retry-After": String(failure.retryAfter) } : {});
+    }
+
+    let body = null;
+    if (contentType.includes("application/json")) {
+      try { body = JSON.parse(bodyBuf.toString("utf8") || "{}").data ?? null; } catch { body = null; }
+    } else if (contentType.includes("multipart/form-data")) {
+      call.parts = parseMultipart(bodyBuf, contentType);
+    }
+    call.body = body;
+    call.status = 200;
+
+    const permalink = (gid) => `https://app.asana.com/0/0/${gid}`;
+
+    if (api.startsWith("/users/me")) return json(res, 200, { data: me });
+    if (/^\/workspaces\/[^/]+\/projects/.test(api)) return json(res, 200, { data: projects });
+    if (/^\/workspaces\/[^/]+\/tags/.test(api)) return json(res, 200, { data: [...state.tags.values()] });
+
+    if (api.startsWith("/tasks?") || api === "/tasks") {
+      if (method === "GET") {
+        const project = url.searchParams.get("project");
+        const data = [...state.tasks.values()].filter((t) => !t.parent && (!project || t.projects?.includes(project)));
+        return json(res, 200, { data });
+      }
+      if (method === "POST") {
+        const gid = nextGid();
+        const task = { gid, name: body?.name || "", notes: body?.notes || "", projects: body?.projects || [], completed: false, parent: null, permalink_url: permalink(gid), tags: [] };
+        state.tasks.set(gid, task);
+        return json(res, 201, { data: task });
+      }
+    }
+
+    let m = /^\/tasks\/([^/?]+)\/subtasks/.exec(api);
+    if (m) {
+      const parent = state.tasks.get(m[1]);
+      if (!parent) return json(res, 404, { errors: [{ message: "task not found" }] });
+      if (method === "GET") {
+        return json(res, 200, { data: [...state.tasks.values()].filter((t) => t.parent === parent.gid) });
+      }
+      const gid = nextGid();
+      const task = { gid, name: body?.name || "", notes: body?.notes || "", parent: parent.gid, completed: false, permalink_url: permalink(gid), tags: [] };
+      state.tasks.set(gid, task);
+      return json(res, 201, { data: task });
+    }
+
+    m = /^\/tasks\/([^/?]+)\/addTag/.exec(api);
+    if (m) {
+      const task = state.tasks.get(m[1]);
+      if (!task) return json(res, 404, { errors: [{ message: "task not found" }] });
+      task.tags.push(body?.tag);
+      return json(res, 200, { data: {} });
+    }
+
+    if (api === "/tags" && method === "POST") {
+      const gid = nextGid();
+      const tag = { gid, name: body?.name || "" };
+      state.tags.set(tag.name.toLowerCase(), tag);
+      return json(res, 201, { data: tag });
+    }
+
+    if (api.startsWith("/attachments") && method === "POST") {
+      const parent = call.parts?.find((p) => p.name === "parent")?.text;
+      const file = call.parts?.find((p) => p.name === "file");
+      if (!parent || !file) return json(res, 400, { errors: [{ message: "parent and file are required" }] });
+      const gid = nextGid();
+      state.attachments.push({ gid, parent, filename: file.filename, size: file.size, contentType: file.contentType });
+      return json(res, 201, { data: { gid, name: file.filename } });
+    }
+
+    m = /^\/tasks\/([^/?]+)/.exec(api);
+    if (m && method === "GET") {
+      const task = state.tasks.get(m[1]);
+      if (!task) return json(res, 404, { errors: [{ message: "task not found" }] });
+      return json(res, 200, { data: task });
+    }
+
+    call.status = 404;
+    return json(res, 404, { errors: [{ message: `unhandled ${method} ${api}` }] });
+  });
+
+  return {
+    server,
+    state,
+    listen: (port = 0) =>
+      new Promise((resolve) => {
+        server.listen(port, "127.0.0.1", () => {
+          const { port: p } = server.address();
+          resolve({
+            port: p,
+            url: `http://127.0.0.1:${p}`,
+            apiBase: `http://127.0.0.1:${p}/api/1.0`,
+            demoUrl: `http://127.0.0.1:${p}/demo/index.html`,
+          });
+        });
+      }),
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+// `node test/fake-asana.mjs --serve` for poking at it by hand.
+if (process.argv.includes("--serve")) {
+  const fake = createFakeAsana();
+  const info = await fake.listen(Number(process.env.PORT) || 8787);
+  console.log("fake Asana on", info.url, "\n  demo page:", info.demoUrl, "\n  PAT:", PAT);
+}

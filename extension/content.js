@@ -99,7 +99,10 @@
     me = s.me || null;
     const host = el("div"); host.id = "bmq-host"; host.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
-    root = host.attachShadow({ mode: "open" });
+    // Closed in production so the page cannot reach into the overlay. The
+    // bmqDebug flag opens it, which is how the Playwright suite drives the UI.
+    const { bmqDebug } = await chrome.storage.local.get("bmqDebug");
+    root = host.attachShadow({ mode: bmqDebug ? "open" : "closed" });
     root.appendChild(Object.assign(el("style"), { textContent: css }));
     ui.layer = el("div", "layer");
     ui.hover = el("div", "hover", `<span class="tag"></span>`); ui.hover.hidden = true;

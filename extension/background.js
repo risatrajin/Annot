@@ -1,5 +1,12 @@
 // BMQ background: talks to Asana with the reviewer's own token, takes screenshots, opens reports.
-const API = "https://app.asana.com/api/1.0";
+
+// --- bmq:config --- (test builds replace this whole block; see test/build.mjs)
+const CONFIG = {
+  apiBase: "https://app.asana.com/api/1.0",
+};
+// --- bmq:config:end ---
+
+const API = CONFIG.apiBase;
 
 async function settings() {
   return chrome.storage.sync.get(["token", "me", "workspace", "project", "projectName"]);

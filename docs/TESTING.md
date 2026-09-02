@@ -1,11 +1,70 @@
 # Testing BMQ without touching real Asana
 
-Pattern used while building the starter. Reproduce it in `test/`.
+The suite lives in `test/` and never talks to Asana. It loads the real
+extension into a headless Chromium against a fake Asana server, and asserts on
+the exact HTTP calls that server received.
 
-1. **Fake Asana** (`test/fake-asana.mjs`): a tiny Node HTTP server on a local port that answers the endpoints in `background.js` (`/users/me`, `/workspaces/:gid/projects`, `/tasks?project=`, `POST /tasks`, `POST /tasks/:gid/subtasks`, `/workspaces/:gid/tags`, `POST /tags`, `POST /tasks/:gid/addTag`, `POST /attachments`) and records every call. Reject any request without `Authorization: Bearer <test token>`.
-2. **Test build**: copy `extension/` to a temp folder and replace the API base URL with the fake server's URL (a single constant at the top of `background.js`).
-3. **Playwright** with `chromium.launchPersistentContext` and `--headless=new --disable-extensions-except=<dir> --load-extension=<dir>`. Get the service worker with `context.serviceWorkers()[0]` (or wait for the `serviceworker` event), then seed `chrome.storage` from inside it: token, me, project, `activeOrigins: [origin of a local demo page]`.
-4. Drive the overlay through the shadow root: `page.locator("#bmq-host").locator(".fab")`, hover → expect the tag text, click → fill `#t`, `#d`, chip, `[data-act="add"]`, expect a marker and a panel item; `[data-act="send"]` → expect items marked sent; read the fake server's call log and assert order: parent task → subtask → tag → attachment (multipart).
-5. Report: click `[data-act="report"]`, find the page whose URL ends in `report.html`, assert `section.note` count.
+```bash
+npm install
+npx playwright install chromium   # once
+npm test                          # whole suite, ~6 s
+npx playwright test test/e2e/flow.spec.mjs   # one file
+npm run fake-asana                # serve the fake by hand on :8787 and poke at it
+```
 
-Keep this suite fast (under 30 s) and run it before every commit.
+Run it before every commit.
+
+## The pieces
+
+| File | What it is |
+| --- | --- |
+| `test/fake-asana.mjs` | Node HTTP server: the Asana REST endpoints `background.js` calls, the OAuth authorize/token endpoints, a static prototype page at `/demo/`, and a `/__test/*` control plane. Records every request. Rejects anything without a known `Authorization: Bearer` token. |
+| `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
+| `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page, `openPopup()` for the popup. |
+| `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, plus a tall section so scrolling can be tested. |
+| `test/e2e/*.spec.mjs` | The specs. |
+
+## How it hangs together
+
+1. **Fake Asana** starts on a random port. `PAT` (`1/test-personal-access-token`)
+   is pre-registered; OAuth issues its own access and refresh tokens.
+2. **Test build**: `buildExtension()` replaces the config block with the fake's
+   `apiBase`, OAuth URLs, and client id.
+3. **Chromium** is launched with `chromium.launchPersistentContext(profile, {
+   channel: "chromium", headless: true, args: ["--disable-extensions-except=…",
+   "--load-extension=…"] })`. `channel: "chromium"` selects the new headless
+   mode — the old one cannot load extensions. The service worker comes from
+   `context.serviceWorkers()[0]` (or the `serviceworker` event), and
+   `chrome.storage` is seeded from inside it.
+4. **The overlay** lives in a shadow root that is `closed` in production. Tests
+   seed `local.bmqDebug = true`, which opens it, so ordinary Playwright
+   selectors reach inside: `page.locator("#bmq-host").locator(".fab")`.
+5. **The popup** is opened in a *background* tab via `chrome.tabs.create({
+   active: false })`, so `chrome.tabs.query({ active: true })` still returns the
+   prototype — the same thing the real popup sees.
+
+## Control plane
+
+The fake exposes these for tests that need to bend reality:
+
+| Route | Effect |
+| --- | --- |
+| `GET /__test/calls` | Every request seen, in order, with body/query/multipart parts. |
+| `DELETE /__test/calls` | Clear the log. |
+| `GET /__test/state` | Tasks, tags, and attachments created so far. |
+| `POST /__test/fail` | Script a failure: `{ method?, path, status, times, retryAfter? }`. Used for the 429/5xx retry and resumable-send tests. |
+| `POST /__test/token-ttl` | Set `expires_in` on issued OAuth tokens, to force a refresh. |
+| `POST /__test/reset` | Clear everything. |
+
+In-process tests reach the same state directly through the `fake` fixture
+(`fake.state.calls`, `fake.state.tasks`, …), which is faster than HTTP.
+
+## What is covered
+
+- `flow.spec.mjs` — hover, click, compose, two notes, send, per-call assertions
+  on order (parent task → subtask → tag → multipart attachment), report tab.
+  Also: nothing is sent before Send is pressed.
+- `popup.spec.mjs` — connect with a PAT, bad token is reported and not stored,
+  project picker, turning review on for a site, disconnect.
+
+Keep the suite under 30 s.

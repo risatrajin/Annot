@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme prototype</title>
+<style>
+  body { margin: 0; font: 16px/24px system-ui, sans-serif; color: #111; background: #fafafa; }
+  header { padding: 24px 32px; background: #fff; border-bottom: 1px solid #ddd; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px; }
+  section { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+  h1 { font-size: 28px; margin: 0; }
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  button { font: inherit; padding: 10px 18px; border-radius: 6px; border: 1px solid #111; background: #111; color: #fff; }
+  .tall { height: 900px; }
+</style>
+</head>
+<body>
+  <header><h1 id="site-title">Acme prototype</h1></header>
+  <main>
+    <section id="hero">
+      <h2 data-testid="hero-heading">Send money without the drama</h2>
+      <p id="hero-copy">A paragraph that a reviewer will almost certainly complain about.</p>
+      <button data-testid="hero-cta">Get started</button>
+    </section>
+    <section id="pricing">
+      <h2 aria-label="Pricing heading">Pricing</h2>
+      <p id="pricing-copy">Three tiers, one of which is wrong.</p>
+    </section>
+    <section id="filler" class="tall">
+      <h2>Below the fold</h2>
+      <p id="deep-copy">Content far enough down the page to need scrolling.</p>
+    </section>
+  </main>
+</body>
+</html>
