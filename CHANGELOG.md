@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Destinations are adapters. `background.js` is now destination-neutral —
+  pacing, retries, credential renewal, the resumable send and panel status live
+  there and nowhere else — and Asana is the first adapter, in
+  `destinations/asana.js`. Storage moved to `sync.destination = {kind, auth,
+  container}`; 0.1.0 and 0.2.0 shapes are migrated on read.
+- The popup asks where notes should go before asking you to connect.
+  Destinations that are not ready yet are listed and disabled.
 - Asana OAuth (PKCE, `chrome.identity.launchWebAuthFlow`) as the default way to
   connect; personal access token kept as the fallback for internal teams. The
   popup says which one is in use. Access tokens refresh on their own and on a

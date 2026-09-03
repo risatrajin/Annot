@@ -1,7 +1,8 @@
-// Copies extension/ into a scratch directory and points it at the fake Asana.
-// The real extension source is never modified; tests always run on a copy.
+// Copies extension/ into a scratch directory, points it at the fake server, and
+// optionally drops extra destination adapters in. The real extension source is
+// never modified; tests always run on a copy.
 
-import { cp, readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { cp, readFile, writeFile, appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -10,8 +11,28 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const START = "// --- bmq:config ---";
 const END = "// --- bmq:config:end ---";
 
-/** Build a test copy of extension/ with `config` layered over its CONFIG. */
-export async function buildExtension(config) {
+const isObject = (v) => v && typeof v === "object" && !Array.isArray(v);
+
+/** Serialises a deep merge of the shipped CONFIG with the test's overrides. */
+function mergeSource(overrides) {
+  const walk = (value, indent) => {
+    if (!isObject(value)) return JSON.stringify(value);
+    const pad = "  ".repeat(indent + 1);
+    const body = Object.entries(value).map(([k, v]) => `${pad}${JSON.stringify(k)}: ${walk(v, indent + 1)}`);
+    return `{\n${body.join(",\n")}\n${"  ".repeat(indent)}}`;
+  };
+  return walk(overrides, 0);
+}
+
+/**
+ * Build a test copy of extension/.
+ *   config   layered over the shipped CONFIG, deeply, so values a test does not
+ *            care about (retry budget, pacing) stay the shipping ones.
+ *   adapters extra destination adapters: { id, source, name }. They are copied
+ *            into destinations/ and registered, which is how the adapter
+ *            contract gets tested without shipping a second adapter.
+ */
+export async function buildExtension(config, { adapters = [] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "bmq-build-"));
   await cp(join(ROOT, "extension"), dir, { recursive: true });
 
@@ -21,10 +42,26 @@ export async function buildExtension(config) {
   const end = src.indexOf(END);
   if (start === -1 || end === -1) throw new Error("background.js is missing the bmq:config markers");
 
-  // Keep the real defaults and layer the test's overrides on top, so a value
-  // the test does not care about (retry budget, pacing) is the shipping one.
   const original = src.slice(start, end);
-  const override = `Object.assign(CONFIG, ${JSON.stringify(config, null, 2)}); // test/build.mjs\n`;
+  const override = `deepMerge(CONFIG, ${mergeSource(config)}); // test/build.mjs
+function deepMerge(target, patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) deepMerge((target[k] ??= {}), v);
+    else target[k] = v;
+  }
+  return target;
+}
+`;
   await writeFile(file, src.slice(0, start) + original + override + src.slice(end), "utf8");
+
+  for (const adapter of adapters) {
+    await cp(adapter.source, join(dir, "destinations", `${adapter.id}.js`));
+    await appendFile(
+      join(dir, "destinations", "index.js"),
+      `\n// added by test/build.mjs\nimport { ${adapter.id} } from "./${adapter.id}.js";\nADAPTERS[${adapter.id}.id] = ${adapter.id};\nCATALOG.push({ id: ${adapter.id}.id, name: ${adapter.id}.name, ready: true });\n`,
+      "utf8",
+    );
+  }
+
   return { dir, cleanup: () => rm(dir, { recursive: true, force: true }) };
 }

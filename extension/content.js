@@ -12,6 +12,9 @@
   const stamp = () => new Date().toISOString().slice(0, 10);
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
+  // Where notes go. Filled from background.js so the copy names the reviewer's
+  // actual destination instead of hard-coding one.
+  let dest = { name: "your destination", words: { container: "project", item: "note" } };
   // Per-note send state that only matters while a batch is in flight.
   // Anything worth keeping (sent, lastError) lives on the note itself.
   let sending = false;
@@ -107,6 +110,7 @@
     if (root) return;
     const s = await send({ type: "settings" });
     me = s.me || null;
+    if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
     const host = el("div"); host.id = "bmq-host"; host.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
     // Closed in production so the page cannot reach into the overlay. The
@@ -136,7 +140,7 @@
   }
 
   function gate() {
-    const g = el("div", "gate", `<form><h2>Who is reviewing?</h2><p>Connect Asana in the BMQ popup and your name comes from there. For now, type it so the notes carry it.</p><input placeholder="Your name" required><button class="btn-p" type="submit">Start reviewing</button></form>`);
+    const g = el("div", "gate", `<form><h2>Who is reviewing?</h2><p>Connect a destination in the BMQ popup and your name comes from there. For now, type it so the notes carry it.</p><input placeholder="Your name" required><button class="btn-p" type="submit">Start reviewing</button></form>`);
     root.appendChild(g);
     const input = $("input", g); setTimeout(() => input.focus(), 0);
     $("form", g).addEventListener("submit", (e) => { e.preventDefault(); const n = input.value.trim(); if (!n) return; me = { name: n }; chrome.storage.sync.set({ me }); g.remove(); render(); });
@@ -276,11 +280,11 @@
     const { x, y } = locate(it), i = items.indexOf(it) + 1;
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
-      <div class="row"><span class="av">${esc(initials(it.author_name))}</span>${esc(it.author_name)} · ${when(it.created)} ${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In Asana</span>` : ""}</div>
+      <div class="row"><span class="av">${esc(initials(it.author_name))}</span>${esc(it.author_name)} · ${when(it.created)} ${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
       ${it.screenshot ? `<img class="shot" src="${it.screenshot}" alt="">` : ""}
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
-      <div class="actions" style="justify-content:flex-end">${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in Asana ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
+      <div class="actions" style="justify-content:flex-end">${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = closeCard;
@@ -292,11 +296,11 @@
   function statusPill(it) {
     const live = liveStatus.get(it.id);
     if (live && live !== "sent") return `<span class="pill ${live}">${STATUS[live]}</span>`;
-    if (it.sent) return `<span class="pill sent">In Asana</span>`;
+    if (it.sent) return `<span class="pill sent">In ${esc(dest.name)}</span>`;
     if (it.lastError) return `<span class="pill failed">Failed</span>`;
     return "";
   }
-  const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to Asana`);
+  const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
   function render() { renderMarkers(); if (panelOpen) renderPanel(); const n = items.filter((i) => !i.sent).length; $("#count").textContent = n ? `${n} to send` : items.length ? "All sent" : "BMQ"; }
   function renderMarkers() {
@@ -322,7 +326,7 @@
       <div class="foot">
         <button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
         <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>
-        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : `Subtasks with screenshots, under “Prototype review: ${esc(location.hostname)}” in your chosen project.`}</p>
+        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : `${esc(dest.words.item || "Notes")}s with screenshots, under “Prototype review: ${esc(location.hostname)}” in your chosen ${esc(dest.words.container || "project")}.`}</p>
         <button class="btn-t" data-act="clear" style="align-self:center" ${items.length ? "" : "disabled"}>Clear list</button>
       </div>`);
     ui.panel = p; root.appendChild(p);
@@ -331,7 +335,7 @@
     $$(".item", p).forEach((row) => row.onclick = () => { const it = items.find((n) => n.id === row.dataset.id); if (new URL(it.page_url).pathname !== location.pathname) { location.href = it.page_url; return; } const { y } = locate(it); scrollTo({ top: y - innerHeight / 2, behavior: "smooth" }); setTimeout(() => openDetail(it), 250); });
     $('[data-act="clear"]', p).onclick = async () => { if (!confirm("Remove every note for this site from this browser?")) return; items = []; await persist(); render(); };
     $('[data-act="report"]', p).onclick = () => send({ type: "report", html: reportHtml() });
-    $('[data-act="send"]', p).onclick = sendToAsana;
+    $('[data-act="send"]', p).onclick = sendBatch;
   }
 
   function say(text, isError) { hint = { html: esc(text), error: !!isError }; paintHint(); }
@@ -361,7 +365,7 @@
     render();
   }
 
-  async function sendToAsana() {
+  async function sendBatch() {
     if (sending) return;
     const pending = items.filter((i) => !i.sent);
     if (!pending.length) return;
@@ -369,7 +373,7 @@
     sending = true;
     liveStatus.clear();
     pending.forEach((n) => liveStatus.set(n.id, "queued"));
-    hint = { html: "Talking to Asana…", error: false };
+    hint = { html: `Talking to ${esc(dest.name)}…`, error: false };
     render();
 
     const r = await send({ type: "send", notes: pending, host: location.hostname, origin: location.origin });
@@ -385,9 +389,9 @@
     if (failed) {
       say(`${r.sent} sent, ${failed} still waiting. Press Send again to retry ${failed === 1 ? "it" : "them"}.`, true);
     } else if (r.parent?.url) {
-      sayHtml(`Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in Asana ↗</a>`);
+      sayHtml(`Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in ${esc(dest.name)} ↗</a>`);
     }
-    if (r.sent) toast(`${r.sent} note${r.sent > 1 ? "s" : ""} sent to Asana`);
+    if (r.sent) toast(`${r.sent} note${r.sent > 1 ? "s" : ""} sent to ${r.destination || dest.name}`);
   }
 
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {

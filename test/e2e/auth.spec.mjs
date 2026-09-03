@@ -3,10 +3,14 @@
 
 import { test, expect, PAT, OAUTH_CLIENT_ID } from "../fixtures.mjs";
 
-const authOf = (popupOrWorker) => popupOrWorker.evaluate(() => chrome.storage.sync.get("auth").then((r) => r.auth));
+const stored = (page) => page.evaluate(() => chrome.storage.sync.get(null));
+const authOf = async (page) => (await stored(page)).destination?.auth;
+
+/** A destination chosen but not yet connected, which is where connect starts. */
+const chosen = (kind = "asana") => ({ replace: true, sync: { destination: { kind, auth: null, container: null } }, local: { activeOrigins: [] } });
 
 test("connect with Asana OAuth, using PKCE", async ({ context, fake, seed, openPopup }) => {
-  await seed({ replace: true, sync: {}, local: { activeOrigins: [] } });
+  await seed(chosen());
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(fake.demoUrl);
 
@@ -15,7 +19,7 @@ test("connect with Asana OAuth, using PKCE", async ({ context, fake, seed, openP
 
   await expect(popup.locator("#ready")).toBeVisible();
   await expect(popup.locator("#name")).toHaveText("Test Reviewer");
-  await expect(popup.locator("#how")).toContainText("Asana sign-in");
+  await expect(popup.locator("#how")).toContainText("your sign-in");
 
   // The authorize request asked for a code with an S256 challenge...
   const authorize = fake.state.calls.find((c) => c.path === "/-/oauth_authorize");
@@ -32,13 +36,13 @@ test("connect with Asana OAuth, using PKCE", async ({ context, fake, seed, openP
   expect(exchange.form.code_verifier).toBe("<present>");
 
   const auth = await authOf(popup);
-  expect(auth.kind).toBe("oauth");
+  expect(auth.method).toBe("oauth");
   expect(auth.refresh_token).toBeTruthy();
   expect(auth.expires_at).toBeGreaterThan(Date.now());
 });
 
 test("an expired access token is refreshed before the next call", async ({ context, fake, seed, bg, openPopup }) => {
-  await seed({ replace: true, sync: {}, local: { activeOrigins: [] } });
+  await seed(chosen());
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(fake.demoUrl);
 
@@ -50,9 +54,9 @@ test("an expired access token is refreshed before the next call", async ({ conte
   const before = await authOf(popup);
   fake.state.calls.length = 0;
 
-  // Any Asana call now has to refresh first.
-  const projects = await bg({ type: "projects", workspace: "900" });
-  expect(projects.ok).toBe(true);
+  // Any call now has to refresh first.
+  const containers = await bg({ type: "containers" });
+  expect(containers.ok).toBe(true);
 
   const refresh = fake.state.calls.find((c) => c.path === "/-/oauth_token");
   expect(refresh.form.grant_type).toBe("refresh_token");
@@ -68,78 +72,101 @@ test("an expired access token is refreshed before the next call", async ({ conte
 });
 
 test("a 401 mid-session refreshes once and retries", async ({ fake, seed, worker, bg }) => {
-  // A token Asana has already forgotten, but whose refresh token still works.
-  await seed({ replace: true, sync: {} });
-  const oauth = await bg({ type: "connect-oauth" });
-  expect(oauth.ok).toBe(true);
+  await seed(chosen());
+  expect((await bg({ type: "connect", method: "oauth" })).ok).toBe(true);
 
   // Kill the access token server-side without telling the extension.
-  const auth = await worker.evaluate(() => chrome.storage.sync.get("auth").then((r) => r.auth));
+  const auth = await worker.evaluate(() => chrome.storage.sync.get("destination").then((r) => r.destination.auth));
   fake.state.tokens.delete(auth.token);
   fake.state.calls.length = 0;
 
-  const projects = await bg({ type: "projects", workspace: "900" });
-  expect(projects.ok).toBe(true);
-  expect(projects.projects).toHaveLength(2);
+  const containers = await bg({ type: "containers" });
+  expect(containers.ok).toBe(true);
+  expect(containers.containers).toHaveLength(2);
 
-  const paths = fake.state.calls.map((c) => c.path.split("?")[0]);
-  expect(paths).toContain("/-/oauth_token");
-  // First attempt 401s, refresh, second attempt succeeds.
+  expect(fake.state.calls.map((c) => c.path.split("?")[0])).toContain("/-/oauth_token");
   const workspaceCalls = fake.state.calls.filter((c) => c.path.startsWith("/workspaces"));
   expect(workspaceCalls[0].status).toBe(401);
   expect(workspaceCalls.at(-1).status).toBe(200);
 });
 
-test("a dead refresh token disconnects with an instruction, not a stack trace", async ({ fake, seed, worker, bg }) => {
+test("a dead refresh token disconnects with an instruction, not a stack trace", async ({ seed, worker, bg }) => {
   await seed({
     replace: true,
     sync: {
-      auth: { kind: "oauth", token: "stale", refresh_token: "not-a-real-refresh-token", expires_at: Date.now() - 1000 },
-      me: { gid: "42", name: "Test Reviewer" },
-      workspace: "900",
-      project: "700",
+      destination: {
+        kind: "asana",
+        auth: { method: "oauth", token: "stale", refresh_token: "not-a-real-refresh-token", expires_at: Date.now() - 1000 },
+        container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "Test Workspace" } },
+      },
+      me: { id: "42", name: "Test Reviewer", groups: [{ id: "900", name: "Test Workspace" }] },
     },
   });
 
-  const r = await bg({ type: "projects", workspace: "900" });
+  const r = await bg({ type: "containers" });
   expect(r.ok).toBe(false);
   expect(r.error).toContain("connect again");
 
+  // The credential is gone but the chosen destination is remembered, so the
+  // popup asks for a sign-in rather than starting from scratch.
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
-  expect(sync.auth).toBeUndefined();
+  expect(sync.destination).toEqual({ kind: "asana", auth: null, container: null });
   expect(sync.me).toBeUndefined();
 });
 
-test("a 0.1.0 personal access token in storage still works", async ({ fake, seed, worker, bg }) => {
-  // Old installs kept a bare string under "token".
-  await seed({ replace: true, sync: { token: PAT, me: { gid: "42", name: "Test Reviewer" }, workspace: "900" } });
+test("a 0.1.0 personal access token in storage still works", async ({ seed, worker, bg }) => {
+  // Old installs kept a bare string under "token", with the project alongside.
+  await seed({
+    replace: true,
+    sync: { token: PAT, me: { gid: "42", name: "Test Reviewer" }, workspace: "900", workspaces: [{ gid: "900", name: "Test Workspace" }], project: "700", projectName: "Prototype feedback" },
+  });
 
-  const r = await bg({ type: "projects", workspace: "900" });
+  const r = await bg({ type: "containers" });
   expect(r.ok).toBe(true);
-  expect(r.projects).toHaveLength(2);
+  expect(r.containers).toHaveLength(2);
 
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
-  expect(sync.auth).toEqual({ kind: "pat", token: PAT });
+  expect(sync.destination).toEqual({
+    kind: "asana",
+    auth: { method: "pat", token: PAT },
+    container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "" } },
+  });
   expect(sync.token).toBeUndefined();
+  expect(sync.project).toBeUndefined();
+  expect(sync.me.groups).toEqual([{ id: "900", name: "Test Workspace" }]);
 });
 
-test("disconnect revokes the OAuth token with Asana", async ({ fake, seed, worker, bg }) => {
-  await seed({ replace: true, sync: {} });
-  await bg({ type: "connect-oauth" });
-  const auth = await worker.evaluate(() => chrome.storage.sync.get("auth").then((r) => r.auth));
+test("a 0.2.0 sync.auth in storage is migrated too", async ({ seed, worker, bg }) => {
+  await seed({
+    replace: true,
+    sync: { auth: { kind: "pat", token: PAT }, me: { gid: "42", name: "Test Reviewer" }, workspace: "900", workspaces: [{ gid: "900", name: "Test Workspace" }], project: "700", projectName: "Prototype feedback" },
+  });
+
+  expect((await bg({ type: "containers" })).ok).toBe(true);
+  const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
+  expect(sync.destination.kind).toBe("asana");
+  expect(sync.destination.auth).toEqual({ method: "pat", token: PAT });
+  expect(sync.auth).toBeUndefined();
+});
+
+test("disconnect revokes the OAuth token and forgets the destination", async ({ fake, seed, worker, bg }) => {
+  await seed(chosen());
+  await bg({ type: "connect", method: "oauth" });
+  const auth = await worker.evaluate(() => chrome.storage.sync.get("destination").then((r) => r.destination.auth));
 
   await bg({ type: "disconnect" });
 
   const revoke = fake.state.calls.find((c) => c.path === "/-/oauth_revoke");
   expect(revoke.form.token).toBe(auth.token);
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
-  expect(sync.auth).toBeUndefined();
+  expect(sync.destination).toBeUndefined();
 });
 
 test("settings never hands the credential out of background.js", async ({ seed, bg }) => {
   await seed();
   const s = await bg({ type: "settings" });
   expect(s.connected).toBe(true);
-  expect(s.authKind).toBe("pat");
+  expect(s.kind).toBe("asana");
+  expect(s.authMethod).toBe("pat");
   expect(JSON.stringify(s)).not.toContain(PAT);
 });

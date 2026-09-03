@@ -17,6 +17,7 @@ import { dirname, join, normalize } from "node:path";
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 export const PAT = "1/test-personal-access-token";
+export const SHIM_KEY = "shim-test-key";
 export const OAUTH_CLIENT_ID = "1234567890";
 const OAUTH_CODE = "test-auth-code";
 
@@ -86,7 +87,9 @@ export function createFakeAsana() {
   ];
 
   function takeFailure(method, path) {
-    const i = state.failures.findIndex((f) => (!f.method || f.method === method) && path.includes(f.path) && f.times > 0);
+    // endsWith, not includes: scripting "/items" must hit item creation without
+    // also swallowing /items/<id>/tags.
+    const i = state.failures.findIndex((f) => (!f.method || f.method === method) && path.endsWith(f.path) && f.times > 0);
     if (i === -1) return null;
     const f = state.failures[i];
     f.times -= 1;
@@ -200,6 +203,97 @@ export function createFakeAsana() {
       state.calls.push({ method, path, form });
       state.tokens.delete(form.token);
       return json(res, 200, {});
+    }
+
+    // ---- generic destination shim ----------------------------------------
+    // A second, deliberately un-Asana-like API. The shim adapter in test/shim/
+    // speaks it, which is how the adapter contract is tested without shipping a
+    // second adapter in extension/. It writes into the same task/tag/attachment
+    // state, so the same assertions work against either destination.
+    if (path.startsWith("/shim/v1")) {
+      const route = path.slice("/shim/v1".length);
+      const raw = await readBody(req);
+      const contentType = req.headers["content-type"] || "";
+      const auth = req.headers.authorization || "";
+      const key = auth.startsWith("Token ") ? auth.slice(6) : null;
+
+      const call = { method, path: route, query: Object.fromEntries(url.searchParams), token: key, at: Date.now(), shim: true };
+      state.calls.push(call);
+
+      if (key !== SHIM_KEY) {
+        call.status = 401;
+        return json(res, 401, { detail: "Unknown key" });
+      }
+      const failure = takeFailure(method, route);
+      if (failure) {
+        call.status = failure.status;
+        call.scriptedFailure = true;
+        return json(res, failure.status, { detail: "Server Error. Please retry." }, failure.retryAfter != null ? { "Retry-After": String(failure.retryAfter) } : {});
+      }
+
+      let body = null;
+      if (contentType.includes("application/json")) {
+        try { body = JSON.parse(raw.toString("utf8") || "{}"); } catch { body = null; }
+      } else if (contentType.includes("multipart/form-data")) {
+        call.parts = parseMultipart(raw, contentType);
+      }
+      call.body = body;
+      call.status = 200;
+
+      const url_ = (gid) => `https://shim.example/${gid}`;
+
+      if (route === "/me") return json(res, 200, { id: me.gid, name: me.name, email: me.email, groups: me.workspaces.map((w) => ({ id: w.gid, name: w.name })) });
+
+      if (route === "/containers") {
+        return json(res, 200, { containers: projects.map((p) => ({ id: p.gid, name: p.name, group: { id: "900", name: "Test Workspace" } })) });
+      }
+
+      if (route === "/parents" && method === "GET") {
+        const container = url.searchParams.get("container");
+        const parents = [...state.tasks.values()].filter((t) => !t.parent && t.projects?.includes(container)).map((t) => ({ id: t.gid, name: t.name, url: t.permalink_url }));
+        return json(res, 200, { parents });
+      }
+      if (route === "/parents" && method === "POST") {
+        const gid = nextGid();
+        const task = { gid, name: body?.name || "", notes: body?.body || "", projects: [body?.container], completed: false, parent: null, permalink_url: url_(gid), tags: [] };
+        state.tasks.set(gid, task);
+        return json(res, 201, { parent: { id: gid, name: task.name, url: task.permalink_url } });
+      }
+
+      let sm = /^\/parents\/([^/]+)\/items$/.exec(route);
+      if (sm) {
+        const parent = state.tasks.get(sm[1]);
+        if (!parent) return json(res, 404, { detail: "no such parent" });
+        if (method === "GET") {
+          const items = [...state.tasks.values()].filter((t) => t.parent === parent.gid).map((t) => ({ id: t.gid, url: t.permalink_url, body: t.notes }));
+          return json(res, 200, { items });
+        }
+        const gid = nextGid();
+        const task = { gid, name: body?.title || "", notes: body?.body || "", parent: parent.gid, completed: false, permalink_url: url_(gid), tags: [] };
+        state.tasks.set(gid, task);
+        return json(res, 201, { item: { id: gid, url: task.permalink_url } });
+      }
+
+      sm = /^\/items\/([^/]+)\/tags$/.exec(route);
+      if (sm && method === "POST") {
+        const task = state.tasks.get(sm[1]);
+        if (!task) return json(res, 404, { detail: "no such item" });
+        const name = body?.label || "";
+        if (!state.tags.has(name.toLowerCase())) state.tags.set(name.toLowerCase(), { gid: nextGid(), name });
+        task.tags.push(state.tags.get(name.toLowerCase()).gid);
+        return json(res, 200, {});
+      }
+
+      sm = /^\/items\/([^/]+)\/attachments$/.exec(route);
+      if (sm && method === "POST") {
+        const file = call.parts?.find((p) => p.name === "file");
+        if (!file) return json(res, 400, { detail: "file is required" });
+        state.attachments.push({ gid: nextGid(), parent: sm[1], filename: file.filename, size: file.size, contentType: file.contentType });
+        return json(res, 201, {});
+      }
+
+      call.status = 404;
+      return json(res, 404, { detail: `unhandled ${method} ${route}` });
     }
 
     // ---- Asana REST ------------------------------------------------------
@@ -325,5 +419,5 @@ export function createFakeAsana() {
 if (process.argv.includes("--serve")) {
   const fake = createFakeAsana();
   const info = await fake.listen(Number(process.env.PORT) || 8787);
-  console.log("fake Asana on", info.url, "\n  demo page:", info.demoUrl, "\n  PAT:", PAT);
+  console.log("fake Asana on", info.url, "\n  demo page:", info.demoUrl, "\n  PAT:", PAT, "\n  shim key:", SHIM_KEY);
 }

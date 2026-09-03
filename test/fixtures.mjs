@@ -6,10 +6,13 @@ import { test as base, expect, chromium } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFakeAsana, PAT, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
+import { fileURLToPath } from "node:url";
+import { createFakeAsana, PAT, SHIM_KEY, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
 import { buildExtension } from "./build.mjs";
 
-export { expect, PAT, OAUTH_CLIENT_ID };
+export { expect, PAT, SHIM_KEY, OAUTH_CLIENT_ID };
+
+const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
 
 export const test = base.extend({
   // One server + one built copy of the extension per worker.
@@ -25,18 +28,28 @@ export const test = base.extend({
 
   build: [
     async ({ fake }, use) => {
-      const built = await buildExtension({
-        apiBase: fake.apiBase,
-        oauthAuthorizeUrl: `${fake.url}/-/oauth_authorize`,
-        oauthTokenUrl: `${fake.url}/-/oauth_token`,
-        oauthRevokeUrl: `${fake.url}/-/oauth_revoke`,
-        oauthClientId: OAUTH_CLIENT_ID,
-        // Same retry budget as production, on a clock the suite can afford.
-        // Retry-After is honored as sent, so the 429 test still waits a real
-        // second; only the self-chosen backoff is scaled down.
-        backoffMs: 60,
-        maxBackoffMs: 240,
-      });
+      const built = await buildExtension(
+        {
+          // Same retry budget as production, on a clock the suite can afford.
+          // Retry-After is honored as sent, so the 429 test still waits a real
+          // second; only the self-chosen backoff is scaled down.
+          backoffMs: 60,
+          maxBackoffMs: 240,
+          destinations: {
+            asana: {
+              apiBase: fake.apiBase,
+              oauthAuthorizeUrl: `${fake.url}/-/oauth_authorize`,
+              oauthTokenUrl: `${fake.url}/-/oauth_token`,
+              oauthRevokeUrl: `${fake.url}/-/oauth_revoke`,
+              oauthClientId: OAUTH_CLIENT_ID,
+            },
+            shim: { apiBase: `${fake.url}/shim/v1` },
+          },
+        },
+        // The second adapter exists only in the test build. It is what proves
+        // background.js is destination-neutral.
+        { adapters: [{ id: "shim", source: SHIM_SOURCE }] },
+      );
       await use(built.dir);
       await built.cleanup();
     },
@@ -73,17 +86,18 @@ export const test = base.extend({
     await use(new URL(worker.url()).host);
   },
 
-  // Seeds storage as if the reviewer had already connected and picked a project.
+  // Seeds storage as if the reviewer had already connected and picked a place
+  // for notes to land.
   seed: async ({ worker, fake }, use) => {
     await use(async ({ sync = {}, local = {}, replace = false } = {}) => {
       const payload = {
         sync: replace ? sync : {
-          auth: { kind: "pat", token: PAT },
-          me: { gid: "42", name: "Test Reviewer", email: "reviewer@example.com" },
-          workspaces: [{ gid: "900", name: "Test Workspace" }],
-          workspace: "900",
-          project: "700",
-          projectName: "Prototype feedback",
+          destination: {
+            kind: "asana",
+            auth: { method: "pat", token: PAT },
+            container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "Test Workspace" } },
+          },
+          me: { id: "42", name: "Test Reviewer", email: "reviewer@example.com", groups: [{ id: "900", name: "Test Workspace" }] },
           ...sync,
         },
         // bmqDebug opens the shadow root so Playwright selectors can reach inside.
@@ -96,6 +110,21 @@ export const test = base.extend({
         await chrome.storage.local.set(local);
       }, payload);
     });
+  },
+
+  // The same, but pointed at the generic shim destination.
+  seedShim: async ({ seed }, use) => {
+    await use(() =>
+      seed({
+        sync: {
+          destination: {
+            kind: "shim",
+            auth: { method: "pat", token: SHIM_KEY },
+            container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "Test Workspace" } },
+          },
+        },
+      }),
+    );
   },
 
   // The prototype under review, with the overlay mounted.

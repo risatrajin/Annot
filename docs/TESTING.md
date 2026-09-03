@@ -7,7 +7,7 @@ the exact HTTP calls that server received.
 ```bash
 npm install
 npx playwright install chromium   # once
-npm test                          # whole suite, ~6 s
+npm test                          # whole suite, ~40 s
 npx playwright test test/e2e/flow.spec.mjs   # one file
 npm run fake-asana                # serve the fake by hand on :8787 and poke at it
 ```
@@ -22,14 +22,16 @@ Run it before every commit.
 | `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page, `openPopup()` for the popup. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, plus a tall section so scrolling can be tested. |
+| `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
 
 ## How it hangs together
 
 1. **Fake Asana** starts on a random port. `PAT` (`1/test-personal-access-token`)
    is pre-registered; OAuth issues its own access and refresh tokens.
-2. **Test build**: `buildExtension()` replaces the config block with the fake's
-   `apiBase`, OAuth URLs, and client id.
+2. **Test build**: `buildExtension()` deep-merges the fake's URLs into the
+   shipped `CONFIG`, and copies `test/shim/shim.js` into `destinations/` as a
+   second adapter, registered the same way a real one would be.
 3. **Chromium** is launched with `chromium.launchPersistentContext(profile, {
    channel: "chromium", headless: true, args: ["--disable-extensions-except=…",
    "--load-extension=…"] })`. `channel: "chromium"` selects the new headless
@@ -77,6 +79,12 @@ In-process tests reach the same state directly through the `fake` fixture
   subtask whose answer never reached the tab not being created twice, a note
   counted as sent when only its screenshot upload failed, and attachments
   arriving paced apart.
+- `destinations.spec.mjs` — the adapter contract, run against Asana and against
+  the shim by the same destination-blind driver: interface shape, connect,
+  containers, an idempotent parent, an item whose `BMQ ref:` survives a
+  round trip, tag and attach. Then a whole batch sent through the shim, retry
+  and resume through the shim, and the popup listing not-yet-ready
+  destinations as disabled.
 
 The test build keeps production's retry budget but scales the extension's own
 backoff down (`backoffMs: 60`, `maxBackoffMs: 240`), so the suite asserts the
@@ -84,4 +92,4 @@ shape of the backoff rather than sitting through 500 ms → 8 s for real.
 `Retry-After` is honored exactly as Asana sends it, so that path is timed for
 real.
 
-Keep the suite under 30 s.
+Keep the suite fast — it runs before every commit.

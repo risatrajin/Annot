@@ -17,19 +17,61 @@ BMQ is a Chrome extension (Manifest V3) for reviewing live prototypes. A reviewe
 ```
 extension/
   manifest.json        MV3. permissions: identity, storage, unlimitedStorage, activeTab, tabs, scripting. host_permissions: <all_urls> (needed for captureVisibleTab + injecting on any prototype URL) and https://app.asana.com/*
-  background.js        Service worker. The only file that talks to Asana. Also: captureVisibleTab, opening the report tab.
-  content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML. Sleeps unless the origin is in activeOrigins.
-  popup.html/.js       Connect Asana, choose project, toggle review for the current tab.
+  background.js        Service worker (type: module). Destination-neutral core: pacing, retries, credential storage and renewal, the resumable send loop, captureVisibleTab, opening the report tab. Knows no destination's API.
+  destinations/
+    index.js           ADAPTERS (what works) and CATALOG (what the popup lists, including "coming soon").
+    asana.js           The Asana adapter. The only file that knows Asana's REST shape.
+  content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
+  popup.html/.js       Choose a destination, connect, choose a container, toggle review for the current tab.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
   icons/
 ```
 
-Storage keys: `sync`: auth (`{kind: "oauth"|"pat", token, refresh_token?, expires_at?}`; a bare `token` string from 0.1.0 is migrated on read), me, workspaces, workspace, project, projectName. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), bmqDebug (opens the shadow root for tests).
+Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), bmqDebug (opens the shadow root for tests).
 
 Note shape (do not break; older notes in storage must keep loading):
 `{ id, title, desc, labels[], element, selector, rel_x, rel_y, abs_x, abs_y, screenshot (jpeg data URL | null), meta{browser, viewport}, page_url, page_title, author_name, created, sent: null | {gid, url, at} }`
 
-Asana calls used (background.js): `GET /users/me`, `GET /workspaces/{gid}/projects`, `GET /tasks?project=`, `POST /tasks`, `POST /tasks/{gid}/subtasks`, `GET /workspaces/{gid}/tags`, `POST /tags`, `POST /tasks/{gid}/addTag`, `POST /attachments` (multipart: parent, file). Outside `/api/1.0`: `/-/oauth_authorize`, `/-/oauth_token`, `/-/oauth_revoke`.
+Asana calls used (destinations/asana.js): `GET /users/me`, `GET /workspaces/{gid}/projects`, `GET /tasks?project=`, `POST /tasks`, `POST /tasks/{gid}/subtasks`, `GET /workspaces/{gid}/tags`, `POST /tags`, `POST /tasks/{gid}/addTag`, `POST /attachments` (multipart: parent, file). Outside `/api/1.0`: `/-/oauth_authorize`, `/-/oauth_token`, `/-/oauth_revoke`.
+
+## Adding a destination
+
+Destinations are adapters. The core in `background.js` does retries, pacing,
+credential storage and renewal, the resumable send and the panel status — none
+of that is ever reimplemented in an adapter, and an adapter never touches
+`chrome.storage` or `fetch` directly.
+
+To add one, write `extension/destinations/<kind>.js` exporting an object with:
+
+| Member | What it does |
+| --- | --- |
+| `id`, `name` | The storage key and the name shown to the reviewer. |
+| `words` | `{ container, parent, item }` — the destination's own nouns ("project/task/subtask", "board/column/card"). The popup and panel borrow them. |
+| `limits` | Optional `{ perMinute, uploadGapMs }`. The core does the waiting. |
+| `authMethods(config)` | The ways in this build supports: `{ id: "oauth" \| "pat", label, link?, field?, placeholder?, help? }`. Return only what is usable — an OAuth entry needs a client id. |
+| `authorize(ctx)` | The request headers for `ctx.auth`. The only place a credential is read. |
+| `connect(ctx, { method, token })` | → `{ auth, identity }`. `identity` is `{ id, name, email, groups[] }`. |
+| `refresh(ctx)` | → a fresh `auth`, or `null` when it cannot be renewed. Called before expiry and once on a 401. |
+| `revoke(ctx)` | Optional. Best effort on Disconnect. |
+| `errorText(status, json)` | Optional. The human part of an error body. |
+| `listContainers(ctx)` | → `[{ id, name, group: { id, name } }]`. |
+| `findOrCreateParent(ctx, { host, origin, reporter })` | → `{ id, url, name }`. Must find the existing one rather than making a second. |
+| `listItems(ctx, parentId)` | → `[{ id, url, body }]`. The core reads its `BMQ ref:` line out of `body` to resume a half-sent batch. |
+| `createItem(ctx, { parent, title, body, ref })` | → `{ id, url }`. `body` already carries the ref line. |
+| `tag(ctx, { itemId, label })` | |
+| `attach(ctx, { itemId, blob, filename })` | Pass `upload: true` to `ctx.http` so the core paces it. |
+
+`ctx` gives you `http(req)` (`{ method, path, body, form, upload }` — pacing,
+retries and renewal are already inside it), `config` (this destination's slice
+of `CONFIG.destinations`), `auth`, `container`, `identity`, and
+`with(patch)` for a context with something swapped in (used during `connect`,
+before the credential is stored).
+
+Then add it to `ADAPTERS` and flip its `CATALOG` entry to `ready: true` in
+`destinations/index.js`, add its `CONFIG.destinations.<kind>` block, and run the
+contract suite: `test/e2e/destinations.spec.mjs` drives every adapter through
+the same calls. `test/shim/shim.js` is a worked example — a whole adapter for a
+protocol that looks nothing like Asana's.
 
 ## Production work, in order
 
