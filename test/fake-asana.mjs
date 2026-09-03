@@ -75,6 +75,9 @@ export function createFakeAsana() {
     // Scripted failures: [{ method, path (substring), status, times, retryAfter }]
     failures: [],
     accessTokenTtl: 3600,
+    // Test knobs for paths that are otherwise hard to reach.
+    emptyProjects: false,
+    oauthOutcome: "code", // "code" | "denied" | "approval"
   };
 
   state.tokens.set(PAT, { kind: "pat" });
@@ -82,8 +85,10 @@ export function createFakeAsana() {
   const nextGid = () => String(++state.gid);
   const me = { gid: "42", name: "Test Reviewer", email: "reviewer@example.com", workspaces: [{ gid: "900", name: "Test Workspace" }] };
   const projects = [
-    { gid: "700", name: "Prototype feedback", team: { name: "Design" } },
-    { gid: "701", name: "Website rebuild", team: { name: "Design" } },
+    // Deliberately not in name order: the popup and onboarding must show the
+    // most recently modified first.
+    { gid: "701", name: "Website rebuild", team: { name: "Design" }, modified_at: "2026-08-30T09:00:00.000Z" },
+    { gid: "700", name: "Prototype feedback", team: { name: "Design" }, modified_at: "2026-09-02T09:00:00.000Z" },
   ];
 
   function takeFailure(method, path) {
@@ -165,7 +170,16 @@ export function createFakeAsana() {
       const redirect = url.searchParams.get("redirect_uri");
       state.calls.push({ method, path, query: Object.fromEntries(url.searchParams) });
       const to = new URL(redirect);
-      to.searchParams.set("code", OAUTH_CODE);
+      if (state.oauthOutcome === "denied") {
+        to.searchParams.set("error", "access_denied");
+        to.searchParams.set("error_description", "The user denied the request");
+      } else if (state.oauthOutcome === "approval") {
+        // What Asana sends back when a workspace gates new apps behind an admin.
+        to.searchParams.set("error", "access_denied");
+        to.searchParams.set("error_description", "This app requires approval from a workspace admin before it can be used");
+      } else {
+        to.searchParams.set("code", OAUTH_CODE);
+      }
       to.searchParams.set("state", url.searchParams.get("state") || "");
       res.writeHead(302, { Location: to.toString() });
       return res.end();
@@ -245,7 +259,7 @@ export function createFakeAsana() {
       if (route === "/me") return json(res, 200, { id: me.gid, name: me.name, email: me.email, groups: me.workspaces.map((w) => ({ id: w.gid, name: w.name })) });
 
       if (route === "/containers") {
-        return json(res, 200, { containers: projects.map((p) => ({ id: p.gid, name: p.name, group: { id: "900", name: "Test Workspace" } })) });
+        return json(res, 200, { containers: (state.emptyProjects ? [] : projects).map((p) => ({ id: p.gid, name: p.name, group: { id: "900", name: "Test Workspace" }, modified_at: p.modified_at })) });
       }
 
       if (route === "/parents" && method === "GET") {
@@ -331,7 +345,7 @@ export function createFakeAsana() {
     const permalink = (gid) => `https://app.asana.com/0/0/${gid}`;
 
     if (api.startsWith("/users/me")) return json(res, 200, { data: me });
-    if (/^\/workspaces\/[^/]+\/projects/.test(api)) return json(res, 200, { data: projects });
+    if (/^\/workspaces\/[^/]+\/projects/.test(api)) return json(res, 200, { data: state.emptyProjects ? [] : projects });
     if (/^\/workspaces\/[^/]+\/tags/.test(api)) return json(res, 200, { data: [...state.tags.values()] });
 
     if (api.startsWith("/tasks?") || api === "/tasks") {

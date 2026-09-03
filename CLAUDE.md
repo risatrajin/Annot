@@ -21,13 +21,15 @@ extension/
   destinations/
     index.js           ADAPTERS (what works) and CATALOG (what the popup lists, including "coming soon").
     asana.js           The Asana adapter. The only file that knows Asana's REST shape.
-  content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
-  popup.html/.js       Choose a destination, connect, choose a container, toggle review for the current tab.
+  content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML, coach marks and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
+  onboarding.html/.js  First run: three steps on one page (connect, project, try it). Opened by onInstalled and by the popup. Resumes at sync.onboarding.step.
+  demo/                A bundled practice site (index.html) plus practice.js, which sets window.__bmqPractice so content.js mounts in practice mode: same overlay, but Send previews the batch and calls nothing.
+  popup.html/.js       After setup: one status line and the review toggle. Before it: a button into onboarding.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
   icons/
 ```
 
-Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), bmqDebug (opens the shadow root for tests).
+Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), bmqPracticeNotes (Note[] — practice only, cleared on Finish), pendingReport (string), hints (`{reviewOn, firstNote, firstSend}` — each written the first time that hint is shown, so it never shows again), bmqDebug (opens the shadow root for tests). Also `sync`: onboarding (`{step: 1|2|3, done}`).
 
 Note shape (do not break; older notes in storage must keep loading):
 `{ id, title, desc, labels[], element, selector, rel_x, rel_y, abs_x, abs_y, screenshot (jpeg data URL | null), meta{browser, viewport}, page_url, page_title, author_name, created, sent: null | {gid, url, at} }`

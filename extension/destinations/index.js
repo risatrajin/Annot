@@ -9,10 +9,8 @@ export const ADAPTERS = { [asana.id]: asana };
 
 export const CATALOG = [
   { id: "asana", name: "Asana", ready: true },
-  { id: "linear", name: "Linear", ready: false },
-  { id: "jira", name: "Jira", ready: false },
-  { id: "github", name: "GitHub Issues", ready: false },
   { id: "notion", name: "Notion", ready: false },
+  { id: "clickup", name: "ClickUp", ready: false },
 ];
 
 export const adapterFor = (kind) => ADAPTERS[kind] || null;

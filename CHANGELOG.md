@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- First run is a three-step page (`onboarding.html`): connect, project, try it.
+  It opens on install and from the popup, and resumes at the step you left,
+  never from the start. A closed OAuth window keeps the step; a workspace that
+  gates apps behind an admin gets an explanation and a note to copy.
+- Step 3 is a bundled practice site with the real overlay in practice mode:
+  three coach marks dismissed by doing the thing, and a Send that previews the
+  batch instead of creating anything.
+- Three one-time hints in a real review — review is on, first note, first send —
+  each shown once and never two at a time.
+- The popup after setup is one status line: Connected · project · Change.
 - Destinations are adapters. `background.js` is now destination-neutral —
   pacing, retries, credential renewal, the resumable send and panel status live
   there and nowhere else — and Asana is the first adapter, in

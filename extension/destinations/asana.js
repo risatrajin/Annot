@@ -13,6 +13,13 @@ async function pkcePair() {
   return { verifier, challenge: b64url(digest) };
 }
 
+/** An error the UI can branch on without matching prose. */
+function coded(message, code) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
+
 /** OAuth token endpoint. Not routed through ctx.http: it is not an API call. */
 async function exchange(config, params) {
   const res = await fetch(config.oauthTokenUrl, {
@@ -51,16 +58,27 @@ async function oauthConnect(ctx) {
     code_challenge_method: "S256",
   })}`;
 
+  const cancelled = () => coded("Asana sign-in was closed before it finished.", "cancelled");
+
   let landed;
   try {
     landed = await chrome.identity.launchWebAuthFlow({ url, interactive: true });
   } catch (e) {
-    throw new Error(/closed|cancel/i.test(e?.message || "") ? "Asana sign-in was closed before it finished." : e.message);
+    if (/closed|cancel/i.test(e?.message || "")) throw cancelled();
+    throw new Error(e.message);
   }
-  if (!landed) throw new Error("Asana sign-in was closed before it finished.");
+  if (!landed) throw cancelled();
 
   const params = new URL(landed).searchParams;
-  if (params.get("error")) throw new Error(`Asana said: ${params.get("error_description") || params.get("error")}`);
+  const error = params.get("error");
+  if (error) {
+    const detail = params.get("error_description") || error;
+    // Enterprise workspaces can require an admin to approve the app first.
+    // Asana signals that through the OAuth error rather than a status code.
+    if (/approv|admin|not_authorized/i.test(`${error} ${detail}`)) throw coded(detail, "app_approval");
+    if (/denied|cancel/i.test(error)) throw cancelled();
+    throw new Error(`Asana said: ${detail}`);
+  }
   if (params.get("state") !== state) throw new Error("That sign-in did not come back the way it went out. Try again.");
   const code = params.get("code");
   if (!code) throw new Error("Asana did not return an authorization code. Try again.");
@@ -100,6 +118,16 @@ export const asana = {
   words: { container: "project", parent: "task", item: "subtask" },
   // Asana allows 150 requests a minute per user. background.js does the waiting.
   limits: { perMinute: 140, uploadGapMs: 350 },
+  // Shown when the reviewer has no projects to send to yet.
+  help: {
+    noContainers: {
+      text: "This Asana account has no projects yet. Make one in Asana, then come back and press Refresh.",
+      linkLabel: "Open Asana",
+      url: "https://app.asana.com/",
+    },
+    // Pasted by "Copy a note for your admin" when a workspace gates new apps.
+    appName: "BMQ",
+  },
 
   authMethods(config) {
     const methods = [];
@@ -160,13 +188,15 @@ export const asana = {
     });
   },
 
+  // Most recently modified first: the project someone is working in today is
+  // the one they are almost always looking for.
   async listContainers(ctx) {
     const out = [];
     for (const group of ctx.identity?.groups || []) {
-      const projects = await paged(ctx, `/workspaces/${group.id}/projects?archived=false&limit=100&opt_fields=name`);
-      out.push(...projects.map((p) => ({ id: p.gid, name: p.name, group })));
+      const projects = await paged(ctx, `/workspaces/${group.id}/projects?archived=false&limit=100&opt_fields=name,modified_at`);
+      out.push(...projects.map((p) => ({ id: p.gid, name: p.name, group, modified_at: p.modified_at || null })));
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    return out.sort((a, b) => (b.modified_at || "").localeCompare(a.modified_at || "") || a.name.localeCompare(b.name));
   },
 
   async findOrCreateParent(ctx, { host, origin, reporter }) {

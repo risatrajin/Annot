@@ -7,19 +7,20 @@ const stored = (page) => page.evaluate(() => chrome.storage.sync.get(null));
 const authOf = async (page) => (await stored(page)).destination?.auth;
 
 /** A destination chosen but not yet connected, which is where connect starts. */
-const chosen = (kind = "asana") => ({ replace: true, sync: { destination: { kind, auth: null, container: null } }, local: { activeOrigins: [] } });
+const chosen = (kind = "asana") => ({
+  replace: true,
+  sync: { destination: { kind, auth: null, container: null }, onboarding: { step: 1, done: false } },
+  local: { activeOrigins: [] },
+});
 
-test("connect with Asana OAuth, using PKCE", async ({ context, fake, seed, openPopup }) => {
+test("connect with Asana OAuth, using PKCE", async ({ fake, seed, openOnboarding }) => {
   await seed(chosen());
-  const page = context.pages()[0] ?? (await context.newPage());
-  await page.goto(fake.demoUrl);
 
-  const popup = await openPopup();
+  const popup = await openOnboarding();
   await popup.locator("#oauthBtn").click();
 
-  await expect(popup.locator("#ready")).toBeVisible();
+  await expect(popup.locator("#connected")).toBeVisible();
   await expect(popup.locator("#name")).toHaveText("Test Reviewer");
-  await expect(popup.locator("#how")).toContainText("your sign-in");
 
   // The authorize request asked for a code with an S256 challenge...
   const authorize = fake.state.calls.find((c) => c.path === "/-/oauth_authorize");
@@ -41,15 +42,13 @@ test("connect with Asana OAuth, using PKCE", async ({ context, fake, seed, openP
   expect(auth.expires_at).toBeGreaterThan(Date.now());
 });
 
-test("an expired access token is refreshed before the next call", async ({ context, fake, seed, bg, openPopup }) => {
+test("an expired access token is refreshed before the next call", async ({ fake, seed, bg, openOnboarding }) => {
   await seed(chosen());
-  const page = context.pages()[0] ?? (await context.newPage());
-  await page.goto(fake.demoUrl);
 
   fake.state.accessTokenTtl = 1; // Asana hands back a token that is already stale
-  const popup = await openPopup();
+  const popup = await openOnboarding();
   await popup.locator("#oauthBtn").click();
-  await expect(popup.locator("#ready")).toBeVisible();
+  await expect(popup.locator("#connected")).toBeVisible();
 
   const before = await authOf(popup);
   fake.state.calls.length = 0;

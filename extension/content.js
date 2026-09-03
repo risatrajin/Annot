@@ -4,12 +4,18 @@
   window.__bmq = true;
 
   const LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
-  const KEY = "notes:" + location.origin;
+  // Set by demo/practice.js when the overlay runs inside the onboarding iframe:
+  // same hover, same composer, same panel, but Send previews the batch instead
+  // of sending it, and practice notes are kept well away from real ones.
+  const PRACTICE = window.__bmqPractice || null;
+  const SITE = PRACTICE?.site || location.hostname;
+  const KEY = PRACTICE ? "bmqPracticeNotes" : "notes:" + location.origin;
   const send = (msg) => chrome.runtime.sendMessage(msg);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const initials = (n) => (n || "?").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const when = (ts) => { const m = (Date.now() - ts) / 6e4; return m < 1 ? "just now" : m < 60 ? `${Math.round(m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : new Date(ts).toLocaleDateString(); };
   const stamp = () => new Date().toISOString().slice(0, 10);
+  const sentence = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
   // Where notes go. Filled from background.js so the copy names the reviewer's
@@ -86,6 +92,26 @@
     .foot .btn-s { width: 100%; }
     .foot .hint { font: 400 12px/16px Inter, sans-serif; color: #868685; text-align: center; margin: 0; }
     .foot .err { font: 400 12px/16px Inter, sans-serif; color: #d03238; text-align: center; margin: 0; }
+    /* Never in the way: a coach mark is dismissed by doing the thing, and a
+       hint by time, so only a link inside one is clickable. */
+    .coach { position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px Inter, sans-serif; pointer-events: none; }
+    .coach a { pointer-events: auto; }
+    .coach b { display: block; font: 600 15px/22px Inter, sans-serif; color: #9fe870; margin-bottom: 2px; }
+    .coach .step { font: 600 11px/16px Inter, sans-serif; color: #868685; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+    .coach .go { margin-top: 10px; background: transparent; border: 0; padding: 0; color: #9fe870; font: 600 13px/18px Inter, sans-serif; text-decoration: underline; }
+    .preview { position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
+    .preview .box { background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 460px; max-width: 100%; max-height: 86vh; overflow: auto; }
+    .preview h2 { margin: 0 0 4px; font: 600 24px/31px Inter, sans-serif; letter-spacing: -.02em; }
+    .preview .lede { margin: 0 0 20px; font: 400 15px/22px Inter, sans-serif; color: #454745; }
+    .preview .parent { background: #e8ebe6; border-radius: 16px; padding: 16px 20px; }
+    .preview .parent .k { font: 600 11px/16px Inter, sans-serif; color: #868685; letter-spacing: .06em; text-transform: uppercase; }
+    .preview .parent .v { font: 600 16px/24px Inter, sans-serif; }
+    .preview ul { list-style: none; margin: 12px 0 0; padding: 0; }
+    .preview li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 4px; border-top: 1px solid #e8ebe6; }
+    .preview li .n { width: 26px; height: 26px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 12px/1 Inter, sans-serif; }
+    .preview li .t { font: 600 15px/20px Inter, sans-serif; }
+    .preview li .m { font: 400 12px/16px Inter, sans-serif; color: #868685; margin-top: 2px; }
+    .preview .btn-p { width: 100%; margin-top: 20px; }
     .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px Inter, sans-serif; box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
     .gate { position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; }
@@ -128,7 +154,11 @@
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", renderMarkers);
     await load();
-    if (!me) gate(); else render();
+    if (!me && PRACTICE) me = { name: "You" };
+    if (!me) return gate();
+    render();
+    if (PRACTICE) { togglePanel(true); showCoach(); }
+    else hintOnce("reviewOn", HINTS.reviewOn);
   }
 
   function unmount() {
@@ -174,6 +204,7 @@
     ui.hover.style.width = r.width + 4 + "px"; ui.hover.style.height = r.height + 4 + "px";
     ui.hover.classList.toggle("low", r.top < 30);
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
+    coachDone("hover");
   }
   function onClick(e) {
     if (!root || !review || inHost(e.target)) return;
@@ -253,12 +284,18 @@
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
         page_url: location.href, page_title: document.title, author_name: me.name, created: Date.now(), sent: null });
       hint = null;
-      await persist(); closeCard(c); togglePanel(true); render(); toast("Added. Send when the list is done.");
+      const first = items.length === 1;
+      await persist(); closeCard(c); togglePanel(true); render();
+      coachDone("note");
+      if (first) hintOnce("firstNote", HINTS.firstNote); else toast("Added. Send when the list is done.");
     }
   }
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.
   async function screenshot(d) {
+    // Practice runs in an iframe, so a visible-tab capture would be cropped
+    // against the wrong viewport. Nothing is sent anywhere either way.
+    if (PRACTICE) return null;
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)));
     const r = await send({ type: "capture" }); if (!r?.ok) return null;
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = r.dataUrl; });
@@ -291,6 +328,69 @@
     $('[data-act="del"]', c).onclick = async () => { items = items.filter((n) => n !== it); await persist(); closeCard(); render(); };
   }
 
+  // ---------- coach marks and one-time hints ----------
+  // One bubble at a time, ever. Coach marks run in practice mode and are
+  // dismissed by doing the thing; hints run in a real review and are shown
+  // once each, remembered in local.hints.
+
+  const COACH = [
+    { id: "hover", step: "Step 1 of 3", title: "Hover the page", text: "Move your cursor over anything. The section under it lights up." },
+    { id: "note", step: "Step 2 of 3", title: "Click to write a note", text: "Click the section you just highlighted, say what should change, then Add to list." },
+    { id: "panel", step: "Step 3 of 3", title: "Your list lives here", text: "Notes collect in this panel. Press Send when the list is done." },
+  ];
+  const HINTS = {
+    reviewOn: { title: "Review is on", text: "Hover anything, click to add a note." },
+    firstNote: { title: "That is one", text: "Keep adding. Send when the list is done." },
+  };
+
+  let bubble = null;
+  let coachAt = PRACTICE ? 0 : -1;
+
+  function clearBubble() { bubble?.remove(); bubble = null; }
+
+  /** anchor: an element in the shadow root, or null to sit bottom-centre. */
+  function showBubble({ step, title, text, html, anchor, place = "above" }) {
+    clearBubble();
+    const b = el("div", "coach", `${step ? `<div class="step">${esc(step)}</div>` : ""}<b>${esc(title)}</b>${html || esc(text)}`);
+    root.appendChild(b);
+    bubble = b;
+    // Stay clear of the panel when it is open, so the bubble never covers the
+    // list it is talking about.
+    const right = (panelOpen ? 380 : 0) + 12;
+    const r = anchor?.getBoundingClientRect();
+    if (r && r.width) {
+      const top = place === "above" ? r.top - b.offsetHeight - 12 : r.bottom + 12;
+      b.style.top = Math.max(12, Math.min(innerHeight - b.offsetHeight - 12, top)) + "px";
+      b.style.left = Math.max(12, Math.min(innerWidth - b.offsetWidth - right, r.left + r.width / 2 - b.offsetWidth / 2)) + "px";
+    } else {
+      b.style.bottom = "92px";
+      b.style.left = Math.max(12, (innerWidth - right) / 2 - b.offsetWidth / 2) + "px";
+    }
+    return b;
+  }
+
+  function showCoach() {
+    if (!PRACTICE || coachAt < 0 || coachAt >= COACH.length) return clearBubble();
+    const c = COACH[coachAt];
+    showBubble({ ...c, anchor: c.id === "panel" ? ui.panel : ui.fab, place: c.id === "panel" ? "below" : "above" });
+  }
+
+  /** Advances past `id` if that is the mark currently on screen. */
+  function coachDone(id) {
+    if (!PRACTICE || COACH[coachAt]?.id !== id) return;
+    coachAt += 1;
+    showCoach();
+  }
+
+  async function hintOnce(id, body) {
+    if (PRACTICE) return;
+    const { hints = {} } = await chrome.storage.local.get("hints");
+    if (hints[id]) return;
+    await chrome.storage.local.set({ hints: { ...hints, [id]: Date.now() } });
+    const b = showBubble({ ...body, anchor: ui.fab });
+    setTimeout(() => { if (bubble === b) clearBubble(); }, 9000);
+  }
+
   // ---------- render ----------
   const STATUS = { queued: "Queued", sending: "Sending…", failed: "Failed" };
   function statusPill(it) {
@@ -317,7 +417,7 @@
     ui.panel?.remove();
     const pending = items.filter((i) => !i.sent);
     const p = el("div", "panel", `<div class="ph"><h3>Notes</h3><button class="x" data-act="close" aria-label="Close">✕</button></div>
-      <div class="sub">${esc(location.hostname)} · ${items.length} note${items.length === 1 ? "" : "s"}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
+      <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
       <div class="list">${items.length ? items.map((it, i) => `<div class="item ${it.sent ? "sent" : ""}" data-id="${it.id}">
         <span class="num">${i + 1}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
         <div class="m">${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span></div>
@@ -325,8 +425,8 @@
         : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
       <div class="foot">
         <button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
-        <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>
-        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : `${esc(dest.words.item || "Notes")}s with screenshots, under “Prototype review: ${esc(location.hostname)}” in your chosen ${esc(dest.words.container || "project")}.`}</p>
+        ${PRACTICE ? "" : `<button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`}
+        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`}</p>
         <button class="btn-t" data-act="clear" style="align-self:center" ${items.length ? "" : "disabled"}>Clear list</button>
       </div>`);
     ui.panel = p; root.appendChild(p);
@@ -334,7 +434,8 @@
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
     $$(".item", p).forEach((row) => row.onclick = () => { const it = items.find((n) => n.id === row.dataset.id); if (new URL(it.page_url).pathname !== location.pathname) { location.href = it.page_url; return; } const { y } = locate(it); scrollTo({ top: y - innerHeight / 2, behavior: "smooth" }); setTimeout(() => openDetail(it), 250); });
     $('[data-act="clear"]', p).onclick = async () => { if (!confirm("Remove every note for this site from this browser?")) return; items = []; await persist(); render(); };
-    $('[data-act="report"]', p).onclick = () => send({ type: "report", html: reportHtml() });
+    const report = $('[data-act="report"]', p);
+    if (report) report.onclick = () => send({ type: "report", html: reportHtml() });
     $('[data-act="send"]', p).onclick = sendBatch;
   }
 
@@ -365,10 +466,35 @@
     render();
   }
 
+  // Practice mode never calls the destination. It shows exactly what the batch
+  // would create, then finishes onboarding.
+  function previewBatch(pending) {
+    clearBubble();
+    coachAt = COACH.length;
+    const p = el("div", "preview", `<div class="box">
+      <h2>This is what would be created</h2>
+      <p class="lede">Nothing has been sent. In a real review, pressing Send makes this in ${esc(dest.name)}.</p>
+      <div class="parent"><div class="k">${esc(dest.words.parent || "Parent")}</div><div class="v">Prototype review: ${esc(SITE)}</div></div>
+      <ul>${pending.map((it, i) => `<li><span class="n">${i + 1}</span><div><div class="t">${esc(it.title)}</div>
+        <div class="m">${esc(dest.words.item || "item")}${it.labels.length ? ` · ${it.labels.map(esc).join(", ")}` : ""} · screenshot attached</div></div></li>`).join("")}</ul>
+      <button class="btn-p" data-act="finish">Finish</button>
+    </div>`);
+    root.appendChild(p);
+    $('[data-act="finish"]', p).onclick = async () => {
+      $('[data-act="finish"]', p).disabled = true;
+      items = [];
+      await persist();
+      await send({ type: "onboarding-set", step: 3, done: true });
+      p.remove();
+      render();
+    };
+  }
+
   async function sendBatch() {
     if (sending) return;
     const pending = items.filter((i) => !i.sent);
     if (!pending.length) return;
+    if (PRACTICE) { coachDone("panel"); return previewBatch(pending); }
 
     sending = true;
     liveStatus.clear();
@@ -390,6 +516,10 @@
       say(`${r.sent} sent, ${failed} still waiting. Press Send again to retry ${failed === 1 ? "it" : "them"}.`, true);
     } else if (r.parent?.url) {
       sayHtml(`Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in ${esc(dest.name)} ↗</a>`);
+      hintOnce("firstSend", {
+        title: "Everything landed here",
+        html: `<a href="${esc(r.parent.url)}" target="_blank" style="color:#9fe870">${esc(r.parent.name)} ↗</a><br>Next time it goes to the same ${esc(dest.words.parent || "task")}.`,
+      });
     }
     if (r.sent) toast(`${r.sent} note${r.sent > 1 ? "s" : ""} sent to ${r.destination || dest.name}`);
   }
@@ -402,9 +532,9 @@
   });
 
   function reportHtml() {
-    return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(location.hostname)}</title>
+    return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
 <style>body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px Inter,system-ui,sans-serif}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px Inter,sans-serif;cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px Inter,sans-serif;padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}}</style></head><body><main>
-<h1>Prototype review: ${esc(location.hostname)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${stamp()} · exported by ${esc(me?.name || "")}</p>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${stamp()} · exported by ${esc(me?.name || "")}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button></div>
 ${items.map((it, i) => `<section class="note"><h2><span>${i + 1}</span>${esc(it.title)}</h2><div>${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div><div class="meta">On ${esc(it.element)} · ${esc(it.page_url)} · ${esc(it.author_name)} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>${it.desc ? `<p>${esc(it.desc)}</p>` : ""}${it.screenshot ? `<img src="${it.screenshot}" alt="">` : ""}</section>`).join("")}
 </main></body></html>`;
@@ -412,5 +542,6 @@ ${items.map((it, i) => `<section class="note"><h2><span>${i + 1}</span>${esc(it.
 
   function toast(m) { const t = el("div", "toast", `<i></i>${esc(m)}`); root.appendChild(t); setTimeout(() => t.remove(), 2800); }
 
-  chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => { if (activeOrigins.includes(location.origin)) mount(); });
+  if (PRACTICE) mount();
+  else chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => { if (activeOrigins.includes(location.origin)) mount(); });
 })();

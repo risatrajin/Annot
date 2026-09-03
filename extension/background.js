@@ -15,6 +15,9 @@ const CONFIG = {
   maxBackoffMs: 8000,
   perMinute: 140,
   attachmentGapMs: 350,
+  // Where the extension lives once it is listed. Placeholder until then; the
+  // "Invite your team" copy in onboarding pastes it.
+  storeUrl: "https://chrome.google.com/webstore/detail/REPLACE_WITH_STORE_ID",
   destinations: {
     asana: {
       apiBase: "https://app.asana.com/api/1.0",
@@ -72,6 +75,42 @@ async function forgetDestination(keepKind) {
   await chrome.storage.sync.remove([DEST_KEY, "me", ...LEGACY_KEYS]);
   if (keepKind) await writeDestination({ kind: keepKind, auth: null, container: null });
 }
+
+// ---- onboarding -----------------------------------------------------------
+// sync.onboarding = { step, done }. Reopening resumes where the reviewer left
+// off, never from the start.
+
+const ONBOARDING_KEY = "onboarding";
+const FIRST_STEP = 1;
+const LAST_STEP = 3;
+
+async function readOnboarding() {
+  const { [ONBOARDING_KEY]: o } = await chrome.storage.sync.get(ONBOARDING_KEY);
+  return { step: FIRST_STEP, done: false, ...(o || {}) };
+}
+
+async function writeOnboarding(patch) {
+  const clean = Object.fromEntries(Object.entries(patch || {}).filter(([, v]) => v !== undefined));
+  const next = { ...(await readOnboarding()), ...clean };
+  next.step = Math.min(LAST_STEP, Math.max(FIRST_STEP, Number(next.step) || FIRST_STEP));
+  await chrome.storage.sync.set({ [ONBOARDING_KEY]: next });
+  return next;
+}
+
+async function openOnboarding(step) {
+  if (step) await writeOnboarding({ step });
+  const url = chrome.runtime.getURL("onboarding.html");
+  // Reuse the tab if it is already open rather than stacking copies.
+  const [open] = await chrome.tabs.query({ url });
+  if (open) return chrome.tabs.update(open.id, { active: true });
+  return chrome.tabs.create({ url });
+}
+
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason !== "install") return;
+  await writeOnboarding({ step: FIRST_STEP, done: false });
+  await openOnboarding();
+});
 
 // ---- pacing and retries ---------------------------------------------------
 // A destination answers 429 when the reviewer goes over its rate limit, and 5xx
@@ -239,6 +278,9 @@ async function settings() {
     connected: !!(destination?.auth && me),
     container: destination?.container || null,
     me: me || null,
+    onboarding: await readOnboarding(),
+    storeUrl: CONFIG.storeUrl,
+    help: adapter?.help || null,
   };
 }
 
@@ -262,9 +304,10 @@ async function connect({ method, token }) {
   } catch (e) {
     await forgetDestination(adapter.id);
     // "Reconnect from the popup" is useless advice while connecting.
-    throw new Error(e.message === REJECTED(adapter.name) || e.message === SIGN_IN_AGAIN(adapter.name)
-      ? `${adapter.name} did not accept that. Check the credential and try again.`
-      : e.message);
+    const rejected = e.message === REJECTED(adapter.name) || e.message === SIGN_IN_AGAIN(adapter.name);
+    const wrapped = new Error(rejected ? `${adapter.name} did not accept that. Check the credential and try again.` : e.message);
+    wrapped.code = e.code || null; // onboarding branches on this, not on prose
+    throw wrapped;
   }
   await writeDestination({ kind: adapter.id, auth: result.auth, container: destination?.container || null });
   await chrome.storage.sync.set({ me: result.identity });
@@ -391,6 +434,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "connect": return sendResponse({ ok: true, me: await connect(msg) });
       case "disconnect": { await disconnect(); return sendResponse({ ok: true }); }
       case "containers": return sendResponse({ ok: true, containers: await listContainers() });
+      case "onboarding": return sendResponse({ ok: true, onboarding: await readOnboarding() });
+      case "onboarding-set": return sendResponse({ ok: true, onboarding: await writeOnboarding({ step: msg.step, done: msg.done }) });
+      case "open-onboarding": { await openOnboarding(msg.step); return sendResponse({ ok: true }); }
       case "pick-container": { await pickContainer(msg.container); return sendResponse({ ok: true }); }
       case "capture": {
         const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
@@ -410,7 +456,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
       default: return sendResponse({ ok: false, error: "unknown message" });
     }
-  })().catch((err) => sendResponse({ ok: false, error: err.message }));
+  })().catch((err) => sendResponse({ ok: false, error: err.message, code: err.code || null }));
   return true;
 });
 

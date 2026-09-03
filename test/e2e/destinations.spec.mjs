@@ -174,17 +174,18 @@ test("retry and resume work the same on a destination that is not Asana", async 
   expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);
 });
 
-test("the popup lists destinations that are not ready yet, disabled", async ({ context, fake, seed, openPopup }) => {
-  await seed({ replace: true, sync: {}, local: { activeOrigins: [] } });
-  const page = context.pages()[0] ?? (await context.newPage());
-  await page.goto(fake.demoUrl);
+test("a destination added to the catalog shows up in onboarding on its own", async ({ seed, openOnboarding }) => {
+  await seed({ replace: true, sync: { onboarding: { step: 1, done: false } } });
 
-  const popup = await openPopup();
-  await expect(popup.locator("#pick")).toBeVisible();
-  // Every catalog entry is shown; only the ready ones can be clicked.
-  const ready = popup.locator(".dest:not([disabled])");
-  const notReady = popup.locator(".dest[disabled]");
-  await expect(ready).toHaveCount(2); // asana + the test-build shim
-  expect(await notReady.count()).toBeGreaterThan(0);
-  await expect(notReady.first().locator(".soon")).toHaveText("Coming soon");
+  const page = await openOnboarding();
+  // Nothing about the picker is hard-coded: the test build's extra adapter is
+  // listed and pickable next to Asana, with the not-yet-ready ones disabled.
+  await expect(page.locator('.dest[data-kind="shim"]')).toBeEnabled();
+  await expect(page.locator(".dest:not([disabled])")).toHaveCount(2);
+  expect(await page.locator(".dest[disabled]").count()).toBeGreaterThan(0);
+
+  await page.locator('.dest[data-kind="shim"]').click();
+  await expect(page.locator("#tokenLabel")).toHaveText("Shim key");
+  await expect(page.locator("#oauthBtn")).toBeHidden();
+  await expect(page.locator("#patBox")).toBeVisible();
 });

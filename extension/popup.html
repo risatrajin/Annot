@@ -27,40 +27,23 @@
   .lead { margin: 0 0 4px; color: var(--body); }
   .how { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12px; line-height: 16px; color: var(--mute); }
   .how b { color: var(--body); font-weight: 600; }
-  .dests { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-  .dest { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin: 0; padding: 12px 16px; border-radius: 24px; background: var(--canvas-soft); text-align: left; }
-  .dest .soon { font: 600 11px/16px Inter, sans-serif; color: var(--mute); }
-  .back { background: transparent; color: var(--mute); font-size: 12px; padding: 0 0 8px; margin: 0; width: auto; text-align: left; }
+  .status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 4px; padding: 12px 16px; background: var(--canvas-soft); border-radius: 16px; font-size: 13px; line-height: 18px; color: var(--body); }
+  .status b { color: var(--ink); font-weight: 600; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: none; }
+  .status a { color: var(--ink); }
   .hide { display: none; }
 </style>
 </head>
 <body>
 <h1><i></i> BMQ</h1>
 
-<section id="pick">
-  <p class="lead">Where should notes go?</p>
-  <div class="dests" id="destList"></div>
-  <div class="fine">More destinations are on the way. Each reviewer connects their own account; nothing is stored outside your browser.</div>
-</section>
-
-<section id="connect" class="hide">
-  <button class="back" id="backToPick">← Choose another destination</button>
-  <p class="lead">Connect your own <b id="destName"></b> account. Notes you send arrive under your name, in a place you choose.</p>
-  <button id="oauthBtn" class="primary">Connect</button>
-  <button class="link" id="showPat">Use a personal access token instead</button>
-  <div id="patBox" class="hide">
-    <label for="token" id="tokenLabel">Personal access token</label>
-    <input id="token" type="password" autocomplete="off">
-    <button id="connectBtn">Connect with token</button>
-    <div class="fine" id="tokenHelp"></div>
-  </div>
+<section id="setup">
+  <p class="lead" id="setupLead">BMQ is not set up yet.</p>
+  <button id="setupBtn" class="primary">Set up BMQ</button>
 </section>
 
 <section id="ready" class="hide">
-  <div class="who"><div class="av" id="av"></div><div><b id="name"></b><span id="email"></span></div></div>
-  <p class="how" id="how"></p>
-  <label for="project" id="containerLabel">Notes go to this project</label>
-  <select id="project"><option value="">Loading…</option></select>
+  <p class="status" id="status"></p>
   <button id="toggle" class="primary">Review this page</button>
   <div class="fine" id="tabHint"></div>
   <button class="link" id="disconnect">Disconnect</button>
