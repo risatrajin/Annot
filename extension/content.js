@@ -272,7 +272,9 @@
   // itself: by the time the capture returns, the reviewer may have opened a
   // second composer, and that one is not ours to remove.
   function closeCard(which) {
-    if (which && which !== card) { which.remove(); which.marker?.remove(); return; }
+    // Guarded because these are wired to click handlers: a stray event object
+    // must close whatever is open, not be treated as the card to remove.
+    if (which instanceof Element && which !== card) { which.remove(); which.marker?.remove(); return; }
     card?.remove(); card = null;
     ghost?.remove(); ghost = null;
   }
@@ -292,7 +294,7 @@
     setTimeout(() => $("#t", c).focus(), 0);
     c.addEventListener("click", (e) => { const ch = e.target.closest("[data-l]"); if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true"); });
     c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeCard(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
-    $$('[data-act="cancel"]', c).forEach((b) => b.onclick = closeCard);
+    $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => closeCard());
     $('[data-act="add"]', c).onclick = submit;
     async function submit() {
       const title = $("#t", c).value.trim(); if (!title) return $("#t", c).focus();
@@ -340,7 +342,7 @@
       <div class="actions" style="justify-content:flex-end">${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
-    $('[data-act="close"]', c).onclick = closeCard;
+    $('[data-act="close"]', c).onclick = () => closeCard();
     $('[data-act="del"]', c).onclick = async () => { items = items.filter((n) => n !== it); await persist(); closeCard(); render(); };
   }
 

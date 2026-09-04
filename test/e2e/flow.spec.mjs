@@ -75,3 +75,37 @@ test("notes stay in the browser until Send is pressed", async ({ demo, seed, fak
   expect(callPaths(fake).filter((p) => p.startsWith("POST"))).toHaveLength(0);
   expect(fake.state.tasks.size).toBe(0);
 });
+
+test("the composer and the detail card both close from their ✕", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const host = page.locator("#bmq-host");
+
+  // ✕ on the composer.
+  await page.locator('[data-testid="hero-heading"]').click();
+  await expect(host.locator(".card")).toBeVisible();
+  await host.locator('.card .x').click();
+  await expect(host.locator(".card")).toHaveCount(0);
+  // The pending marker goes with it, rather than being left on the page.
+  await expect(host.locator(".marker")).toHaveCount(0);
+
+  // Cancel does the same.
+  await page.locator("#hero-copy").click();
+  await host.locator('.card [data-act="cancel"].btn-s').click();
+  await expect(host.locator(".card")).toHaveCount(0);
+  await expect(host.locator(".marker")).toHaveCount(0);
+
+  // ✕ on the detail card of a saved note.
+  await page.locator("#pricing-copy").click();
+  await host.locator(".card #t").fill("A note to reopen");
+  await host.locator('.card [data-act="add"]').click();
+  await expect(host.locator(".panel .item")).toHaveCount(1);
+
+  await host.locator(".marker").first().click();
+  await expect(host.locator(".card")).toBeVisible();
+  await host.locator(".card .x").click();
+  await expect(host.locator(".card")).toHaveCount(0);
+  // Closing a detail card must not delete the note it was showing.
+  await expect(host.locator(".panel .item")).toHaveCount(1);
+  await expect(host.locator(".marker")).toHaveCount(1);
+});
