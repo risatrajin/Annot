@@ -16,7 +16,7 @@ const CONFIG = {
   perMinute: 140,
   attachmentGapMs: 350,
   // Where the extension lives once it is listed. Placeholder until then; the
-  // "Invite your team" copy in onboarding pastes it.
+  // "Invite your team" copy pastes it.
   storeUrl: "https://chrome.google.com/webstore/detail/REPLACE_WITH_STORE_ID",
   destinations: {
     asana: {
@@ -80,7 +80,12 @@ async function forgetDestination(keepKind) {
   if (keepKind) await writeDestination({ kind: keepKind, auth: null, container: null });
 }
 
-/** The reviewer's name, typed at first run. A connected tool later replaces it with its own identity. */
+/**
+ * The reviewer's name, typed into the modal on their first review. Its
+ * presence is what "the first run is done" means — there is no separate flag,
+ * and any sync.onboarding an older build left behind is ignored.
+ * A connected tool later replaces it with its own identity.
+ */
 async function setReviewer(name) {
   const clean = String(name || "").trim().slice(0, 80);
   if (!clean) throw new Error("Type your name first.");
@@ -88,53 +93,6 @@ async function setReviewer(name) {
   await chrome.storage.sync.set({ me: { ...(me || {}), name: clean } });
   return { name: clean };
 }
-
-// ---- onboarding -----------------------------------------------------------
-// sync.onboarding = { flow, step, done }. Two flows share one page:
-//   start   1 Your name · 2 Try it            first run; done = practice finished
-//   connect 1 Connect · 2 Project             optional, whenever someone wants
-//                                             notes to land in a tool
-// Reopening resumes where the reviewer left off, never from the start.
-
-const ONBOARDING_KEY = "onboarding";
-const FLOWS = { start: 2, connect: 2 };
-const FIRST_STEP = 1;
-
-async function readOnboarding() {
-  const { [ONBOARDING_KEY]: o } = await chrome.storage.sync.get(ONBOARDING_KEY);
-  const saved = o || {};
-  // Older builds had one three-step flow: 1 connect, 2 project, 3 try it.
-  if (!saved.flow && saved.step) {
-    return saved.done || saved.step === 3
-      ? { flow: "start", step: 2, done: !!saved.done }
-      : { flow: "connect", step: saved.step, done: false };
-  }
-  return { flow: "start", step: FIRST_STEP, done: false, ...saved };
-}
-
-async function writeOnboarding(patch) {
-  const clean = Object.fromEntries(Object.entries(patch || {}).filter(([, v]) => v !== undefined));
-  const next = { ...(await readOnboarding()), ...clean };
-  if (!FLOWS[next.flow]) next.flow = "start";
-  next.step = Math.min(FLOWS[next.flow], Math.max(FIRST_STEP, Number(next.step) || FIRST_STEP));
-  await chrome.storage.sync.set({ [ONBOARDING_KEY]: next });
-  return next;
-}
-
-async function openOnboarding(step, flow) {
-  if (step || flow) await writeOnboarding({ step: step || FIRST_STEP, flow });
-  const url = chrome.runtime.getURL("onboarding.html");
-  // Reuse the tab if it is already open rather than stacking copies.
-  const [open] = await chrome.tabs.query({ url });
-  if (open) return chrome.tabs.update(open.id, { active: true });
-  return chrome.tabs.create({ url });
-}
-
-chrome.runtime.onInstalled.addListener(async ({ reason }) => {
-  if (reason !== "install") return;
-  await writeOnboarding({ flow: "start", step: FIRST_STEP, done: false });
-  await openOnboarding();
-});
 
 // ---- pacing and retries ---------------------------------------------------
 // A destination answers 429 when the reviewer goes over its rate limit, and 5xx
@@ -305,7 +263,6 @@ async function settings() {
     reviewer: me?.name || null,
     container: destination?.container || null,
     me: me || null,
-    onboarding: await readOnboarding(),
     storeUrl: CONFIG.storeUrl,
     help: adapter?.help || null,
   };
@@ -333,7 +290,7 @@ async function connect({ method, token }) {
     // "Reconnect from the popup" is useless advice while connecting.
     const rejected = e.message === REJECTED(adapter.name) || e.message === SIGN_IN_AGAIN(adapter.name);
     const wrapped = new Error(rejected ? `${adapter.name} did not accept that. Check the credential and try again.` : e.message);
-    wrapped.code = e.code || null; // onboarding branches on this, not on prose
+    wrapped.code = e.code || null; // the connect modal branches on this, not on prose
     throw wrapped;
   }
   await writeDestination({ kind: adapter.id, auth: result.auth, container: destination?.container || null });
@@ -461,9 +418,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "connect": return sendResponse({ ok: true, me: await connect(msg) });
       case "disconnect": { await disconnect(); return sendResponse({ ok: true }); }
       case "containers": return sendResponse({ ok: true, containers: await listContainers() });
-      case "onboarding": return sendResponse({ ok: true, onboarding: await readOnboarding() });
-      case "onboarding-set": return sendResponse({ ok: true, onboarding: await writeOnboarding({ flow: msg.flow, step: msg.step, done: msg.done }) });
-      case "open-onboarding": { await openOnboarding(msg.step, msg.flow); return sendResponse({ ok: true }); }
       case "set-reviewer": return sendResponse({ ok: true, me: await setReviewer(msg.name) });
       case "pick-container": { await pickContainer(msg.container); return sendResponse({ ok: true }); }
       case "capture": {

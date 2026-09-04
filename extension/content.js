@@ -4,12 +4,8 @@
   window.__bmq = true;
 
   const LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
-  // Set by demo/practice.js when the overlay runs inside the onboarding iframe:
-  // same hover, same composer, same panel, but Send previews the batch instead
-  // of sending it, and practice notes are kept well away from real ones.
-  const PRACTICE = window.__bmqPractice || null;
-  const SITE = PRACTICE?.site || location.hostname;
-  const KEY = PRACTICE ? "bmqPracticeNotes" : "notes:" + location.origin;
+  const SITE = location.hostname;
+  const KEY = "notes:" + location.origin;
   const send = (msg) => chrome.runtime.sendMessage(msg);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const initials = (n) => (n || "?").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -103,27 +99,17 @@
     .coach b { display: block; font: 600 15px/22px Inter, sans-serif; color: #9fe870; margin-bottom: 2px; }
     .coach .step { font: 600 11px/16px Inter, sans-serif; color: #868685; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
     .coach .go { margin-top: 10px; background: transparent; border: 0; padding: 0; color: #9fe870; font: 600 13px/18px Inter, sans-serif; text-decoration: underline; }
-    .preview { position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
-    .preview .box { background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 460px; max-width: 100%; max-height: 86vh; overflow: auto; }
-    .preview h2 { margin: 0 0 4px; font: 600 24px/31px Inter, sans-serif; letter-spacing: -.02em; }
-    .preview .lede { margin: 0 0 20px; font: 400 15px/22px Inter, sans-serif; color: #454745; }
-    .preview .parent { background: #e8ebe6; border-radius: 16px; padding: 16px 20px; }
-    .preview .parent .k { font: 600 11px/16px Inter, sans-serif; color: #868685; letter-spacing: .06em; text-transform: uppercase; }
-    .preview .parent .v { font: 600 16px/24px Inter, sans-serif; }
-    .preview ul { list-style: none; margin: 12px 0 0; padding: 0; }
-    .preview li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 4px; border-top: 1px solid #e8ebe6; }
-    .preview li .n { width: 26px; height: 26px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 12px/1 Inter, sans-serif; }
-    .preview li .t { font: 600 15px/20px Inter, sans-serif; }
-    .preview li .m { font: 400 12px/16px Inter, sans-serif; color: #868685; margin-top: 2px; }
-    .preview .btn-p { width: 100%; margin-top: 20px; }
+    .modal { position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
+    .modal .box { position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
+    .modal h2 { margin: 0 0 6px; font: 600 24px/31px Inter, sans-serif; letter-spacing: -.02em; }
+    .modal .lede { margin: 0 0 20px; font: 400 15px/22px Inter, sans-serif; color: #454745; }
+    .modal label { display: block; font: 600 14px/20px Inter, sans-serif; margin: 0 0 6px; }
+    .modal input[type=text] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px Inter, sans-serif; }
+    .modal input:focus { outline: 2px solid #9fe870; outline-offset: 0; }
+    .modal .btn-p { width: 100%; margin-top: 16px; }
+    .modal .fine { margin: 12px 0 0; font: 400 13px/18px Inter, sans-serif; color: #868685; text-align: center; }
     .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px Inter, sans-serif; box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
-    .gate { position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; }
-    .gate form { background: #fff; border-radius: 24px; padding: 32px; width: 400px; max-width: 92vw; }
-    .gate h2 { margin: 0 0 6px; font: 900 26px/32px Inter, sans-serif; letter-spacing: -.02em; }
-    .gate p { margin: 0 0 16px; font: 400 15px/22px Inter, sans-serif; color: #454745; }
-    .gate input { width: 100%; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px Inter, sans-serif; }
-    .gate .btn-p { width: 100%; margin-top: 16px; }
   `;
 
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
@@ -159,11 +145,11 @@
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", renderMarkers);
     await load();
-    if (!me && PRACTICE) me = { name: "You" };
-    if (!me) return gate();
+    // The first review on any site starts by asking who is reviewing. Once a
+    // name exists this never appears again.
+    if (!me) return askWhoIsReviewing();
     render();
-    if (PRACTICE) { togglePanel(true); showCoach(); }
-    else hintOnce("reviewOn", HINTS.reviewOn);
+    hintOnce("reviewOn", HINTS.reviewOn);
   }
 
   function unmount() {
@@ -174,11 +160,42 @@
     root?.host.remove(); root = null; ui = {}; card = null; ghost = null;
   }
 
-  function gate() {
-    const g = el("div", "gate", `<form><h2>Who is reviewing?</h2><p>Your name goes on every note so the team knows who raised it.</p><input placeholder="Your name" required><button class="btn-p" type="submit">Start reviewing</button></form>`);
-    root.appendChild(g);
-    const input = $("input", g); setTimeout(() => input.focus(), 0);
-    $("form", g).addEventListener("submit", (e) => { e.preventDefault(); const n = input.value.trim(); if (!n) return; me = { name: n }; chrome.storage.sync.set({ me }); g.remove(); render(); });
+  /**
+   * The whole first run: one modal over the page the reviewer is already on.
+   * Shown the first time review is switched on and never again, because a
+   * name in sync.me is what "already set up" means.
+   */
+  function askWhoIsReviewing() {
+    const m = el("div", "modal", `<form class="box">
+      <h2>Who is reviewing?</h2>
+      <p class="lede">Your name goes on every note, so the team knows who raised it.</p>
+      <label for="who">Your name</label>
+      <input type="text" id="who" placeholder="Your name" autocomplete="name" maxlength="80">
+      <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
+      <p class="fine">Notes stay in this browser until you make a report.</p>
+    </form>`);
+    root.appendChild(m);
+
+    const input = $("#who", m);
+    const start = $('[data-act="start"]', m);
+    setTimeout(() => input.focus(), 0);
+
+    // The page underneath must not see any of this.
+    m.addEventListener("keydown", (e) => e.stopPropagation());
+    input.addEventListener("input", () => { start.disabled = !input.value.trim(); });
+
+    $("form", m).addEventListener("submit", async (e) => {
+      e.preventDefault(); // Enter submits
+      const name = input.value.trim();
+      if (!name) return;
+      start.disabled = true;
+      const r = await send({ type: "set-reviewer", name });
+      if (!r?.ok) { start.disabled = false; return; }
+      me = r.me;
+      m.remove();
+      render();
+      hintOnce("reviewOn", HINTS.reviewOn);
+    });
   }
 
   function toggleMode() { review = !review; const b = $('[data-act="mode"]'); b.textContent = review ? "Review on" : "Review off"; b.classList.toggle("on", review); ui.hover.hidden = true; closeCard(); }
@@ -209,13 +226,12 @@
     ui.hover.style.width = r.width + 4 + "px"; ui.hover.style.height = r.height + 4 + "px";
     ui.hover.classList.toggle("low", r.top < 30);
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
-    coachDone("hover");
   }
   function onClick(e) {
     if (!root || !review || inHost(e.target)) return;
     e.preventDefault(); e.stopPropagation();
     if (card) closeCard();
-    if (!me) return gate();
+    if (!me) return askWhoIsReviewing();
     const n = pick(e.clientX, e.clientY); if (!n) return;
     const r = n.getBoundingClientRect();
     openComposer({
@@ -291,7 +307,6 @@
       hint = null;
       const first = items.length === 1;
       await persist(); closeCard(c); togglePanel(true); render();
-      coachDone("note");
       if (first) hintOnce("firstNote", HINTS.firstNote()); else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
     }
   }
@@ -300,7 +315,6 @@
   async function screenshot(d) {
     // Practice runs in an iframe, so a visible-tab capture would be cropped
     // against the wrong viewport. Nothing is sent anywhere either way.
-    if (PRACTICE) return null;
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)));
     const r = await send({ type: "capture" }); if (!r?.ok) return null;
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = r.dataUrl; });
@@ -333,23 +347,16 @@
     $('[data-act="del"]', c).onclick = async () => { items = items.filter((n) => n !== it); await persist(); closeCard(); render(); };
   }
 
-  // ---------- coach marks and one-time hints ----------
-  // One bubble at a time, ever. Coach marks run in practice mode and are
-  // dismissed by doing the thing; hints run in a real review and are shown
-  // once each, remembered in local.hints.
+  // ---------- one-time hints ----------
+  // One bubble at a time, ever. Shown once each on the real page and
+  // remembered in local.hints.
 
-  const COACH = [
-    { id: "hover", step: "Step 1 of 3", title: "Hover the page", text: "Move your cursor over anything. The section under it lights up." },
-    { id: "note", step: "Step 2 of 3", title: "Click to write a note", text: "Click the section you just highlighted, say what should change, then Add to list." },
-    { id: "panel", step: "Step 3 of 3", title: "Your list lives here", text: "Notes collect in this panel. When the list is done, look at the report." },
-  ];
   const HINTS = {
     reviewOn: { title: "Review is on", text: "Hover anything, click to add a note." },
     firstNote: () => ({ title: "That is one", text: linked ? "Keep adding. Send when the list is done." : "Keep adding. Make the report when the list is done." }),
   };
 
   let bubble = null;
-  let coachAt = PRACTICE ? 0 : -1;
 
   function clearBubble() { bubble?.remove(); bubble = null; }
 
@@ -374,21 +381,7 @@
     return b;
   }
 
-  function showCoach() {
-    if (!PRACTICE || coachAt < 0 || coachAt >= COACH.length) return clearBubble();
-    const c = COACH[coachAt];
-    showBubble({ ...c, anchor: c.id === "panel" ? ui.panel : ui.fab, place: c.id === "panel" ? "below" : "above" });
-  }
-
-  /** Advances past `id` if that is the mark currently on screen. */
-  function coachDone(id) {
-    if (!PRACTICE || COACH[coachAt]?.id !== id) return;
-    coachAt += 1;
-    showCoach();
-  }
-
   async function hintOnce(id, body) {
-    if (PRACTICE) return;
     const { hints = {} } = await chrome.storage.local.get("hints");
     if (hints[id]) return;
     await chrome.storage.local.set({ hints: { ...hints, [id]: Date.now() } });
@@ -407,7 +400,7 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); if (panelOpen) renderPanel(); const n = items.filter((i) => !i.sent).length; $("#count").textContent = !linked && !PRACTICE ? (items.length ? `${items.length} note${items.length === 1 ? "" : "s"}` : "BMQ") : n ? `${n} to send` : items.length ? "All sent" : "BMQ"; }
+  function render() { renderMarkers(); if (panelOpen) renderPanel(); const n = items.filter((i) => !i.sent).length; $("#count").textContent = !linked ? (items.length ? `${items.length} note${items.length === 1 ? "" : "s"}` : "BMQ") : n ? `${n} to send` : items.length ? "All sent" : "BMQ"; }
   function renderMarkers() {
     if (!root) return;
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
@@ -429,13 +422,12 @@
         ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></div>`).join("")
         : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
       <div class="foot">
-        ${PRACTICE ? `<button class="btn-p" data-act="send" ${pending.length ? "" : "disabled"}>Preview the report</button>`
-          : linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
+        ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
             <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`
           : `<button class="btn-p" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`}
-        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : PRACTICE || linked
+        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : linked
           ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
-          : `Notes stay in this browser until you make a report. <a href="#" data-act="connect">Send to a tool instead</a>`}</p>
+          : `Notes stay in this browser until you make a report.`}</p>
         <button class="btn-t" data-act="clear" style="align-self:center" ${items.length ? "" : "disabled"}>Clear list</button>
       </div>`);
     ui.panel = p; root.appendChild(p);
@@ -447,8 +439,6 @@
     if (report) report.onclick = () => send({ type: "report", html: reportHtml() });
     const sendBtn = $('[data-act="send"]', p);
     if (sendBtn) sendBtn.onclick = sendBatch;
-    const connectLink = $('[data-act="connect"]', p);
-    if (connectLink) connectLink.onclick = (e) => { e.preventDefault(); send({ type: "open-onboarding", flow: "connect", step: 1 }); };
   }
 
   function say(text, isError) { hint = { html: esc(text), error: !!isError }; paintHint(); }
@@ -478,35 +468,10 @@
     render();
   }
 
-  // Practice mode never calls the destination. It shows exactly what the batch
-  // would create, then finishes onboarding.
-  function previewBatch(pending) {
-    clearBubble();
-    coachAt = COACH.length;
-    const p = el("div", "preview", `<div class="box">
-      <h2>This is what your report holds</h2>
-      <p class="lede">Nothing has been sent. In a real review this becomes a PDF with screenshots, or tasks in a tool like Asana if you connect one.</p>
-      <div class="parent"><div class="k">Report</div><div class="v">Prototype review: ${esc(SITE)}</div></div>
-      <ul>${pending.map((it, i) => `<li><span class="n">${i + 1}</span><div><div class="t">${esc(it.title)}</div>
-        <div class="m">${it.labels.length ? `${it.labels.map(esc).join(", ")} · ` : ""}screenshot attached</div></div></li>`).join("")}</ul>
-      <button class="btn-p" data-act="finish">Finish</button>
-    </div>`);
-    root.appendChild(p);
-    $('[data-act="finish"]', p).onclick = async () => {
-      $('[data-act="finish"]', p).disabled = true;
-      items = [];
-      await persist();
-      await send({ type: "onboarding-set", flow: "start", step: 2, done: true });
-      p.remove();
-      render();
-    };
-  }
-
   async function sendBatch() {
     if (sending) return;
     const pending = items.filter((i) => !i.sent);
     if (!pending.length) return;
-    if (PRACTICE) { coachDone("panel"); return previewBatch(pending); }
 
     sending = true;
     liveStatus.clear();
@@ -554,6 +519,5 @@ ${items.map((it, i) => `<section class="note"><h2><span>${i + 1}</span>${esc(it.
 
   function toast(m) { const t = el("div", "toast", `<i></i>${esc(m)}`); root.appendChild(t); setTimeout(() => t.remove(), 2800); }
 
-  if (PRACTICE) mount();
-  else chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => { if (activeOrigins.includes(location.origin)) mount(); });
+  chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => { if (activeOrigins.includes(location.origin)) mount(); });
 })();

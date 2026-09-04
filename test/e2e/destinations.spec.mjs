@@ -174,18 +174,20 @@ test("retry and resume work the same on a destination that is not Asana", async 
   expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);
 });
 
-test("a destination added to the catalog shows up in onboarding on its own", async ({ seed, openOnboarding }) => {
-  await seed({ replace: true, sync: { onboarding: { step: 1, done: false } } });
+test("a destination added to the catalog is offered on its own", async ({ seed, bg }) => {
+  await seed({ replace: true, sync: {} });
 
-  const page = await openOnboarding();
   // Nothing about the picker is hard-coded: the test build's extra adapter is
-  // listed and pickable next to Asana, with the not-yet-ready ones disabled.
-  await expect(page.locator('.dest[data-kind="shim"]')).toBeEnabled();
-  await expect(page.locator(".dest:not([disabled])")).toHaveCount(2);
-  expect(await page.locator(".dest[disabled]").count()).toBeGreaterThan(0);
+  // listed and ready next to Asana, with the not-yet-built ones marked.
+  const s = await bg({ type: "settings" });
+  const ready = s.catalog.filter((d) => d.ready).map((d) => d.id);
+  expect(ready).toEqual(["asana", "shim"]);
+  expect(s.catalog.filter((d) => !d.ready).length).toBeGreaterThan(0);
 
-  await page.locator('.dest[data-kind="shim"]').click();
-  await expect(page.locator("#tokenLabel")).toHaveText("Shim key");
-  await expect(page.locator("#oauthBtn")).toBeHidden();
-  await expect(page.locator("#patBox")).toBeVisible();
+  // Choosing it surfaces that adapter's own way in, not Asana's.
+  expect((await bg({ type: "choose", kind: "shim" })).ok).toBe(true);
+  const chosen = await bg({ type: "settings" });
+  expect(chosen.name).toBe("Shim");
+  expect(chosen.authMethods.map((m) => m.id)).toEqual(["pat"]);
+  expect(chosen.authMethods[0].field).toBe("Shim key");
 });

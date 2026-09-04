@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- The first run happens on the prototype itself. Nothing opens on install; the
+  first time review is switched on, the overlay asks who is reviewing in one
+  modal over the page. A name in `sync.me` is what "set up" means, so it is
+  asked once, ever. `onboarding.html`, the bundled practice site and the
+  practice mode in the overlay are gone.
 - Reports first. Onboarding is now: your name, then the practice site. Nothing
   to connect. The panel leads with "Report with screenshots (PDF)" and offers
   "Send to a tool instead"; Send appears only once a tool is connected and a

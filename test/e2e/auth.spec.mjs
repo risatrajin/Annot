@@ -9,18 +9,17 @@ const authOf = async (page) => (await stored(page)).destination?.auth;
 /** A destination chosen but not yet connected, which is where connect starts. */
 const chosen = (kind = "asana") => ({
   replace: true,
-  sync: { destination: { kind, auth: null, container: null }, onboarding: { step: 1, done: false } },
+  sync: { destination: { kind, auth: null, container: null } },
   local: { activeOrigins: [] },
 });
 
-test("connect with Asana OAuth, using PKCE", async ({ fake, seed, openOnboarding }) => {
+test("connect with Asana OAuth, using PKCE", async ({ fake, seed, bg, worker }) => {
   await seed(chosen());
 
-  const popup = await openOnboarding();
-  await popup.locator("#oauthBtn").click();
-
-  await expect(popup.locator("#connected")).toBeVisible();
-  await expect(popup.locator("#name")).toHaveText("Test Reviewer");
+  const r = await bg({ type: "connect", method: "oauth" });
+  expect(r.ok).toBe(true);
+  expect(r.me.name).toBe("Test Reviewer");
+  const popup = { evaluate: (fn) => worker.evaluate(fn) };
 
   // The authorize request asked for a code with an S256 challenge...
   const authorize = fake.state.calls.find((c) => c.path === "/-/oauth_authorize");
@@ -42,13 +41,12 @@ test("connect with Asana OAuth, using PKCE", async ({ fake, seed, openOnboarding
   expect(auth.expires_at).toBeGreaterThan(Date.now());
 });
 
-test("an expired access token is refreshed before the next call", async ({ fake, seed, bg, openOnboarding }) => {
+test("an expired access token is refreshed before the next call", async ({ fake, seed, bg, worker }) => {
   await seed(chosen());
 
   fake.state.accessTokenTtl = 1; // Asana hands back a token that is already stale
-  const popup = await openOnboarding();
-  await popup.locator("#oauthBtn").click();
-  await expect(popup.locator("#connected")).toBeVisible();
+  expect((await bg({ type: "connect", method: "oauth" })).ok).toBe(true);
+  const popup = { evaluate: (fn) => worker.evaluate(fn) };
 
   const before = await authOf(popup);
   fake.state.calls.length = 0;

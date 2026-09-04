@@ -7,7 +7,7 @@ the exact HTTP calls that server received.
 ```bash
 npm install
 npx playwright install chromium   # once
-npm test                          # whole suite, ~65 s
+npm test                          # whole suite, ~46 s
 npx playwright test test/e2e/flow.spec.mjs   # one file
 npm run fake-asana                # serve the fake by hand on :8787 and poke at it
 ```
@@ -22,7 +22,6 @@ Run it before every commit.
 | `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page, `openPopup()` for the popup. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, plus a tall section so scrolling can be tested. |
-| `test/e2e/screenshots.spec.mjs` | Not assertions: drives the three onboarding steps and saves a PNG of each. Skipped unless `BMQ_SHOTS` names a directory — `BMQ_SHOTS=/tmp/shots npx playwright test test/e2e/screenshots.spec.mjs`. |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
 
@@ -67,8 +66,11 @@ In-process tests reach the same state directly through the `fake` fixture
 - `flow.spec.mjs` — hover, click, compose, two notes, send, per-call assertions
   on order (parent task → subtask → tag → multipart attachment), report tab.
   Also: nothing is sent before Send is pressed.
-- `popup.spec.mjs` — connect with a PAT, bad token is reported and not stored,
-  project picker, turning review on for a site, disconnect.
+- `firstrun.spec.mjs` — the name modal: it appears on the first review, saves
+  through background.js, submits on Enter, and is never shown again once a name
+  exists.
+- `popup.spec.mjs` — the line before a name exists, the two status lines after,
+  turning review on for a site, and disconnect keeping the reviewer.
 - `auth.spec.mjs` — the OAuth round trip through `launchWebAuthFlow` (PKCE
   challenge and verifier are both asserted), proactive refresh of an expired
   access token, 401 → refresh → retry, a dead refresh token disconnecting with
@@ -86,16 +88,8 @@ In-process tests reach the same state directly through the `fake` fixture
   round trip, tag and attach. Then a whole batch sent through the shim, retry
   and resume through the shim, and the popup listing not-yet-ready
   destinations as disabled.
-- `onboarding.spec.mjs` — install opens step 1; reopening resumes at the saved
-  step; the destination picker; a closed OAuth window keeping the step; the
-  admin-approval path and the note it copies; projects ordered by recency,
-  searched, and the outcome sentence; an empty project list; the invite text;
-  the practice site making zero API calls and finishing onboarding; and the
-  three first-review hints appearing once each, one at a time.
 
-Loading the extension into a fresh profile counts as an install, so every test
-starts with the extension opening `onboarding.html` by itself. The `context`
-fixture closes that tab and hands what happened to the `install` fixture.
+
 
 The test build keeps production's retry budget but scales the extension's own
 backoff down (`backoffMs: 60`, `maxBackoffMs: 240`), so the suite asserts the

@@ -75,27 +75,9 @@ export const test = base.extend({
       headless: true,
       args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`],
     });
-    // Loading into a fresh profile is an install, so the extension opens
-    // onboarding.html by itself. Capture it and close it, so specs start from a
-    // known set of tabs; the install fixture below is how a spec observes it.
-    let sw = context.serviceWorkers()[0];
-    if (!sw) sw = await context.waitForEvent("serviceworker");
-    let opened = null;
-    for (let i = 0; i < 30 && !opened; i++) {
-      opened = context.pages().find((p) => p.url().endsWith("onboarding.html")) || null;
-      if (!opened) await new Promise((r) => setTimeout(r, 100));
-    }
-    context.bmqInstall = { url: opened?.url() || null };
-    await opened?.close();
-
     await use(context);
     await context.close();
     await rm(profile, { recursive: true, force: true });
-  },
-
-  /** What the extension did to this profile on install. */
-  install: async ({ context }, use) => {
-    await use(context.bmqInstall);
   },
 
   worker: async ({ context }, use) => {
@@ -120,9 +102,6 @@ export const test = base.extend({
             container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "Test Workspace" } },
           },
           me: { id: "42", name: "Test Reviewer", email: "reviewer@example.com", groups: [{ id: "900", name: "Test Workspace" }] },
-          // Most specs run as an already-set-up reviewer. onboarding.spec seeds
-          // its own value to start part-way through the flow.
-          onboarding: { flow: "start", step: 2, done: true },
           ...sync,
         },
         // bmqDebug opens the shadow root so Playwright selectors can reach inside.
@@ -175,20 +154,6 @@ export const test = base.extend({
       return page.evaluate((m) => chrome.runtime.sendMessage(m), message);
     });
     await page?.close();
-  },
-
-  // Opens onboarding.html in a background tab, at whatever step storage says.
-  openOnboarding: async ({ context, worker, extensionId }, use) => {
-    await use(async () => {
-      const url = `chrome-extension://${extensionId}/onboarding.html`;
-      const [page] = await Promise.all([
-        context.waitForEvent("page"),
-        worker.evaluate((u) => chrome.tabs.create({ url: u, active: false }), url),
-      ]);
-      await page.waitForLoadState();
-      await page.locator("#steps .s").first().waitFor();
-      return page;
-    });
   },
 
   // Opens popup.html in a background tab so the demo page stays the active tab,
