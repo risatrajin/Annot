@@ -67,8 +67,9 @@ In-process tests reach the same state directly through the `fake` fixture
   on order (parent task → subtask → tag → multipart attachment), report tab.
   Also: nothing is sent before Send is pressed.
 - `avatar.spec.mjs` — the same name always draws the same avatar and two names
-  never collide, the modal previews it as you type, a note's detail card
-  carries its author's, and nothing is fetched from anywhere to draw one.
+  do not collide, every pick comes from the vendored definition, ids are unique
+  per avatar, the modal previews it as you type, a note's detail card carries
+  its author's, and nothing is fetched from anywhere to draw one.
 - `firstrun.spec.mjs` — the name modal: it appears on the first review, saves
   through background.js, submits on Enter, and is never shown again once a name
   exists.

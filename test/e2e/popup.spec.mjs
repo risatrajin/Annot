@@ -70,7 +70,8 @@ test("the reviewer has an avatar and can change their name from the popup", asyn
   await page.goto(fake.demoUrl);
 
   const popup = await openPopup();
-  await expect(popup.locator("#av svg text")).toHaveText("R");
+  await expect(popup.locator("#av svg")).toBeVisible();
+  const before = await popup.locator("#av svg").innerHTML();
   await expect(popup.locator("#status")).toHaveText("Reviewing as Rajin · Reports only");
   await expect(popup.locator("#editForm")).toBeHidden();
 
@@ -86,7 +87,7 @@ test("the reviewer has an avatar and can change their name from the popup", asyn
   await expect(popup.locator("#editForm")).toBeHidden();
   await expect(popup.locator("#reviewBox")).toBeVisible();
   await expect(popup.locator("#status")).toHaveText("Reviewing as Ada Lovelace · Reports only");
-  await expect(popup.locator("#av svg text")).toHaveText("A");
+  expect(await popup.locator("#av svg").innerHTML()).not.toBe(before);
 
   const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
   expect(me.name).toBe("Ada Lovelace");

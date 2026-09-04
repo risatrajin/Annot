@@ -1,4 +1,5 @@
-// Avatars are generated from the name, locally. No network call, ever.
+// Avatars are DiceBear's "Glyphs" style, rendered from the vendored definition.
+// Generated from the name, locally. No network call, ever.
 
 import { test, expect } from "../fixtures.mjs";
 
@@ -10,26 +11,36 @@ test("the same name always draws the same avatar, a different one does not", asy
 
   const drawn = await popup.evaluate(() => {
     const svg = (n) => BMQAvatar.avatarSvg(n);
-    // The label echoes what was typed; the drawing is what must be stable.
-    const drawing = (n) => svg(n).replace(/aria-label="[^"]*"/, "");
+    // The label echoes what was typed, and ids are namespaced per avatar; what
+    // must be stable is which artwork and colour a name lands on.
+    const drawing = (n) => JSON.stringify(BMQAvatar.pick(n));
     return {
       stable: svg("Rajin") === svg("Rajin"),
       caseAndSpaceInsensitive: drawing("Rajin") === drawing("  rajin "),
       differs: drawing("Rajin") !== drawing("Ada"),
-      // Two people whose names start the same still get told apart.
-      sameLetterDiffers: drawing("Rajin") !== drawing("Rosa"),
-      glyphs: [BMQAvatar.glyph("Rajin"), BMQAvatar.glyph("ada lovelace"), BMQAvatar.glyph(""), BMQAvatar.glyph("চন্দ্র")],
+      picks: [BMQAvatar.pick("Rajin"), BMQAvatar.pick("Ada Lovelace")],
+      // Every draw comes from the vendored definition, nothing invented.
+      variants: Object.keys(BMQGlyphsDefinition.components.shape.variants).length,
+      palette: BMQGlyphsDefinition.colors.glyph.values,
       // Nothing typed can escape the SVG.
       escaped: svg('<img src=x onerror=alert(1)>').includes("<img"),
+      // Two avatars in one document must not share mask ids.
+      uniqueIds: svg("Rajin").match(/id="([^"]+)"/)[1] !== svg("Ada").match(/id="([^"]+)"/)[1],
     };
   });
 
   expect(drawn.stable).toBe(true);
   expect(drawn.caseAndSpaceInsensitive).toBe(true);
   expect(drawn.differs).toBe(true);
-  expect(drawn.sameLetterDiffers).toBe(true);
-  expect(drawn.glyphs).toEqual(["R", "A", "?", "\u099A"]);
   expect(drawn.escaped).toBe(false);
+  expect(drawn.uniqueIds).toBe(true);
+
+  // The style ships 35 shapes and 7 colours; a pick is always one of each.
+  expect(drawn.variants).toBe(35);
+  for (const p of drawn.picks) {
+    expect(drawn.palette).toContain(p.color);
+    expect(p.variant).toMatch(/^variant\d{2}$/);
+  }
 });
 
 test("the name modal previews the avatar as you type", async ({ context, fake, seed }) => {
@@ -42,11 +53,11 @@ test("the name modal previews the avatar as you type", async ({ context, fake, s
 
   await modal.locator("#who").fill("Rajin");
   await expect(modal.locator("#avName")).toHaveText("Rajin");
+  await expect(modal.locator("#avPreview svg")).toBeVisible();
   const rajin = await modal.locator("#avPreview svg").innerHTML();
-  expect(await modal.locator("#avPreview text").textContent()).toBe("R");
 
   await modal.locator("#who").fill("Ada");
-  await expect(modal.locator("#avPreview text")).toHaveText("A");
+  await expect(modal.locator("#avName")).toHaveText("Ada");
   const ada = await modal.locator("#avPreview svg").innerHTML();
   expect(ada).not.toBe(rajin);
 
@@ -67,8 +78,9 @@ test("a note's detail card carries its author's avatar", async ({ demo, seed }) 
   await host(page).locator(".marker").first().click();
   const avatar = host(page).locator(".card .av svg");
   await expect(avatar).toBeVisible();
-  await expect(avatar.locator("text")).toHaveText("T"); // Test Reviewer
   await expect(avatar).toHaveAttribute("aria-label", "Test Reviewer");
+  // The Glyphs artwork: a tinted ground, a glyph, and the shoulder silhouette.
+  await expect(avatar.locator("ellipse")).toHaveCount(2);
 });
 
 test("drawing an avatar makes no network request", async ({ context, fake, seed }) => {
@@ -80,7 +92,7 @@ test("drawing an avatar makes no network request", async ({ context, fake, seed 
 
   await page.goto(fake.demoUrl);
   await host(page).locator("#who").fill("Rajin");
-  await expect(host(page).locator("#avPreview text")).toHaveText("R");
+  await expect(host(page).locator("#avPreview svg")).toBeVisible();
   await host(page).locator("#who").press("Enter");
   await expect(host(page).locator(".fab")).toBeVisible();
 

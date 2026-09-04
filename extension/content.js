@@ -56,7 +56,7 @@
     .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #e8ebe6; color: #0e0f0c; font-size: 13px; }
     .shot { display: block; width: 100%; border-radius: 12px; margin: 10px 0 4px; border: 1px solid #e8ebe6; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: 400 12px/16px Inter, sans-serif; color: #868685; margin-top: 8px; }
-    .av { width: 26px; height: 26px; flex: none; display: block; }
+    .av { width: 28px; height: 28px; flex: none; display: block; border-radius: 10px; overflow: hidden; }
     .av svg { display: block; width: 100%; height: 100%; }
     .pill { display: inline-flex; font: 600 12px/16px Inter, sans-serif; padding: 3px 10px; border-radius: 999px; background: #e8ebe6; color: #454745; }
     .pill.queued { background: #e8ebe6; color: #454745; }
@@ -108,7 +108,7 @@
     .modal .btn-p { width: 100%; margin-top: 16px; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px Inter, sans-serif; color: #868685; text-align: center; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px Inter, sans-serif; color: #454745; }
-    .modal .preview .av { width: 36px; height: 36px; flex: none; display: block; }
+    .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
     .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px Inter, sans-serif; box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
   `;

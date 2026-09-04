@@ -55,7 +55,7 @@ async function toggleReview() {
   const on = activeOrigins.includes(origin);
   await chrome.storage.local.set({ activeOrigins: on ? activeOrigins.filter((o) => o !== origin) : [...activeOrigins, origin] });
   try { await chrome.tabs.sendMessage(tab.id, { type: on ? "stop" : "start" }); }
-  catch { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["avatar.js", "content.js"] }); if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" }); }
+  catch { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["glyphs.js", "avatar.js", "content.js"] }); if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" }); }
   window.close();
 }
 

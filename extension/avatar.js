@@ -1,26 +1,15 @@
-// A reviewer's avatar, generated from their name and nothing else.
+// A reviewer's avatar, drawn from their name and nothing else.
 //
-// DiceBear's hosted API would be a third-party network call, and BMQ makes
-// none: every request goes to the reviewer's own destination. Its npm build
-// would be a bundled dependency, and this codebase has no bundler. So the same
-// idea is done here in about thirty lines: hash the name, pick a glyph and a
-// colour pair from the design system, draw an SVG. Same name, same avatar,
-// forever, on every machine, offline.
-//
-// Colours come only from docs/DESIGN.md tokens, so a wall of avatars still
-// reads as one brand rather than a bag of random hues. Sage is deliberately
-// absent: it is the canvas colour, and an avatar in it has no visible edge.
+// The artwork is DiceBear's "Glyphs" style, vendored in glyphs.js under CC BY
+// 4.0 (see the attribution there). DiceBear's own runtime is not used: its
+// HTTP API would be a third-party request and BMQ makes none, and its npm
+// build needs a bundler this codebase does not have. What is here is a small
+// renderer for the style definition, which is a closed little format — a
+// canvas of elements, one "shape" component with 35 variants, and one colour
+// slot. Same name, same avatar, on every machine, offline.
 
 (function (root) {
-  const PALETTE = [
-    { bg: "#0e0f0c", fg: "#9fe870" }, // ink / lime
-    { bg: "#9fe870", fg: "#0e0f0c" }, // lime / ink
-    { bg: "#163300", fg: "#9fe870" }, // ink-deep / lime
-    { bg: "#e2f6d5", fg: "#163300" }, // lime pale / ink-deep
-    { bg: "#c5edab", fg: "#0e0f0c" }, // lime neutral / ink
-    { bg: "#ffc091", fg: "#0e0f0c" }, // accent orange / ink
-    { bg: "#38c8ff", fg: "#0e0f0c" }, // accent cyan / ink
-  ];
+  const DEF = root.BMQGlyphsDefinition;
 
   /** FNV-1a: small, fast, and stable across browsers and versions. */
   function hash(text) {
@@ -32,32 +21,68 @@
     return h;
   }
 
-  /** The one character drawn in the middle. */
-  function glyph(name) {
-    const first = String(name || "").trim().match(/[\p{L}\p{N}]/u);
-    return first ? first[0].toUpperCase() : "?";
-  }
+  const escapeText = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Attribute values from the definition are generated data, but they are still
+  // interpolated into markup, so they get the same treatment as anything else.
+  const attr = (k, v) => `${k}="${escapeText(v)}"`;
 
-  const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  /**
+   * Renders one element of the definition. `colors` maps a colour slot name to
+   * the hex chosen for this avatar; `components` resolves a component
+   * reference (only "shape" exists today) to its chosen variant.
+   */
+  function renderElement(node, colors, components, prefix) {
+    if (node.type === "component") {
+      const variant = components[node.name];
+      if (!variant) return "";
+      const inner = variant.elements.map((c) => renderElement(c, colors, components, prefix)).join("");
+      const wrap = Object.entries(node.attributes || {}).map(([k, v]) => attr(k, v)).join(" ");
+      return `<g ${wrap}>${inner}</g>`;
+    }
+
+    const attrs = Object.entries(node.attributes || {})
+      .map(([k, v]) => {
+        if (v && typeof v === "object" && v.type === "color") return attr(k, colors[v.name]);
+        // The definition's ids are fixed, so two avatars in one document would
+        // collide on them. Namespace both the ids and the url(#…) that use them.
+        if (k === "id") return attr(k, `${prefix}${v}`);
+        if (typeof v === "string" && v.includes("url(#")) return attr(k, v.replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`));
+        return attr(k, v);
+      })
+      .join(" ");
+    const children = (node.children || []).map((c) => renderElement(c, colors, components, prefix)).join("");
+    return children ? `<${node.name} ${attrs}>${children}</${node.name}>` : `<${node.name} ${attrs}/>`;
+  }
 
   /**
    * An inline SVG string, sized by whatever box it is dropped into.
-   * `title` gives screen readers something better than a letter.
+   * The name is used as the seed and as the accessible label, never as markup.
    */
   function avatarSvg(name) {
-    const seed = hash(String(name || "").trim().toLowerCase());
-    const { bg, fg } = PALETTE[seed % PALETTE.length];
-    // Two silhouettes, so two people sharing a first letter still differ.
-    const rounded = (seed >> 3) % 2 === 0;
-    const shape = rounded
-      ? `<rect x="0" y="0" width="40" height="40" rx="20" fill="${bg}"/>`
-      : `<rect x="0" y="0" width="40" height="40" rx="12" fill="${bg}"/>`;
-    return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escape(name || "Reviewer")}" focusable="false">
-      ${shape}
-      <text x="20" y="21" fill="${fg}" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="700"
-        text-anchor="middle" dominant-baseline="central">${escape(glyph(name))}</text>
-    </svg>`;
+    const seed = String(name || "").trim().toLowerCase();
+    const h = hash(seed);
+
+    const palette = DEF.colors.glyph.values;
+    const variants = Object.keys(DEF.components.shape.variants);
+    // Two independent draws, so two people are unlikely to share both.
+    const colors = { glyph: palette[h % palette.length] };
+    const components = { shape: DEF.components.shape.variants[variants[(h >>> 8) % variants.length]] };
+
+    const canvas = DEF.canvas;
+    const base = Object.entries(DEF.attributes || {}).map(([k, v]) => attr(k, v)).join(" ");
+    const prefix = `bmq${h.toString(36)}-`;
+    const body = canvas.elements.map((e) => renderElement(e, colors, components, prefix)).join("");
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" ${base}` +
+      ` role="img" aria-label="${escapeText(name || "Reviewer")}" focusable="false">${body}</svg>`;
   }
 
-  root.BMQAvatar = { avatarSvg, glyph, hash };
+  /** Which variant and colour a name lands on. Handy for tests. */
+  const pick = (name) => {
+    const h = hash(String(name || "").trim().toLowerCase());
+    const variants = Object.keys(DEF.components.shape.variants);
+    return { color: DEF.colors.glyph.values[h % DEF.colors.glyph.values.length], variant: variants[(h >>> 8) % variants.length] };
+  };
+
+  root.BMQAvatar = { avatarSvg, pick, hash };
 })(typeof globalThis !== "undefined" ? globalThis : self);

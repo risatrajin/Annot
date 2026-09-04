@@ -34,6 +34,7 @@
         "https://*/*"
       ],
       "js": [
+        "glyphs.js",
         "avatar.js",
         "content.js"
       ],
