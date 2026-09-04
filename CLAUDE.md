@@ -22,14 +22,16 @@ extension/
     index.js           ADAPTERS (what works) and CATALOG (what the popup lists, including "coming soon").
     asana.js           The Asana adapter. The only file that knows Asana's REST shape.
   content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML, coach marks and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
-  onboarding.html/.js  First run: three steps on one page (connect, project, try it). Opened by onInstalled and by the popup. Resumes at sync.onboarding.step.
+  onboarding.html/.js  One page, two flows. start: 1 your name, 2 try it (the first run; opened by onInstalled). connect: 1 connect, 2 project (optional, from the popup or the panel's "Send to a tool instead"). Resumes at sync.onboarding.{flow, step}.
   demo/                A bundled practice site (index.html) plus practice.js, which sets window.__bmqPractice so content.js mounts in practice mode: same overlay, but Send previews the batch and calls nothing.
-  popup.html/.js       After setup: one status line and the review toggle. Before it: a button into onboarding.
+  popup.html/.js       After setup (name + practice done): "Reviewing as <name> · Reports only · Connect a tool" or "· Notes go to <project> · Change", plus the review toggle. Before it: a button into onboarding.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
   icons/
 ```
 
-Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), bmqPracticeNotes (Note[] — practice only, cleared on Finish), pendingReport (string), hints (`{reviewOn, firstNote, firstSend}` — each written the first time that hint is shown, so it never shows again), bmqDebug (opens the shadow root for tests). Also `sync`: onboarding (`{step: 1|2|3, done}`).
+Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), bmqPracticeNotes (Note[] — practice only, cleared on Finish), pendingReport (string), hints (`{reviewOn, firstNote, firstSend}` — each written the first time that hint is shown, so it never shows again), bmqDebug (opens the shadow root for tests). Also `sync`: onboarding (`{flow: "start"|"connect", step: 1|2, done}` — `done` means the first run finished; the old three-step `{step, done}` is mapped on read). `me` may be just `{name}` before any tool is connected; disconnecting a tool keeps the name.
+
+Product rule: reports first. Nothing has to be connected to use BMQ. The panel's primary action is the report until a tool is connected and a place chosen (`settings().linked`); only then does Send appear. Copy never assumes Asana unless linked.
 
 Note shape (do not break; older notes in storage must keep loading):
 `{ id, title, desc, labels[], element, selector, rel_x, rel_y, abs_x, abs_y, screenshot (jpeg data URL | null), meta{browser, viewport}, page_url, page_title, author_name, created, sent: null | {gid, url, at} }`

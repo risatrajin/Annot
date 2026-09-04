@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Reports first. Onboarding is now: your name, then the practice site. Nothing
+  to connect. The panel leads with "Report with screenshots (PDF)" and offers
+  "Send to a tool instead"; Send appears only once a tool is connected and a
+  project chosen. Connecting is its own optional flow on the same page
+  (connect, project), reachable from the popup, the panel, and the end of
+  practice. Disconnecting a tool keeps the reviewer's name. Old three-step
+  onboarding state is mapped on read.
 - First run is a three-step page (`onboarding.html`): connect, project, try it.
   It opens on install and from the popup, and resumes at the step you left,
   never from the start. A closed OAuth window keeps the step; a workspace that

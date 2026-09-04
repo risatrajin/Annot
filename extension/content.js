@@ -25,6 +25,9 @@
   // Anything worth keeping (sent, lastError) lives on the note itself.
   let sending = false;
   let hint = null; // { html, error } — survives panel re-renders while sending
+  // A tool is connected and a place was chosen. Without it, BMQ makes reports
+  // and never mentions sending.
+  let linked = false;
   const liveStatus = new Map();
 
   const css = `
@@ -92,6 +95,7 @@
     .foot .btn-s { width: 100%; }
     .foot .hint { font: 400 12px/16px Inter, sans-serif; color: #868685; text-align: center; margin: 0; }
     .foot .err { font: 400 12px/16px Inter, sans-serif; color: #d03238; text-align: center; margin: 0; }
+    .foot .hint a { color: #0e0f0c; }
     /* Never in the way: a coach mark is dismissed by doing the thing, and a
        hint by time, so only a link inside one is clickable. */
     .coach { position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px Inter, sans-serif; pointer-events: none; }
@@ -136,6 +140,7 @@
     if (root) return;
     const s = await send({ type: "settings" });
     me = s.me || null;
+    linked = !!s.linked;
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
     const host = el("div"); host.id = "bmq-host"; host.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
@@ -170,7 +175,7 @@
   }
 
   function gate() {
-    const g = el("div", "gate", `<form><h2>Who is reviewing?</h2><p>Connect a destination in the BMQ popup and your name comes from there. For now, type it so the notes carry it.</p><input placeholder="Your name" required><button class="btn-p" type="submit">Start reviewing</button></form>`);
+    const g = el("div", "gate", `<form><h2>Who is reviewing?</h2><p>Your name goes on every note so the team knows who raised it.</p><input placeholder="Your name" required><button class="btn-p" type="submit">Start reviewing</button></form>`);
     root.appendChild(g);
     const input = $("input", g); setTimeout(() => input.focus(), 0);
     $("form", g).addEventListener("submit", (e) => { e.preventDefault(); const n = input.value.trim(); if (!n) return; me = { name: n }; chrome.storage.sync.set({ me }); g.remove(); render(); });
@@ -287,7 +292,7 @@
       const first = items.length === 1;
       await persist(); closeCard(c); togglePanel(true); render();
       coachDone("note");
-      if (first) hintOnce("firstNote", HINTS.firstNote); else toast("Added. Send when the list is done.");
+      if (first) hintOnce("firstNote", HINTS.firstNote()); else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
     }
   }
 
@@ -336,11 +341,11 @@
   const COACH = [
     { id: "hover", step: "Step 1 of 3", title: "Hover the page", text: "Move your cursor over anything. The section under it lights up." },
     { id: "note", step: "Step 2 of 3", title: "Click to write a note", text: "Click the section you just highlighted, say what should change, then Add to list." },
-    { id: "panel", step: "Step 3 of 3", title: "Your list lives here", text: "Notes collect in this panel. Press Send when the list is done." },
+    { id: "panel", step: "Step 3 of 3", title: "Your list lives here", text: "Notes collect in this panel. When the list is done, look at the report." },
   ];
   const HINTS = {
     reviewOn: { title: "Review is on", text: "Hover anything, click to add a note." },
-    firstNote: { title: "That is one", text: "Keep adding. Send when the list is done." },
+    firstNote: () => ({ title: "That is one", text: linked ? "Keep adding. Send when the list is done." : "Keep adding. Make the report when the list is done." }),
   };
 
   let bubble = null;
@@ -402,7 +407,7 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); if (panelOpen) renderPanel(); const n = items.filter((i) => !i.sent).length; $("#count").textContent = n ? `${n} to send` : items.length ? "All sent" : "BMQ"; }
+  function render() { renderMarkers(); if (panelOpen) renderPanel(); const n = items.filter((i) => !i.sent).length; $("#count").textContent = !linked && !PRACTICE ? (items.length ? `${items.length} note${items.length === 1 ? "" : "s"}` : "BMQ") : n ? `${n} to send` : items.length ? "All sent" : "BMQ"; }
   function renderMarkers() {
     if (!root) return;
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
@@ -424,9 +429,13 @@
         ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></div>`).join("")
         : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
       <div class="foot">
-        <button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
-        ${PRACTICE ? "" : `<button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`}
-        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`}</p>
+        ${PRACTICE ? `<button class="btn-p" data-act="send" ${pending.length ? "" : "disabled"}>Preview the report</button>`
+          : linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
+            <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`
+          : `<button class="btn-p" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`}
+        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : PRACTICE || linked
+          ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
+          : `Notes stay in this browser until you make a report. <a href="#" data-act="connect">Send to a tool instead</a>`}</p>
         <button class="btn-t" data-act="clear" style="align-self:center" ${items.length ? "" : "disabled"}>Clear list</button>
       </div>`);
     ui.panel = p; root.appendChild(p);
@@ -436,7 +445,10 @@
     $('[data-act="clear"]', p).onclick = async () => { if (!confirm("Remove every note for this site from this browser?")) return; items = []; await persist(); render(); };
     const report = $('[data-act="report"]', p);
     if (report) report.onclick = () => send({ type: "report", html: reportHtml() });
-    $('[data-act="send"]', p).onclick = sendBatch;
+    const sendBtn = $('[data-act="send"]', p);
+    if (sendBtn) sendBtn.onclick = sendBatch;
+    const connectLink = $('[data-act="connect"]', p);
+    if (connectLink) connectLink.onclick = (e) => { e.preventDefault(); send({ type: "open-onboarding", flow: "connect", step: 1 }); };
   }
 
   function say(text, isError) { hint = { html: esc(text), error: !!isError }; paintHint(); }
@@ -472,11 +484,11 @@
     clearBubble();
     coachAt = COACH.length;
     const p = el("div", "preview", `<div class="box">
-      <h2>This is what would be created</h2>
-      <p class="lede">Nothing has been sent. In a real review, pressing Send makes this in ${esc(dest.name)}.</p>
-      <div class="parent"><div class="k">${esc(dest.words.parent || "Parent")}</div><div class="v">Prototype review: ${esc(SITE)}</div></div>
+      <h2>This is what your report holds</h2>
+      <p class="lede">Nothing has been sent. In a real review this becomes a PDF with screenshots, or tasks in a tool like Asana if you connect one.</p>
+      <div class="parent"><div class="k">Report</div><div class="v">Prototype review: ${esc(SITE)}</div></div>
       <ul>${pending.map((it, i) => `<li><span class="n">${i + 1}</span><div><div class="t">${esc(it.title)}</div>
-        <div class="m">${esc(dest.words.item || "item")}${it.labels.length ? ` · ${it.labels.map(esc).join(", ")}` : ""} · screenshot attached</div></div></li>`).join("")}</ul>
+        <div class="m">${it.labels.length ? `${it.labels.map(esc).join(", ")} · ` : ""}screenshot attached</div></div></li>`).join("")}</ul>
       <button class="btn-p" data-act="finish">Finish</button>
     </div>`);
     root.appendChild(p);
@@ -484,7 +496,7 @@
       $('[data-act="finish"]', p).disabled = true;
       items = [];
       await persist();
-      await send({ type: "onboarding-set", step: 3, done: true });
+      await send({ type: "onboarding-set", flow: "start", step: 2, done: true });
       p.remove();
       render();
     };

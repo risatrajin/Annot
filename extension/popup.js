@@ -4,9 +4,9 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 let tab, origin, state;
 
-// Setup lives on onboarding.html. The popup either points at it, or shows one
-// line saying where notes go and a button to start reviewing.
-const isSetUp = (s) => s.connected && !!s.container?.id && s.onboarding?.done;
+// Setup lives on onboarding.html. Set up means: the reviewer has a name and
+// has finished the practice run. Connecting a tool is optional on top.
+const isSetUp = (s) => !!s.reviewer && !!s.onboarding?.done;
 
 async function init() {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -21,19 +21,20 @@ async function init() {
 }
 
 function renderSetup() {
-  $("#setupLead").textContent = state.connected
-    ? `Connected to ${state.name}. Two steps left.`
+  $("#setupLead").textContent = state.reviewer
+    ? `Almost there, ${state.reviewer}. One step left.`
     : "BMQ is not set up yet. It takes about a minute.";
-  $("#setupBtn").textContent = state.connected ? "Finish setting up" : "Set up BMQ";
+  $("#setupBtn").textContent = state.reviewer ? "Finish setting up" : "Set up BMQ";
 }
 
 function renderReady() {
-  $("#status").innerHTML = `<span class="dot"></span>Connected · <b>${esc(state.container.name)}</b> · <a href="#" id="change">Change</a>`;
-  $("#change").onclick = async (e) => {
-    e.preventDefault();
-    await send({ type: "open-onboarding", step: 2 });
-    window.close();
-  };
+  const where = state.linked
+    ? `Notes go to <b>${esc(state.container.name)}</b> · <a href="#" id="change">Change</a>`
+    : `Reports only · <a href="#" id="connect">Connect a tool</a>`;
+  $("#status").innerHTML = `<span class="dot"></span>Reviewing as <b>${esc(state.reviewer)}</b> · ${where}`;
+  $("#change")?.addEventListener("click", async (e) => { e.preventDefault(); await send({ type: "open-onboarding", flow: "connect", step: 2 }); window.close(); });
+  $("#connect")?.addEventListener("click", async (e) => { e.preventDefault(); await send({ type: "open-onboarding", flow: "connect", step: 1 }); window.close(); });
+  $("#disconnect").classList.toggle("hide", !state.connected);
 
   const web = /^https?:/.test(origin || "");
   chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => {

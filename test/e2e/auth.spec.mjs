@@ -107,10 +107,11 @@ test("a dead refresh token disconnects with an instruction, not a stack trace", 
   expect(r.error).toContain("connect again");
 
   // The credential is gone but the chosen destination is remembered, so the
-  // popup asks for a sign-in rather than starting from scratch.
+  // popup asks for a sign-in rather than starting from scratch. The reviewer's
+  // name outlives the tool: reports are still signed with it.
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
   expect(sync.destination).toEqual({ kind: "asana", auth: null, container: null });
-  expect(sync.me).toBeUndefined();
+  expect(sync.me).toEqual({ name: "Test Reviewer" });
 });
 
 test("a 0.1.0 personal access token in storage still works", async ({ seed, worker, bg }) => {

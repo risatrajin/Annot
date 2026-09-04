@@ -69,7 +69,9 @@ export const test = base.extend({
 
     const profile = await mkdtemp(join(tmpdir(), "bmq-profile-"));
     const context = await chromium.launchPersistentContext(profile, {
-      channel: "chromium", // new headless mode; the old one cannot load extensions
+      // New headless mode; the old one cannot load extensions. BMQ_CHROMIUM
+      // points at a binary on machines without the Playwright-managed one.
+      ...(process.env.BMQ_CHROMIUM ? { executablePath: process.env.BMQ_CHROMIUM } : { channel: "chromium" }),
       headless: true,
       args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`],
     });
@@ -120,7 +122,7 @@ export const test = base.extend({
           me: { id: "42", name: "Test Reviewer", email: "reviewer@example.com", groups: [{ id: "900", name: "Test Workspace" }] },
           // Most specs run as an already-set-up reviewer. onboarding.spec seeds
           // its own value to start part-way through the flow.
-          onboarding: { step: 3, done: true },
+          onboarding: { flow: "start", step: 2, done: true },
           ...sync,
         },
         // bmqDebug opens the shadow root so Playwright selectors can reach inside.

@@ -72,33 +72,57 @@ async function readDestination() {
 const writeDestination = (destination) => chrome.storage.sync.set({ [DEST_KEY]: destination });
 
 async function forgetDestination(keepKind) {
+  // The tool goes; the reviewer's name stays. It was theirs before any tool
+  // was connected and it is what the report is signed with.
+  const { me } = await chrome.storage.sync.get("me");
   await chrome.storage.sync.remove([DEST_KEY, "me", ...LEGACY_KEYS]);
+  if (me?.name) await chrome.storage.sync.set({ me: { name: me.name } });
   if (keepKind) await writeDestination({ kind: keepKind, auth: null, container: null });
 }
 
+/** The reviewer's name, typed at first run. A connected tool later replaces it with its own identity. */
+async function setReviewer(name) {
+  const clean = String(name || "").trim().slice(0, 80);
+  if (!clean) throw new Error("Type your name first.");
+  const { me } = await chrome.storage.sync.get("me");
+  await chrome.storage.sync.set({ me: { ...(me || {}), name: clean } });
+  return { name: clean };
+}
+
 // ---- onboarding -----------------------------------------------------------
-// sync.onboarding = { step, done }. Reopening resumes where the reviewer left
-// off, never from the start.
+// sync.onboarding = { flow, step, done }. Two flows share one page:
+//   start   1 Your name · 2 Try it            first run; done = practice finished
+//   connect 1 Connect · 2 Project             optional, whenever someone wants
+//                                             notes to land in a tool
+// Reopening resumes where the reviewer left off, never from the start.
 
 const ONBOARDING_KEY = "onboarding";
+const FLOWS = { start: 2, connect: 2 };
 const FIRST_STEP = 1;
-const LAST_STEP = 3;
 
 async function readOnboarding() {
   const { [ONBOARDING_KEY]: o } = await chrome.storage.sync.get(ONBOARDING_KEY);
-  return { step: FIRST_STEP, done: false, ...(o || {}) };
+  const saved = o || {};
+  // Older builds had one three-step flow: 1 connect, 2 project, 3 try it.
+  if (!saved.flow && saved.step) {
+    return saved.done || saved.step === 3
+      ? { flow: "start", step: 2, done: !!saved.done }
+      : { flow: "connect", step: saved.step, done: false };
+  }
+  return { flow: "start", step: FIRST_STEP, done: false, ...saved };
 }
 
 async function writeOnboarding(patch) {
   const clean = Object.fromEntries(Object.entries(patch || {}).filter(([, v]) => v !== undefined));
   const next = { ...(await readOnboarding()), ...clean };
-  next.step = Math.min(LAST_STEP, Math.max(FIRST_STEP, Number(next.step) || FIRST_STEP));
+  if (!FLOWS[next.flow]) next.flow = "start";
+  next.step = Math.min(FLOWS[next.flow], Math.max(FIRST_STEP, Number(next.step) || FIRST_STEP));
   await chrome.storage.sync.set({ [ONBOARDING_KEY]: next });
   return next;
 }
 
-async function openOnboarding(step) {
-  if (step) await writeOnboarding({ step });
+async function openOnboarding(step, flow) {
+  if (step || flow) await writeOnboarding({ step: step || FIRST_STEP, flow });
   const url = chrome.runtime.getURL("onboarding.html");
   // Reuse the tab if it is already open rather than stacking copies.
   const [open] = await chrome.tabs.query({ url });
@@ -108,7 +132,7 @@ async function openOnboarding(step) {
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== "install") return;
-  await writeOnboarding({ step: FIRST_STEP, done: false });
+  await writeOnboarding({ flow: "start", step: FIRST_STEP, done: false });
   await openOnboarding();
 });
 
@@ -275,7 +299,10 @@ async function settings() {
     words: adapter?.words || null,
     authMethods: adapter ? adapter.authMethods(CONFIG.destinations[adapter.id] || {}) : [],
     authMethod: destination?.auth?.method || null,
-    connected: !!(destination?.auth && me),
+    connected: !!(destination?.auth && me?.id),
+    // What the panel branches on: a tool is connected and a place was chosen.
+    linked: !!(destination?.auth && me?.id && destination?.container?.id),
+    reviewer: me?.name || null,
     container: destination?.container || null,
     me: me || null,
     onboarding: await readOnboarding(),
@@ -435,8 +462,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "disconnect": { await disconnect(); return sendResponse({ ok: true }); }
       case "containers": return sendResponse({ ok: true, containers: await listContainers() });
       case "onboarding": return sendResponse({ ok: true, onboarding: await readOnboarding() });
-      case "onboarding-set": return sendResponse({ ok: true, onboarding: await writeOnboarding({ step: msg.step, done: msg.done }) });
-      case "open-onboarding": { await openOnboarding(msg.step); return sendResponse({ ok: true }); }
+      case "onboarding-set": return sendResponse({ ok: true, onboarding: await writeOnboarding({ flow: msg.flow, step: msg.step, done: msg.done }) });
+      case "open-onboarding": { await openOnboarding(msg.step, msg.flow); return sendResponse({ ok: true }); }
+      case "set-reviewer": return sendResponse({ ok: true, me: await setReviewer(msg.name) });
       case "pick-container": { await pickContainer(msg.container); return sendResponse({ ok: true }); }
       case "capture": {
         const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });

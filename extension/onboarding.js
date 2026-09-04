@@ -1,5 +1,8 @@
-// The three-step first run. One page; the step lives in sync.onboarding so
-// closing the tab and coming back resumes where the reviewer left off.
+// One page, two flows. The flow and step live in sync.onboarding so closing
+// the tab and coming back resumes where the reviewer left off.
+//
+//   start    1 Your name · 2 Try it        the first run; ends with done = true
+//   connect  1 Connect  · 2 Project        optional: notes land in a tool
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -7,11 +10,10 @@ const send = (msg) => chrome.runtime.sendMessage(msg);
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const initials = (n) => (n || "?").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-const STEPS = [
-  { n: 1, label: "Connect" },
-  { n: 2, label: "Project" },
-  { n: 3, label: "Try it" },
-];
+const FLOWS = {
+  start: [{ id: "Name", label: "Your name" }, { id: "Try", label: "Try it" }],
+  connect: [{ id: "Connect", label: "Connect" }, { id: "Project", label: "Project" }],
+};
 
 let state = null;
 let containers = [];
@@ -22,29 +24,63 @@ async function load() {
   return state;
 }
 
-const go = async (step) => { await send({ type: "onboarding-set", step }); await render(); };
+const go = async (step, flow) => { await send({ type: "onboarding-set", step, flow }); await render(); };
 
 async function render() {
   await load();
-  // The saved step wins, even after setup finished: "Change" in the popup
-  // sends the reviewer straight back to step 2.
-  const step = state.onboarding.step;
+  const { flow = "start", step } = state.onboarding;
+  const steps = FLOWS[flow] || FLOWS.start;
 
-  $("#steps").innerHTML = STEPS.map((s, i) =>
-    `${i ? `<span class="sep"></span>` : ""}<span class="s ${s.n === step ? "on" : s.n < step ? "past" : ""}">
-      <span class="n">${s.n}</span>${esc(s.label)}</span>`).join("");
+  $("#steps").innerHTML = steps.map((s, i) =>
+    `${i ? `<span class="sep"></span>` : ""}<span class="s ${i + 1 === step ? "on" : i + 1 < step ? "past" : ""}">
+      <span class="n">${i + 1}</span>${esc(s.label)}</span>`).join("");
 
   $$("section").forEach((el) => el.classList.add("hide"));
-  $(`#step${step}`).classList.remove("hide");
-  $("#shell").classList.toggle("wide", step === 3);
+  const current = steps[Math.min(step, steps.length) - 1].id;
+  $(`#step${current}`).classList.remove("hide");
+  $("#shell").classList.toggle("wide", current === "Try");
 
-  if (step === 1) renderStep1();
-  if (step === 2) renderStep2();
-  if (step === 3) renderStep3();
+  ({ Name: renderName, Try: renderTry, Connect: renderConnect, Project: renderProject })[current]();
 }
 
-// ---- 1. where do notes go -------------------------------------------------
-function renderStep1() {
+// ---- start 1. your name ---------------------------------------------------
+function renderName() {
+  const input = $("#reviewer");
+  if (state.reviewer && !input.value) input.value = state.reviewer;
+  $("#nameBtn").disabled = !input.value.trim();
+  setTimeout(() => input.focus(), 0);
+}
+$("#reviewer").addEventListener("input", () => { $("#nameBtn").disabled = !$("#reviewer").value.trim(); });
+$("#nameForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("#reviewer").value.trim();
+  if (!name) return;
+  const r = await send({ type: "set-reviewer", name });
+  if (!r.ok) return;
+  await go(2, "start");
+});
+
+// ---- start 2. try it ------------------------------------------------------
+function renderTry() {
+  const done = state.onboarding.done;
+  $("#finished").classList.toggle("hide", !done);
+  if (done) {
+    $("#finishedWhere").textContent = state.linked
+      ? `Notes go to ${state.container.name}. Open any prototype and press “Review this page”.`
+      : "Open any prototype and press “Review this page”. Your notes become a report with screenshots, and if the team wants them in Asana, connect it whenever you like.";
+    $("#connectLater").classList.toggle("hide", !!state.linked);
+  }
+}
+$("#closeTab").onclick = () => window.close();
+$("#connectLater").onclick = () => go(1, "connect");
+
+// The practice overlay writes onboarding.done from inside the iframe.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.onboarding) render();
+});
+
+// ---- connect 1. where should notes go --------------------------------------
+function renderConnect() {
   $("#destList").innerHTML = state.catalog
     .map((d) => `<button class="dest" data-kind="${esc(d.id)}" aria-pressed="${d.id === state.kind}" ${d.ready ? "" : "disabled"}>
       <span class="nm">${esc(d.name)}</span>${d.ready ? "" : `<span class="soon">Coming soon</span>`}</button>`)
@@ -108,7 +144,7 @@ async function attempt(button, label, message) {
   $("#msg1").textContent = r.error;
 }
 
-$("#oauthBtn").onclick = () => attempt($("#oauthBtn"), "Waiting for Asana…", () => send({ type: "connect", method: "oauth" }));
+$("#oauthBtn").onclick = () => attempt($("#oauthBtn"), "Waiting…", () => send({ type: "connect", method: "oauth" }));
 $("#showPat").onclick = () => { $("#patBox").classList.remove("hide"); $("#showPat").classList.add("hide"); $("#token").focus(); };
 $("#connectBtn").onclick = () => {
   const token = $("#token").value.trim();
@@ -126,9 +162,14 @@ $("#copyAdmin").onclick = async () => {
   await copy(note, $("#copyAdmin"), "Copied the note");
 };
 
-$("#toStep2").onclick = () => go(2);
+$("#toProject").onclick = () => go(2, "connect");
+// Back to reports. If the first run never finished, land on the practice step.
+$("#skipConnect").onclick = async () => {
+  await go(state.onboarding.done ? 2 : state.reviewer ? 2 : 1, "start");
+  if (state.onboarding.done) window.close();
+};
 
-// ---- 2. which project -----------------------------------------------------
+// ---- connect 2. which project ---------------------------------------------
 const when = (iso) => {
   if (!iso) return "";
   const days = Math.floor((Date.now() - Date.parse(iso)) / 864e5);
@@ -136,7 +177,7 @@ const when = (iso) => {
   return days <= 0 ? "today" : days === 1 ? "yesterday" : days < 30 ? `${days}d ago` : new Date(iso).toLocaleDateString();
 };
 
-async function renderStep2() {
+async function renderProject() {
   chosen = state.container || null;
   paintOutcome();
   $("#projects").innerHTML = `<div class="empty">Loading…</div>`;
@@ -190,40 +231,28 @@ $("#projects").onclick = async (e) => {
 function paintOutcome() {
   const box = $("#outcome");
   box.classList.toggle("hide", !chosen);
-  $("#toStep3").disabled = !chosen;
+  $("#finishConnect").disabled = !chosen;
   if (!chosen) return;
   box.innerHTML = `Notes will appear as ${esc(state.words?.item || "item")}s under
     <b>“Prototype review: &lt;site&gt;”</b> in <b>${esc(chosen.name)}</b>.`;
-  // Coming back through "Change" means setup is already finished; there is
-  // nothing to practise a second time.
-  $("#toStep3").textContent = state.onboarding.done ? "Done" : "Try it out";
 }
 
 $("#invite").onclick = async () => {
   const note = [
     `Install BMQ: ${state.storeUrl}`,
-    `Then connect your own ${state.name} account and choose the “${chosen?.name || "…"}” project.`,
     `Open the prototype, press Review this page, click anything you want changed and write it down.`,
-    `Press Send when your list is done — everything lands in ${chosen?.name || "the project"} with screenshots.`,
+    `Your notes become a report with screenshots. To send them into ${state.name}, connect your own account and choose “${chosen?.name || "…"}”.`,
   ].join("\n");
   await copy(note, $("#invite"), "Copied for your team");
 };
 
-$("#toStep3").onclick = () => (state.onboarding.done ? window.close() : go(3));
-
-// ---- 3. try it ------------------------------------------------------------
-function renderStep3() {
-  const done = state.onboarding.done;
-  $("#finished").classList.toggle("hide", !done);
-  if (done) $("#finishedWhere").textContent = `Notes go to ${state.container?.name || "your chosen project"}. Open any prototype and press “Review this page”.`;
-}
-
-$("#closeTab").onclick = () => window.close();
-
-// The practice overlay writes onboarding.done from inside the iframe.
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "sync" && changes.onboarding) render();
-});
+// Connecting is a side quest: when it is over, the saved place goes back to
+// the main flow so reopening never lands on a finished picker.
+$("#finishConnect").onclick = async () => {
+  await send({ type: "onboarding-set", flow: "start", step: 2, done: state.onboarding.done });
+  if (state.onboarding.done) return window.close();
+  render();
+};
 
 // ---- shared ---------------------------------------------------------------
 async function copy(text, button, said) {

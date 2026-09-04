@@ -87,8 +87,9 @@ export function createFakeAsana() {
   const projects = [
     // Deliberately not in name order: the popup and onboarding must show the
     // most recently modified first.
-    { gid: "701", name: "Website rebuild", team: { name: "Design" }, modified_at: "2026-08-30T09:00:00.000Z" },
-    { gid: "700", name: "Prototype feedback", team: { name: "Design" }, modified_at: "2026-09-02T09:00:00.000Z" },
+    // Relative to now, so "today" and "3d ago" in the onboarding spec stay true.
+    { gid: "701", name: "Website rebuild", team: { name: "Design" }, modified_at: new Date(Date.now() - 3 * 864e5).toISOString() },
+    { gid: "700", name: "Prototype feedback", team: { name: "Design" }, modified_at: new Date(Date.now() - 60e3).toISOString() },
   ];
 
   function takeFailure(method, path) {

@@ -86,10 +86,39 @@
 
   <div class="steps" id="steps"></div>
 
-  <!-- 1 ------------------------------------------------------------- -->
-  <section class="card hide" id="step1">
-    <h1>Where do notes go?</h1>
-    <p class="lede">Connect your own account. Notes you send arrive under your name.</p>
+  <!-- start · 1 --------------------------------------------------------- -->
+  <section class="card hide" id="stepName">
+    <h1>Who is reviewing?</h1>
+    <p class="lede">Your name goes on every note, so the team knows who raised it. That is all BMQ needs to start.</p>
+    <form id="nameForm">
+      <label for="reviewer">Your name</label>
+      <input id="reviewer" type="text" autocomplete="name" placeholder="Rajin Rahman" maxlength="80">
+      <div class="row" style="margin-top:24px"><button class="primary" id="nameBtn" type="submit" disabled>Continue</button></div>
+    </form>
+    <div class="note"><b>Nothing to connect, nothing to install elsewhere</b>Notes and screenshots stay in your browser until you make a report. Sending them into Asana or another tool is optional, later.</div>
+  </section>
+
+  <!-- start · 2 --------------------------------------------------------- -->
+  <section class="hide" id="stepTry">
+    <div class="card" style="margin-bottom:16px">
+      <h1>Try it</h1>
+      <p class="lede" style="margin:0">This is a practice site. Leave a note on it the way you would on a real prototype, then look at the report. Nothing here is sent anywhere.</p>
+    </div>
+    <div class="frame"><iframe id="demo" title="Practice site" src="demo/index.html"></iframe></div>
+    <div class="card done hide" id="finished" style="margin-top:16px">
+      <h2>That's it. BMQ is ready.</h2>
+      <p id="finishedWhere"></p>
+      <div class="row" style="justify-content:center">
+        <button class="primary" id="closeTab">Close this tab</button>
+        <button id="connectLater">Connect a tool</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- connect · 1 ------------------------------------------------------- -->
+  <section class="card hide" id="stepConnect">
+    <h1>Where should notes go?</h1>
+    <p class="lede">Connect your own account. Notes you send arrive under your name. You can keep making reports without this.</p>
 
     <div class="dests" id="destList"></div>
 
@@ -106,7 +135,7 @@
 
     <div id="connected" class="hide">
       <div class="who"><div class="av" id="av"></div><div><b id="name"></b><span id="email"></span></div></div>
-      <div class="row" style="margin-top:24px"><button class="primary" id="toStep2">Choose a project</button></div>
+      <div class="row" style="margin-top:24px"><button class="primary" id="toProject">Choose a project</button></div>
     </div>
 
     <div class="note hide" id="cancelled"><b>No problem, connect whenever you're ready</b>Nothing was changed. Press Connect again when it suits you.</div>
@@ -118,10 +147,11 @@
     </div>
 
     <div class="msg" id="msg1"></div>
+    <button class="link" id="skipConnect">Not now, keep making reports</button>
   </section>
 
-  <!-- 2 ------------------------------------------------------------- -->
-  <section class="card hide" id="step2">
+  <!-- connect · 2 ------------------------------------------------------- -->
+  <section class="card hide" id="stepProject">
     <h1>Which project?</h1>
     <p class="lede">Notes from this site collect in one place. Most recently used first.</p>
 
@@ -131,24 +161,10 @@
     <div class="outcome hide" id="outcome"></div>
 
     <div class="row" style="margin-top:24px">
-      <button class="primary" id="toStep3" disabled>Try it out</button>
+      <button class="primary" id="finishConnect" disabled>Done</button>
       <button id="invite">Invite your team</button>
     </div>
     <div class="msg" id="msg2"></div>
-  </section>
-
-  <!-- 3 ------------------------------------------------------------- -->
-  <section class="hide" id="step3">
-    <div class="card" style="margin-bottom:16px">
-      <h1>Try it</h1>
-      <p class="lede" style="margin:0">This is a practice site. Leave a note on it the way you would on a real prototype — nothing here is sent anywhere.</p>
-    </div>
-    <div class="frame"><iframe id="demo" title="Practice site" src="demo/index.html"></iframe></div>
-    <div class="card done hide" id="finished" style="margin-top:16px">
-      <h2>That's it. BMQ is ready.</h2>
-      <p id="finishedWhere"></p>
-      <button class="primary" id="closeTab">Close this tab</button>
-    </div>
   </section>
 </main>
 <script src="onboarding.js"></script>
