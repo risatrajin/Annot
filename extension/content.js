@@ -92,13 +92,12 @@
     .foot .hint { font: 400 12px/16px Inter, sans-serif; color: #868685; text-align: center; margin: 0; }
     .foot .err { font: 400 12px/16px Inter, sans-serif; color: #d03238; text-align: center; margin: 0; }
     .foot .hint a { color: #0e0f0c; }
-    /* Never in the way: a coach mark is dismissed by doing the thing, and a
-       hint by time, so only a link inside one is clickable. */
+    /* Never in the way: a hint goes on its own, so only a link inside one is
+       clickable. */
     .coach { position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px Inter, sans-serif; pointer-events: none; }
     .coach a { pointer-events: auto; }
     .coach b { display: block; font: 600 15px/22px Inter, sans-serif; color: #9fe870; margin-bottom: 2px; }
     .coach .step { font: 600 11px/16px Inter, sans-serif; color: #868685; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
-    .coach .go { margin-top: 10px; background: transparent; border: 0; padding: 0; color: #9fe870; font: 600 13px/18px Inter, sans-serif; text-decoration: underline; }
     .modal { position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
     .modal .box { position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
     .modal h2 { margin: 0 0 6px; font: 600 24px/31px Inter, sans-serif; letter-spacing: -.02em; }
@@ -313,8 +312,6 @@
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.
   async function screenshot(d) {
-    // Practice runs in an iframe, so a visible-tab capture would be cropped
-    // against the wrong viewport. Nothing is sent anywhere either way.
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)));
     const r = await send({ type: "capture" }); if (!r?.ok) return null;
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = r.dataUrl; });
