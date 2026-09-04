@@ -63,3 +63,47 @@ test("disconnect clears the credential but keeps the reviewer", async ({ context
   expect(sync.destination).toBeUndefined();
   expect(sync.me).toEqual({ name: "Test Reviewer" });
 });
+
+test("the reviewer has an avatar and can change their name from the popup", async ({ context, fake, seed, openPopup, worker }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { activeOrigins: [] } });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+
+  const popup = await openPopup();
+  await expect(popup.locator("#av svg text")).toHaveText("R");
+  await expect(popup.locator("#status")).toHaveText("Reviewing as Rajin · Reports only");
+  await expect(popup.locator("#editForm")).toBeHidden();
+
+  await popup.locator("#edit").click();
+  await expect(popup.locator("#editForm")).toBeVisible();
+  // One primary at a time: the review button steps aside while editing.
+  await expect(popup.locator("#reviewBox")).toBeHidden();
+  await expect(popup.locator("#nameInput")).toHaveValue("Rajin");
+
+  await popup.locator("#nameInput").fill("Ada Lovelace");
+  await popup.locator("#saveName").click();
+
+  await expect(popup.locator("#editForm")).toBeHidden();
+  await expect(popup.locator("#reviewBox")).toBeVisible();
+  await expect(popup.locator("#status")).toHaveText("Reviewing as Ada Lovelace · Reports only");
+  await expect(popup.locator("#av svg text")).toHaveText("A");
+
+  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(me.name).toBe("Ada Lovelace");
+});
+
+test("cancelling an edit changes nothing", async ({ context, fake, seed, openPopup, worker }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { activeOrigins: [] } });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+
+  const popup = await openPopup();
+  await popup.locator("#edit").click();
+  await popup.locator("#nameInput").fill("Someone else");
+  await popup.locator("#cancelEdit").click();
+
+  await expect(popup.locator("#editForm")).toBeHidden();
+  await expect(popup.locator("#status")).toHaveText("Reviewing as Rajin · Reports only");
+  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(me.name).toBe("Rajin");
+});

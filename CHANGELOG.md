@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Every reviewer gets an avatar, generated from their name: a glyph on a colour
+  pair from the design tokens, the same on every machine and offline. It shows
+  in the popup, in the name modal as you type, and on a note's detail card.
+- The popup can change the reviewer's name: Edit, type, Save.
 - The first run happens on the prototype itself. Nothing opens on install; the
   first time review is switched on, the overlay asks who is reviewing in one
   modal over the page. A name in `sync.me` is what "set up" means, so it is

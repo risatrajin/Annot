@@ -7,7 +7,7 @@ the exact HTTP calls that server received.
 ```bash
 npm install
 npx playwright install chromium   # once
-npm test                          # whole suite, ~46 s
+npm test                          # whole suite, ~58 s
 npx playwright test test/e2e/flow.spec.mjs   # one file
 npm run fake-asana                # serve the fake by hand on :8787 and poke at it
 ```
@@ -66,11 +66,15 @@ In-process tests reach the same state directly through the `fake` fixture
 - `flow.spec.mjs` — hover, click, compose, two notes, send, per-call assertions
   on order (parent task → subtask → tag → multipart attachment), report tab.
   Also: nothing is sent before Send is pressed.
+- `avatar.spec.mjs` — the same name always draws the same avatar and two names
+  never collide, the modal previews it as you type, a note's detail card
+  carries its author's, and nothing is fetched from anywhere to draw one.
 - `firstrun.spec.mjs` — the name modal: it appears on the first review, saves
   through background.js, submits on Enter, and is never shown again once a name
   exists.
 - `popup.spec.mjs` — the line before a name exists, the two status lines after,
-  turning review on for a site, and disconnect keeping the reviewer.
+  turning review on for a site, disconnect keeping the reviewer, and changing
+  the reviewer's name from Edit.
 - `auth.spec.mjs` — the OAuth round trip through `launchWebAuthFlow` (PKCE
   challenge and verifier are both asserted), proactive refresh of an expired
   access token, 401 → refresh → retry, a dead refresh token disconnecting with

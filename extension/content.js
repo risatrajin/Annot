@@ -8,7 +8,6 @@
   const KEY = "notes:" + location.origin;
   const send = (msg) => chrome.runtime.sendMessage(msg);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const initials = (n) => (n || "?").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const when = (ts) => { const m = (Date.now() - ts) / 6e4; return m < 1 ? "just now" : m < 60 ? `${Math.round(m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : new Date(ts).toLocaleDateString(); };
   const stamp = () => new Date().toISOString().slice(0, 10);
   const sentence = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
@@ -57,7 +56,8 @@
     .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #e8ebe6; color: #0e0f0c; font-size: 13px; }
     .shot { display: block; width: 100%; border-radius: 12px; margin: 10px 0 4px; border: 1px solid #e8ebe6; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: 400 12px/16px Inter, sans-serif; color: #868685; margin-top: 8px; }
-    .av { width: 26px; height: 26px; border-radius: 50%; background: #e8ebe6; color: #0e0f0c; display: grid; place-items: center; font: 700 11px/1 Inter, sans-serif; flex: none; }
+    .av { width: 26px; height: 26px; flex: none; display: block; }
+    .av svg { display: block; width: 100%; height: 100%; }
     .pill { display: inline-flex; font: 600 12px/16px Inter, sans-serif; padding: 3px 10px; border-radius: 999px; background: #e8ebe6; color: #454745; }
     .pill.queued { background: #e8ebe6; color: #454745; }
     .pill.sending { background: #e2f6d5; color: #054d28; }
@@ -107,6 +107,8 @@
     .modal input:focus { outline: 2px solid #9fe870; outline-offset: 0; }
     .modal .btn-p { width: 100%; margin-top: 16px; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px Inter, sans-serif; color: #868685; text-align: center; }
+    .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px Inter, sans-serif; color: #454745; }
+    .modal .preview .av { width: 36px; height: 36px; flex: none; display: block; }
     .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px Inter, sans-serif; box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
   `;
@@ -168,6 +170,7 @@
     const m = el("div", "modal", `<form class="box">
       <h2>Who is reviewing?</h2>
       <p class="lede">Your name goes on every note, so the team knows who raised it.</p>
+      <div class="preview"><span class="av" id="avPreview">${BMQAvatar.avatarSvg("")}</span><span id="avName">Your avatar</span></div>
       <label for="who">Your name</label>
       <input type="text" id="who" placeholder="Your name" autocomplete="name" maxlength="80">
       <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
@@ -181,7 +184,15 @@
 
     // The page underneath must not see any of this.
     m.addEventListener("keydown", (e) => e.stopPropagation());
-    input.addEventListener("input", () => { start.disabled = !input.value.trim(); });
+    const preview = $("#avPreview", m);
+    const previewName = $("#avName", m);
+    input.addEventListener("input", () => {
+      const name = input.value.trim();
+      start.disabled = !name;
+      // Everyone gets an avatar, drawn from the name as it is typed.
+      preview.innerHTML = BMQAvatar.avatarSvg(name);
+      previewName.textContent = name || "Your avatar";
+    });
 
     $("form", m).addEventListener("submit", async (e) => {
       e.preventDefault(); // Enter submits
@@ -335,7 +346,7 @@
     const { x, y } = locate(it), i = items.indexOf(it) + 1;
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
-      <div class="row"><span class="av">${esc(initials(it.author_name))}</span>${esc(it.author_name)} · ${when(it.created)} ${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
+      <div class="row"><span class="av">${BMQAvatar.avatarSvg(it.author_name)}</span>${esc(it.author_name)} · ${when(it.created)} ${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
       ${it.screenshot ? `<img class="shot" src="${it.screenshot}" alt="">` : ""}
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>

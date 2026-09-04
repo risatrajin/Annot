@@ -14,9 +14,22 @@ async function init() {
   const named = !!state.reviewer;
   $("#setup").classList.toggle("hide", named);
   $("#ready").classList.toggle("hide", !named);
-  if (named) $("#status").innerHTML = `<span class="dot"></span>Reviewing as <b>${esc(state.reviewer)}</b> · ${where()}`;
+  if (named) {
+    $("#av").innerHTML = BMQAvatar.avatarSvg(state.reviewer);
+    $("#status").innerHTML = `Reviewing as <b>${esc(state.reviewer)}</b> · ${where()}`;
+  }
   $("#disconnect").classList.toggle("hide", !state.connected);
+  editing(false);
   paintToggle(named ? "#toggle" : "#setupToggle", named ? "#tabHint" : "#setupHint");
+}
+
+// One primary button at a time: the review toggle steps aside while a name is
+// being changed.
+function editing(on) {
+  $("#editForm").classList.toggle("hide", !on);
+  $("#reviewBox").classList.toggle("hide", on);
+  $("#edit").classList.toggle("hide", on);
+  if (on) { $("#nameInput").value = state.reviewer || ""; $("#nameInput").focus(); $("#nameInput").select(); }
 }
 
 function where() {
@@ -42,9 +55,24 @@ async function toggleReview() {
   const on = activeOrigins.includes(origin);
   await chrome.storage.local.set({ activeOrigins: on ? activeOrigins.filter((o) => o !== origin) : [...activeOrigins, origin] });
   try { await chrome.tabs.sendMessage(tab.id, { type: on ? "stop" : "start" }); }
-  catch { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] }); if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" }); }
+  catch { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["avatar.js", "content.js"] }); if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" }); }
   window.close();
 }
+
+$("#edit").onclick = () => editing(true);
+$("#cancelEdit").onclick = () => editing(false);
+
+$("#editForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $("#nameInput").value.trim();
+  if (!name) return $("#nameInput").focus();
+  $("#saveName").disabled = true;
+  const r = await send({ type: "set-reviewer", name });
+  $("#saveName").disabled = false;
+  if (!r.ok) { $("#msg").textContent = r.error; return; }
+  $("#msg").textContent = "";
+  init();
+};
 
 $("#toggle").onclick = toggleReview;
 $("#setupToggle").onclick = toggleReview;

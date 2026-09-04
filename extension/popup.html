@@ -15,10 +15,6 @@
   button.primary { background: var(--primary); color: var(--on-primary); }
   button.primary:hover { background: var(--primary-active); }
   button:disabled { opacity: .5; cursor: default; }
-  .who { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--canvas-soft); border-radius: 16px; }
-  .who .av { width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--primary); display: grid; place-items: center; font: 700 12px/1 Inter, sans-serif; }
-  .who b { display: block; font-weight: 600; }
-  .who span { font-size: 12px; color: var(--mute); }
   .fine { font-size: 12px; line-height: 16px; color: var(--mute); margin-top: 8px; }
   .fine a { color: var(--ink); }
   .msg { font-size: 12px; margin-top: 8px; color: var(--negative); min-height: 1em; }
@@ -27,10 +23,14 @@
   .lead { margin: 0 0 4px; color: var(--body); }
   .how { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12px; line-height: 16px; color: var(--mute); }
   .how b { color: var(--body); font-weight: 600; }
-  .status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 4px; padding: 12px 16px; background: var(--canvas-soft); border-radius: 16px; font-size: 13px; line-height: 18px; color: var(--body); }
+  .status { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; padding: 12px 14px; background: var(--canvas-soft); border-radius: 16px; font-size: 13px; line-height: 18px; color: var(--body); }
   .status b { color: var(--ink); font-weight: 600; }
-  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: none; }
-  .status a { color: var(--ink); }
+  .status .who { flex: 1; min-width: 0; }
+  .av { width: 32px; height: 32px; flex: none; display: block; }
+  .av svg { display: block; width: 100%; height: 100%; }
+  .edit { width: auto; margin: 0; padding: 4px 10px; flex: none; background: var(--canvas); border: 1px solid var(--ink); border-radius: 999px; font: 600 12px/16px Inter, sans-serif; color: var(--ink); }
+  #editForm .primary { margin-top: 12px; }
+  #editForm .link { display: block; margin: 4px auto 0; }
   .hide { display: none; }
 </style>
 </head>
@@ -44,13 +44,28 @@
 </section>
 
 <section id="ready" class="hide">
-  <p class="status" id="status"></p>
-  <button id="toggle" class="primary">Review this page</button>
-  <div class="fine" id="tabHint"></div>
-  <button class="link hide" id="disconnect">Disconnect</button>
+  <div class="status">
+    <span class="av" id="av"></span>
+    <span class="who" id="status"></span>
+    <button class="edit" id="edit" title="Change your name">Edit</button>
+  </div>
+
+  <form id="editForm" class="hide">
+    <label for="nameInput">Your name</label>
+    <input id="nameInput" type="text" maxlength="80" autocomplete="name">
+    <button class="primary" id="saveName" type="submit">Save</button>
+    <button class="link" id="cancelEdit" type="button">Cancel</button>
+  </form>
+
+  <div id="reviewBox">
+    <button id="toggle" class="primary">Review this page</button>
+    <div class="fine" id="tabHint"></div>
+    <button class="link hide" id="disconnect">Disconnect</button>
+  </div>
 </section>
 
 <div class="msg" id="msg"></div>
+<script src="avatar.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

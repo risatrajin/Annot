@@ -21,8 +21,9 @@ extension/
   destinations/
     index.js           ADAPTERS (what works) and CATALOG (what the popup lists, including "coming soon").
     asana.js           The Asana adapter. The only file that knows Asana's REST shape.
+  avatar.js            Deterministic avatar for a reviewer name: hash the name, pick a glyph and a colour pair from the DESIGN.md tokens, draw an SVG. Loaded before content.js and by the popup. No network, no dependency.
   content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML, modals and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
-  popup.html/.js       "Reviewing as <name> · Reports only" or "· Notes go to <project>", plus the review toggle. Before a name exists: "Open a prototype and press Review this page".
+  popup.html/.js       Avatar, "Reviewing as <name> · Reports only" or "· Notes go to <project>", an Edit for the name, and the review toggle. Before a name exists: "Open a prototype and press Review this page".
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
   icons/
 ```
