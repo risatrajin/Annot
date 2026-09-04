@@ -55,8 +55,17 @@ $("#nameForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = $("#reviewer").value.trim();
   if (!name) return;
-  const r = await send({ type: "set-reviewer", name });
-  if (!r.ok) return;
+  $("#msg0").textContent = "";
+  let r;
+  try { r = await send({ type: "set-reviewer", name }); } catch (e) { r = { ok: false, error: e.message }; }
+  if (!r?.ok) {
+    // A stale service worker (unpacked build changed on disk, extension not
+    // reloaded) answers "unknown message"; say what to do, not just that it failed.
+    $("#msg0").textContent = /unknown message/i.test(r?.error || "")
+      ? "BMQ was updated on disk but Chrome is still running the old version. Reload it at chrome://extensions and open this page again."
+      : `Could not save your name: ${r?.error || "no answer from the extension"}`;
+    return;
+  }
   await go(2, "start");
 });
 
