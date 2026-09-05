@@ -15,18 +15,18 @@ would try first.
 
 | | Finding | Where |
 | --- | --- | --- |
-| **P1** | A typed note is discarded by a click on the page, with no warning | [content.js:1202](../extension/content.js#L1202) |
-| **P1** | Escape discards a typed note the same way | [content.js:1167](../extension/content.js#L1167) |
+| ~~P1~~ | ~~A typed note is discarded by a click on the page~~ — fixed | `keeps.spec.mjs` |
+| ~~P1~~ | ~~Escape discards a typed note the same way~~ — fixed | `keeps.spec.mjs` |
 | **P1** | Escape does not close a modal unless focus is already inside it | [content.js:820](../extension/content.js#L820), [content.js:1033](../extension/content.js#L1033) |
 | **P1** | Clicking the backdrop does not close a modal | same |
-| **P1** | "Add to list" with an empty title does nothing and says nothing | [content.js:1290](../extension/content.js#L1290) |
+| ~~P1~~ | ~~"Add to list" with an empty title does nothing~~ — fixed | `keeps.spec.mjs` |
 | **P1** | No way to edit a note after writing it | detail card, [content.js:1518](../extension/content.js#L1518) |
 | **P2** | A failed screenshot is silent — the note is saved without one | [content.js:1293](../extension/content.js#L1293) |
 | **P2** | A failed save is silent, and the note is gone on reload | [content.js:335](../extension/content.js#L335) |
 | **P2** | A failed preference or version write is silent and reverts on reload | [content.js:345](../extension/content.js#L345), [content.js:805](../extension/content.js#L805) |
 | **P2** | A failed rename is silent | [content.js:675](../extension/content.js#L675) |
 | **P2** | Clicking the toolbar icon on a page BMQ cannot review does nothing | [background.js:109](../extension/background.js#L109) |
-| **P2** | Remove and Disconnect are instant and irreversible; Clear list asks | [content.js:1534](../extension/content.js#L1534), [content.js:1711](../extension/content.js#L1711) |
+| ~~P2~~ | ~~Remove is instant and irreversible; Clear list asks~~ — both are undoable now; Disconnect still instant | `keeps.spec.mjs` |
 | **P2** | Opening a note from another page navigates away without warning | [content.js:1710](../extension/content.js#L1710) |
 | **P2** | Modals are not dialogs: no role, no focus, no trap | overlay-wide |
 | **P3** | The panel's status line is not announced | [content.js:1699](../extension/content.js#L1699) |

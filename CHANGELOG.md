@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- A written note is no longer thrown away by a stray click: clicking the page
+  keeps the composer and says so. Escape and ✕ ask before discarding one, and
+  still close an empty one without a question.
+- "Add to list" with no title says what is missing instead of doing nothing.
+- Remove and Clear list are undoable from the panel, and Clear list no longer
+  puts a browser dialog over the page.
 - Reports of a review that crossed pages are split into one section per page
   path, with the priority groups inside each. A review of one page reads as
   it did.

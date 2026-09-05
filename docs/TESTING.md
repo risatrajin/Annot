@@ -107,6 +107,10 @@ In-process tests reach the same state directly through the `fake` fixture
   press, on Esc without closing the composer, and on two seconds of quiet,
   each error in its own plain line, no mic at all when the browser has no
   recognition, and the language preference reaching the recogniser.
+- `keeps.spec.mjs` — nothing written is thrown away: a click elsewhere keeps
+  a written composer, Escape and ✕ ask first (and do not ask on an empty one),
+  a label or priority counts as work, the empty-title message, and undo for
+  Remove and Clear list.
 - `lifecycle.spec.mjs` — resolving a note from the panel and from its detail
   (who and when, kept with the note, surviving a reload and undoable), the
   check and the count in the report, priority as one of three or none, the

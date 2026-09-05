@@ -215,6 +215,13 @@
     .tick[aria-pressed="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #9fe870; }
     .tick[aria-pressed="true"]:hover { color: #9fe870; }
     .item.done .t { color: #454745; }
+    .card .err { margin: 10px 0 0; font: 600 13px/18px var(--bmq-font); color: #a72027; }
+    .discard { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
+    .discard .grow { flex: 1 1 auto; }
+    .card.nudge { animation: bmq-nudge 320ms ease-out; }
+    @keyframes bmq-nudge { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 55% { transform: translateX(5px) } 80% { transform: translateX(-2px) } }
+    @media (prefers-reduced-motion: reduce) { .card.nudge { animation: none; } }
+    .hint .link, .err .link { background: none; border: 0; padding: 0 0 0 6px; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
     .shots { display: grid; gap: 10px; margin-top: 10px; }
     .shots.two { grid-template-columns: 1fr 1fr; }
     .shots figure { margin: 0; }
@@ -1161,13 +1168,18 @@
     render();
   }
 
-  function toggleMode() { review = !review; ui.hover.hidden = true; closeCard(); paintBar(); }
+  function toggleMode() {
+    if (card?.dirty?.()) return nudge(card);
+    review = !review; ui.hover.hidden = true; closeCard(); paintBar();
+  }
   function togglePanel(force) { panelOpen = force ?? !panelOpen; ui.panel?.remove(); ui.panel = null; if (panelOpen) renderPanel(); }
   // Capture, so the page cannot swallow Escape first. A mic that is listening
   // takes it before the composer does, and keeps it from travelling on.
   function onKey(e) {
     if (e.key !== "Escape") return;
     if (card?.stopMic?.()) { e.stopPropagation(); return; }
+    // A composer decides for itself what Escape means; a detail card just closes.
+    if (card?.leave) { e.stopPropagation(); card.leave(); return; }
     closeCard();
   }
 
@@ -1199,6 +1211,9 @@
   function onClick(e) {
     if (!root || !review || inHost(e.target)) return;
     e.preventDefault(); e.stopPropagation();
+    // A written composer keeps the click: closing it here is how a note that
+    // took a minute to write used to vanish.
+    if (card?.dirty?.()) return nudge(card);
     if (card) closeCard();
     if (!me) return askWhoIsReviewing();
     const n = pick(e.clientX, e.clientY); if (!n) return;
@@ -1250,6 +1265,15 @@
     ghost?.remove(); ghost = null;
   }
 
+  /** Draws attention back to the card the reviewer forgot they were writing. */
+  function nudge(c) {
+    c.classList.remove("nudge");
+    void c.offsetWidth; // restart the animation
+    c.classList.add("nudge");
+    toast("Add this note or cancel it first.");
+    $("#t", c).focus();
+  }
+
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1)); ghost.style.left = d.abs_x + "px"; ghost.style.top = d.abs_y + "px"; ui.layer.appendChild(ghost);
@@ -1263,8 +1287,11 @@
       <div class="tidy" id="tidyRow"></div>
       <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="false">${p.name}</button>`).join("")}</div>
       <label>Labels</label><div class="chips">${labels().map((l) => `<button type="button" class="chip" data-l="${l}" aria-pressed="false">${l}</button>`).join("")}</div>
+      <p class="err" id="cardErr"></p>
       <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
     c.marker = mine;
+    // Anything typed or picked counts as work worth keeping.
+    c.dirty = () => !!($("#t", c).value.trim() || $("#d", c).value.trim() || $$('[data-l][aria-pressed="true"]', c).length || $('[data-p][aria-pressed="true"]', c));
     wireTidy(c);
     wireMic(c);
     place(c, d.abs_x, d.abs_y);
@@ -1282,12 +1309,36 @@
     });
     // Esc belongs to the mic while it is listening; it closes the card only
     // once nothing is being dictated.
-    c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) closeCard(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
-    $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => closeCard());
+    c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) leave(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
+    $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => leave());
+    // Escape and ✕ on an empty composer close it. On a written one they ask,
+    // because a note takes a minute to write and a keystroke to lose.
+    c.leave = leave;
+    function leave() {
+      if (!c.dirty()) return closeCard();
+      if ($(".discard", c)) return;
+      const row = el("div", "discard", `<span class="grow">Discard this note?</span>
+        <button class="btn-t del" type="button" data-act="drop">Discard</button>
+        <button class="btn-t" type="button" data-act="stay">Keep writing</button>`);
+      $(".actions", c).before(row);
+      $('[data-act="drop"]', row).onclick = () => closeCard();
+      $('[data-act="stay"]', row).onclick = () => { row.remove(); $("#t", c).focus(); };
+    }
     $('[data-act="add"]', c).onclick = submit;
     async function submit() {
       c.stopMic?.();
-      const title = $("#t", c).value.trim(); if (!title) return $("#t", c).focus();
+      const title = $("#t", c).value.trim();
+      if (!title) {
+        // Silence here read as a broken button. Say what is missing.
+        $("#cardErr", c).textContent = "A title is the line the team reads first. Add one.";
+        $("#t", c).focus();
+        return;
+      }
+      $("#cardErr", c).textContent = "";
+      // From here it is on its way to being a note, so it no longer counts as
+      // unsaved work: the capture hides the card, and a click during it must
+      // not be met with "add this note or cancel it first".
+      c.dirty = () => false;
       const btn = $('[data-act="add"]', c); btn.disabled = true; btn.textContent = "Capturing…";
       c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.bar.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
       const shot = await screenshot(d).catch(() => null);
@@ -1501,6 +1552,33 @@
     return `#${n} · ${it.element} · ${where}`;
   }
 
+  /**
+   * Removing notes without a dialog in the way. What was there is kept for as
+   * long as the offer stands, and "Undo" in the panel's status line puts it
+   * back — cheaper than a confirmation on every single note.
+   */
+  let undone = null;
+  async function removeWithUndo(keep, text) {
+    clearTimeout(removeWithUndo.timer);
+    const before = items.slice();
+    items = keep;
+    undone = before;
+    await persist();
+    togglePanel(true); // the offer lives in the panel, so the panel has to be up
+    render();
+    sayHtml(`${esc(text)} <button type="button" class="link" data-act="undo">Undo</button>`);
+    removeWithUndo.timer = setTimeout(() => { if (undone === before) { undone = null; if (hint?.html.includes("data-act=\"undo\"")) { hint = null; render(); } } }, 15000);
+  }
+
+  async function undoRemove() {
+    if (!undone) return;
+    items = undone;
+    undone = null;
+    await persist();
+    render();
+    say("Put back.");
+  }
+
   /** Marks a note done, or undoes that. Who and when, because a report says so. */
   async function toggleResolved(it) {
     const done = !it.resolved;
@@ -1513,6 +1591,7 @@
   }
 
   function openDetail(it) {
+    if (card?.dirty?.()) return nudge(card);
     closeCard();
     const { x, y } = locate(it), i = items.indexOf(it) + 1;
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
@@ -1531,7 +1610,10 @@
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
-    $('[data-act="del"]', c).onclick = async () => { items = items.filter((n) => n !== it); await persist(); closeCard(); render(); };
+    $('[data-act="del"]', c).onclick = async () => {
+      closeCard();
+      await removeWithUndo(items.filter((n) => n !== it), "Note removed.");
+    };
     $('[data-act="retake"]', c).onclick = (e) => retake(it, e.target, $("#retakeNote", c));
     $('[data-act="copyref"]', c).onclick = async () => {
       const out = $("#refOut", c);
@@ -1708,13 +1790,21 @@
       await toggleResolved(items.find((n) => n.id === b.dataset.tick));
     });
     $$(".item", p).forEach((row) => row.onclick = () => { const it = items.find((n) => n.id === row.dataset.id); if (new URL(it.page_url).pathname !== location.pathname) { location.href = it.page_url; return; } const { y } = locate(it); scrollTo({ top: y - innerHeight / 2, behavior: "smooth" }); setTimeout(() => openDetail(it), 250); });
-    $('[data-act="clear"]', p).onclick = async () => { if (!confirm("Remove every note for this site from this browser?")) return; items = []; await persist(); render(); };
+    // No native confirm: the same undo the single Remove offers, in BMQ's own
+    // voice rather than the browser's.
+    $('[data-act="clear"]', p).onclick = async () => {
+      const n = items.length;
+      await removeWithUndo([], `${n} note${n === 1 ? "" : "s"} removed.`);
+    };
     $('[data-act="settings"]', p).onclick = () => openSettings();
     $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);
     if (report) report.onclick = makeReport;
     const sendBtn = $('[data-act="send"]', p);
     if (sendBtn) sendBtn.onclick = sendBatch;
+    // The status line is rendered with the panel, so anything inside it —
+    // "Undo" — has to be wired again here.
+    paintHint();
   }
 
   /**
@@ -1755,6 +1845,8 @@
     if (!h || !hint) return;
     h.className = hint.error ? "err" : "hint";
     h.innerHTML = hint.html;
+    const back = $('[data-act="undo"]', h);
+    if (back) back.onclick = undoRemove;
   }
 
   // background.js reports each note as it lands. Persisting here, one note at a
