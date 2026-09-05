@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Notes can be resolved: a check on the panel row and on the note itself,
+  which records who resolved it and when. Resolved notes carry a check into
+  the report, and the report header says how many of how many are done.
+- Notes carry a priority — Must, Should or Nice, or none at all. The panel
+  filters by it, and the report groups by it with what is wanted most first.
 - Voice to text in a note: a mic inside the description turns speech into
   words. What the browser is still guessing at shows in grey and fades in word
   by word; a settled phrase joins your text in ink, after whatever you typed,

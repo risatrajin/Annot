@@ -1,0 +1,156 @@
+// Review lifecycle: resolving a note, how badly it is wanted, and what both
+// of those do to the panel and to the report.
+
+import { test, expect } from "../fixtures.mjs";
+
+const host = (p) => p.locator("#bmq-host");
+
+async function addNote(page, { target, title, priority }) {
+  const rows = host(page).locator(".panel .item");
+  const before = await rows.count();
+  await page.locator(target).click();
+  const card = host(page).locator(".card");
+  await expect(card).toBeVisible();
+  await card.locator("#t").fill(title);
+  if (priority) await card.locator(`.chip[data-p="${priority}"]`).click();
+  await card.locator('[data-act="add"]').click();
+  // The composer hides itself while the screenshot is taken, so the note is
+  // only really in the list once the panel has grown.
+  await expect(rows).toHaveCount(before + 1);
+}
+
+async function openReport(page) {
+  const [report] = await Promise.all([
+    page.context().waitForEvent("page"),
+    host(page).locator('.panel [data-act="report"]').click(),
+  ]);
+  await report.waitForLoadState();
+  return report;
+}
+
+test("a note is resolved from the panel, and stays resolved", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
+
+  const rows = host(page).locator(".panel .item");
+  await expect(rows).toHaveCount(2);
+  await rows.first().locator(".tick").click();
+
+  await expect(rows.first()).toHaveClass(/done/);
+  await expect(rows.first().locator(".tick")).toHaveAttribute("aria-pressed", "true");
+  await expect(host(page).locator(".panel .sub")).toContainText("1 of 2 resolved");
+
+  // Who and when, kept with the note itself.
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].resolved).toBe(true);
+  expect(saved[0].resolvedBy).toBe("Test Reviewer");
+  expect(typeof saved[0].resolvedAt).toBe("number");
+  expect(saved[1].resolved).toBe(false);
+
+  // It survives a reload, and the check is not a one-way door.
+  await page.reload();
+  await host(page).locator('[data-act="panel"]').click();
+  const back = host(page).locator(".panel .item").first();
+  await expect(back.locator(".tick")).toHaveAttribute("aria-pressed", "true");
+  await back.locator(".tick").click();
+  await expect(back).not.toHaveClass(/done/);
+  await expect(host(page).locator(".panel .sub")).not.toContainText("resolved");
+});
+
+test("the same check is on the note's detail, and says who resolved it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+
+  await host(page).locator(".marker").first().click();
+  const card = host(page).locator(".card");
+  await expect(card.locator("#resWho")).toHaveText("Mark as resolved");
+  await card.locator("#res").check();
+  await expect(card.locator("#resWho")).toContainText("Resolved by Test Reviewer");
+
+  // The panel behind it agrees.
+  await expect(host(page).locator(".panel .item").first().locator(".tick")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("resolved notes carry a check into the report, and the header counts them", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
+  await host(page).locator(".panel .item").first().locator(".tick").click();
+
+  const report = await openReport(page);
+  await expect(report.locator(".sub")).toContainText("1 of 2 resolved");
+  await expect(report.locator("section.note.done")).toHaveCount(1);
+  await expect(report.locator("section.note.done h2 .tick")).toHaveText("✓");
+  await expect(report.locator("section.note.done .meta")).toContainText("resolved by Test Reviewer");
+});
+
+test("priority is one of three or none, and the panel filters by it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long", priority: "must" });
+  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong", priority: "nice" });
+  await addNote(page, { target: "#deep-copy", title: "No priority on this one" });
+
+  const rows = host(page).locator(".panel .item");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first().locator(".pill.must")).toHaveText("Must");
+
+  // The counts are on the filters themselves.
+  const filters = host(page).locator(".panel .filters .chip");
+  await expect(filters).toHaveText(["All", "Must 1", "Should 0", "Nice 1"]);
+
+  await filters.nth(1).click();
+  await expect(rows).toHaveCount(1);
+  // Numbered by the whole list, so #1 is still #1 under a filter.
+  await expect(rows.first().locator(".num")).toHaveText("1");
+
+  await filters.nth(3).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator(".num")).toHaveText("2");
+
+  await filters.nth(2).click();
+  await expect(rows).toHaveCount(0);
+  await expect(host(page).locator(".panel .empty")).toContainText("Nothing at that priority");
+
+  await filters.first().click();
+  await expect(rows).toHaveCount(3);
+});
+
+test("only one priority sticks, and pressing it again clears it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+
+  await card.locator('.chip[data-p="must"]').click();
+  await card.locator('.chip[data-p="should"]').click();
+  await expect(card.locator('.chip[data-p="must"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(card.locator('.chip[data-p="should"]')).toHaveAttribute("aria-pressed", "true");
+
+  await card.locator('.chip[data-p="should"]').click();
+  await expect(card.locator('.chip[data-p="should"]')).toHaveAttribute("aria-pressed", "false");
+
+  await card.locator("#t").fill("No priority after all");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item .pill.should")).toHaveCount(0);
+});
+
+test("the report groups by priority, what is wanted most first", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  await addNote(page, { target: "#pricing-copy", title: "Nice one", priority: "nice" });
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Must one", priority: "must" });
+  await addNote(page, { target: "#deep-copy", title: "Plain one" });
+
+  const report = await openReport(page);
+  await expect(report.locator(".grp")).toHaveText(["Must1", "Nice1", "No priority1"]);
+  // The order on the page follows the headings, not the order they were written.
+  await expect(report.locator("section.note h2")).toHaveText(["2Must one", "1Nice one", "3Plain one"]);
+});

@@ -107,6 +107,10 @@ In-process tests reach the same state directly through the `fake` fixture
   press, on Esc without closing the composer, and on two seconds of quiet,
   each error in its own plain line, no mic at all when the browser has no
   recognition, and the language preference reaching the recogniser.
+- `lifecycle.spec.mjs` — resolving a note from the panel and from its detail
+  (who and when, kept with the note, surviving a reload and undoable), the
+  check and the count in the report, priority as one of three or none, the
+  panel filter, and the report's priority groups.
 - `destinations.spec.mjs` — the adapter contract, run against Asana and against
   the shim by the same destination-blind driver: interface shape, connect,
   containers, an idempotent parent, an item whose `BMQ ref:` survives a

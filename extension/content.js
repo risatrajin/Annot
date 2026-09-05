@@ -21,6 +21,11 @@
   }
 
   const DEFAULT_LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
+  // How badly it is wanted. A note without one is not nagged about: older
+  // notes have none, and neither does one written in a hurry.
+  const PRIORITIES = [{ id: "must", name: "Must" }, { id: "should", name: "Should" }, { id: "nice", name: "Nice" }];
+  const priorityName = (id) => PRIORITIES.find((p) => p.id === id)?.name || "";
+  const isDone = (it) => !!it.resolved;
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   const SITE = location.hostname;
   const KEY = "notes:" + location.origin;
@@ -46,6 +51,8 @@
   const MIC_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a2.6 2.6 0 0 1 2.6 2.6v6a2.6 2.6 0 0 1-5.2 0v-6A2.6 2.6 0 0 1 12 3.2z" fill="currentColor"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.8v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
+  // What the panel is showing: "all", or one priority.
+  let filter = "all";
   // Where notes go. Filled from background.js so the copy names the reviewer's
   // actual destination instead of hard-coding one.
   let dest = { name: "your destination", words: { container: "project", item: "note" } };
@@ -191,13 +198,24 @@
     .ph .x { position: static; }
     .sub { padding: 0 24px 10px; font: 400 12px/16px var(--bmq-font); color: #868685; }
     .list { flex: 1; overflow: auto; padding: 0 16px; }
-    .item { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 14px 8px; border-top: 1px solid #e8ebe6; cursor: pointer; border-radius: 12px; }
+    .item { display: grid; grid-template-columns: 30px 1fr 28px; gap: 12px; padding: 14px 8px; border-top: 1px solid #e8ebe6; cursor: pointer; border-radius: 12px; }
     .item:hover { background: #e8ebe6; }
     .item .num { width: 30px; height: 30px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); }
     .item.sent .num { background: #9fe870; color: #0e0f0c; }
     .item .t { font: 600 15px/20px var(--bmq-font); margin: 4px 0 2px; }
     .item .d { font: 400 13px/18px var(--bmq-font); color: #454745; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .item .m { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font: 400 12px/16px var(--bmq-font); color: #868685; }
+    /* Resolve. Ink and lime, the same pair the markers use — a resolved note
+       is marked, not recoloured. */
+    .tick { align-self: start; margin-top: 4px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #0e0f0c; background: transparent; color: transparent; display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); padding: 0; }
+    .tick:hover { color: #868685; }
+    .tick[aria-pressed="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #9fe870; }
+    .tick[aria-pressed="true"]:hover { color: #9fe870; }
+    .item.done .t { color: #454745; }
+    .filters { display: flex; gap: 6px; padding: 0 8px 8px; flex-wrap: wrap; }
+    .filters .chip { font: 600 12px/16px var(--bmq-font); padding: 4px 10px; }
+    .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
+    .pill.done { background: #0e0f0c; color: #9fe870; }
     .empty { margin: 8px; padding: 36px 24px; text-align: center; background: #e8ebe6; border-radius: 24px; color: #454745; font: 400 14px/20px var(--bmq-font); }
     .empty b { display: block; font: 600 16px/24px var(--bmq-font); color: #0e0f0c; margin-bottom: 4px; }
     .foot { padding: 14px 24px 20px; border-top: 1px solid #e8ebe6; display: flex; flex-direction: column; gap: 8px; }
@@ -1215,6 +1233,7 @@
       <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d" placeholder="Why, and what you expected instead"></textarea></div>
       <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
       <div class="tidy" id="tidyRow"></div>
+      <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="false">${p.name}</button>`).join("")}</div>
       <label>Labels</label><div class="chips">${labels().map((l) => `<button type="button" class="chip" data-l="${l}" aria-pressed="false">${l}</button>`).join("")}</div>
       <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
     c.marker = mine;
@@ -1222,7 +1241,17 @@
     wireMic(c);
     place(c, d.abs_x, d.abs_y);
     setTimeout(() => $("#t", c).focus(), 0);
-    c.addEventListener("click", (e) => { const ch = e.target.closest("[data-l]"); if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true"); });
+    c.addEventListener("click", (e) => {
+      const ch = e.target.closest("[data-l]");
+      if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true");
+      // Priority is one of three, or none: pressing the pressed one clears it.
+      const pr = e.target.closest("[data-p]");
+      if (pr) {
+        const on = pr.getAttribute("aria-pressed") !== "true";
+        $$("[data-p]", c).forEach((b) => b.setAttribute("aria-pressed", "false"));
+        pr.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    });
     // Esc belongs to the mic while it is listening; it closes the card only
     // once nothing is being dictated.
     c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) closeCard(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
@@ -1236,6 +1265,7 @@
       const shot = await screenshot(d).catch(() => null);
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       items.push({ id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
+        priority: $('[data-p][aria-pressed="true"]', c)?.dataset.p || null, resolved: false, resolvedBy: null, resolvedAt: null,
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
         page_url: location.href, page_title: document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null });
       hint = null;
@@ -1433,12 +1463,24 @@
     return canvas.toDataURL("image/jpeg", 0.75);
   }
 
+  /** Marks a note done, or undoes that. Who and when, because a report says so. */
+  async function toggleResolved(it) {
+    const done = !it.resolved;
+    it.resolved = done;
+    it.resolvedBy = done ? me?.name || null : null;
+    it.resolvedAt = done ? Date.now() : null;
+    await persist();
+    render();
+    return done;
+  }
+
   function openDetail(it) {
     closeCard();
     const { x, y } = locate(it), i = items.indexOf(it) + 1;
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
-      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)} ${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
+      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
+      <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
       ${it.screenshot ? `<img class="shot" src="${it.screenshot}" alt="">` : ""}
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
@@ -1447,6 +1489,10 @@
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
     $('[data-act="del"]', c).onclick = async () => { items = items.filter((n) => n !== it); await persist(); closeCard(); render(); };
+    $("#res", c).addEventListener("change", async () => {
+      const done = await toggleResolved(it);
+      $("#resWho", c).textContent = done ? `Resolved by ${it.resolvedBy || "someone"} · just now` : "Mark as resolved";
+    });
   }
 
   // ---------- one-time hints ----------
@@ -1516,14 +1562,20 @@
   function renderPanel() {
     ui.panel?.remove();
     const pending = items.filter((i) => !i.sent);
+    const done = items.filter(isDone).length;
+    // Numbered by the whole list, so a note keeps its number under a filter.
+    const shown = items.map((it, i) => ({ it, n: i + 1 })).filter(({ it }) => filter === "all" || it.priority === filter);
     const p = el("div", "panel", `<div class="ph"><h3>Notes</h3>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close">✕</button></div>
-      <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
-      <div class="list">${items.length ? items.map((it, i) => `<div class="item ${it.sent ? "sent" : ""}" data-id="${it.id}">
-        <span class="num">${i + 1}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-        <div class="m">${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span></div>
-        ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></div>`).join("")
+      <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${done ? ` · ${done} of ${items.length} resolved` : ""}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
+      ${items.length ? `<div class="filters">${[{ id: "all", name: "All" }, ...PRIORITIES].map((f) => `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${filter === f.id}">${f.name}${f.id === "all" ? "" : ` ${items.filter((it) => it.priority === f.id).length}`}</button>`).join("")}</div>` : ""}
+      <div class="list">${items.length ? (shown.length ? shown.map(({ it, n }) => `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}" data-id="${it.id}">
+        <span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
+        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span></div>
+        ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div>
+        <button class="tick" data-tick="${it.id}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`).join("")
+        : `<div class="empty"><b>Nothing at that priority</b>Pick another one, or All.</div>`)
         : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
       <div class="foot">
         ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
@@ -1538,6 +1590,11 @@
     ui.panel = p; root.appendChild(p);
     p.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
+    $$("[data-f]", p).forEach((b) => b.onclick = () => { filter = b.dataset.f; renderPanel(); });
+    $$("[data-tick]", p).forEach((b) => b.onclick = async (e) => {
+      e.stopPropagation();
+      await toggleResolved(items.find((n) => n.id === b.dataset.tick));
+    });
     $$(".item", p).forEach((row) => row.onclick = () => { const it = items.find((n) => n.id === row.dataset.id); if (new URL(it.page_url).pathname !== location.pathname) { location.href = it.page_url; return; } const { y } = locate(it); scrollTo({ top: y - innerHeight / 2, behavior: "smooth" }); setTimeout(() => openDetail(it), 250); });
     $('[data-act="clear"]', p).onclick = async () => { if (!confirm("Remove every note for this site from this browser?")) return; items = []; await persist(); render(); };
     $('[data-act="settings"]', p).onclick = () => openSettings();
@@ -1646,12 +1703,34 @@
     return true;
   });
 
+  /** One note, as the report renders it. `n` is the reviewer's own number. */
+  function reportNote(it, n) {
+    return `<section class="note${isDone(it) ? " done" : ""}"><h2><span>${n}</span>${esc(it.title)}${isDone(it) ? `<i class="tick" title="Resolved by ${esc(it.resolvedBy || "someone")}">✓</i>` : ""}</h2>
+      <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
+      <div class="meta">On ${esc(it.element)} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
+      ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
+      ${prefs.reports.screenshots && it.screenshot ? `<img src="${it.screenshot}" alt="">` : ""}</section>`;
+  }
+
+  /**
+   * Notes grouped by priority, what is wanted most first. A note without one
+   * comes last under its own heading rather than being dropped.
+   */
+  function reportGroups(list) {
+    const groups = [...PRIORITIES.map((p) => ({ id: p.id, name: p.name })), { id: null, name: "No priority" }];
+    return groups
+      .map((g) => ({ g, rows: list.filter(({ it }) => (it.priority || null) === g.id) }))
+      .filter(({ rows }) => rows.length)
+      .map(({ g, rows }) => `<h2 class="grp">${esc(g.name)}<span>${rows.length}</span></h2>${rows.map(({ it, n }) => reportNote(it, n)).join("")}`)
+      .join("");
+  }
+
   function reportHtml() {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${items.filter(isDone).length} of ${items.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button></div>
-${items.map((it, i) => `<section class="note"><h2><span>${i + 1}</span>${esc(it.title)}</h2><div>${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div><div class="meta">On ${esc(it.element)} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>${it.desc ? `<p>${esc(it.desc)}</p>` : ""}${prefs.reports.screenshots && it.screenshot ? `<img src="${it.screenshot}" alt="">` : ""}</section>`).join("")}
+${reportGroups(items.map((it, i) => ({ it, n: i + 1 })))}
 </main></body></html>`;
   }
 
