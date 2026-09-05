@@ -77,7 +77,7 @@
     .bar .grp { display: flex; align-items: center; gap: 20px; }
     .bar .who { display: flex; align-items: center; gap: 8px; }
     .bar .who .av { width: 32px; height: 32px; border-radius: 80px; overflow: hidden; flex: none; display: block; }
-    .bar .who .nm { font: 500 18px/normal var(--bmq-font); color: #fff; white-space: nowrap; }
+    .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; }
     .bar .rule { width: 1px; height: 16px; background: rgba(255,255,255,.45); flex: none; }
     .bar .tools { display: flex; align-items: center; gap: 12px; }
     .bar .ico { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: block; flex: none; }
@@ -85,7 +85,7 @@
     .bar .ico[disabled] { cursor: default; }
     .bar .right { display: flex; align-items: center; gap: 16px; }
     .bar .mode { display: flex; align-items: center; gap: 10px; }
-    .bar .mode span { font: 400 15px/normal var(--bmq-font); white-space: nowrap; }
+    .bar .mode span { font: 400 15px/1 var(--bmq-font); white-space: nowrap; }
     .bar .mode .off { color: rgba(255,255,255,.4); }
     .bar .mode .on { color: #fff; }
     /* The switch, from the file's two frames. The knob is wider than the track
@@ -109,7 +109,11 @@
     .bar .sw .ind { width: 8px; height: 8px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
       transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease, border-radius .22s ease; }
     .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
-    .bar .count { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #fff; font: 400 16px/normal var(--bmq-font); }
+    .bar .count { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #fff; font: 400 16px/1 var(--bmq-font); }
+    /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
+       leaves the letters sitting low. Trim the box to the cap height and the
+       baseline, and flex centring then centres what you actually see. */
+    .bar .nm, .bar .mode span, .bar .count span { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
     .panel { position: fixed; top: 0; right: 0; width: 380px; height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
     .ph { padding: 20px 24px 12px; display: flex; align-items: center; gap: 10px; }
     .ph h3 { margin: 0; font: 900 24px/28px var(--bmq-font); letter-spacing: -.02em; flex: 1; }

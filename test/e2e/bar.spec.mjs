@@ -198,3 +198,38 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
   expect(font.used).toContain("BMQ Plus Jakarta Sans");
   expect(offsite).toEqual([]);
 });
+
+test("the bar's text is centred on its cap height, not its line box", async ({ demo, seed }) => {
+  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  const page = await demo();
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+
+  const aligned = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const root = document.getElementById("bmq-host").shadowRoot;
+    const sw = root.querySelector(".bar .sw").getBoundingClientRect();
+    const centre = sw.top + sw.height / 2;
+
+    // Plus Jakarta's ascent and descent are lopsided: centring the line box
+    // leaves the letters visibly low. These boxes must be the cap box.
+    const check = (sel, text) => {
+      const el = root.querySelector(sel);
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      return {
+        trimmed: cs.textBoxTrim,
+        capBox: Math.abs(r.height - ctx.measureText(text).actualBoundingBoxAscent) < 0.6,
+        offset: Math.abs(r.top + r.height / 2 - centre),
+      };
+    };
+    return [check(".bar #browseLabel", "Browse"), check(".bar #feedbackLabel", "Feedback"), check(".bar .nm", "Rajin"), check(".bar #count", "0")];
+  });
+
+  for (const el of aligned) {
+    expect(el.trimmed).toBe("trim-both");
+    expect(el.capBox).toBe(true);
+    expect(el.offset).toBeLessThan(0.5);
+  }
+});
