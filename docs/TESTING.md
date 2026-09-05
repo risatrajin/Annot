@@ -73,7 +73,8 @@ In-process tests reach the same state directly through the `fake` fixture
 - `bar.spec.mjs` — the toolbar button switching review on with no popup, the
   bar's name, avatar and note count, the Browse/Feedback switch, the count
   opening the panel, and the settings modal: rename, where notes go, Esc, and
-  disconnect keeping the reviewer.
+  disconnect keeping the reviewer, and the bundled font loading without a
+  request leaving the extension.
 - `auth.spec.mjs` — the OAuth round trip through `launchWebAuthFlow` (PKCE
   challenge and verifier are both asserted), proactive refresh of an expired
   access token, 401 → refresh → retry, a dead refresh token disconnecting with

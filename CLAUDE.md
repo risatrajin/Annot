@@ -9,7 +9,7 @@ BMQ is a Chrome extension (Manifest V3) for reviewing live prototypes. A reviewe
 - No server, no analytics, no third-party scripts. All network calls go to `https://app.asana.com/api/1.0` only.
 - Notes never leave the browser until the reviewer presses Send.
 - The reviewer's Asana credential stays in `chrome.storage` and is never logged, never put in a URL, never sent anywhere but Asana.
-- Design follows `docs/DESIGN.md` (Wise design language): lime `#9fe870` only for the primary action, sage `#e8ebe6` canvas, ink `#0e0f0c`, Inter, 24px radius on cards and buttons, 12px on inputs, 1px ink border on inputs. No second accent color.
+- Design follows `docs/DESIGN.md` (Wise design language): lime `#9fe870` only for the primary action, sage `#e8ebe6` canvas, ink `#0e0f0c`, 24px radius on cards and buttons, 12px on inputs, 1px ink border on inputs. No second accent color. The face is Plus Jakarta Sans, bundled in `extension/fonts/` under the OFL — Inter stays in the stack as the fallback. Nothing is loaded from Google Fonts, or from anywhere else.
 - Copy is plain and specific. Buttons say what happens ("Send 4 to Asana"), errors say what went wrong and what to do.
 
 ## Architecture (keep it this shape)
@@ -25,6 +25,7 @@ extension/
   avatar.js            Renders glyphs.js: hashes the reviewer's name to one of its 35 shapes and 7 colours, and emits an SVG. Loaded before content.js. Nothing is fetched at runtime.
   content.js           Overlay in a closed shadow DOM: the bar, hover detection, composer card, markers, side panel, report HTML, modals and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
+  fonts/               Plus Jakarta Sans (variable, four subsets) plus its OFL licence. content.js registers the faces on the document with the FontFace API, because a @font-face rule inside a shadow root is ignored.
   icons/               Extension icons, plus icons/ui/*.svg — the bar's icons, exported from the Figma source.
 ```
 

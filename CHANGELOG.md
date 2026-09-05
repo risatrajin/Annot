@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Plus Jakarta Sans throughout, bundled under the OFL rather than fetched from
+  Google Fonts, which would be the third-party request BMQ does not make.
 - No popup. Clicking the toolbar icon switches review on for the site you are
   on, and a bar appears at the bottom of the page: avatar and name, a
   Browse/Feedback switch, a settings gear, and the note count. Settings — your

@@ -13,6 +13,10 @@ Load `extension/` unpacked at `chrome://extensions` to try it now.
 
 ## Credits
 
+Type is [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) by Tokotype,
+bundled in `extension/fonts/` under the [SIL Open Font License 1.1](extension/fonts/OFL.txt)
+so BMQ never asks Google for it.
+
 Reviewer avatars use the **Glyphs** style from [DiceBear](https://www.dicebear.com/styles/glyphs/),
 vendored in `extension/glyphs.js` so BMQ draws them offline. It is a remix of
 [Abstract Avatars for All Creative Profile Use](https://www.figma.com/community/file/1249154526125777853)

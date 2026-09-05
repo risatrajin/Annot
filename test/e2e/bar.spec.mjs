@@ -168,3 +168,33 @@ test("disconnecting from settings keeps the reviewer", async ({ demo, seed, work
   await page.locator('#bmq-host [data-act="settings"]').click();
   await expect(page.locator("#bmq-host #setWhere")).toHaveText("Reports only");
 });
+
+test("the bar is set in the bundled font, fetched from nobody", async ({ context, fake, seed }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+  const page = context.pages()[0] ?? (await context.newPage());
+
+  const offsite = [];
+  page.on("request", (r) => { if (!r.url().startsWith(fake.url) && !r.url().startsWith("chrome-extension://")) offsite.push(r.url()); });
+
+  await page.goto(fake.demoUrl);
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+
+  const font = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const faces = [...document.fonts].filter((f) => f.family.includes("Plus Jakarta"));
+    const name = document.getElementById("bmq-host").shadowRoot.querySelector(".bar .nm");
+    return {
+      subsets: faces.length,
+      allLoaded: faces.every((f) => f.status === "loaded"),
+      // Every face is served from the extension, never from Google.
+      resolved: document.fonts.check('500 18px "BMQ Plus Jakarta Sans"'),
+      used: getComputedStyle(name).fontFamily,
+    };
+  });
+
+  expect(font.subsets).toBe(4);
+  expect(font.allLoaded).toBe(true);
+  expect(font.resolved).toBe(true);
+  expect(font.used).toContain("BMQ Plus Jakarta Sans");
+  expect(offsite).toEqual([]);
+});
