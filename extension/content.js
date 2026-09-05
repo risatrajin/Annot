@@ -33,6 +33,13 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const when = (ts) => { const m = (Date.now() - ts) / 6e4; return m < 1 ? "just now" : m < 60 ? `${Math.round(m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : new Date(ts).toLocaleDateString(); };
   const stamp = () => new Date().toISOString().slice(0, 10);
+
+  // A prototype's screen is its whole address, not just its path: hash routers
+  // (#/pricing) and query routers (?tab=pricing) are how most of them work,
+  // and both used to look like the same page as everything else.
+  const routeOf = (url) => { try { const u = new URL(url, location.href); return (u.pathname || "/") + u.search + u.hash; } catch { return String(url || "/"); } };
+  const here = () => routeOf(location.href);
+  const onThisRoute = (it) => routeOf(it.page_url) === here();
   const sentence = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
 
   // ---- dictation ------------------------------------------------------------
@@ -462,6 +469,7 @@
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", onResize);
+    watchRoutes();
     await load();
     // The first review on any site starts by asking who is reviewing. Once a
     // name exists this never appears again.
@@ -800,12 +808,56 @@
 
   function onResize() { renderMarkers(); paintChain(); }
 
+  /**
+   * A single-page prototype changes screens without ever loading a page, and
+   * nothing here would notice: the markers for the old screen would sit over
+   * the new one's content.
+   *
+   * popstate and hashchange arrive as DOM events, so they can be listened for.
+   * The page's own pushState cannot: a content script has its own globals, so
+   * patching history would only patch our copy of it. Chrome's Navigation API
+   * reports it where it exists, and where it does not, comparing a string on a
+   * timer is cheap enough.
+   */
+  let routeTimer = null;
+  let lastRoute = "";
+  function watchRoutes() {
+    lastRoute = here();
+    addEventListener("popstate", onRoute);
+    addEventListener("hashchange", onRoute);
+    try { window.navigation?.addEventListener?.("navigatesuccess", onRoute); } catch { /* not in this Chrome */ }
+    routeTimer = setInterval(onRoute, 400);
+  }
+
+  function onRoute() {
+    if (!root) return;
+    const now = here();
+    if (now === lastRoute) return;
+    lastRoute = now;
+    // The screen under the cursor is gone; anything hanging over it should go
+    // with it. A composer being written is left alone — it holds the route it
+    // was opened on.
+    if (!card?.dirty?.()) closeCard();
+    ui.hover.hidden = true;
+    clearBubble();
+    render();
+  }
+
+  function stopWatchingRoutes() {
+    clearInterval(routeTimer);
+    routeTimer = null;
+    removeEventListener("popstate", onRoute);
+    removeEventListener("hashchange", onRoute);
+    try { window.navigation?.removeEventListener?.("navigatesuccess", onRoute); } catch { /* same */ }
+  }
+
   function unmount() {
     if (!root) return;
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("keydown", onKey, true);
     window.removeEventListener("resize", onResize);
+    stopWatchingRoutes();
     // Leave the page exactly as it was found.
     document.documentElement.classList.remove("bmq-mobile");
     viewportStyle?.remove();
@@ -1364,6 +1416,8 @@
       element: describe(n), selector: selectorFor(n),
       rel_x: (e.clientX - r.left) / (r.width || 1), rel_y: (e.clientY - r.top) / (r.height || 1),
       abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
+      // Where this was written. A prototype can route away mid-sentence.
+      page_url: location.href, page_title: document.title,
       rect: { x: r.left, y: r.top, w: r.width, h: r.height },
       meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${innerWidth}x${innerHeight}` },
     });
@@ -1489,7 +1543,7 @@
       const note = { id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
         priority: $('[data-p][aria-pressed="true"]', c)?.dataset.p || null, resolved: false, resolvedBy: null, resolvedAt: null,
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
-        page_url: location.href, page_title: document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
+        page_url: d.page_url || location.href, page_title: d.page_title || document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
       hint = null;
       const first = !items.length;
       await commit((list) => [...list, note]); closeCard(c); togglePanel(true); render();
@@ -1988,7 +2042,7 @@
     if (!root) return;
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
     items.forEach((it, i) => {
-      if (new URL(it.page_url).pathname !== location.pathname) return;
+      if (!onThisRoute(it)) return;
       const { x, y } = locate(it);
       const m = el("button", "marker" + (it.sent ? " sent" : ""), String(i + 1)); m.title = it.title; m.style.left = x + "px"; m.style.top = y + "px";
       m.onclick = (e) => { e.stopPropagation(); openDetail(it); }; ui.layer.appendChild(m);
@@ -2024,7 +2078,7 @@
       ${items.length ? `<div class="filters">${filters().map((f) => `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${filter === f.id}">${esc(f.name)}${f.count === null ? "" : ` ${f.count}`}</button>`).join("")}</div>` : ""}
       <div class="list">${items.length ? (shown.length ? shown.map(({ it, n }) => `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}" data-id="${it.id}">
         <span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${pathOf(it) === location.pathname ? "" : `<span class="pill where">${esc(pathOf(it))}</span>`}</div>
+        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
         ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div>
         <button class="tick" data-tick="${it.id}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`).join("")
         : `<div class="empty"><b>Nothing here</b>Nothing matches that filter. Pick another one, or All.</div>`)
@@ -2051,9 +2105,9 @@
       const it = items.find((n) => n.id === row.dataset.id);
       // A note on another page means leaving this one. Never with unsaved
       // work in a composer, and never without saying that is what happened.
-      if (pathOf(it) !== location.pathname) {
+      if (!onThisRoute(it)) {
         if (card?.dirty?.()) return nudge(card);
-        toast(`Opening ${pathOf(it)}…`);
+        toast(`Opening ${routeOf(it.page_url)}…`);
         location.href = it.page_url;
         return;
       }
@@ -2202,7 +2256,7 @@
       .join("");
   }
 
-  const pathOf = (it) => { try { return new URL(it.page_url).pathname || "/"; } catch { return "/"; } };
+  const pathOf = (it) => routeOf(it.page_url);
 
   /**
    * A review that wandered across pages reads as one section per page, in the

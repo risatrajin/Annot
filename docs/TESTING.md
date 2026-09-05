@@ -108,6 +108,11 @@ In-process tests reach the same state directly through the `fake` fixture
   press, on Esc without closing the composer, and on two seconds of quiet,
   each error in its own plain line, no mic at all when the browser has no
   recognition, and the language preference reaching the recogniser.
+- `routes.spec.mjs` — single-page prototypes: a pushState change taking the
+  old screen's markers away and bringing them back on the way back, hash and
+  query routes counting as screens of their own, a note keeping the screen it
+  was written on when the app routes away mid-sentence, and the report's
+  sections following the same idea.
 - `tabs.spec.mjs` — two tabs on the same prototype: a note written in one
   appears in the other, neither saves over the other, resolving/editing/
   removing all carry across (closing a card whose note has gone), and an undo

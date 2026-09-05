@@ -15,7 +15,7 @@ iframe.
 | | Finding | Flow |
 | --- | --- | --- |
 | ~~P1~~ | ~~A second tab on the same site overwrites the first tab's notes~~ — fixed | `tabs.spec.mjs` |
-| **P1** | Route changes in a single-page prototype leave the wrong markers on screen | SPA prototype |
+| ~~P1~~ | ~~Route changes in a single-page prototype leave the wrong markers on screen~~ — fixed | `routes.spec.mjs` |
 | **P2** | A prototype inside an iframe cannot be reviewed at all, and says nothing | Embedded prototype |
 | **P2** | A marker whose element is gone is drawn as if it were exact | Page changed underneath |
 | **P3** | Closing the panel while Browsing leaves no way to open it again | Browse mode |
@@ -88,7 +88,9 @@ Now every change goes through `commit()`, which re-reads the stored list,
 applies the change to that and writes it back, and both tabs repaint from
 `storage.onChanged`. Covered by `tabs.spec.mjs`.
 
-## 8. A single-page prototype — **broken, markers lie**
+## 8. A single-page prototype — fixed
+
+*Was: broken, with markers over content they had nothing to do with.*
 
 Markers are filtered by `location.pathname` at render time, and nothing
 re-renders when the route changes. Push a new route and the old route's
@@ -98,10 +100,15 @@ with. Go back, and they are still there — right by accident.
 Driven: one note on `/demo/index.html`, `history.pushState` to `/demo/other`,
 marker still on screen.
 
-Notes also key on `pathname` alone, so `#/pricing` and `?tab=pricing` — the
-two commonest prototype routers — are the same page as far as BMQ is
-concerned. `CLAUDE.md`'s production item 5 asks for exactly this and it is not
-done.
+Notes also keyed on `pathname` alone, so `#/pricing` and `?tab=pricing` — the
+two commonest prototype routers — were the same page as far as BMQ was
+concerned.
+
+A screen is now the whole address after the origin, and route changes are
+watched for: `popstate` and `hashchange` are events, the page's own
+`pushState` is not visible from a content script at all, so the Navigation API
+covers it where Chrome has it and a cheap string comparison on a timer covers
+it where it does not. Covered by `routes.spec.mjs`.
 
 ## 9. A prototype inside an iframe — **nothing happens, silently**
 

@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Single-page prototypes work: changing screen without a page load takes the
+  old screen's markers away and brings the new screen's back. A screen is the
+  whole address, so `#/pricing` and `?tab=pricing` are screens of their own,
+  in the panel and in the report's sections.
 - Two tabs on the same prototype no longer overwrite each other. A note
   written in one appears in the other straight away, and every change —
   adding, editing, resolving, removing, sending, undo — is applied to what is

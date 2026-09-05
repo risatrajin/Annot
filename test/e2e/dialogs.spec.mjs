@@ -96,7 +96,8 @@ test("the connect modal closes the same ways", async ({ demo, seed }) => {
 
   await page.keyboard.press("Escape");
   // Closing Connect goes back to Settings, which it was opened from.
-  await expect(host(page).locator(".modal #setName")).toBeVisible();
+  // Also asks background.js before it can repaint, so the same allowance.
+  await expect(host(page).locator(".modal #setName")).toBeVisible({ timeout: 20_000 });
 });
 
 test("the report tab explains itself when there is no report", async ({ context, extensionId }) => {

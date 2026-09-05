@@ -1,0 +1,96 @@
+// Single-page prototypes: the screen changes without a page load, and the
+// markers have to change with it.
+
+import { test, expect } from "../fixtures.mjs";
+
+const host = (p) => p.locator("#bmq-host");
+
+async function write(page, target, title) {
+  const rows = host(page).locator(".panel .item");
+  const before = await rows.count();
+  await page.locator(target).click();
+  await host(page).locator(".card #t").fill(title);
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(rows).toHaveCount(before + 1);
+}
+
+test("a pushState route change takes the old screen's markers away", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "On the first screen");
+  await expect(host(page).locator(".marker")).toHaveCount(1);
+
+  await page.evaluate(() => history.pushState({}, "", "/demo/index.html#/pricing"));
+  await expect(host(page).locator(".marker")).toHaveCount(0);
+  // The note is still in the list, and says which screen it belongs to.
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .item .pill.where")).toHaveText("/demo/index.html");
+
+  // Back again, and it is where it was.
+  await page.evaluate(() => history.back());
+  await expect(host(page).locator(".marker")).toHaveCount(1);
+  await expect(host(page).locator(".panel .item .pill.where")).toHaveCount(0);
+});
+
+test("a hash route is a screen of its own", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "On the front screen");
+
+  await page.evaluate(() => { location.hash = "#/pricing"; });
+  await expect(host(page).locator(".marker")).toHaveCount(0);
+
+  await write(page, "#pricing-copy", "On the pricing screen");
+  await expect(host(page).locator(".marker")).toHaveCount(1);
+  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+
+  // Each note carries the screen it was written on.
+  await expect(host(page).locator(".panel .item").first().locator(".pill.where")).toHaveText("/demo/index.html");
+  await expect(host(page).locator(".panel .item").nth(1).locator(".pill.where")).toHaveCount(0);
+});
+
+test("a query route is a screen of its own too", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Default tab");
+
+  await page.evaluate(() => history.pushState({}, "", "/demo/index.html?tab=pricing"));
+  await expect(host(page).locator(".marker")).toHaveCount(0);
+  await write(page, "#pricing-copy", "Pricing tab");
+  await expect(host(page).locator(".marker")).toHaveCount(1);
+
+  await page.evaluate(() => history.pushState({}, "", "/demo/index.html"));
+  await expect(host(page).locator(".marker")).toHaveCount(1);
+  await expect(host(page).locator(".marker")).toHaveText("1");
+});
+
+test("a note keeps the screen it was written on, even if the app routes away", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("Written before the app moved");
+  // The prototype routes away mid-sentence, as they do.
+  await page.evaluate(() => history.pushState({}, "", "/demo/index.html#/somewhere-else"));
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].page_url).toContain("/demo/index.html");
+  expect(saved[0].page_url).not.toContain("somewhere-else");
+});
+
+test("the report sections follow the screens, not just the paths", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Front screen note");
+  await page.evaluate(() => { location.hash = "#/pricing"; });
+  await write(page, "#pricing-copy", "Pricing screen note");
+
+  const [report] = await Promise.all([
+    page.context().waitForEvent("page"),
+    host(page).locator('.panel [data-act="report"]').click(),
+  ]);
+  await report.waitForLoadState();
+  await expect(report.locator(".path")).toHaveText(["/demo/index.html1 note", "/demo/index.html#/pricing1 note"]);
+});
