@@ -410,3 +410,44 @@ test("the bar is one union outline: round chips, r10 plates, necked joins", asyn
   expect(browse.chips).toBe(2); // one chip left
   expect(browse.necks).toBe(6); // three joins
 });
+
+test("a second instance takes over instead of stacking a second bar", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await expect(page.locator("#bmq-host")).toHaveCount(1);
+
+  // Reloading the extension, step by step: the running instance's world dies —
+  // it stands down when the newcomer claims the page — but an overlay from an
+  // instance that never got to clean up is still in the DOM.
+  await page.evaluate(() => {
+    document.dispatchEvent(new CustomEvent("bmq:claim"));
+    const orphan = document.createElement("div");
+    orphan.id = "bmq-host";
+    document.documentElement.appendChild(orphan);
+  });
+  await expect(page.locator("#bmq-host")).toHaveCount(1);
+
+  // The new instance mounts and sweeps it up, rather than adding a second bar.
+  await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await chrome.tabs.sendMessage(tab.id, { type: "start" });
+  });
+  await expect(page.locator("#bmq-host")).toHaveCount(1);
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+});
+
+test("the claim event makes a live instance stand down", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+
+  // A newer instance announcing itself: the running one must let go of the
+  // page, listeners and all, not just hide.
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent("bmq:claim")));
+  await expect(page.locator("#bmq-host")).toHaveCount(0);
+
+  // Its capturing click handler is gone too, so the page works again.
+  await page.locator('[data-testid="hero-cta"]').click();
+  const clicked = await page.evaluate(() => document.activeElement?.getAttribute("data-testid"));
+  expect(clicked).toBe("hero-cta");
+});

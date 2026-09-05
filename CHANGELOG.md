@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Fixed a second bar appearing after the extension is reloaded. The old
+  overlay is now stood down and swept up by the new one, instead of both
+  sitting on the page with the dead one still swallowing clicks.
 - The bar is the design's boolean union: pill plates joined by a slim bridge,
   every join a concave fillet, drawn as one measured SVG outline so it holds at
   any name length. The note chip is a lime glyph with no number.

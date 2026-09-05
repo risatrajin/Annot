@@ -3,6 +3,23 @@
   if (window.__bmq) return;
   window.__bmq = true;
 
+  // Reloading the extension gives the next injection a fresh isolated world,
+  // so the guard above does not see the previous run — but that run's overlay
+  // is still in the page, and its capturing click handler is still eating the
+  // page's clicks. The DOM is shared across worlds, so a claim event on it is
+  // how a new instance tells any older one to stand down.
+  const CLAIM = "bmq:claim";
+  let claiming = false;
+  document.addEventListener(CLAIM, () => { if (!claiming) unmount(); });
+
+  function claim() {
+    claiming = true;
+    document.dispatchEvent(new CustomEvent(CLAIM));
+    claiming = false;
+    // And sweep up after any instance that died without unmounting.
+    document.querySelectorAll("#bmq-host").forEach((n) => n.remove());
+  }
+
   const LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
   const SITE = location.hostname;
   const KEY = "notes:" + location.origin;
@@ -195,6 +212,7 @@
   // ---------- mount ----------
   async function mount() {
     if (root) return;
+    claim();
     const s = await send({ type: "settings" });
     me = s.me || null;
     linked = !!s.linked;
@@ -503,6 +521,7 @@
   }
 
   function unmount() {
+    if (!root) return;
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("keydown", onKey, true);
