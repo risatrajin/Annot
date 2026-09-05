@@ -233,3 +233,69 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
     expect(el.offset).toBeLessThan(0.5);
   }
 });
+
+test("clicking the name edits it in place", async ({ demo, seed, worker }) => {
+  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  const page = await demo();
+  const host = page.locator("#bmq-host");
+
+  await expect(host.locator("#barName")).toHaveText("Rajin");
+  const avatarBefore = await host.locator("#barAv svg").innerHTML();
+
+  await host.locator("#barName").click();
+  const input = host.locator(".nm-edit");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Rajin");
+
+  // The avatar previews the new name while it is being typed.
+  await input.fill("Ada Lovelace");
+  expect(await host.locator("#barAv svg").innerHTML()).not.toBe(avatarBefore);
+
+  // The field grows with the name: no scrolled-off first letter.
+  const fits = await input.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollLeft === 0);
+  expect(fits).toBe(true);
+
+  await input.press("Enter");
+  await expect(host.locator(".nm-edit")).toHaveCount(0);
+  await expect(host.locator("#barName")).toHaveText("Ada Lovelace");
+
+  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(me.name).toBe("Ada Lovelace");
+  // Renaming must not cost the rest of the identity.
+  expect(me.email).toBe("r@example.com");
+});
+
+test("Escape abandons a rename, and clicking away keeps it", async ({ demo, seed, worker }) => {
+  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  const page = await demo();
+  const host = page.locator("#bmq-host");
+
+  await host.locator("#barName").click();
+  await host.locator(".nm-edit").fill("Someone else");
+  await host.locator(".nm-edit").press("Escape");
+  await expect(host.locator("#barName")).toHaveText("Rajin");
+  await expect(host.locator("#barAv svg")).toHaveAttribute("aria-label", "Rajin");
+
+  // Blur commits, the way an inline edit is expected to.
+  await host.locator("#barName").click();
+  await host.locator(".nm-edit").fill("Grace Hopper");
+  await host.locator('.bar [data-act="panel"]').click();
+  await expect(host.locator("#barName")).toHaveText("Grace Hopper");
+
+  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(me.name).toBe("Grace Hopper");
+});
+
+test("an emptied name is refused rather than saved", async ({ demo, seed, worker }) => {
+  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  const page = await demo();
+  const host = page.locator("#bmq-host");
+
+  await host.locator("#barName").click();
+  await host.locator(".nm-edit").fill("   ");
+  await host.locator(".nm-edit").press("Enter");
+
+  await expect(host.locator("#barName")).toHaveText("Rajin");
+  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(me.name).toBe("Rajin");
+});

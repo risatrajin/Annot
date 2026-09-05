@@ -31,7 +31,7 @@ extension/
 
 Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), hints (`{reviewOn, firstNote, firstSend}` — each written the first time that hint is shown, so it never shows again), bmqDebug (opens the shadow root for tests). `me` may be just `{name}` before any tool is connected; disconnecting a tool keeps the name. Any `sync.onboarding` an older build left behind is ignored.
 
-No popup. Clicking the toolbar icon switches review on for the site in the active tab, and a bar appears at the bottom of the page: avatar and name, a Browse/Feedback switch, a settings gear, and the note count. Everything the popup used to hold lives on the bar or in its settings modal.
+No popup. Clicking the toolbar icon switches review on for the site in the active tab, and a bar appears at the bottom of the page: avatar and name (click the name to rename in place), a Browse/Feedback switch, a settings gear, and the note count. Everything the popup used to hold lives on the bar or in its settings modal.
 
 First run: no page of its own, nothing opens on install. The first time review is switched on, the overlay puts one modal over the page asking who is reviewing; a name in `sync.me` is what "already set up" means, and it is never asked again. Connecting a tool is a separate modal, never part of the first run.
 

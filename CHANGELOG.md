@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Click your name on the bar to change it there. Enter or clicking away keeps
+  it, Escape puts it back, and the avatar follows as you type.
 - Plus Jakarta Sans throughout, bundled under the OFL rather than fetched from
   Google Fonts, which would be the third-party request BMQ does not make.
 - No popup. Clicking the toolbar icon switches review on for the site you are

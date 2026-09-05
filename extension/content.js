@@ -77,7 +77,12 @@
     .bar .grp { display: flex; align-items: center; gap: 20px; }
     .bar .who { display: flex; align-items: center; gap: 8px; }
     .bar .who .av { width: 32px; height: 32px; border-radius: 80px; overflow: hidden; flex: none; display: block; }
-    .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; }
+    .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0; cursor: text; text-align: left; }
+    .bar .who .nm:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
+    /* The editor stands in for the name in place, at the same metrics, so the
+       bar does not jump when it opens. */
+    .bar .who .nm-edit { font: 500 18px/1 var(--bmq-font); color: #fff; background: rgba(255,255,255,.1); border: 0; border-radius: 6px;
+      padding: 3px 6px; margin: -3px -6px; caret-color: #99ff5d; outline: none; min-width: 40px; }
     .bar .rule { width: 1px; height: 16px; background: rgba(255,255,255,.45); flex: none; }
     .bar .tools { display: flex; align-items: center; gap: 12px; }
     .bar .ico { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: block; flex: none; }
@@ -236,7 +241,7 @@
   function buildBar() {
     const bar = el("div", "bar", `
       <div class="grp">
-        <div class="who"><span class="av" id="barAv"></span><span class="nm" id="barName"></span></div>
+        <div class="who"><span class="av" id="barAv"></span><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
         <span class="rule"></span>
         <div class="tools">
           <button class="ico" data-act="desktop" title="Desktop width" disabled><img src="${iconUrl("monitor")}" alt="Desktop"></button>
@@ -255,6 +260,7 @@
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "rename") startRename();
       if (act === "mode") toggleMode();
       if (act === "panel") togglePanel();
       if (act === "settings") openSettings();
@@ -262,9 +268,74 @@
     return bar;
   }
 
+  /** Measures text in a given element's own font, for sizing the editor. */
+  function textWidth(text, el) {
+    const cs = getComputedStyle(el);
+    const ctx = (textWidth.ctx ||= document.createElement("canvas").getContext("2d"));
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    return ctx.measureText(text || "").width;
+  }
+
+  let renaming = false;
+
+  /**
+   * Click the name and edit it there. Enter or clicking away keeps it, Escape
+   * puts it back. The avatar follows along, because it is drawn from the name.
+   */
+  function startRename() {
+    if (renaming || !ui.bar) return;
+    renaming = true;
+
+    const span = $("#barName", ui.bar);
+    const input = el("input", "nm-edit");
+    input.type = "text";
+    input.maxLength = 80;
+    input.value = me?.name || "";
+    input.setAttribute("aria-label", "Your name");
+    span.replaceWith(input);
+
+    // border-box, so the padding has to be in the width or the text scrolls
+    // out of view as it grows.
+    const fit = () => {
+      const cs = getComputedStyle(input);
+      const chrome_ = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      input.style.width = `${Math.max(40, textWidth(input.value || " ", input) + chrome_ + 4)}px`;
+    };
+    fit();
+    input.focus();
+    input.select();
+
+    let done = false;
+    const finish = async (save) => {
+      if (done) return;
+      done = true;
+      const name = input.value.trim();
+      input.replaceWith(span);
+      renaming = false;
+
+      if (save && name && name !== me?.name) {
+        const r = await send({ type: "set-reviewer", name });
+        if (r?.ok) me = r.me;
+      }
+      render();
+    };
+
+    input.addEventListener("input", () => {
+      fit();
+      // Preview the avatar the way the first-run modal does.
+      $("#barAv", ui.bar).innerHTML = BMQAvatar.avatarSvg(input.value.trim());
+    });
+    input.addEventListener("keydown", (e) => {
+      e.stopPropagation(); // the page and the overlay both listen for keys
+      if (e.key === "Enter") { e.preventDefault(); finish(true); }
+      if (e.key === "Escape") { e.preventDefault(); finish(false); }
+    });
+    input.addEventListener("blur", () => finish(true));
+  }
+
   /** Browse vs Feedback: the same review switch the fab used to carry. */
   function paintBar() {
-    if (!ui.bar) return;
+    if (!ui.bar || renaming) return; // never overwrite what is being typed
     $("#barAv", ui.bar).innerHTML = BMQAvatar.avatarSvg(me?.name || "");
     $("#barName", ui.bar).textContent = me?.name || "";
     const sw = $('[data-act="mode"]', ui.bar);
