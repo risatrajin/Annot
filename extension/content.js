@@ -216,8 +216,10 @@
     .tick[aria-pressed="true"]:hover { color: #9fe870; }
     .item.done .t { color: #454745; }
     .card .err { margin: 10px 0 0; font: 600 13px/18px var(--bmq-font); color: #a72027; }
-    .discard { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
-    .discard .grow { flex: 1 1 auto; }
+    .discard { margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
+    .discard .grow { display: block; margin-bottom: 10px; }
+    .discard .row2 { display: flex; gap: 8px; }
+    .discard .btn-t { background: transparent; }
     .card.nudge { animation: bmq-nudge 320ms ease-out; }
     @keyframes bmq-nudge { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 55% { transform: translateX(5px) } 80% { transform: translateX(-2px) } }
     @media (prefers-reduced-motion: reduce) { .card.nudge { animation: none; } }
@@ -1071,8 +1073,8 @@
     drop?.addEventListener("click", () => {
       if ($(".discard", m)) return;
       const row = el("div", "discard", `<span class="grow">Disconnect ${esc(dest.name)}? Notes already sent stay where they are.</span>
-        <button class="btn-t del" type="button" data-act="drop">Disconnect</button>
-        <button class="btn-t" type="button" data-act="stay">Cancel</button>`);
+        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Disconnect</button>
+          <button class="btn-t" type="button" data-act="stay">Cancel</button></div>`);
       drop.closest(".sec").append(row);
       $('[data-act="stay"]', row).onclick = () => row.remove();
       $('[data-act="drop"]', row).onclick = async () => {
@@ -1326,6 +1328,7 @@
 
   // ---------- cards ----------
   function place(c, x, y) {
+    clearBubble(); // a hint has nothing to say once a card is open over it
     root.appendChild(c); card = c;
     const w = 340, h = c.offsetHeight || 320, right = panelOpen ? 380 : 0;
     let left = x + 18, top = y + 18;
@@ -1399,8 +1402,8 @@
       if (!c.dirty()) return closeCard();
       if ($(".discard", c)) return;
       const row = el("div", "discard", `<span class="grow">Discard this note?</span>
-        <button class="btn-t del" type="button" data-act="drop">Discard</button>
-        <button class="btn-t" type="button" data-act="stay">Keep writing</button>`);
+        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Discard</button>
+          <button class="btn-t" type="button" data-act="stay">Keep writing</button></div>`);
       $(".actions", c).before(row);
       $('[data-act="drop"]', row).onclick = () => closeCard();
       $('[data-act="stay"]', row).onclick = () => { row.remove(); $("#t", c).focus(); };
@@ -1827,8 +1830,8 @@
       if (!c.dirty()) return openDetail(it);
       if ($(".discard", c)) return;
       const row = el("div", "discard", `<span class="grow">Throw away these changes?</span>
-        <button class="btn-t del" type="button" data-act="drop">Throw away</button>
-        <button class="btn-t" type="button" data-act="stay">Keep editing</button>`);
+        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Throw away</button>
+          <button class="btn-t" type="button" data-act="stay">Keep editing</button></div>`);
       $(".actions", c).before(row);
       $('[data-act="drop"]', row).onclick = () => { c.dirty = () => false; openDetail(it); };
       $('[data-act="stay"]', row).onclick = () => { row.remove(); $("#t", c).focus(); };
