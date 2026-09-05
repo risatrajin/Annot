@@ -1599,8 +1599,12 @@
     if (!me) return askWhoIsReviewing();
     const n = pick(e.clientX, e.clientY); if (!n) return;
     const r = n.getBoundingClientRect();
+    // Describing what was clicked must never cost the reviewer the click: a
+    // page can put an element anywhere, including outside the body.
+    let element = "Section", selector = "";
+    try { element = describe(n); selector = selectorFor(n); } catch { /* keep the fallbacks */ }
     openComposer({
-      element: describe(n), selector: selectorFor(n),
+      element, selector,
       // A content script only runs in the top frame, so nothing inside an
       // embedded page can be hovered, clicked or photographed from here.
       embedded: n.tagName === "IFRAME" ? n.src || "" : null,
@@ -1612,17 +1616,28 @@
       meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${innerWidth}x${innerHeight}` },
     });
   }
+  /**
+   * A selector that finds this element again on the next load. It stops at
+   * <body>, and at anything without a parent: an element that is not inside
+   * the body — a sibling of it, or a subtree that has been moved — walks up to
+   * <html>, whose parentElement is null, and reading its parent's children is
+   * what used to throw and swallow the click with it.
+   */
   function selectorFor(n) {
     if (n.id && document.querySelectorAll("#" + CSS.escape(n.id)).length === 1) return "#" + CSS.escape(n.id);
-    const parts = []; let node = n;
-    while (node && node !== document.body && parts.length < 6) {
+    const parts = [];
+    let node = n;
+    while (node && node.parentElement && node !== document.body && node !== document.documentElement && parts.length < 6) {
       if (node.id && document.querySelectorAll("#" + CSS.escape(node.id)).length === 1) { parts.unshift("#" + CSS.escape(node.id)); break; }
       let part = node.tagName.toLowerCase();
       const sibs = [...node.parentElement.children].filter((c) => c.tagName === node.tagName);
       if (sibs.length > 1) part += `:nth-of-type(${sibs.indexOf(node) + 1})`;
-      parts.unshift(part); node = node.parentElement;
+      parts.unshift(part);
+      node = node.parentElement;
     }
-    return parts.join(" > ");
+    // Nothing worth writing down: the note keeps its coordinates instead, and
+    // its marker will say it is approximate.
+    return parts.join(" > ") || (n.tagName ? n.tagName.toLowerCase() : "");
   }
   /**
    * Where a note's marker goes. `exact` is false when the element it was

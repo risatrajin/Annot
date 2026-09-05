@@ -109,3 +109,39 @@ test("a frame that points somewhere BMQ will not follow gets no link", async ({ 
   await expect(host(page).locator(".frame .lab")).toHaveText("Embedded page");
   await expect(host(page).locator(".frame .lab a")).toHaveCount(0);
 });
+
+test("an element outside the body can still be noted", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  // A page can put an element anywhere — this one is a sibling of <body>, so
+  // walking up from it reaches <html>, which has no parent.
+  await page.evaluate(() => {
+    const stray = document.createElement("div");
+    stray.className = "stray";
+    stray.textContent = "Outside the body";
+    stray.style.cssText = "position:fixed;top:200px;left:40px;width:220px;height:60px;background:#ffd;z-index:5";
+    document.documentElement.appendChild(stray);
+  });
+
+  await page.locator(".stray").click();
+  const card = host(page).locator(".card");
+  await expect(card).toBeVisible();
+  expect(errors).toEqual([]);
+
+  await card.locator("#t").fill("Noted on a stray element");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  // It is written down with what could be worked out about it, and nothing
+  // pretends to a selector that would find the wrong thing later.
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].element).toBe("Section");
+  expect(saved[0].abs_x).toBeGreaterThan(0);
+  // The selector stops at <html> rather than walking past it, and still finds
+  // the element it was written on.
+  expect(saved[0].selector).not.toContain("html");
+  expect(await page.evaluate((sel) => document.querySelector(sel)?.className, saved[0].selector)).toBe("stray");
+});

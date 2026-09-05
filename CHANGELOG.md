@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Fixed clicking doing nothing, with "Cannot read properties of null" in the
+  console, on pages that put an element outside `<body>`: working out a
+  selector walked up to `<html>` and read its parent. Describing what was
+  clicked can no longer cost the reviewer the click either.
 - Fixed a second bar appearing when the toolbar icon is pressed while the page
   is still loading: mounting is asynchronous, and two overlapping mounts each
   built an overlay.
