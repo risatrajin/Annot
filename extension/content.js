@@ -30,6 +30,21 @@
   const stamp = () => new Date().toISOString().slice(0, 10);
   const sentence = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
 
+  // ---- dictation ------------------------------------------------------------
+  // Chrome's Web Speech API. It hands back words, not audio: no recording is
+  // started, kept or uploaded by BMQ. Feature-detected on every use, so a
+  // browser without it simply never shows a mic.
+  const SpeechAPI = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const SILENCE_MS = 2000;
+  const SPEECH_ERRORS = {
+    "not-allowed": "Chrome blocked the mic for this site. Click the lock icon in the address bar to allow it.",
+    "service-not-allowed": "Chrome blocked the mic for this site. Click the lock icon in the address bar to allow it.",
+    "no-speech": "Nothing was heard. Press the mic and speak again.",
+    "audio-capture": "No microphone found. Connect one, then press the mic again.",
+    network: "Dictation needs the network, and the connection dropped.",
+  };
+  const MIC_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a2.6 2.6 0 0 1 2.6 2.6v6a2.6 2.6 0 0 1-5.2 0v-6A2.6 2.6 0 0 1 12 3.2z" fill="currentColor"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.8v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
   // Where notes go. Filled from background.js so the copy names the reviewer's
   // actual destination instead of hard-coding one.
@@ -44,7 +59,7 @@
   let connected = false;
   let destContainer = "";
   // Preferences from background.js. The API key is never among them.
-  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
+  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { lang: "" }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
   let providers = [];
   let builtin = { available: false, reason: "" };
   const liveStatus = new Map();
@@ -240,6 +255,32 @@
     .modal .hide { display: none; }
     .tidy { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
     .tidy .fine { margin: 0; }
+
+    /* Dictation. The mirror sits behind the textarea and carries the interim
+       words, because a textarea cannot colour part of its own text: the field
+       goes transparent while listening and the mirror repeats what is typed in
+       transparent ink, so the two stay in step to the pixel. */
+    .field { position: relative; }
+    .field textarea { padding-right: 40px; position: relative; z-index: 1; }
+    .field.live { background: #fff; border-radius: 12px; }
+    .field.live textarea { background: transparent; }
+    .mirror { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; padding: 10px 40px 10px 14px; border: 1px solid transparent; border-radius: 12px; font: 400 15px/22px var(--bmq-font); white-space: pre-wrap; overflow-wrap: break-word; color: transparent; }
+    .mirror i { font-style: normal; color: #868685; }
+    .mirror i.w { animation: bmq-word 120ms ease-out both; }
+    @keyframes bmq-word { from { opacity: 0 } to { opacity: 1 } }
+    .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
+    .mic svg { width: 15px; height: 15px; display: block; }
+    .mic.on { background: #9fe870; border-color: #9fe870; }
+    .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #9fe870; animation: bmq-pulse 1.2s ease-out infinite; }
+    @keyframes bmq-pulse { from { opacity: .7; transform: scale(.86) } to { opacity: 0; transform: scale(1.3) } }
+    .microw { display: flex; gap: 10px; align-items: baseline; }
+    .microw .fine { margin: 6px 0 0; }
+    .microw .fine:empty { display: none; }
+    .microw .live { color: #0e0f0c; font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) {
+      .mic.on::after { display: none; }
+      .mirror i.w { animation: none; }
+    }
     .offer { margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
     .offer .was { margin: 0; font: 400 14px/20px var(--bmq-font); color: #0e0f0c; white-space: pre-wrap; }
     .ph .x .glyph { width: 18px; height: 18px; background: #0e0f0c; margin: 0 auto; }
@@ -732,6 +773,7 @@
     if ($(".modal")) return;
     const w = prefs.writing;
     const rp = prefs.reports;
+    const sp = prefs.speech || { lang: "" };
 
     const m = el("div", "modal", `<div class="box wide">
       <button class="x" data-act="close" aria-label="Close">✕</button>
@@ -771,6 +813,17 @@
           <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy or Summarize.</p>
         </div>
       </section>
+
+      ${SpeechAPI() ? `<section class="sec">
+        <h3>Voice</h3>
+        <label for="setLang">Dictation language</label>
+        <select id="setLang">
+          <option value=""${sp.lang ? "" : " selected"}>This browser's language (${esc(navigator.language)})</option>
+          <option value="en-US"${sp.lang === "en-US" ? " selected" : ""}>English</option>
+          <option value="bn-BD"${sp.lang === "bn-BD" ? " selected" : ""}>বাংলা</option>
+        </select>
+        <p class="fine">The mic in a note turns speech into text. BMQ keeps no recording — Chrome does the listening and hands back words. On most desktop builds Chrome sends that audio to Google's speech service to do it.</p>
+      </section>` : ""}
 
       <section class="sec">
         <h3>Destinations</h3>
@@ -883,6 +936,9 @@
         testBtn.disabled = false;
       }
     });
+
+    // ---- voice ----
+    $("#setLang", m)?.addEventListener("change", (e) => savePrefs({ speech: { lang: e.target.value } }));
 
     // ---- destinations ----
     $("#destWhere", m).textContent = linked ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}` : "Reports only. Nothing is connected.";
@@ -1061,7 +1117,13 @@
 
   function toggleMode() { review = !review; ui.hover.hidden = true; closeCard(); paintBar(); }
   function togglePanel(force) { panelOpen = force ?? !panelOpen; ui.panel?.remove(); ui.panel = null; if (panelOpen) renderPanel(); }
-  function onKey(e) { if (e.key === "Escape") { closeCard(); } }
+  // Capture, so the page cannot swallow Escape first. A mic that is listening
+  // takes it before the composer does, and keeps it from travelling on.
+  function onKey(e) {
+    if (e.key !== "Escape") return;
+    if (card?.stopMic?.()) { e.stopPropagation(); return; }
+    closeCard();
+  }
 
   // ---------- hover + click ----------
   const describe = (n) => {
@@ -1136,7 +1198,8 @@
   function closeCard(which) {
     // Guarded because these are wired to click handlers: a stray event object
     // must close whatever is open, not be treated as the card to remove.
-    if (which instanceof Element && which !== card) { which.remove(); which.marker?.remove(); return; }
+    if (which instanceof Element && which !== card) { which.stopMic?.(); which.remove(); which.marker?.remove(); return; }
+    card?.stopMic?.();
     card?.remove(); card = null;
     ghost?.remove(); ghost = null;
   }
@@ -1148,19 +1211,25 @@
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
       <label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
-      <label>Description</label><textarea id="d" placeholder="Why, and what you expected instead"></textarea>
+      <label>Description</label>
+      <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d" placeholder="Why, and what you expected instead"></textarea></div>
+      <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
       <div class="tidy" id="tidyRow"></div>
       <label>Labels</label><div class="chips">${labels().map((l) => `<button type="button" class="chip" data-l="${l}" aria-pressed="false">${l}</button>`).join("")}</div>
       <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
     c.marker = mine;
     wireTidy(c);
+    wireMic(c);
     place(c, d.abs_x, d.abs_y);
     setTimeout(() => $("#t", c).focus(), 0);
     c.addEventListener("click", (e) => { const ch = e.target.closest("[data-l]"); if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true"); });
-    c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeCard(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
+    // Esc belongs to the mic while it is listening; it closes the card only
+    // once nothing is being dictated.
+    c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) closeCard(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
     $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => closeCard());
     $('[data-act="add"]', c).onclick = submit;
     async function submit() {
+      c.stopMic?.();
       const title = $("#t", c).value.trim(); if (!title) return $("#t", c).focus();
       const btn = $('[data-act="add"]', c); btn.disabled = true; btn.textContent = "Capturing…";
       c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.bar.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
@@ -1215,6 +1284,135 @@
       $('[data-act="take"]', offer).onclick = () => { field.value = r.text; offer.remove(); };
       $('[data-act="keep"]', offer).onclick = () => offer.remove();
     };
+  }
+
+  /**
+   * The mic inside the Description. Press to start, press again (or Esc, or
+   * two seconds of silence) to stop. What is still being guessed at shows in
+   * grey; what the browser has settled on is appended to the field in ink,
+   * after whatever was typed, never over it.
+   */
+  function wireMic(c) {
+    const Rec = SpeechAPI();
+    if (!Rec) return; // No recognition in this browser: no button, no promise.
+
+    const field = $("#d", c);
+    const wrap = $("#dField", c);
+    const mirror = $("#dMirror", c);
+    const live = $("#micLive", c);
+    const note = $("#micNote", c);
+
+    const mic = el("button", "mic", MIC_SVG);
+    mic.type = "button";
+    mic.setAttribute("data-act", "mic");
+    mic.setAttribute("aria-pressed", "false");
+    mic.setAttribute("aria-label", "Dictate the description");
+    mic.title = "Dictate";
+    wrap.appendChild(mic);
+
+    // The mirror repeats the typed text in transparent ink so the grey words
+    // land exactly where the browser will put them once they are final.
+    const base = document.createElement("span");
+    const guess = document.createElement("span");
+    mirror.append(base, guess);
+
+    let rec = null, silence = null, spoken = "", shown = [];
+
+    const syncBase = () => { base.textContent = field.value + (field.value && !/\s$/.test(field.value) ? " " : ""); };
+    field.addEventListener("input", syncBase);
+    field.addEventListener("scroll", () => { mirror.scrollTop = field.scrollTop; });
+    syncBase();
+
+    // Only the words that are new animate; the ones already on screen are left
+    // alone, so nothing flickers as a phrase grows.
+    const setGuess = (text) => {
+      const words = text.trim() ? text.trim().split(/\s+/) : [];
+      const grew = words.length >= shown.length && shown.every((w, i) => words[i] === w);
+      if (!grew) { guess.textContent = ""; shown = []; }
+      for (let i = shown.length; i < words.length; i++) {
+        const word = document.createElement("i");
+        word.className = "w";
+        word.textContent = (i || base.textContent ? " " : "") + words[i];
+        guess.appendChild(word);
+      }
+      shown = words;
+    };
+
+    const commit = (text) => {
+      const said = text.trim();
+      if (!said) return;
+      const start = !field.value.trim() || /[.!?]["')\]]?\s*$/.test(field.value);
+      const gap = field.value && !/\s$/.test(field.value) ? " " : "";
+      field.value += gap + (start ? sentence(said) : said);
+      spoken += (spoken ? " " : "") + sentence(said);
+      setGuess("");
+      syncBase();
+    };
+
+    // A title is easier to fix than to write, so an empty one is filled from
+    // the first thing said.
+    const titleFromSpeech = () => {
+      const t = $("#t", c);
+      if (t.value.trim() || !spoken.trim()) return;
+      const first = (spoken.trim().split(/(?<=[.!?])\s+/)[0] || "").slice(0, 80).trim();
+      if (first) t.value = first;
+    };
+
+    const fail = (code) => {
+      note.className = "fine warn";
+      note.textContent = SPEECH_ERRORS[code] || "Dictation stopped. Press the mic to try again.";
+    };
+
+    const paint = (on) => {
+      mic.classList.toggle("on", on);
+      mic.setAttribute("aria-pressed", on ? "true" : "false");
+      mic.title = on ? "Tap to stop" : "Dictate";
+      mic.setAttribute("aria-label", on ? "Stop dictating" : "Dictate the description");
+      wrap.classList.toggle("live", on);
+      live.textContent = on ? "Listening…" : "";
+    };
+
+    const hush = () => { clearTimeout(silence); silence = null; };
+    const nudge = () => { hush(); silence = setTimeout(() => rec?.stop(), SILENCE_MS); };
+
+    const stop = () => { if (!rec) return false; try { rec.stop(); } catch { /* already ending */ } return true; };
+    c.stopMic = stop;
+
+    function listen() {
+      note.textContent = "";
+      note.className = "fine";
+      spoken = "";
+      // Nothing here may throw: a mic that fails says so in one line and the
+      // note is written by hand, as before.
+      try {
+        const r = new Rec();
+        r.continuous = true;
+        r.interimResults = true;
+        r.lang = prefs.speech?.lang || navigator.language || "en-US";
+        r.onstart = () => { paint(true); nudge(); };
+        r.onresult = (e) => {
+          let guessing = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const result = e.results[i];
+            if (result.isFinal) commit(result[0].transcript);
+            else guessing += result[0].transcript;
+          }
+          setGuess(guessing);
+          nudge();
+        };
+        // "aborted" is what a stop of our own looks like; it is not a fault.
+        r.onerror = (e) => { if (e.error !== "aborted") fail(e.error); };
+        r.onend = () => { rec = null; hush(); setGuess(""); paint(false); titleFromSpeech(); };
+        r.start();
+        rec = r;
+      } catch (err) {
+        rec = null;
+        paint(false);
+        fail(err?.error || err?.name);
+      }
+    }
+
+    mic.onclick = () => { if (!stop()) listen(); };
   }
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.

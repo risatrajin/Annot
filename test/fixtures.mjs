@@ -13,6 +13,7 @@ import { buildExtension } from "./build.mjs";
 export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
 const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
+const SPEECH_SOURCE = fileURLToPath(new URL("./speech-shim.js", import.meta.url));
 
 export const test = base.extend({
   // One server + one built copy of the extension per worker.
@@ -54,8 +55,9 @@ export const test = base.extend({
           },
         },
         // The second adapter exists only in the test build. It is what proves
-        // background.js is destination-neutral.
-        { adapters: [{ id: "shim", source: SHIM_SOURCE }] },
+        // background.js is destination-neutral. The speech stand-in is inert
+        // until a page asks for it by query string.
+        { adapters: [{ id: "shim", source: SHIM_SOURCE }], speech: SPEECH_SOURCE },
       );
       await use(built.dir);
       await built.cleanup();
@@ -141,11 +143,12 @@ export const test = base.extend({
     );
   },
 
-  // The prototype under review, with the overlay mounted.
+  // The prototype under review, with the overlay mounted. A query string is
+  // passed through, which is how the speech tests pick their scenario.
   demo: async ({ context, fake }, use) => {
-    await use(async () => {
+    await use(async (search = "") => {
       const page = context.pages()[0] ?? (await context.newPage());
-      await page.goto(fake.demoUrl);
+      await page.goto(fake.demoUrl + search);
       await page.locator("#bmq-host .bar").waitFor();
       return page;
     });

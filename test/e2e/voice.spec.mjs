@@ -1,0 +1,180 @@
+// Dictation in the note composer. The browser's SpeechRecognition is replaced
+// by a scripted stand-in (test/speech-shim.js), picked per test with ?speech=.
+
+import { test, expect } from "../fixtures.mjs";
+
+const host = (p) => p.locator("#bmq-host");
+
+/** Opens a composer on the demo page's heading. */
+async function compose(page) {
+  await page.locator('[data-testid="hero-heading"]').click();
+  await expect(host(page).locator(".card #d")).toBeVisible();
+  return host(page).locator(".card");
+}
+
+test("words being guessed at show in grey, and are not in the field yet", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=interim");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await expect(card.locator("#micLive")).toHaveText("Listening…");
+
+  // Three words arrive one at a time; each is its own span, so each can fade
+  // in on its own without moving the ones already there.
+  await expect(card.locator(".mirror i")).toHaveCount(5);
+  await expect(card.locator(".mirror")).toContainText("the header is too big");
+  expect(await card.locator("#d").inputValue()).toBe("");
+
+  // Grey, and from the design system's mute — not the ink the field uses.
+  const grey = await card.locator(".mirror i").first().evaluate((n) => getComputedStyle(n).color);
+  expect(grey).toBe("rgb(134, 134, 133)");
+});
+
+test("a settled phrase turns to ink in the field, after what was typed", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  const card = await compose(page);
+
+  await card.locator("#d").fill("Noticed on mobile.");
+  await card.locator(".mic").click();
+
+  // Speech is appended, never a replacement for what the reviewer wrote.
+  await expect(card.locator("#d")).toHaveValue("Noticed on mobile. The header is too big. And the button is hidden.");
+  // And once a phrase is final it leaves the grey layer entirely.
+  await expect(card.locator(".mirror i")).toHaveCount(0);
+});
+
+test("an empty title is filled from the first sentence spoken", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator("#d")).toHaveValue(/button is hidden/);
+
+  await card.locator(".mic").click(); // stop
+  await expect(card.locator("#t")).toHaveValue("The header is too big.");
+  // Filled in, not locked down.
+  await card.locator("#t").fill("Header is oversized");
+  await expect(card.locator("#t")).toHaveValue("Header is oversized");
+});
+
+test("a title that was written is left alone", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  const card = await compose(page);
+
+  await card.locator("#t").fill("Mine");
+  await card.locator(".mic").click();
+  await expect(card.locator("#d")).toHaveValue(/button is hidden/);
+  await card.locator(".mic").click();
+
+  await expect(card.locator("#t")).toHaveValue("Mine");
+});
+
+test("pressing the mic again stops it; so does Esc, without closing the note", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(card.locator("#micLive")).toHaveText("");
+
+  // Esc while listening stops the mic and leaves the composer standing; Esc
+  // once it is idle closes the composer, as it always did.
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await card.locator("#d").press("Escape");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(host(page).locator(".card")).toHaveCount(1);
+
+  await card.locator("#d").press("Escape");
+  await expect(host(page).locator(".card")).toHaveCount(0);
+});
+
+test("two seconds of quiet stops it on its own", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=interim");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  // The scripted words run out after a third of a second; nothing else is
+  // said, so it gives up rather than listening at the room forever.
+  await expect(card.locator(".mic")).not.toHaveClass(/on/, { timeout: 4000 });
+  await expect(card.locator("#micLive")).toHaveText("");
+  // Nothing was ever settled, so nothing was written down.
+  await expect(card.locator("#d")).toHaveValue("");
+  await expect(card.locator(".mirror i")).toHaveCount(0);
+});
+
+test("a blocked microphone says so in one line, in plain words", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=err-mic");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator("#micNote")).toHaveText(
+    "Chrome blocked the mic for this site. Click the lock icon in the address bar to allow it.",
+  );
+  // It stopped, it did not throw, and the note can still be written by hand.
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await card.locator("#d").fill("Typed instead.");
+  await card.locator("#t").fill("Still works");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+});
+
+test("silence and network trouble each get their own line", async ({ demo, seed }) => {
+  await seed();
+  for (const [scenario, text] of [
+    ["?speech=err-none", "Nothing was heard. Press the mic and speak again."],
+    ["?speech=err-net", "Dictation needs the network, and the connection dropped."],
+  ]) {
+    const page = await demo(scenario);
+    const card = await compose(page);
+    await card.locator(".mic").click();
+    await expect(card.locator("#micNote")).toHaveText(text);
+    await card.locator('[data-act="cancel"]').first().click();
+  }
+});
+
+test("without SpeechRecognition there is no mic at all", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=none");
+  const card = await compose(page);
+
+  await expect(card.locator("#d")).toBeVisible();
+  await expect(card.locator(".mic")).toHaveCount(0);
+  await expect(card.locator("#micLive")).toHaveText("");
+
+  // And Settings does not offer a language for something this browser cannot do.
+  await card.locator('[data-act="cancel"]').first().click();
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await expect(host(page).locator("#setLang")).toHaveCount(0);
+});
+
+test("the dictation language is a preference, and it reaches the recogniser", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await host(page).locator("#setLang").selectOption("bn-BD");
+  await host(page).locator('.modal [data-act="close"]').click();
+
+  // Kept in sync, so it follows the reviewer to their other machine.
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
+  expect(saved.prefs.speech.lang).toBe("bn-BD");
+
+  // And it is what the recogniser is started with. The stand-in writes the
+  // language it was handed onto the document, which both worlds can see.
+  const card = await compose(page);
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await expect(page.locator("html")).toHaveAttribute("data-bmq-lang", "bn-BD");
+});

@@ -23,6 +23,7 @@ Run it before every commit.
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, plus a tall section so scrolling can be tested. |
 | The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
+| `test/speech-shim.js` | A scripted stand-in for Chrome's `SpeechRecognition`, injected ahead of `content.js` in test builds only. Inert until a page asks for a scenario by query string: `?speech=basic` (interim words, then final phrases), `interim` (grey words, held still), `none` (no recognition at all), `err-mic` / `err-none` / `err-net`. It writes the language it was started with to `<html data-bmq-lang>`, which is the one thing both worlds can read. |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
 
@@ -100,6 +101,12 @@ In-process tests reach the same state directly through the `fake` fixture
   subtask whose answer never reached the tab not being created twice, a note
   counted as sent when only its screenshot upload failed, and attachments
   arriving paced apart.
+- `voice.spec.mjs` — dictation: interim words grey and not yet in the field,
+  final phrases appended in ink after what was typed, an empty title filled
+  from the first sentence (and a written one left alone), stop on a second
+  press, on Esc without closing the composer, and on two seconds of quiet,
+  each error in its own plain line, no mic at all when the browser has no
+  recognition, and the language preference reaching the recogniser.
 - `destinations.spec.mjs` — the adapter contract, run against Asana and against
   the shim by the same destination-blind driver: interface shape, connect,
   containers, an idempotent parent, an item whose `BMQ ref:` survives a

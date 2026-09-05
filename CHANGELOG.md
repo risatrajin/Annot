@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Voice to text in a note: a mic inside the description turns speech into
+  words. What the browser is still guessing at shows in grey and fades in word
+  by word; a settled phrase joins your text in ink, after whatever you typed,
+  never over it. An empty title is filled from the first sentence. Press again,
+  press Esc or stop talking for two seconds and it stops. Dictation language is
+  a setting; Bangla and English are in the list. No recording is kept, and a
+  browser without speech recognition simply shows no mic.
 - Settings: one modal with Profile, Writing help, Destinations and Reports, all
   kept in sync storage. Upload a picture, change your name, choose default
   labels, page size, whether reports carry screenshots and your name.

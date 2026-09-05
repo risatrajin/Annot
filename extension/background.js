@@ -134,6 +134,8 @@ chrome.action.onClicked.addListener(toggleReview);
 const PREFS_KEY = "prefs";
 const DEFAULT_PREFS = {
   writing: { mode: "off", provider: "anthropic", key: "" },
+  // Dictation language. Empty means the browser's own, whatever that is.
+  speech: { lang: "" },
   reports: { labels: ["Bug", "Design", "Copy", "Question", "Idea"], pageSize: "A4", screenshots: true, reporter: true },
   destinations: { autoSend: false },
 };
