@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The bar's notes chip carries the count, so the number of notes on a site is
+  visible without opening the panel.
 - The panel filters by Not sent and Sent as well as by priority, and a note
   from another page says which page, instead of navigating there unannounced.
 - Disconnecting a tool asks first, since it drops a credential.

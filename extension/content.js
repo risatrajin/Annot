@@ -189,8 +189,15 @@
     .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
       transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
     .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
-    .bar .count { border: 0; padding: 0; background: transparent; color: #99ff5d; cursor: pointer; transition: color .12s ease; }
+    .bar .count { position: relative; border: 0; padding: 0; background: transparent; color: #99ff5d; cursor: pointer; transition: color .12s ease; }
     .bar .count:hover { color: #c9ffab; }
+    /* How many notes are on this site, on the chip itself. A badge rather than
+       a second plate: the chip has to stay a circle for the union outline. */
+    .bar .count .n { position: absolute; top: 6px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 999px; background: #99ff5d; color: #0e0f0c; border: 2px solid #353739;
+      font: 700 11px/14px var(--bmq-font); display: grid; place-items: center; box-sizing: content-box; }
+    /* display:grid above beats the browser's own [hidden] rule, so say it here. */
+    .bar .count .n[hidden] { display: none; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
        baseline, and flex centring then centres what you actually see. */
@@ -641,7 +648,7 @@
         <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
         <span class="on" id="feedbackLabel">Feedback</span>
       </div>
-      <button class="plate disc count" data-act="panel" title="Notes">${icon("comment")}</button>`);
+      <button class="plate disc count" data-act="panel" title="Notes" aria-label="Notes">${icon("comment")}<span class="n" id="barCount" hidden></span></button>`);
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
@@ -734,6 +741,13 @@
     ui.bar.dataset.mode = review ? "feedback" : "browse";
     $("#browseLabel", ui.bar).className = review ? "off" : "on";
     $("#feedbackLabel", ui.bar).className = review ? "on" : "off";
+    const chip = $('[data-act="panel"]', ui.bar);
+    const badge = $("#barCount", ui.bar);
+    badge.hidden = !items.length;
+    badge.textContent = items.length > 99 ? "99+" : String(items.length);
+    chip.title = items.length ? `Notes (${items.length})` : "Notes";
+    chip.setAttribute("aria-label", items.length === 1 ? "Notes, 1 note" : `Notes, ${items.length} notes`);
+
     $('[data-act="desktop"]', ui.bar).setAttribute("aria-pressed", String(viewport === "desktop"));
     $('[data-act="mobile"]', ui.bar).setAttribute("aria-pressed", String(viewport === "mobile"));
     paintChain();

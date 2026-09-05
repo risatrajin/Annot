@@ -512,3 +512,35 @@ test("the bar's plates carry no border of their own", async ({ demo, seed }) => 
     expect(e.shadow).toBe("none");
   }
 });
+
+test("the notes chip carries the count", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const badge = page.locator("#bmq-host #barCount");
+  const chip = page.locator('#bmq-host .bar [data-act="panel"]');
+
+  // Nothing to count yet, so nothing is shown.
+  await expect(badge).toBeHidden();
+  await expect(chip).toHaveAttribute("aria-label", "Notes, 0 notes");
+
+  const add = async (target, title) => {
+    await page.locator(target).click();
+    await page.locator("#bmq-host .card #t").fill(title);
+    await page.locator('#bmq-host .card [data-act="add"]').click();
+  };
+  await add('[data-testid="hero-heading"]', "One");
+  await expect(badge).toHaveText("1");
+  await expect(chip).toHaveAttribute("aria-label", "Notes, 1 note");
+  await add("#pricing-copy", "Two");
+  await expect(badge).toHaveText("2");
+
+  // It follows the list down again.
+  await page.locator('#bmq-host .panel [data-act="clear"]').click();
+  await expect(badge).toBeHidden();
+  await page.locator('#bmq-host .panel #hint [data-act="undo"]').click();
+  await expect(badge).toHaveText("2");
+
+  // The chip belongs to Feedback, and so does its count.
+  await page.locator('#bmq-host .bar [data-act="mode"]').click();
+  await expect(chip).toBeHidden();
+});

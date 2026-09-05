@@ -152,8 +152,9 @@ Weak:
 - **No close button on the bar.** The Figma design has none, and the toolbar
   icon toggles review off. Adding a ✕ would be a control the design does not
   have, so the fix here was to leave it and say so.
-- **The bar shows no note count.** Same reason: the chip in the design is a
-  glyph, not a badge. The panel carries the count.
+- ~~**The bar shows no note count.**~~ Asked for, and added: a badge on the
+  chip itself, because the chip has to stay a circle for the union outline to
+  hold.
 - **A resolved note cannot be resolved from its marker.** Worth doing, not
   worth inventing a second control for in the same pass.
 
