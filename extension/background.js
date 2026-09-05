@@ -6,6 +6,7 @@
 // adapter interface. Adding a destination should not need a line in this file.
 
 import { ADAPTERS, CATALOG, adapterFor } from "./destinations/index.js";
+import { rewrite, builtinStatus, providerList } from "./writing.js";
 
 // --- bmq:config --- (test builds merge an override in here; see test/build.mjs)
 const CONFIG = {
@@ -18,6 +19,13 @@ const CONFIG = {
   // Where the extension lives once it is listed. Placeholder until then; the
   // "Invite your team" copy pastes it.
   storeUrl: "https://chrome.google.com/webstore/detail/REPLACE_WITH_STORE_ID",
+  // Writing help only ever talks to the provider the reviewer picked, with
+  // the key they supplied, after they pressed a button.
+  writing: {
+    anthropic: { apiBase: "https://api.anthropic.com/v1", model: "claude-sonnet-5" },
+    openai: { apiBase: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+    google: { apiBase: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.0-flash" },
+  },
   destinations: {
     asana: {
       apiBase: "https://app.asana.com/api/1.0",
@@ -118,6 +126,62 @@ async function toggleReview(tab) {
 }
 
 chrome.action.onClicked.addListener(toggleReview);
+
+// ---- preferences ----------------------------------------------------------
+// sync, so they follow the reviewer between machines. The API key lives in
+// here and is read only by writing.js — settings() never returns it.
+
+const PREFS_KEY = "prefs";
+const DEFAULT_PREFS = {
+  writing: { mode: "off", provider: "anthropic", key: "" },
+  reports: { labels: ["Bug", "Design", "Copy", "Question", "Idea"], pageSize: "A4", screenshots: true, reporter: true },
+  destinations: { autoSend: false },
+};
+
+const mergePrefs = (base, patch) => {
+  const out = { ...base };
+  for (const [k, v] of Object.entries(patch || {})) {
+    out[k] = v && typeof v === "object" && !Array.isArray(v) ? mergePrefs(base[k] || {}, v) : v;
+  }
+  return out;
+};
+
+async function readPrefs() {
+  const { [PREFS_KEY]: saved } = await chrome.storage.sync.get(PREFS_KEY);
+  return mergePrefs(DEFAULT_PREFS, saved || {});
+}
+
+async function writePrefs(patch) {
+  const next = mergePrefs(await readPrefs(), patch);
+  await chrome.storage.sync.set({ [PREFS_KEY]: next });
+  return next;
+}
+
+/** Preferences as the overlay may see them: the key is replaced by a flag. */
+function publicPrefs(prefs) {
+  const { key, ...writing } = prefs.writing;
+  return { ...prefs, writing: { ...writing, hasKey: !!key } };
+}
+
+// ---- the reviewer's picture -----------------------------------------------
+// chrome.storage.sync allows 8 KB per item and sync.me holds the name too, so
+// a picture has to be small. It arrives already cropped and scaled by the
+// overlay; this only refuses one that would not fit.
+const AVATAR_LIMIT = 6000;
+
+async function setAvatar(dataUrl) {
+  const { me } = await chrome.storage.sync.get("me");
+  if (!dataUrl) {
+    const { avatar, ...rest } = me || {};
+    await chrome.storage.sync.set({ me: rest });
+    return rest;
+  }
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) throw new Error("That is not an image BMQ can store.");
+  if (dataUrl.length > AVATAR_LIMIT) throw new Error("That picture is too large to sync. Try a smaller one.");
+  const next = { ...(me || {}), avatar: dataUrl };
+  await chrome.storage.sync.set({ me: next });
+  return next;
+}
 
 // ---- pacing and retries ---------------------------------------------------
 // A destination answers 429 when the reviewer goes over its rate limit, and 5xx
@@ -290,6 +354,10 @@ async function settings() {
     me: me || null,
     storeUrl: CONFIG.storeUrl,
     help: adapter?.help || null,
+    // Deliberately no API key either: publicPrefs swaps it for hasKey.
+    prefs: publicPrefs(await readPrefs()),
+    providers: providerList(),
+    builtin: await builtinStatus(),
   };
 }
 
@@ -445,6 +513,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "containers": return sendResponse({ ok: true, containers: await listContainers() });
       case "set-reviewer": return sendResponse({ ok: true, me: await setReviewer(msg.name) });
       case "pick-container": { await pickContainer(msg.container); return sendResponse({ ok: true }); }
+      case "prefs-set": return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(msg.patch)) });
+      case "avatar-set": return sendResponse({ ok: true, me: await setAvatar(msg.dataUrl) });
+      case "ai-rewrite": {
+        const prefs = await readPrefs();
+        return sendResponse({ ok: true, text: await rewrite(prefs.writing, CONFIG.writing, msg.kind, msg.text) });
+      }
+      case "ai-test": {
+        const prefs = await readPrefs();
+        const writing = mergePrefs(prefs.writing, msg.writing || {});
+        await rewrite(writing, CONFIG.writing, "tidy", "the button is to small");
+        return sendResponse({ ok: true });
+      }
       case "capture": {
         const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
         return sendResponse({ ok: true, dataUrl });

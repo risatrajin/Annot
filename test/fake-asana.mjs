@@ -18,6 +18,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 export const PAT = "1/test-personal-access-token";
 export const SHIM_KEY = "shim-test-key";
+export const AI_KEY = "sk-ant-test-key";
 export const OAUTH_CLIENT_ID = "1234567890";
 const OAUTH_CODE = "test-auth-code";
 
@@ -218,6 +219,19 @@ export function createFakeAsana() {
       state.calls.push({ method, path, form });
       state.tokens.delete(form.token);
       return json(res, 200, {});
+    }
+
+    // ---- a stand-in writing-help provider ---------------------------------
+    // Shaped like Anthropic's messages endpoint, so the key path can be
+    // exercised without a real account or a real call to anyone.
+    if (path === "/ai/v1/messages" && method === "POST") {
+      const raw = (await readBody(req)).toString("utf8");
+      const body = JSON.parse(raw || "{}");
+      const key = req.headers["x-api-key"] || "";
+      state.calls.push({ method, path, ai: true, key, system: body.system, at: Date.now() });
+      if (key !== AI_KEY) return json(res, 401, { error: { message: "invalid x-api-key" } });
+      const said = body.messages?.[0]?.content || "";
+      return json(res, 200, { content: [{ type: "text", text: `Tidied: ${said}` }] });
     }
 
     // ---- generic destination shim ----------------------------------------

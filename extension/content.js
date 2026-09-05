@@ -20,7 +20,8 @@
     document.querySelectorAll("#bmq-host").forEach((n) => n.remove());
   }
 
-  const LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
+  const DEFAULT_LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
+  const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   const SITE = location.hostname;
   const KEY = "notes:" + location.origin;
   const send = (msg) => chrome.runtime.sendMessage(msg);
@@ -42,6 +43,10 @@
   let linked = false;
   let connected = false;
   let destContainer = "";
+  // Preferences from background.js. The API key is never among them.
+  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
+  let providers = [];
+  let builtin = { available: false, reason: "" };
   const liveStatus = new Map();
 
   const css = `
@@ -201,12 +206,54 @@
     .modal input:focus { outline: 2px solid #9fe870; outline-offset: 0; }
     .modal .btn-p { width: 100%; margin-top: 16px; }
     .modal .x { position: absolute; top: 18px; right: 18px; }
+    .modal .box.wide { width: 520px; }
+    .modal .sec { border-top: 1px solid #e8ebe6; margin-top: 20px; padding-top: 16px; }
+    .modal .sec:first-of-type { border-top: 0; margin-top: 4px; padding-top: 0; }
+    .modal .sec h3 { margin: 0 0 12px; font: 600 16px/24px var(--bmq-font); }
+    .modal select { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--bmq-font); }
+    .modal input[type=password] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--bmq-font); }
+    .modal .row2 { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .modal .row2 input[type=text] { flex: 1; }
+    .modal .grow { flex: 1; }
+    .modal .fine.left { text-align: left; margin-top: 8px; }
+    .modal .fine.warn { color: #a72027; }
+    .modal .fine.ok { color: #054d28; }
+    .modal .err { color: #a72027; font: 400 13px/18px var(--bmq-font); margin: 8px 0 0; min-height: 1px; }
+    .modal .check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 400 15px/22px var(--bmq-font); }
+    .modal .check input { width: 18px; height: 18px; flex: none; accent-color: #0e0f0c; }
+    .modal .check.off { color: #868685; }
+    .modal .av.big { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
+    .modal .av img, .bar .av img, .card .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .modal .chip.set { display: inline-flex; align-items: center; gap: 6px; }
+    .modal .chip.set button { border: 0; background: transparent; padding: 0; color: #868685; font: 600 12px/16px var(--bmq-font); cursor: pointer; }
+    .modal .dests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 0; }
+    .modal .dest { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 16px; border: 0; background: #e8ebe6; text-align: left; font: inherit; }
+    .modal .dest .nm { font: 600 15px/22px var(--bmq-font); }
+    .modal .dest .soon { font: 600 12px/16px var(--bmq-font); color: #868685; }
+    .modal .dest[disabled] { opacity: .55; cursor: default; }
+    .modal .list { margin-top: 12px; border: 1px solid #e8ebe6; border-radius: 16px; max-height: 210px; overflow: auto; }
+    .modal .opt { display: block; width: 100%; padding: 11px 16px; border: 0; background: #fff; text-align: left; font: 400 15px/22px var(--bmq-font); color: #0e0f0c; }
+    .modal .opt:hover { background: #e8ebe6; }
+    .modal .opt[aria-pressed="true"] { background: #0e0f0c; color: #fff; }
+    .modal .outcome { margin-top: 16px; padding: 16px; border-radius: 16px; background: #e2f6d5; font: 400 15px/22px var(--bmq-font); }
+    .modal .link { background: transparent; border: 0; color: #454745; font: 400 14px/20px var(--bmq-font); text-decoration: underline; padding: 8px 0; cursor: pointer; display: block; }
+    .modal .hide { display: none; }
+    .tidy { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .tidy .fine { margin: 0; }
+    .offer { margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
+    .offer .was { margin: 0; font: 400 14px/20px var(--bmq-font); color: #0e0f0c; white-space: pre-wrap; }
+    .ph .x .glyph { width: 18px; height: 18px; background: #0e0f0c; margin: 0 auto; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--bmq-font); color: #868685; text-align: center; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--bmq-font); color: #454745; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
     .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
   `;
+
+  /** The reviewer's picture if they uploaded one, otherwise the generated one. */
+  const avatarFor = (name, uploaded) =>
+    uploaded ? `<img src="${esc(uploaded)}" alt="${esc(name || "Reviewer")}" width="100" height="100">` : BMQAvatar.avatarSvg(name);
+  const myAvatar = () => avatarFor(me?.name || "", me?.avatar);
 
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
   const inHost = (n) => root && root.host.contains(n);
@@ -224,6 +271,11 @@
     const s = await send({ type: "settings" });
     me = s.me || null;
     linked = !!s.linked;
+    connected = !!s.connected;
+    destContainer = s.container?.name || "";
+    if (s.prefs) prefs = s.prefs;
+    if (s.providers) providers = s.providers;
+    if (s.builtin) builtin = s.builtin;
     connected = !!s.connected;
     destContainer = s.container?.name || "";
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
@@ -558,7 +610,7 @@
   /** Browse vs Feedback: the same review switch the fab used to carry. */
   function paintBar() {
     if (!ui.bar || renaming) return; // never overwrite what is being typed
-    $("#barAv", ui.bar).innerHTML = BMQAvatar.avatarSvg(me?.name || "");
+    $("#barAv", ui.bar).innerHTML = myAvatar();
     $("#barName", ui.bar).textContent = me?.name || "";
     const sw = $('[data-act="mode"]', ui.bar);
     sw.setAttribute("aria-checked", String(review));
@@ -637,46 +689,360 @@
    * Settings, from the gear on the bar. The popup used to hold this: who you
    * are, where notes go, and how to disconnect.
    */
+  /** Scales and centre-crops a picked image to a circle-sized square. */
+  function cropToCircle(file, size = 96) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("That file could not be read."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("That file is not an image."));
+        img.onload = () => {
+          const side = Math.min(img.width, img.height);
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+          // sync storage allows 8 KB an item and the name shares it, so step
+          // the quality down until it fits rather than refusing a big photo.
+          let out = "";
+          for (const q of [0.72, 0.6, 0.48, 0.36]) {
+            out = canvas.toDataURL("image/jpeg", q);
+            if (out.length <= 5800) return resolve(out);
+          }
+          resolve(out);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  const savePrefs = async (patch) => {
+    const r = await send({ type: "prefs-set", patch });
+    if (r?.ok) prefs = r.prefs;
+    return r;
+  };
+
+  /**
+   * Settings: one card, four sections. Everything here is stored in sync, so
+   * it follows the reviewer between machines.
+   */
   function openSettings() {
     if ($(".modal")) return;
-    const m = el("div", "modal", `<form class="box">
+    const w = prefs.writing;
+    const rp = prefs.reports;
+
+    const m = el("div", "modal", `<div class="box wide">
       <button class="x" data-act="close" aria-label="Close">✕</button>
       <h2>Settings</h2>
-      <p class="lede">Notes on this site are kept in this browser under your name.</p>
-      <div class="preview"><span class="av" id="setAv">${BMQAvatar.avatarSvg(me?.name || "")}</span><span id="setWhere"></span></div>
-      <label for="setName">Your name</label>
-      <input type="text" id="setName" maxlength="80" autocomplete="name" value="${esc(me?.name || "")}">
-      <button class="btn-p" type="submit" data-act="save">Save</button>
-      <button class="btn-t" type="button" data-act="disconnect" style="width:100%;margin-top:8px">Disconnect ${esc(dest.name)}</button>
-    </form>`);
+
+      <section class="sec">
+        <h3>Profile</h3>
+        <div class="preview">
+          <span class="av big" id="setAv">${myAvatar()}</span>
+          <div class="grow">
+            <button class="btn-t" type="button" data-act="pick">Upload a picture</button>
+            ${me?.avatar ? `<button class="btn-t del" type="button" data-act="drop-avatar">Remove</button>` : ""}
+            <p class="fine left">A square crop, kept small so it syncs. Without one you get the generated avatar.</p>
+          </div>
+        </div>
+        <input type="file" id="setFile" accept="image/*" hidden>
+        <label for="setName">Your name</label>
+        <input type="text" id="setName" maxlength="80" autocomplete="name" value="${esc(me?.name || "")}">
+        <p class="err" id="profileErr"></p>
+      </section>
+
+      <section class="sec">
+        <h3>Writing help</h3>
+        <label for="setAi">Improve my notes with</label>
+        <select id="setAi">
+          <option value="off"${w.mode === "off" ? " selected" : ""}>Off</option>
+          <option value="builtin"${w.mode === "builtin" ? " selected" : ""}>Chrome built-in AI (on this device, free)</option>
+          <option value="key"${w.mode === "key" ? " selected" : ""}>My own API key</option>
+        </select>
+        <p class="fine" id="aiNote"></p>
+        <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
+          <label for="setProvider">Provider</label>
+          <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
+          <label for="setKey">API key</label>
+          <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
+          <div class="row2"><button class="btn-t" type="button" data-act="test">Test</button><span class="fine" id="testOut"></span></div>
+          <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy or Summarize.</p>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Destinations</h3>
+        <p class="fine" id="destWhere"></p>
+        <div class="row2">
+          <button class="btn-t" type="button" data-act="connect">${connected ? "Change" : "Connect a tool"}</button>
+          ${connected ? `<button class="btn-t del" type="button" data-act="disconnect">Disconnect</button>` : ""}
+        </div>
+        <label class="check ${linked ? "" : "off"}"><input type="checkbox" id="setAuto"${rp && prefs.destinations.autoSend ? " checked" : ""}${linked ? "" : " disabled"}>
+          <span>Send to ${esc(dest.name)} automatically when I make a report</span></label>
+      </section>
+
+      <section class="sec">
+        <h3>Reports</h3>
+        <label>Labels offered on a note</label>
+        <div class="chips" id="setLabels"></div>
+        <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
+        <label for="setPage">Page size</label>
+        <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
+        <label class="check"><input type="checkbox" id="setShots"${rp.screenshots ? " checked" : ""}><span>Include screenshots</span></label>
+        <label class="check"><input type="checkbox" id="setWho"${rp.reporter ? " checked" : ""}><span>Include the reporter's name</span></label>
+      </section>
+    </div>`);
     root.appendChild(m);
     m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") m.remove(); });
-
-    const input = $("#setName", m);
-    const where = $("#setWhere", m);
-    where.textContent = linked ? `Notes go to ${dest.name} · ${destContainer}` : "Reports only";
-    $('[data-act="disconnect"]', m).hidden = !connected;
-
-    // The avatar follows the name as it is typed, same as the first run.
-    input.addEventListener("input", () => { $("#setAv", m).innerHTML = BMQAvatar.avatarSvg(input.value.trim()); });
     $('[data-act="close"]', m).onclick = () => m.remove();
 
-    $('[data-act="disconnect"]', m).onclick = async () => {
+    // ---- profile ----
+    const name = $("#setName", m);
+    const fail = $("#profileErr", m);
+    name.addEventListener("input", () => { if (!me?.avatar) $("#setAv", m).innerHTML = BMQAvatar.avatarSvg(name.value.trim()); });
+    name.addEventListener("change", async () => {
+      const value = name.value.trim();
+      if (!value || value === me?.name) return;
+      const r = await send({ type: "set-reviewer", name: value });
+      if (r?.ok) { me = r.me; render(); }
+    });
+
+    $('[data-act="pick"]', m).onclick = () => $("#setFile", m).click();
+    $("#setFile", m).addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      fail.textContent = "";
+      try {
+        const r = await send({ type: "avatar-set", dataUrl: await cropToCircle(file) });
+        if (!r?.ok) throw new Error(r.error);
+        me = r.me;
+        m.remove();
+        render();
+        openSettings();
+      } catch (err) {
+        fail.textContent = err.message;
+      }
+    });
+    $('[data-act="drop-avatar"]', m)?.addEventListener("click", async () => {
+      const r = await send({ type: "avatar-set", dataUrl: null });
+      if (r?.ok) { me = r.me; m.remove(); render(); openSettings(); }
+    });
+
+    // ---- writing help ----
+    const mode = $("#setAi", m);
+    const note = $("#aiNote", m);
+    const paintAi = () => {
+      $("#keyBox", m).classList.toggle("hide", mode.value !== "key");
+      note.className = "fine";
+      if (mode.value === "builtin" && !builtin.available) {
+        // Say it here rather than letting Tidy fail later.
+        note.className = "fine warn";
+        note.textContent = `${builtin.reason} Choose “My own API key” instead.`;
+      } else if (mode.value === "builtin") {
+        note.textContent = builtin.downloading ? "Chrome is still downloading the model; the first Tidy may wait." : "Runs on this device. Nothing leaves your browser.";
+      } else if (mode.value === "key") {
+        note.textContent = "";
+      } else {
+        note.textContent = "No Tidy button, no summaries, no calls.";
+      }
+    };
+    paintAi();
+    mode.addEventListener("change", async () => { await savePrefs({ writing: { mode: mode.value } }); paintAi(); render(); });
+
+    const provider = $("#setProvider", m);
+    const key = $("#setKey", m);
+    provider?.addEventListener("change", async () => {
+      key.placeholder = providers.find((p) => p.id === provider.value)?.placeholder || "";
+      await savePrefs({ writing: { provider: provider.value } });
+    });
+    key?.addEventListener("change", async () => {
+      const value = key.value.trim();
+      if (!value || /^\s+$/.test(value)) return;
+      await savePrefs({ writing: { key: value } });
+      $("#testOut", m).textContent = "Saved.";
+    });
+    const testBtn = $('[data-act="test"]', m);
+    testBtn?.addEventListener("click", async () => {
+      const out = $("#testOut", m);
+      const typed = key.value.trim();
+      testBtn.disabled = true;
+      out.className = "fine";
+      out.textContent = "Testing…";
+      // finally, so a button can never be left disabled by a failed call.
+      try {
+        if (typed) await savePrefs({ writing: { key: typed } });
+        const r = await send({ type: "ai-test", writing: { mode: "key", provider: provider.value } });
+        out.className = r?.ok ? "fine ok" : "fine warn";
+        out.textContent = r?.ok ? "That key works." : r.error;
+      } catch (err) {
+        out.className = "fine warn";
+        out.textContent = err.message;
+      } finally {
+        testBtn.disabled = false;
+      }
+    });
+
+    // ---- destinations ----
+    $("#destWhere", m).textContent = linked ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}` : "Reports only. Nothing is connected.";
+    $('[data-act="connect"]', m).onclick = () => { m.remove(); openConnect(); };
+    $('[data-act="disconnect"]', m)?.addEventListener("click", async () => {
       await send({ type: "disconnect" });
       m.remove();
       await refreshSettings();
+      openSettings();
+    });
+    $("#setAuto", m).addEventListener("change", (e) => savePrefs({ destinations: { autoSend: e.target.checked } }));
+
+    // ---- reports ----
+    const paintLabels = () => {
+      const box = $("#setLabels", m);
+      box.innerHTML = labels().map((l) => `<span class="chip set">${esc(l)}<button type="button" data-drop="${esc(l)}" aria-label="Remove ${esc(l)}">✕</button></span>`).join("");
+      $$("[data-drop]", box).forEach((b) => b.onclick = async () => {
+        await savePrefs({ reports: { labels: labels().filter((l) => l !== b.dataset.drop) } });
+        paintLabels();
+      });
+    };
+    paintLabels();
+    const addLabel = async () => {
+      const field = $("#newLabel", m);
+      const value = field.value.trim();
+      if (!value || labels().includes(value)) return;
+      await savePrefs({ reports: { labels: [...labels(), value] } });
+      field.value = "";
+      paintLabels();
+    };
+    $('[data-act="add-label"]', m).onclick = addLabel;
+    $("#newLabel", m).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addLabel(); } });
+
+    $("#setPage", m).addEventListener("change", (e) => savePrefs({ reports: { pageSize: e.target.value } }));
+    $("#setShots", m).addEventListener("change", (e) => savePrefs({ reports: { screenshots: e.target.checked } }));
+    $("#setWho", m).addEventListener("change", (e) => savePrefs({ reports: { reporter: e.target.checked } }));
+  }
+
+  /**
+   * Connecting a tool: pick, connect, choose a place. One card, three states,
+   * closable at any of them without losing what was already saved.
+   */
+  async function openConnect() {
+    if ($(".modal")) return;
+    const m = el("div", "modal", `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button><div id="cBody"></div></div>`);
+    root.appendChild(m);
+    m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") close(); });
+    const close = () => { m.remove(); refreshSettings().then(openSettings); };
+    $('[data-act="close"]', m).onclick = close;
+
+    const body = $("#cBody", m);
+    let state = await send({ type: "settings" });
+
+    const paint = async () => {
+      state = await send({ type: "settings" });
+      if (!state.kind) return paintPick();
+      if (!state.connected) return paintConnect();
+      paintPlace();
     };
 
-    $("form", m).addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = input.value.trim();
-      if (!name) return input.focus();
-      const r = await send({ type: "set-reviewer", name });
-      if (!r?.ok) return;
-      me = r.me;
-      m.remove();
-      render();
-    });
+    // 1. which tool
+    function paintPick() {
+      body.innerHTML = `<h2>Where should notes go?</h2>
+        <p class="lede">Connect your own account. Notes arrive under your name, in a place you choose.</p>
+        <div class="dests">${state.catalog.map((d) => `<button class="dest" type="button" data-kind="${esc(d.id)}"${d.ready ? "" : " disabled"}>
+          <span class="nm">${esc(d.name)}</span>${d.ready ? "" : `<span class="soon">Coming soon</span>`}</button>`).join("")}</div>`;
+      $$("[data-kind]", body).forEach((b) => b.onclick = async () => { await send({ type: "choose", kind: b.dataset.kind }); paint(); });
+    }
+
+    // 2. connect to it
+    function paintConnect() {
+      const oauth = state.authMethods.find((a) => a.id === "oauth");
+      const pat = state.authMethods.find((a) => a.id === "pat");
+      body.innerHTML = `<h2>Connect ${esc(state.name)}</h2>
+        <p class="lede">Notes you send arrive under your name.</p>
+        ${oauth ? `<button class="btn-p" type="button" data-act="oauth">${esc(oauth.label)}</button>` : ""}
+        ${pat && oauth ? `<button class="link" type="button" data-act="showPat">${esc(pat.link || "Use a token instead")}</button>` : ""}
+        <div id="patBox" class="${pat && !oauth ? "" : "hide"}">
+          ${pat ? `<label for="cToken">${esc(pat.field)}</label>
+          <input type="password" id="cToken" autocomplete="off" placeholder="${esc(pat.placeholder || "")}">
+          <button class="btn-t" type="button" data-act="pat" style="width:100%;margin-top:12px">${esc(pat.label)}</button>
+          <p class="fine">${esc(pat.help || "")}</p>` : ""}
+        </div>
+        <p class="fine" id="cNote"></p>
+        <button class="link" type="button" data-act="back">← Choose another tool</button>`;
+
+      const note = $("#cNote", body);
+      $('[data-act="showPat"]', body)?.addEventListener("click", (e) => { $("#patBox", body).classList.remove("hide"); e.target.remove(); });
+      $('[data-act="back"]', body).onclick = async () => { await send({ type: "disconnect" }); paint(); };
+
+      const attempt = async (button, label, message) => {
+        const was = button.textContent;
+        button.disabled = true; button.textContent = label; note.className = "fine"; note.textContent = "";
+        const r = await send(message);
+        button.disabled = false; button.textContent = was;
+        if (r?.ok) return paint();
+        note.className = "fine warn";
+        // The step stays put; only the explanation changes.
+        note.textContent = r.code === "cancelled" ? "No problem, connect whenever you're ready."
+          : r.code === "app_approval" ? "Your admin needs to approve BMQ first. Asana has sent them the request."
+          : r.error;
+      };
+      $('[data-act="oauth"]', body)?.addEventListener("click", (e) => attempt(e.target, "Waiting…", { type: "connect", method: "oauth" }));
+      $('[data-act="pat"]', body)?.addEventListener("click", (e) => {
+        const token = $("#cToken", body).value.trim();
+        if (!token) return $("#cToken", body).focus();
+        return attempt(e.target, "Checking…", { type: "connect", method: "pat", token });
+      });
+    }
+
+    // 3. where in it
+    async function paintPlace() {
+      const word = state.words?.container || "place";
+      body.innerHTML = `<h2>Which ${esc(word)}?</h2>
+        <p class="lede">Connected as ${esc(state.me?.email || state.me?.name || "")}. Most recently used first.</p>
+        <input type="text" id="cSearch" placeholder="Search ${esc(word)}s" autocomplete="off">
+        <div class="list" id="cList"><p class="fine">Loading…</p></div>
+        <p class="outcome hide" id="cOut"></p>
+        <button class="btn-p" type="button" data-act="done" disabled>Done</button>`;
+
+      const done = $('[data-act="done"]', body);
+      done.onclick = close;
+
+      const r = await send({ type: "containers" });
+      const list = $("#cList", body);
+      if (!r?.ok) { list.innerHTML = `<p class="fine warn">${esc(r.error)}</p>`; return; }
+
+      let chosen = state.container || null;
+      const paintOut = () => {
+        const out = $("#cOut", body);
+        out.classList.toggle("hide", !chosen);
+        done.disabled = !chosen;
+        if (chosen) out.innerHTML = `Notes will appear as ${esc(state.words?.item || "item")}s under <b>“Prototype review: ${esc(SITE)}”</b> in <b>${esc(chosen.name)}</b>.`;
+      };
+
+      const paintList = () => {
+        const q = $("#cSearch", body).value.trim().toLowerCase();
+        const shown = q ? r.containers.filter((c) => c.name.toLowerCase().includes(q)) : r.containers;
+        if (!r.containers.length) {
+          const help = state.help?.noContainers;
+          list.innerHTML = `<p class="fine">${esc(help?.text || "There is nothing to send to yet.")}</p>
+            ${help?.url ? `<a href="${esc(help.url)}" target="_blank" rel="noreferrer">${esc(help.linkLabel || "Open it")} ↗</a>` : ""}`;
+          return;
+        }
+        list.innerHTML = shown.length
+          ? shown.map((c) => `<button class="opt" type="button" data-id="${esc(c.id)}" aria-pressed="${chosen?.id === c.id}">${esc(c.name)}</button>`).join("")
+          : `<p class="fine">Nothing matches “${esc(q)}”.</p>`;
+        $$("[data-id]", list).forEach((b) => b.onclick = async () => {
+          chosen = r.containers.find((c) => c.id === b.dataset.id) || null;
+          await send({ type: "pick-container", container: chosen });
+          paintList();
+          paintOut();
+        });
+      };
+      $("#cSearch", body).addEventListener("input", paintList);
+      paintList();
+      paintOut();
+    }
+
+    paint();
   }
 
   /** Re-reads what background.js knows and repaints. */
@@ -686,6 +1052,9 @@
     linked = !!s.linked;
     connected = !!s.connected;
     destContainer = s.container?.name || "";
+    if (s.prefs) prefs = s.prefs;
+    if (s.providers) providers = s.providers;
+    if (s.builtin) builtin = s.builtin;
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
     render();
   }
@@ -780,9 +1149,11 @@
       <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
       <label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
       <label>Description</label><textarea id="d" placeholder="Why, and what you expected instead"></textarea>
-      <label>Labels</label><div class="chips">${LABELS.map((l) => `<button type="button" class="chip" data-l="${l}" aria-pressed="false">${l}</button>`).join("")}</div>
+      <div class="tidy" id="tidyRow"></div>
+      <label>Labels</label><div class="chips">${labels().map((l) => `<button type="button" class="chip" data-l="${l}" aria-pressed="false">${l}</button>`).join("")}</div>
       <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
     c.marker = mine;
+    wireTidy(c);
     place(c, d.abs_x, d.abs_y);
     setTimeout(() => $("#t", c).focus(), 0);
     c.addEventListener("click", (e) => { const ch = e.target.closest("[data-l]"); if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true"); });
@@ -797,12 +1168,53 @@
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       items.push({ id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
-        page_url: location.href, page_title: document.title, author_name: me.name, created: Date.now(), sent: null });
+        page_url: location.href, page_title: document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null });
       hint = null;
       const first = items.length === 1;
       await persist(); closeCard(c); togglePanel(true); render();
       if (first) hintOnce("firstNote", HINTS.firstNote()); else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
     }
+  }
+
+  /**
+   * "Tidy" under the description. Only there when writing help is on, only
+   * runs on a click, and never replaces what was written without being asked:
+   * the rewrite is offered next to the original, take it or leave it.
+   */
+  function wireTidy(c) {
+    const row = $("#tidyRow", c);
+    if (!row || prefs.writing.mode === "off") return;
+    row.innerHTML = `<button class="btn-t" type="button" data-act="tidy">Tidy</button><span class="fine" id="tidyNote"></span>`;
+    const note = $("#tidyNote", c);
+    const field = $("#d", c);
+
+    const button = $('[data-act="tidy"]', c);
+    button.onclick = async () => {
+      const text = field.value.trim();
+      if (!text) { field.focus(); return; }
+      button.disabled = true;
+      note.className = "fine";
+      note.textContent = "Tidying…";
+
+      let r;
+      // finally, so a button can never be left disabled by a failed call.
+      try {
+        r = await send({ type: "ai-rewrite", kind: "tidy", text });
+      } catch (err) {
+        r = { ok: false, error: err.message };
+      } finally {
+        button.disabled = false;
+      }
+      if (!r?.ok) { note.className = "fine warn"; note.textContent = r.error; return; }
+      note.textContent = "";
+
+      // Shown, not applied. The reviewer keeps whichever they prefer.
+      const offer = el("div", "offer", `<p class="was">${esc(r.text)}</p>
+        <div class="row2"><button class="btn-p" type="button" data-act="take">Use this</button><button class="btn-t" type="button" data-act="keep">Keep mine</button></div>`);
+      row.after(offer);
+      $('[data-act="take"]', offer).onclick = () => { field.value = r.text; offer.remove(); };
+      $('[data-act="keep"]', offer).onclick = () => offer.remove();
+    };
   }
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.
@@ -828,7 +1240,7 @@
     const { x, y } = locate(it), i = items.indexOf(it) + 1;
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
-      <div class="row"><span class="av">${BMQAvatar.avatarSvg(it.author_name)}</span>${esc(it.author_name)} · ${when(it.created)} ${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
+      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)} ${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
       ${it.screenshot ? `<img class="shot" src="${it.screenshot}" alt="">` : ""}
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
@@ -906,7 +1318,9 @@
   function renderPanel() {
     ui.panel?.remove();
     const pending = items.filter((i) => !i.sent);
-    const p = el("div", "panel", `<div class="ph"><h3>Notes</h3><button class="x" data-act="close" aria-label="Close">✕</button></div>
+    const p = el("div", "panel", `<div class="ph"><h3>Notes</h3>
+        <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
+        <button class="x" data-act="close" aria-label="Close">✕</button></div>
       <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
       <div class="list">${items.length ? items.map((it, i) => `<div class="item ${it.sent ? "sent" : ""}" data-id="${it.id}">
         <span class="num">${i + 1}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
@@ -920,6 +1334,7 @@
         <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : linked
           ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
           : `Notes stay in this browser until you make a report.`}</p>
+        ${prefs.writing.mode === "off" ? "" : `<button class="btn-t" data-act="summary" style="align-self:center" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
         <button class="btn-t" data-act="clear" style="align-self:center" ${items.length ? "" : "disabled"}>Clear list</button>
       </div>`);
     ui.panel = p; root.appendChild(p);
@@ -927,10 +1342,43 @@
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
     $$(".item", p).forEach((row) => row.onclick = () => { const it = items.find((n) => n.id === row.dataset.id); if (new URL(it.page_url).pathname !== location.pathname) { location.href = it.page_url; return; } const { y } = locate(it); scrollTo({ top: y - innerHeight / 2, behavior: "smooth" }); setTimeout(() => openDetail(it), 250); });
     $('[data-act="clear"]', p).onclick = async () => { if (!confirm("Remove every note for this site from this browser?")) return; items = []; await persist(); render(); };
+    $('[data-act="settings"]', p).onclick = () => openSettings();
+    $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);
-    if (report) report.onclick = () => send({ type: "report", html: reportHtml() });
+    if (report) report.onclick = makeReport;
     const sendBtn = $('[data-act="send"]', p);
     if (sendBtn) sendBtn.onclick = sendBatch;
+  }
+
+  /**
+   * The report. When the reviewer has asked for it, the same press also sends
+   * whatever is still pending, and the panel says both things happened.
+   */
+  async function makeReport() {
+    const auto = prefs.destinations.autoSend && linked;
+    const pending = items.filter((i) => !i.sent).length;
+    await send({ type: "report", html: reportHtml() });
+    if (!auto || !pending) return;
+    await sendBatch();
+    if (!hint?.error) say(`Report opened, and ${pending} note${pending === 1 ? "" : "s"} sent to ${dest.name}.`);
+  }
+
+  /** One paragraph from every note, on the clipboard. */
+  async function summarize(e) {
+    if (!items.length) return;
+    const button = e.target;
+    button.disabled = true;
+    say("Writing the summary…");
+    const text = items.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
+    const r = await send({ type: "ai-rewrite", kind: "changelog", text });
+    button.disabled = false;
+    if (!r?.ok) return say(r.error, true);
+    try {
+      await navigator.clipboard.writeText(r.text);
+      say("Summary copied to your clipboard.");
+    } catch {
+      sayHtml(`<span>Summary ready:</span> ${esc(r.text)}`);
+    }
   }
 
   function say(text, isError) { hint = { html: esc(text), error: !!isError }; paintHint(); }
@@ -1002,10 +1450,10 @@
 
   function reportHtml() {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${stamp()} · exported by ${esc(me?.name || "")}</p>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}}</style></head><body><main>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button></div>
-${items.map((it, i) => `<section class="note"><h2><span>${i + 1}</span>${esc(it.title)}</h2><div>${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div><div class="meta">On ${esc(it.element)} · ${esc(it.page_url)} · ${esc(it.author_name)} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>${it.desc ? `<p>${esc(it.desc)}</p>` : ""}${it.screenshot ? `<img src="${it.screenshot}" alt="">` : ""}</section>`).join("")}
+${items.map((it, i) => `<section class="note"><h2><span>${i + 1}</span>${esc(it.title)}</h2><div>${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div><div class="meta">On ${esc(it.element)} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>${it.desc ? `<p>${esc(it.desc)}</p>` : ""}${prefs.reports.screenshots && it.screenshot ? `<img src="${it.screenshot}" alt="">` : ""}</section>`).join("")}
 </main></body></html>`;
   }
 

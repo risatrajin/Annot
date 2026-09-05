@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Settings: one modal with Profile, Writing help, Destinations and Reports, all
+  kept in sync storage. Upload a picture, change your name, choose default
+  labels, page size, whether reports carry screenshots and your name.
+- Writing help, off by default: a "Tidy" button under a note's description that
+  offers a clearer version to take or leave, and "Summarize for changelog" on
+  the panel. Chrome's built-in AI runs on the device; your own API key goes to
+  the provider you pick. Nothing is ever sent without a click.
+- Connecting a tool moved into Settings, and can now send pending notes
+  automatically when you make a report.
 - Avatars use DiceBear's "Loops" style instead of "Glyphs", drawn duotone in
   the design system's lime and ink rather than the style's twelve hues.
 - Fixed the pale outline around the bar's round plates: they shared a class

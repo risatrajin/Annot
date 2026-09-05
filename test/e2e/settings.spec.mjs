@@ -1,0 +1,227 @@
+// Settings: one modal, four sections, everything kept in sync storage.
+
+import { test, expect, AI_KEY } from "../fixtures.mjs";
+
+const open = async (page) => {
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await expect(page.locator("#bmq-host .modal h2")).toHaveText("Settings");
+  return page.locator("#bmq-host .modal");
+};
+
+// A 2x2 PNG, so the crop has something real to work on.
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF0lEQVQIW2P8z8Dwn4EIwDiqkL4hRZ0BAF8lB/1x0K6nAAAAAElFTkSuQmCC";
+
+test("a picture round-trips through sync and shows up everywhere", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  // Before: the generated avatar, an inline SVG.
+  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
+
+  await modal.locator("#setFile").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+
+  // After: the picture, on the bar and in Settings, and small enough to sync.
+  await expect(page.locator("#bmq-host #barAv img")).toBeVisible();
+  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(me.avatar).toMatch(/^data:image\/jpeg;base64,/);
+  expect(me.avatar.length).toBeLessThan(6000);
+  expect(me.name).toBe("Test Reviewer");
+
+  // It survives a reload, because it is in storage rather than in the page.
+  await page.reload();
+  await page.locator("#bmq-host .bar").waitFor();
+  await expect(page.locator("#bmq-host #barAv img")).toBeVisible();
+
+  // And it comes off again.
+  await open(page);
+  await page.locator('#bmq-host .modal [data-act="drop-avatar"]').click();
+  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
+  const after = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(after.me.avatar).toBeUndefined();
+});
+
+test("a new name reaches the bar, the panel and a note", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  await modal.locator("#setName").fill("Ada Lovelace");
+  await modal.locator("#setName").blur();
+  await modal.locator('[data-act="close"]').click();
+
+  await expect(page.locator("#bmq-host #barName")).toHaveText("Ada Lovelace");
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await page.locator("#bmq-host .card #t").fill("Headline is too long");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item .m")).toContainText("Ada Lovelace");
+});
+
+test("the API key is stored but never handed to the overlay", async ({ demo, seed, worker, bg }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  await modal.locator("#setAi").selectOption("key");
+  await expect(modal.locator("#keyBox")).toBeVisible();
+  await modal.locator("#setKey").fill(AI_KEY);
+  await modal.locator("#setKey").blur();
+
+  // It reached storage...
+  const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
+  expect(sync.prefs.writing.key).toBe(AI_KEY);
+
+  // ...but settings() reports only that one exists.
+  const s = await bg({ type: "settings" });
+  expect(s.prefs.writing.hasKey).toBe(true);
+  expect(s.prefs.writing.key).toBeUndefined();
+  expect(JSON.stringify(s)).not.toContain(AI_KEY);
+});
+
+test("Test makes one call with the key, and says when it is wrong", async ({ demo, seed, fake }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+  await modal.locator("#setAi").selectOption("key");
+
+  await modal.locator("#setKey").fill("sk-ant-wrong");
+  await modal.locator('[data-act="test"]').click();
+  await expect(modal.locator("#testOut")).toContainText("did not accept that key");
+
+  fake.state.calls.length = 0;
+  await modal.locator("#setKey").fill(AI_KEY);
+  await modal.locator('[data-act="test"]').click();
+  await expect(modal.locator("#testOut")).toHaveText("That key works.");
+
+  // One call, carrying the key in a header — never in the URL.
+  const calls = fake.state.calls.filter((c) => c.ai);
+  expect(calls).toHaveLength(1);
+  expect(calls[0].key).toBe(AI_KEY);
+  expect(calls[0].path).not.toContain(AI_KEY);
+});
+
+test("built-in AI says so when this Chrome has none, and offers the key path", async ({ demo, seed, bg }) => {
+  await seed();
+  const page = await demo();
+
+  // Headless Chromium ships no built-in model, which is the case being tested.
+  const s = await bg({ type: "settings" });
+  expect(s.builtin.available).toBe(false);
+
+  const modal = await open(page);
+  await modal.locator("#setAi").selectOption("builtin");
+  await expect(modal.locator("#aiNote")).toContainText("built-in AI");
+  await expect(modal.locator("#aiNote")).toContainText("My own API key");
+  await expect(modal.locator("#aiNote")).toHaveClass(/warn/);
+});
+
+test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY } } } });
+  const page = await demo();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = page.locator("#bmq-host .card");
+  await card.locator("#t").fill("Headline");
+  await card.locator("#d").fill("the button is to small");
+
+  // Nothing has been asked of anyone yet.
+  expect(fake.state.calls.filter((c) => c.ai)).toHaveLength(0);
+
+  await card.locator('[data-act="tidy"]').click();
+  await expect(card.locator(".offer .was")).toHaveText("Tidied: the button is to small");
+  // The reviewer's own words are still there until they say otherwise.
+  await expect(card.locator("#d")).toHaveValue("the button is to small");
+
+  await card.locator('.offer [data-act="keep"]').click();
+  await expect(card.locator(".offer")).toHaveCount(0);
+  await expect(card.locator("#d")).toHaveValue("the button is to small");
+
+  await card.locator('[data-act="tidy"]').click();
+  await card.locator('.offer [data-act="take"]').click();
+  await expect(card.locator("#d")).toHaveValue("Tidied: the button is to small");
+});
+
+test("with writing help off there is no Tidy and no summarize", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await expect(page.locator('#bmq-host .card [data-act="tidy"]')).toHaveCount(0);
+  await page.locator("#bmq-host .card #t").fill("A note");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator('#bmq-host .panel [data-act="summary"]')).toHaveCount(0);
+});
+
+test("auto-send makes Report send the pending notes too", async ({ demo, seed, fake }) => {
+  await seed({ sync: { prefs: { destinations: { autoSend: true } } } });
+  const page = await demo();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await page.locator("#bmq-host .card #t").fill("Send me with the report");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+
+  const [report] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page.locator('#bmq-host .panel [data-act="report"]').click(),
+  ]);
+  await report.waitForLoadState();
+
+  // The report opened and the note went, on one press.
+  await expect(page.locator("#bmq-host .panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.locator("#bmq-host .panel #hint")).toContainText("1 note sent to Asana");
+  expect([...fake.state.tasks.values()].filter((t) => t.parent)).toHaveLength(1);
+});
+
+test("without auto-send, Report sends nothing", async ({ demo, seed, fake }) => {
+  await seed();
+  const page = await demo();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await page.locator("#bmq-host .card #t").fill("Report only");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+
+  const [report] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page.locator('#bmq-host .panel [data-act="report"]').click(),
+  ]);
+  await report.waitForLoadState();
+  await page.waitForTimeout(500);
+
+  expect([...fake.state.tasks.values()]).toHaveLength(0);
+  await expect(page.locator("#bmq-host .panel .item.sent")).toHaveCount(0);
+});
+
+test("report preferences change the report", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  // A label of your own, offered on the next note.
+  await modal.locator("#newLabel").fill("Perf");
+  await modal.locator('[data-act="add-label"]').click();
+  await expect(modal.locator("#setLabels .chip")).toHaveCount(6);
+
+  await modal.locator("#setPage").selectOption("Letter");
+  await modal.locator("#setShots").uncheck();
+  await modal.locator("#setWho").uncheck();
+  await modal.locator('[data-act="close"]').click();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await expect(page.locator('#bmq-host .card .chip[data-l="Perf"]')).toBeVisible();
+  await page.locator("#bmq-host .card #t").fill("A note");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+
+  const [report] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page.locator('#bmq-host .panel [data-act="report"]').click(),
+  ]);
+  await report.waitForLoadState();
+  await expect(report.locator("section.note img")).toHaveCount(0);
+  await expect(report.locator(".sub")).not.toContainText("exported by");
+  expect(await report.evaluate(() => document.head.innerHTML)).toContain("size:Letter");
+});

@@ -22,6 +22,7 @@ Run it before every commit.
 | `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, plus a tall section so scrolling can be tested. |
+| The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
 
@@ -71,6 +72,12 @@ In-process tests reach the same state directly through the `fake` fixture
   against itself, each of the nine cells turns on its own, neither the
   animating nor the blending variants are used, ids are unique per avatar, the modal previews it as you type, a note's detail card carries
   its author's, and nothing is fetched from anywhere to draw one.
+- `settings.spec.mjs` — a picture round-tripping through sync and surviving a
+  reload, a name reaching the bar, panel and a note, the API key stored but
+  absent from `settings()`, Test making one keyed call and reporting a bad key,
+  the built-in path saying so when this Chrome has none, Tidy offering a
+  rewrite rather than applying one, auto-send making Report also send, and the
+  report preferences changing the report.
 - `firstrun.spec.mjs` — the name modal: it appears on the first review, saves
   through background.js, submits on Enter, and is never shown again once a name
   exists.

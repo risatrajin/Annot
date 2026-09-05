@@ -6,7 +6,7 @@ BMQ is a Chrome extension (Manifest V3) for reviewing live prototypes. A reviewe
 
 ## Non-negotiables
 
-- No server, no analytics, no third-party scripts. All network calls go to `https://app.asana.com/api/1.0` only.
+- No server, no analytics, no third-party scripts. Network calls go to the connected destination's API only — plus, if and only if the reviewer turns on Writing help with their own key, the one provider they picked, on a button press. Writing help is off by default; its Chrome built-in path runs on the device and sends nothing anywhere.
 - Notes never leave the browser until the reviewer presses Send.
 - The reviewer's Asana credential stays in `chrome.storage` and is never logged, never put in a URL, never sent anywhere but Asana.
 - Design follows `docs/DESIGN.md` (Wise design language): lime `#9fe870` only for the primary action, sage `#e8ebe6` canvas, ink `#0e0f0c`, 24px radius on cards and buttons, 12px on inputs, 1px ink border on inputs. No second accent color. The face is Plus Jakarta Sans, bundled in `extension/fonts/` under the OFL — Inter stays in the stack as the fallback. Nothing is loaded from Google Fonts, or from anywhere else.
@@ -23,13 +23,16 @@ extension/
     asana.js           The Asana adapter. The only file that knows Asana's REST shape.
   loops.js             DiceBear's "Loops" style definition, vendored under CC0. Generated data; do not hand-edit — re-fetch api.dicebear.com/10.x/loops/definition.json instead.
   avatar.js            Renders loops.js: seeds a PRNG from the reviewer's name, then draws the ground and the nine independently rotated tiles. Duotone, from DESIGN.md tokens — the style's twelve saturated backgrounds would be twelve accent colours. Variants that animate, or that blend a third tone out of the two, are ruled out. Loaded before content.js. Nothing is fetched at runtime.
+  writing.js           Writing help. PROMPTS, the three provider shapes (Anthropic, OpenAI, Google), and Chrome's built-in Rewriter/Prompt path. The only file that reads the API key. Imported by background.js; the overlay never talks to a provider.
   content.js           Overlay in a closed shadow DOM: the bar, hover detection, composer card, markers, side panel, report HTML, modals and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
   fonts/               Plus Jakarta Sans (variable, four subsets) plus its OFL licence. content.js registers the faces on the document with the FontFace API, because a @font-face rule inside a shadow root is ignored.
   icons/               Extension icons, plus icons/ui/*.svg — the bar's icons, exported from the Figma source.
 ```
 
-Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), hints (`{reviewOn, firstNote, firstSend}` — each written the first time that hint is shown, so it never shows again), bmqDebug (opens the shadow root for tests). `me` may be just `{name}` before any tool is connected; disconnecting a tool keeps the name. Any `sync.onboarding` an older build left behind is ignored.
+Settings is one modal in the overlay, opened from the bar's gear and the panel header's. Four sections: Profile (picture and name), Writing help, Destinations, Reports. Everything it holds is in `sync`, so it follows the reviewer between machines.
+
+Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[], avatar}` — `avatar` is a small cropped JPEG data URL; `sync` allows 8 KB an item and the name shares it, so the overlay steps the quality down until it fits and background.js refuses anything over 6 KB), prefs (`{writing: {mode: "off"|"builtin"|"key", provider, key}, reports: {labels[], pageSize, screenshots, reporter}, destinations: {autoSend}}` — `settings()` swaps `key` for `hasKey` and never returns it). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), hints (`{reviewOn, firstNote, firstSend}` — each written the first time that hint is shown, so it never shows again), bmqDebug (opens the shadow root for tests). `me` may be just `{name}` before any tool is connected; disconnecting a tool keeps the name. Any `sync.onboarding` an older build left behind is ignored.
 
 Only one overlay per page: a new instance dispatches `bmq:claim` on the document, which any older instance listens for and stands down on, and then sweeps up leftover `#bmq-host` nodes. Reloading the extension gives the next injection a fresh isolated world, so `window.__bmq` alone does not stop a second bar.
 

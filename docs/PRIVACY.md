@@ -8,6 +8,8 @@ BMQ is a browser extension for leaving design feedback on live web pages and sen
 
 **What BMQ sends, and to whom.** When you press Send, the notes and screenshots for that batch are sent to Asana (app.asana.com) using your own Asana account, into the project you chose. Nothing is sent anywhere else, at any other time.
 
+**Writing help, if you turn it on.** BMQ can tidy a note or summarise your notes for a changelog. It is off unless you switch it on in Settings, and it never runs without you pressing a button. Chrome's built-in option runs on your own device and sends nothing anywhere. The other option uses an API key you supply: pressing Tidy or Summarize sends that note text, or the titles and descriptions of your notes, to the provider you chose (Anthropic, OpenAI or Google) under your own account. Your key is kept in your browser's extension storage, is sent only to that provider, and is never shown back to the page or written to a log.
+
 **What BMQ does not do.** No analytics, no tracking, no advertising, no servers of our own. We never see your notes, screenshots, or credentials.
 
 **Removing your data.** Use "Clear list" in the panel to delete notes for a site, "Disconnect" in the bar's settings to remove your Asana credential, or uninstall the extension to remove everything.

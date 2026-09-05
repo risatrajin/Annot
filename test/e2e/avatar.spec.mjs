@@ -15,10 +15,13 @@ test("the same name always draws the same avatar, a different one does not", asy
   const first = await av.innerHTML();
 
   // Renaming from Settings redraws it; renaming back brings the same one back.
+  // Settings saves the name when the field is left; there is no Save button.
   const rename = async (name) => {
     await page.locator('#bmq-host [data-act="settings"]').click();
     await page.locator("#bmq-host #setName").fill(name);
-    await page.locator('#bmq-host [data-act="save"]').click();
+    await page.locator("#bmq-host #setName").blur();
+    await expect(page.locator("#bmq-host #barName")).toHaveText(name);
+    await page.locator('#bmq-host .modal [data-act="close"]').click();
     await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
   };
 

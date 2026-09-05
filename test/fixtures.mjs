@@ -7,10 +7,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createFakeAsana, PAT, SHIM_KEY, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
+import { createFakeAsana, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
 import { buildExtension } from "./build.mjs";
 
-export { expect, PAT, SHIM_KEY, OAUTH_CLIENT_ID };
+export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
 const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
 
@@ -44,6 +44,13 @@ export const test = base.extend({
               oauthClientId: OAUTH_CLIENT_ID,
             },
             shim: { apiBase: `${fake.url}/shim/v1` },
+          },
+          // Writing help points at the fake too, so no test ever calls a real
+          // provider or needs a real key.
+          writing: {
+            anthropic: { apiBase: `${fake.url}/ai/v1`, model: "test-model" },
+            openai: { apiBase: `${fake.url}/ai/v1`, model: "test-model" },
+            google: { apiBase: `${fake.url}/ai/v1`, model: "test-model" },
           },
         },
         // The second adapter exists only in the test build. It is what proves

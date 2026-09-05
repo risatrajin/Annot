@@ -131,12 +131,12 @@ test("the gear opens settings: rename, and where notes go", async ({ demo, seed,
   await page.locator('#bmq-host [data-act="settings"]').click();
   const modal = page.locator("#bmq-host .modal");
   await expect(modal.locator("h2")).toHaveText("Settings");
-  await expect(modal.locator("#setWhere")).toHaveText("Notes go to Asana · Prototype feedback");
+  await expect(modal.locator("#destWhere")).toContainText("Notes go to Asana · Prototype feedback");
   await expect(modal.locator("#setName")).toHaveValue("Test Reviewer");
 
+  // The name saves as soon as the field is left; there is no Save button.
   await modal.locator("#setName").fill("Rajin");
-  await modal.locator('[data-act="save"]').click();
-  await expect(modal).toHaveCount(0);
+  await modal.locator("#setName").blur();
   await expect(page.locator("#bmq-host #barName")).toHaveText("Rajin");
 
   const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
@@ -148,9 +148,9 @@ test("settings says Reports only when no tool is connected, and Esc closes it", 
   const page = await demo();
 
   await page.locator('#bmq-host [data-act="settings"]').click();
-  await expect(page.locator("#bmq-host #setWhere")).toHaveText("Reports only");
+  await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
   // Nothing to disconnect from.
-  await expect(page.locator('#bmq-host [data-act="disconnect"]')).toBeHidden();
+  await expect(page.locator('#bmq-host .modal [data-act="disconnect"]')).toHaveCount(0);
 
   await page.locator("#bmq-host #setName").press("Escape");
   await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
@@ -161,15 +161,12 @@ test("disconnecting from settings keeps the reviewer", async ({ demo, seed, work
   const page = await demo();
 
   await page.locator('#bmq-host [data-act="settings"]').click();
-  await page.locator('#bmq-host [data-act="disconnect"]').click();
-  await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
+  await page.locator('#bmq-host .modal [data-act="disconnect"]').click();
+  await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
 
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
   expect(sync.destination).toBeUndefined();
   expect(sync.me.name).toBe("Test Reviewer");
-
-  await page.locator('#bmq-host [data-act="settings"]').click();
-  await expect(page.locator("#bmq-host #setWhere")).toHaveText("Reports only");
 });
 
 test("the bar is set in the bundled font, fetched from nobody", async ({ context, fake, seed }) => {
