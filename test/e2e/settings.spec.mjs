@@ -225,3 +225,20 @@ test("report preferences change the report", async ({ demo, seed }) => {
   await expect(report.locator(".sub")).not.toContainText("exported by");
   expect(await report.evaluate(() => document.head.innerHTML)).toContain("size:Letter");
 });
+
+test("the panel's gear is the icon, not a filled square", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('#bmq-host .bar [data-act="panel"]').click();
+
+  // Icons are masks over a solid fill. Without the mask the button renders as
+  // an 18px block of ink, which is what it was.
+  const mask = await page.evaluate(() => {
+    const g = document.getElementById("bmq-host").shadowRoot.querySelector('.ph [data-act="settings"] .glyph');
+    const s = getComputedStyle(g);
+    return { image: s.maskImage || s.webkitMaskImage, size: s.maskSize || s.webkitMaskSize };
+  });
+  expect(mask.image).toContain("chrome-extension://");
+  expect(mask.image).toContain("setting.svg");
+  expect(mask.size).toBe("contain");
+});

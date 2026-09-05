@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Reports of a review that crossed pages are split into one section per page
+  path, with the priority groups inside each. A review of one page reads as
+  it did.
+- A "Version" for the site, typed once in Settings and carried on every
+  report from it, so a reader knows which build the notes are about.
+- "Copy reference" on a note puts one quotable line on the clipboard:
+  `#3 · Card "Chase" · northwind.app/pricing`.
+- Fixed the panel header's gear, which was drawing as a filled square: the
+  icon mask was only applied to the bar's icons.
 - "Retake screenshot" on a note: it scrolls to the element, takes a fresh
   picture and keeps the first one, then puts the page back where you left it.
   The note and the report show before and after side by side.

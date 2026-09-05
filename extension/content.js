@@ -53,6 +53,9 @@
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
   // What the panel is showing: "all", or one priority.
   let filter = "all";
+  // What the reviewer is looking at, in their own words ("v3", "sprint 12").
+  // Kept per origin in sync, so their other machine says the same thing.
+  let version = "";
   // Where notes go. Filled from background.js so the copy names the reviewer's
   // actual destination instead of hard-coding one.
   let dest = { name: "your destination", words: { container: "project", item: "note" } };
@@ -306,7 +309,10 @@
     }
     .offer { margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
     .offer .was { margin: 0; font: 400 14px/20px var(--bmq-font); color: #0e0f0c; white-space: pre-wrap; }
-    .ph .x .glyph { width: 18px; height: 18px; background: #0e0f0c; margin: 0 auto; }
+    /* Masked like the bar's icons; without the mask this is a filled square,
+       which is what the panel's gear was until now. */
+    .ph .x .glyph { display: block; width: 18px; height: 18px; margin: 0 auto; background: #0e0f0c;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--bmq-font); color: #868685; text-align: center; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--bmq-font); color: #454745; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
@@ -328,10 +334,23 @@
   async function load() { const o = await chrome.storage.local.get(KEY); items = o[KEY] || []; }
   async function persist() { await chrome.storage.local.set({ [KEY]: items }); }
 
+  async function readVersion() {
+    const { versions = {} } = await chrome.storage.sync.get("versions");
+    version = versions[location.origin] || "";
+  }
+  async function saveVersion(value) {
+    const { versions = {} } = await chrome.storage.sync.get("versions");
+    const next = { ...versions };
+    if (value) next[location.origin] = value; else delete next[location.origin];
+    await chrome.storage.sync.set({ versions: next });
+    version = value;
+  }
+
   // ---------- mount ----------
   async function mount() {
     if (root) return;
     claim();
+    await readVersion();
     const s = await send({ type: "settings" });
     me = s.me || null;
     linked = !!s.linked;
@@ -868,6 +887,9 @@
         <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
         <label class="check"><input type="checkbox" id="setShots"${rp.screenshots ? " checked" : ""}><span>Include screenshots</span></label>
         <label class="check"><input type="checkbox" id="setWho"${rp.reporter ? " checked" : ""}><span>Include the reporter's name</span></label>
+        <label for="setVersion">Version of ${esc(SITE)}</label>
+        <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
+        <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>
       </section>
     </div>`);
     root.appendChild(m);
@@ -998,6 +1020,7 @@
     $("#setPage", m).addEventListener("change", (e) => savePrefs({ reports: { pageSize: e.target.value } }));
     $("#setShots", m).addEventListener("change", (e) => savePrefs({ reports: { screenshots: e.target.checked } }));
     $("#setWho", m).addEventListener("change", (e) => savePrefs({ reports: { reporter: e.target.checked } }));
+    $("#setVersion", m).addEventListener("change", (e) => saveVersion(e.target.value.trim()));
   }
 
   /**
@@ -1468,6 +1491,16 @@
     return canvas.toDataURL("image/jpeg", 0.75);
   }
 
+  /**
+   * How a reviewer refers to a note out loud: its number, what it is on, and
+   * where. `#3 · Card "Chase" · northwind.app/pricing`
+   */
+  function referenceTo(it, n) {
+    let where = it.page_url;
+    try { const u = new URL(it.page_url); where = u.host + (u.pathname === "/" ? "" : u.pathname); } catch {}
+    return `#${n} · ${it.element} · ${where}`;
+  }
+
   /** Marks a note done, or undoes that. Who and when, because a report says so. */
   async function toggleResolved(it) {
     const done = !it.resolved;
@@ -1493,12 +1526,27 @@
       </div>` : ""}
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
       <p class="fine" id="retakeNote"></p>
+      <div class="row2"><button class="btn-t" type="button" data-act="copyref">Copy reference</button><span class="fine" id="refOut"></span></div>
       <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
     $('[data-act="del"]', c).onclick = async () => { items = items.filter((n) => n !== it); await persist(); closeCard(); render(); };
     $('[data-act="retake"]', c).onclick = (e) => retake(it, e.target, $("#retakeNote", c));
+    $('[data-act="copyref"]', c).onclick = async () => {
+      const out = $("#refOut", c);
+      const text = referenceTo(it, i);
+      try {
+        await navigator.clipboard.writeText(text);
+        out.className = "fine ok";
+        out.textContent = "Copied.";
+      } catch {
+        // No clipboard (an insecure origin, a denied permission): show the
+        // line so it can still be selected by hand.
+        out.className = "fine";
+        out.textContent = text;
+      }
+    };
     $("#res", c).addEventListener("change", async () => {
       const done = await toggleResolved(it);
       $("#resWho", c).textContent = done ? `Resolved by ${it.resolvedBy || "someone"} · just now` : "Mark as resolved";
@@ -1782,21 +1830,39 @@
    * Notes grouped by priority, what is wanted most first. A note without one
    * comes last under its own heading rather than being dropped.
    */
-  function reportGroups(list) {
+  function reportGroups(list, tag = "h2") {
     const groups = [...PRIORITIES.map((p) => ({ id: p.id, name: p.name })), { id: null, name: "No priority" }];
     return groups
       .map((g) => ({ g, rows: list.filter(({ it }) => (it.priority || null) === g.id) }))
       .filter(({ rows }) => rows.length)
-      .map(({ g, rows }) => `<h2 class="grp">${esc(g.name)}<span>${rows.length}</span></h2>${rows.map(({ it, n }) => reportNote(it, n)).join("")}`)
+      .map(({ g, rows }) => `<${tag} class="grp">${esc(g.name)}<span>${rows.length}</span></${tag}>${rows.map(({ it, n }) => reportNote(it, n)).join("")}`)
+      .join("");
+  }
+
+  const pathOf = (it) => { try { return new URL(it.page_url).pathname || "/"; } catch { return "/"; } };
+
+  /**
+   * A review that wandered across pages reads as one section per page, in the
+   * order the pages were first written about. A review of a single page has
+   * no headings for it, because there is nothing to tell apart.
+   */
+  function reportBody(rows) {
+    const paths = [...new Set(rows.map(({ it }) => pathOf(it)))];
+    if (paths.length < 2) return reportGroups(rows);
+    return paths
+      .map((path) => {
+        const here = rows.filter(({ it }) => pathOf(it) === path);
+        return `<h2 class="path">${esc(path)}<span>${here.length} note${here.length === 1 ? "" : "s"}</span></h2>${reportGroups(here, "h3")}`;
+      })
       .join("");
   }
 
   function reportHtml() {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${items.filter(isDone).length} of ${items.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)}${version ? ` · Version ${esc(version)}` : ""} · ${items.length} notes · ${items.filter(isDone).length} of ${items.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button></div>
-${reportGroups(items.map((it, i) => ({ it, n: i + 1 })))}
+${reportBody(items.map((it, i) => ({ it, n: i + 1 })))}
 </main></body></html>`;
   }
 

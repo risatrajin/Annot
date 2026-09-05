@@ -251,3 +251,82 @@ test("the report shows before and after side by side", async ({ demo, seed }) =>
   await expect(report.locator("section.note .shots figcaption")).toHaveText(["Before", "After"]);
   await expect(report.locator("section.note > img")).toHaveCount(1);
 });
+
+test("Copy reference puts one quotable line on the clipboard", async ({ demo, seed, context, fake }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: fake.url });
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+
+  await host(page).locator(".panel .item").nth(1).click();
+  const card = host(page).locator(".card");
+  await card.locator('[data-act="copyref"]').click();
+  await expect(card.locator("#refOut")).toHaveText("Copied.");
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const { host: h } = new URL(fake.demoUrl);
+  expect(copied).toBe(`#2 · Heading “Send money without the drama” · ${h}/demo/index.html`);
+});
+
+test("a version typed once rides on every report from that site", async ({ demo, seed, worker, fake }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+
+  let report = await openReport(page);
+  await expect(report.locator(".sub")).not.toContainText("Version");
+  await report.close();
+
+  await host(page).locator('.bar [data-act="settings"]').click();
+  await host(page).locator("#setVersion").fill("v3");
+  await host(page).locator("#setVersion").blur();
+  await host(page).locator('.modal [data-act="close"]').click();
+
+  // Per origin, in sync, so the reviewer's other machine says the same thing.
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("versions"));
+  expect(saved.versions[fake.url]).toBe("v3");
+
+  report = await openReport(page);
+  await expect(report.locator(".sub")).toContainText("Version v3");
+  await expect(report.locator(".sub")).toContainText("exported by Test Reviewer");
+});
+
+test("notes spread over pages come back as one section per page", async ({ demo, seed, fake }) => {
+  const note = (id, title, path, priority = null) => ({
+    id, title, desc: "", labels: [], priority, resolved: false, resolvedBy: null, resolvedAt: null,
+    element: "Heading", selector: "h1", rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40,
+    screenshot: null, meta: { browser: "Chrome/1", viewport: "800x600" },
+    page_url: `${fake.url}${path}`, page_title: "Acme", author_name: "Test Reviewer", created: Date.now(), sent: null,
+  });
+  await seed({
+    local: {
+      [`notes:${fake.url}`]: [
+        note("n-1", "Pricing is wrong", "/demo/pricing", "must"),
+        note("n-2", "Hero is loud", "/demo/index.html"),
+        note("n-3", "Pricing again", "/demo/pricing", "nice"),
+      ],
+    },
+  });
+  const page = await demo();
+  await host(page).locator('[data-act="panel"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(3);
+
+  const report = await openReport(page);
+  // One section per page, in the order the pages were first written about,
+  // and priorities inside each of them.
+  await expect(report.locator(".path")).toHaveText(["/demo/pricing2 notes", "/demo/index.html1 note"]);
+  await expect(report.locator(".grp")).toHaveText(["Must1", "Nice1", "No priority1"]);
+  await expect(report.locator("section.note h2")).toHaveText(["1Pricing is wrong", "3Pricing again", "2Hero is loud"]);
+});
+
+test("a review of one page has no page headings", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
+
+  const report = await openReport(page);
+  await expect(report.locator(".path")).toHaveCount(0);
+  await expect(report.locator("section.note")).toHaveCount(2);
+});

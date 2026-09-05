@@ -113,7 +113,10 @@ In-process tests reach the same state directly through the `fake` fixture
   panel filter, and the report's priority groups. Then retakes: a second
   picture kept beside the first, the page scrolled to the element and put
   back afterwards, an element that has gone saying so without losing the
-  first picture, and before/after side by side in the report.
+  first picture, and before/after side by side in the report. Then the
+  report's shape: one section per page path when notes span pages and none
+  when they do not, a per-origin version reaching the header, and "Copy
+  reference" landing one line on the clipboard.
 - `destinations.spec.mjs` — the adapter contract, run against Asana and against
   the shim by the same destination-blind driver: interface shape, connect,
   containers, an idempotent parent, an item whose `BMQ ref:` survives a
