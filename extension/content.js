@@ -1629,7 +1629,8 @@
     wireTidy(c);
     wireMic(c);
     place(c, d.abs_x, d.abs_y);
-    setTimeout(() => $("#t", c).focus(), 0);
+    // preventScroll: the page must not jump because a card took the focus.
+    setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
     c.addEventListener("click", (e) => {
       const ch = e.target.closest("[data-l]");
       if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true");
@@ -2071,7 +2072,8 @@
     wireTidy(c);
     wireMic(c);
     place(c, x, y);
-    setTimeout(() => $("#t", c).focus(), 0);
+    // preventScroll: the page must not jump because a card took the focus.
+    setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
 
     c.addEventListener("click", (e) => {
       const ch = e.target.closest("[data-l]");
