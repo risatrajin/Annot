@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Fixed a second bar appearing when the toolbar icon is pressed while the page
+  is still loading: mounting is asynchronous, and two overlapping mounts each
+  built an overlay.
 - The cover over an embedded page follows it when the page resizes it or it
   loads late, instead of staying where the frame used to be.
 - Fixed a label being written into the page as markup rather than text, and a

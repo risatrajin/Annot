@@ -548,8 +548,21 @@
   }
 
   // ---------- mount ----------
+  // Mounting reads storage and asks background.js three questions before the
+  // overlay exists, and `root` is only set at the end of that. Two calls that
+  // overlap — the script mounting itself from activeOrigins while a "start"
+  // message arrives, which is a click on the toolbar icon during page load —
+  // both used to sail past the guard and build a bar each.
+  let mounting = null;
+
   async function mount() {
     if (root) return;
+    if (mounting) return mounting;
+    mounting = build().finally(() => { mounting = null; });
+    return mounting;
+  }
+
+  async function build() {
     await claim();
     await readVersion();
     const s = await send({ type: "settings" });
@@ -588,6 +601,9 @@
     // Text metrics settle once the face is in, and the plates resize with them.
     document.fonts?.ready?.then(paintChain).catch(() => {});
     hintOnce("reviewOn", HINTS.reviewOn);
+    // Anything else calling itself #bmq-host is from an instance that did not
+    // get to clean up. Ours is the one we just made.
+    document.querySelectorAll("#bmq-host").forEach((n) => { if (n !== root?.host) n.remove(); });
   }
 
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);

@@ -445,6 +445,27 @@ test("a second instance takes over instead of stacking a second bar", async ({ d
   await expect(page.locator("#bmq-host .bar")).toBeVisible();
 });
 
+test("two mounts at once still make one bar", async ({ context, seed, worker, fake }) => {
+  await seed();
+  const page = context.pages()[0] ?? (await context.newPage());
+  // commit, not load: the content script is still mounting itself from
+  // activeOrigins while the messages below arrive.
+  await page.goto(fake.demoUrl, { waitUntil: "commit" });
+  const tabId = await worker.evaluate(async (url) => (await chrome.tabs.query({})).find((t) => t.url?.startsWith(url)).id, fake.url);
+
+  // What a click on the toolbar icon during page load sends.
+  for (let i = 0; i < 6; i++) {
+    await worker.evaluate((id) => chrome.tabs.sendMessage(id, { type: "start" }).catch(() => {}), tabId);
+  }
+  await page.locator("#bmq-host .bar").waitFor();
+  await page.waitForTimeout(400);
+
+  await expect(page.locator("#bmq-host")).toHaveCount(1);
+  const bars = await page.evaluate(() => [...document.querySelectorAll("#bmq-host")]
+    .reduce((n, h) => n + (h.shadowRoot?.querySelectorAll(".bar").length || 0), 0));
+  expect(bars).toBe(1);
+});
+
 test("the claim event makes a live instance stand down", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
