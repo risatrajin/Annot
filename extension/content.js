@@ -72,7 +72,13 @@
        bridges are plain bars in the gaps — every piece is the same flat colour,
        so where they meet reads as one shape, which is what the union in the
        file is. */
-    .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 40px); }
+    .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 0; max-width: calc(100vw - 40px); }
+    /* The gaps are not equal in the file, and the neck is drawn from them, so
+       they are set one by one rather than as a single flex gap. */
+    .bar .plate:nth-child(3) { margin-left: 7.4px; }
+    .bar .plate:nth-child(4) { margin-left: 10.2px; }
+    .bar .plate:nth-child(5) { margin-left: 10px; }
+    .bar .plate:nth-child(6) { margin-left: 7px; }
     /* One shape behind everything: the plates and their bridges as a single
        union outline, so the joins are the concave fillets the file has and not
        square notches. Drawn to fit whatever the plates actually measure. */
@@ -224,71 +230,86 @@
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
 
   // ---------- the chain outline ----------
-  // The bar is a boolean union in the design: pill plates joined by a slim
-  // bridge, so every join is a concave fillet rather than a corner. This walks
-  // the measured plates and writes that outline as one path.
+  // The bar is a boolean union in the design, and its geometry comes from the
+  // exported path rather than guesswork: the middle plates are rounded
+  // rectangles with a 10px corner, the end chips are circles, and between any
+  // two the outline dips into a semicircular notch that just reaches the
+  // bridge. Measured from the real plates, so it holds at any name length.
 
-  const CHAIN = { h: 52, r: 26, bridge: 5.92, fillet: 9 };
+  const CHAIN = { h: 52, mid: 26, bridge: 5.92, plateR: 10, chipR: 26 };
 
-  /** The largest fillet whose two halves still fit the gap. */
-  function filletFor(gap) {
-    const { r, bridge, fillet } = CHAIN;
-    const reach = (f) => Math.sqrt((r + f) ** 2 - (bridge + f) ** 2) - r;
-    let lo = 0, hi = fillet;
-    for (let i = 0; i < 24; i++) {
-      const f = (lo + hi) / 2;
-      if (2 * reach(f) <= gap) lo = f; else hi = f;
+  const isChip = (b) => b.w <= CHAIN.h + 0.5;
+
+  /** Where a plate's outline sits at height y, on its right (+1) or left (-1). */
+  function edgeX(b, y, side) {
+    if (!isChip(b)) return side > 0 ? b.x + b.w : b.x;
+    const cx = b.x + CHAIN.chipR;
+    const dy = y - CHAIN.mid;
+    return cx + side * Math.sqrt(Math.max(0, CHAIN.chipR ** 2 - dy ** 2));
+  }
+
+  /**
+   * The notch between two plates: a semicircle whose diameter is the distance
+   * between the two outlines at its own height, and whose lowest point lands on
+   * the bridge. Both depend on each other, so settle it by iteration.
+   */
+  function notch(a, b) {
+    let y = CHAIN.mid - CHAIN.bridge - (b.x - (a.x + a.w)) / 2;
+    let x1 = 0, x2 = 0, r = 0;
+    for (let i = 0; i < 8; i++) {
+      x1 = edgeX(a, y, 1);
+      x2 = edgeX(b, y, -1);
+      r = Math.max(0.5, (x2 - x1) / 2);
+      y = CHAIN.mid - CHAIN.bridge - r;
     }
-    return lo;
+    return { y, x1, x2, r };
   }
 
-  /** A join between two plates, on the top edge (dir -1) or the bottom (+1). */
-  function join(d, leftEnd, rightStart, dir) {
-    const { h, r, bridge } = CHAIN;
-    const f = filletFor(rightStart - leftEnd);
-    const k = Math.sqrt((r + f) ** 2 - (bridge + f) ** 2);
-    const reach = k - r;
-    const ux = k / (r + f), uy = (dir * (bridge + f)) / (r + f);
-    const mid = h / 2;
-    return d +
-      ` A ${r} ${r} 0 0 1 ${(leftEnd - r + r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
-      ` A ${f} ${f} 0 0 0 ${(leftEnd + reach).toFixed(2)} ${(mid + dir * bridge).toFixed(2)}` +
-      ` L ${(rightStart - reach).toFixed(2)} ${(mid + dir * bridge).toFixed(2)}` +
-      ` A ${f} ${f} 0 0 0 ${(rightStart + r - r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
-      ` A ${r} ${r} 0 0 1 ${(rightStart + r).toFixed(2)} ${dir < 0 ? 0 : h}`;
-  }
+  const n2 = (v) => Number(v).toFixed(2);
 
   /** boxes: [{ x, w }] in bar coordinates, left to right. */
   function unionPath(boxes) {
-    const { h, r } = CHAIN;
-    const first = boxes[0], last = boxes[boxes.length - 1];
-    let d = `M ${first.x + r} 0`;
+    const { h, mid, plateR, chipR } = CHAIN;
+    const last = boxes.length - 1;
+    const joins = boxes.slice(0, last).map((b, i) => notch(b, boxes[i + 1]));
 
-    for (let i = 0; i < boxes.length; i++) {
+    let d = `M ${n2(boxes[0].x)} ${mid}`;
+
+    // Top edge, left to right.
+    for (let i = 0; i <= last; i++) {
       const b = boxes[i];
-      d += ` L ${b.x + b.w - r} 0`;
-      if (i < boxes.length - 1) d = join(d, b.x + b.w, boxes[i + 1].x, -1);
+      const outX = i === last ? b.x + b.w : joins[i].x1;
+      const outY = i === last ? mid : joins[i].y;
+
+      if (isChip(b)) {
+        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(outX)} ${n2(outY)}`;
+      } else {
+        d += ` L ${n2(b.x)} ${plateR} A ${plateR} ${plateR} 0 0 1 ${n2(b.x + plateR)} 0`;
+        d += ` L ${n2(b.x + b.w - plateR)} 0 A ${plateR} ${plateR} 0 0 1 ${n2(b.x + b.w)} ${plateR}`;
+        d += ` L ${n2(outX)} ${n2(outY)}`;
+      }
+      if (i < last) d += ` A ${n2(joins[i].r)} ${n2(joins[i].r)} 0 0 0 ${n2(joins[i].x2)} ${n2(joins[i].y)}`;
     }
-    d += ` A ${r} ${r} 0 0 1 ${last.x + last.w - r} ${h}`; // right cap
 
-    for (let i = boxes.length - 1; i >= 0; i--) {
+    // Bottom edge, right to left: the same profile mirrored about the middle.
+    for (let i = last; i >= 0; i--) {
       const b = boxes[i];
-      d += ` L ${b.x + r} ${h}`;
+      const outX = i === 0 ? b.x : joins[i - 1].x2;
+      const outY = i === 0 ? mid : h - joins[i - 1].y;
+
+      if (isChip(b)) {
+        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(outX)} ${n2(outY)}`;
+      } else {
+        d += ` L ${n2(b.x + b.w)} ${h - plateR} A ${plateR} ${plateR} 0 0 1 ${n2(b.x + b.w - plateR)} ${h}`;
+        d += ` L ${n2(b.x + plateR)} ${h} A ${plateR} ${plateR} 0 0 1 ${n2(b.x)} ${h - plateR}`;
+        d += ` L ${n2(outX)} ${n2(outY)}`;
+      }
       if (i > 0) {
-        const prev = boxes[i - 1];
-        const f = filletFor(b.x - (prev.x + prev.w));
-        const k = Math.sqrt((r + f) ** 2 - (CHAIN.bridge + f) ** 2);
-        const reach = k - r;
-        const ux = k / (r + f), uy = (CHAIN.bridge + f) / (r + f);
-        const mid = h / 2, leftEnd = prev.x + prev.w;
-        d += ` A ${r} ${r} 0 0 1 ${(b.x + r - r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
-             ` A ${f} ${f} 0 0 0 ${(b.x - reach).toFixed(2)} ${(mid + CHAIN.bridge).toFixed(2)}` +
-             ` L ${(leftEnd + reach).toFixed(2)} ${(mid + CHAIN.bridge).toFixed(2)}` +
-             ` A ${f} ${f} 0 0 0 ${(leftEnd - r + r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
-             ` A ${r} ${r} 0 0 1 ${(leftEnd - r).toFixed(2)} ${h}`;
+        const j = joins[i - 1];
+        d += ` A ${n2(j.r)} ${n2(j.r)} 0 0 0 ${n2(j.x1)} ${n2(h - j.y)}`;
       }
     }
-    return `${d} A ${r} ${r} 0 0 1 ${first.x + r} 0 Z`;
+    return `${d} Z`;
   }
 
   /** Re-measures the plates and redraws the outline behind them. */

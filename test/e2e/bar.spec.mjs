@@ -358,50 +358,55 @@ test("switching to mobile and back leaves the page as it was found", async ({ de
   expect(await page.evaluate(() => document.documentElement.getAttribute("style") || "")).toBe(before);
 });
 
-test("the bar is one union outline, with fillets at the joins", async ({ demo, seed }) => {
+test("the bar is one union outline: round chips, r10 plates, necked joins", async ({ demo, seed }) => {
   await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
   const page = await demo();
   const host = page.locator("#bmq-host");
   const chain = host.locator(".chain");
   await expect(chain).toBeVisible();
 
-  const shape = await page.evaluate(() => {
+  const read = () => page.evaluate(() => {
     const root = document.getElementById("bmq-host").shadowRoot;
     const svg = root.querySelector(".bar .chain");
-    const d = svg.querySelector("path").getAttribute("d");
-    const radii = [...d.matchAll(/A ([\d.]+) /g)].map((m) => Number(m[1]));
+    const radii = [...svg.querySelector("path").getAttribute("d").matchAll(/A ([\d.]+) /g)].map((m) => Number(m[1]));
     const plates = [...root.querySelectorAll(".bar .plate")].filter((p) => p.offsetWidth);
     const last = plates[plates.length - 1];
     return {
-      caps: radii.filter((r) => r === 26).length,
-      fillets: radii.filter((r) => r > 0 && r < 12).length,
-      // Nothing paints its own background: the shape is the path.
-      plateBackgrounds: plates.map((p) => getComputedStyle(p).backgroundColor),
+      chips: radii.filter((r) => r === 26).length,
+      corners: radii.filter((r) => r === 10).length,
+      necks: radii.filter((r) => r > 0 && r < 8).length,
+      backgrounds: plates.map((p) => getComputedStyle(p).backgroundColor),
       width: Number(svg.getAttribute("width")),
-      plateRight: last.offsetLeft + last.offsetWidth,
+      right: last.offsetLeft + last.offsetWidth,
+      widths: plates.map((p) => p.offsetWidth),
     };
   });
 
-  // Five plates: two caps each on the outer two, plus the joins, top and bottom.
-  expect(shape.caps).toBeGreaterThanOrEqual(10);
-  // Four joins, two fillets each, on both edges: square corners would be none.
-  expect(shape.fillets).toBe(16);
-  for (const bg of shape.plateBackgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
-  expect(shape.width).toBe(shape.plateRight);
+  const feedback = await read();
+  // The end chips are circles and the middle plates are r10 rectangles — not
+  // pills, which is what makes the silhouette read as the file's union.
+  expect(feedback.chips).toBe(4); // two chips, top and bottom
+  expect(feedback.corners).toBe(12); // three plates, four corners each
+  expect(feedback.necks).toBe(8); // four joins, top and bottom
+  for (const bg of feedback.backgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
+  expect(feedback.width).toBe(feedback.right);
+  // Plate widths match the file: chip, name, tools, mode, chip.
+  expect(feedback.widths).toEqual([52, 69, 130, 238, 52]);
 
   // The outline is measured, not fixed: a longer name stretches it.
   await host.locator("#barName").click();
   await host.locator(".nm-edit").fill("Margaret Hamilton");
   await host.locator(".nm-edit").press("Enter");
   await expect(host.locator("#barName")).toHaveText("Margaret Hamilton");
-  const wider = await chain.evaluate((el) => Number(el.getAttribute("width")));
-  expect(wider).toBeGreaterThan(shape.width);
+  const wider = await read();
+  expect(wider.width).toBeGreaterThan(feedback.width);
+  expect(wider.necks).toBe(8);
 
-  // Browse drops the note chip, so the chain ends a plate earlier.
+  // Browse drops the note chip, and a join goes with it.
   await host.locator('[data-act="mode"]').click();
   await expect(host.locator(".bar")).toHaveAttribute("data-mode", "browse");
-  const shorter = await chain.evaluate((el) => Number(el.getAttribute("width")));
-  expect(shorter).toBeLessThan(wider);
-  const joins = await chain.evaluate((el) => [...el.querySelector("path").getAttribute("d").matchAll(/A ([\d.]+) /g)].map((m) => Number(m[1])).filter((r) => r > 0 && r < 12).length);
-  expect(joins).toBe(12); // three joins now, two fillets each, both edges
+  const browse = await read();
+  expect(browse.width).toBeLessThan(wider.width);
+  expect(browse.chips).toBe(2); // one chip left
+  expect(browse.necks).toBe(6); // three joins
 });
