@@ -212,6 +212,11 @@
     .tick[aria-pressed="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #9fe870; }
     .tick[aria-pressed="true"]:hover { color: #9fe870; }
     .item.done .t { color: #454745; }
+    .shots { display: grid; gap: 10px; margin-top: 10px; }
+    .shots.two { grid-template-columns: 1fr 1fr; }
+    .shots figure { margin: 0; }
+    .shots figcaption { font: 600 11px/16px var(--bmq-font); color: #868685; margin-top: 4px; }
+    .shots img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
     .filters { display: flex; gap: 6px; padding: 0 8px 8px; flex-wrap: wrap; }
     .filters .chip { font: 600 12px/16px var(--bmq-font); padding: 4px 10px; }
     .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
@@ -1482,17 +1487,76 @@
       <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
-      ${it.screenshot ? `<img class="shot" src="${it.screenshot}" alt="">` : ""}
+      ${it.screenshot ? `<div class="shots${it.after ? " two" : ""}">
+        <figure><img src="${it.screenshot}" alt="">${it.after ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
+        ${it.after ? `<figure><img src="${it.after}" alt=""><figcaption>After · ${esc(when(it.afterAt || Date.now()))}</figcaption></figure>` : ""}
+      </div>` : ""}
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
-      <div class="actions" style="justify-content:flex-end">${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
+      <p class="fine" id="retakeNote"></p>
+      <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
     $('[data-act="del"]', c).onclick = async () => { items = items.filter((n) => n !== it); await persist(); closeCard(); render(); };
+    $('[data-act="retake"]', c).onclick = (e) => retake(it, e.target, $("#retakeNote", c));
     $("#res", c).addEventListener("change", async () => {
       const done = await toggleResolved(it);
       $("#resWho", c).textContent = done ? `Resolved by ${it.resolvedBy || "someone"} · just now` : "Mark as resolved";
     });
+  }
+
+  /**
+   * A second picture of the same element, taken now. The first one is kept:
+   * a report that shows what it looked like and what it looks like is worth
+   * more than one that only shows the newer of the two.
+   */
+  async function retake(it, button, note) {
+    let n = null;
+    try { n = document.querySelector(it.selector); } catch { n = null; }
+    if (!n || !(n.getBoundingClientRect().width || n.getBoundingClientRect().height)) {
+      note.className = "fine warn";
+      note.textContent = "That element is not on this page any more. Open the page the note was written on and retake it there.";
+      return;
+    }
+
+    button.disabled = true;
+    note.className = "fine";
+    note.textContent = "Taking it…";
+    const keep = { x: scrollX, y: scrollY };
+    n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+
+    const r = n.getBoundingClientRect();
+    const shot = await withOverlayHidden(() => screenshot({
+      rect: { x: r.left, y: r.top, w: r.width, h: r.height },
+      // The dot goes back where the reviewer clicked, relative to the element.
+      client: { x: r.left + r.width * it.rel_x, y: r.top + r.height * it.rel_y },
+    })).catch(() => null);
+
+    // Put the page back where the reviewer had it.
+    scrollTo(keep.x, keep.y);
+    button.disabled = false;
+    if (!shot) {
+      note.className = "fine warn";
+      note.textContent = "Chrome would not give a picture of this tab. Try again.";
+      return;
+    }
+    it.after = shot;
+    it.afterAt = Date.now();
+    await persist();
+    closeCard();
+    render();
+    openDetail(it);
+  }
+
+  /** Runs `fn` with BMQ's own furniture out of the picture. */
+  async function withOverlayHidden(fn) {
+    const hide = [card, ui.layer, ui.bar, ui.panel].filter(Boolean);
+    hide.forEach((n) => { n.style.visibility = "hidden"; });
+    try {
+      return await fn();
+    } finally {
+      hide.forEach((n) => { n.style.visibility = ""; });
+    }
   }
 
   // ---------- one-time hints ----------
@@ -1709,7 +1773,9 @@
       <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
       <div class="meta">On ${esc(it.element)} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
-      ${prefs.reports.screenshots && it.screenshot ? `<img src="${it.screenshot}" alt="">` : ""}</section>`;
+      ${prefs.reports.screenshots && it.screenshot ? (it.after
+        ? `<div class="shots"><figure><img src="${it.screenshot}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${it.after}" alt=""><figcaption>After</figcaption></figure></div>`
+        : `<img src="${it.screenshot}" alt="">`) : ""}</section>`;
   }
 
   /**
@@ -1727,7 +1793,7 @@
 
   function reportHtml() {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
 <h1>Prototype review: ${esc(SITE)}</h1><p class="sub">${esc(location.origin)} · ${items.length} notes · ${items.filter(isDone).length} of ${items.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button></div>
 ${reportGroups(items.map((it, i) => ({ it, n: i + 1 })))}

@@ -43,7 +43,7 @@ First run: no page of its own, nothing opens on install. The first time review i
 Product rule: reports first. Nothing has to be connected to use BMQ. The panel's primary action is the report until a tool is connected and a place chosen (`settings().linked`); only then does Send appear. Copy never assumes Asana unless linked.
 
 Note shape (do not break; older notes in storage must keep loading):
-`{ id, title, desc, labels[], priority ("must"|"should"|"nice"|null), resolved, resolvedBy, resolvedAt, element, selector, rel_x, rel_y, abs_x, abs_y, screenshot (jpeg data URL | null), meta{browser, viewport}, page_url, page_title, author_name, created, sent: null | {gid, url, at} }` — everything after `labels[]` in that list arrived later, so a note written by an older build has none of it and must keep loading: absent means open and unprioritised.
+`{ id, title, desc, labels[], priority ("must"|"should"|"nice"|null), resolved, resolvedBy, resolvedAt, element, selector, rel_x, rel_y, abs_x, abs_y, screenshot (jpeg data URL | null), after (a second one, taken later, or absent), afterAt, meta{browser, viewport}, page_url, page_title, author_name, created, sent: null | {gid, url, at} }` — everything after `labels[]` in that list arrived later, so a note written by an older build has none of it and must keep loading: absent means open and unprioritised.
 
 Asana calls used (destinations/asana.js): `GET /users/me`, `GET /workspaces/{gid}/projects`, `GET /tasks?project=`, `POST /tasks`, `POST /tasks/{gid}/subtasks`, `GET /workspaces/{gid}/tags`, `POST /tags`, `POST /tasks/{gid}/addTag`, `POST /attachments` (multipart: parent, file). Outside `/api/1.0`: `/-/oauth_authorize`, `/-/oauth_token`, `/-/oauth_revoke`.
 

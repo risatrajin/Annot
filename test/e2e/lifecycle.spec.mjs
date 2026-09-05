@@ -19,6 +19,15 @@ async function addNote(page, { target, title, priority }) {
   await expect(rows).toHaveCount(before + 1);
 }
 
+/** Waits for any smooth scroll to come to rest. */
+async function settle(page) {
+  await expect.poll(async () => {
+    const a = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(120);
+    return (await page.evaluate(() => scrollY)) === a;
+  }).toBe(true);
+}
+
 async function openReport(page) {
   const [report] = await Promise.all([
     page.context().waitForEvent("page"),
@@ -153,4 +162,92 @@ test("the report groups by priority, what is wanted most first", async ({ demo, 
   await expect(report.locator(".grp")).toHaveText(["Must1", "Nice1", "No priority1"]);
   // The order on the page follows the headings, not the order they were written.
   await expect(report.locator("section.note h2")).toHaveText(["2Must one", "1Nice one", "3Plain one"]);
+});
+
+test("retaking a screenshot keeps the first one, and shows both", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+
+  await host(page).locator(".marker").first().click();
+  let card = host(page).locator(".card");
+  await expect(card.locator(".shots img")).toHaveCount(1);
+
+  // The page changes under the note, the way a prototype does.
+  await page.evaluate(() => { document.querySelector('[data-testid="hero-heading"]').textContent = "Send money, no drama"; });
+  await card.locator('[data-act="retake"]').click();
+
+  card = host(page).locator(".card");
+  await expect(card.locator(".shots")).toHaveClass(/two/);
+  await expect(card.locator(".shots figcaption")).toHaveText([/^Before/, /^After/]);
+  await expect(card.locator('[data-act="retake"]')).toHaveText("Retake again");
+
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
+  expect(saved[0].after.startsWith("data:image/jpeg")).toBe(true);
+  // Two pictures of the same element, not the same picture twice.
+  expect(saved[0].after).not.toBe(saved[0].screenshot);
+  expect(typeof saved[0].afterAt).toBe("number");
+});
+
+test("a retake scrolls to the element and puts the page back", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: "#closing-copy", title: "Buried copy" });
+
+  // Opening the note from the panel scrolls to it, smoothly; let that finish
+  // before putting the page back to the top, or the retake inherits a moving
+  // scroll position.
+  await host(page).locator(".panel .item").first().click();
+  await expect(host(page).locator(".card")).toBeVisible();
+  await settle(page);
+  await page.evaluate(() => scrollTo(0, 0));
+  await settle(page);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  // The element is well below the fold from here, so the capture has to move
+  // the page to get a picture of it at all.
+  expect(await page.evaluate(() => document.querySelector("#closing-copy").getBoundingClientRect().top > innerHeight)).toBe(true);
+
+  // Dispatched, not clicked: a real click would scroll the button into view
+  // first, and the point here is what the retake does to the scroll position.
+  await host(page).locator('.card [data-act="retake"]').dispatchEvent("click");
+  await expect(host(page).locator(".card .shots")).toHaveClass(/two/);
+
+  // Back where the reviewer left it, even though the capture had to scroll.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test("an element that is gone says so, and keeps the first picture", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
+
+  await page.evaluate(() => document.querySelector("#pricing-copy").remove());
+  await host(page).locator(".panel .item").first().click();
+  const card = host(page).locator(".card");
+  await card.locator('[data-act="retake"]').click();
+
+  await expect(card.locator("#retakeNote")).toHaveText(
+    "That element is not on this page any more. Open the page the note was written on and retake it there.",
+  );
+  await expect(card.locator(".shots img")).toHaveCount(1);
+});
+
+test("the report shows before and after side by side", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
+  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
+
+  await host(page).locator(".marker").first().click();
+  await host(page).locator('.card [data-act="retake"]').click();
+  await expect(host(page).locator(".card .shots")).toHaveClass(/two/);
+  await host(page).locator('.card [data-act="close"]').click();
+
+  const report = await openReport(page);
+  // The retaken note has both, the other still has one plain picture.
+  await expect(report.locator("section.note .shots figure")).toHaveCount(2);
+  await expect(report.locator("section.note .shots figcaption")).toHaveText(["Before", "After"]);
+  await expect(report.locator("section.note > img")).toHaveCount(1);
 });

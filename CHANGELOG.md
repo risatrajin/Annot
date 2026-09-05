@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- "Retake screenshot" on a note: it scrolls to the element, takes a fresh
+  picture and keeps the first one, then puts the page back where you left it.
+  The note and the report show before and after side by side.
 - Notes can be resolved: a check on the panel row and on the note itself,
   which records who resolved it and when. Resolved notes carry a check into
   the report, and the report header says how many of how many are done.

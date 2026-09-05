@@ -21,7 +21,7 @@ Run it before every commit.
 | `test/fake-asana.mjs` | Node HTTP server: the Asana REST endpoints `background.js` calls, the OAuth authorize/token endpoints, a static prototype page at `/demo/`, and a `/__test/*` control plane. Records every request. Rejects anything without a known `Authorization: Bearer` token. |
 | `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
-| `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, plus a tall section so scrolling can be tested. |
+| `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
 | The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
 | `test/speech-shim.js` | A scripted stand-in for Chrome's `SpeechRecognition`, injected ahead of `content.js` in test builds only. Inert until a page asks for a scenario by query string: `?speech=basic` (interim words, then final phrases), `interim` (grey words, held still), `none` (no recognition at all), `err-mic` / `err-none` / `err-net`. It writes the language it was started with to `<html data-bmq-lang>`, which is the one thing both worlds can read. |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
@@ -110,7 +110,10 @@ In-process tests reach the same state directly through the `fake` fixture
 - `lifecycle.spec.mjs` — resolving a note from the panel and from its detail
   (who and when, kept with the note, surviving a reload and undoable), the
   check and the count in the report, priority as one of three or none, the
-  panel filter, and the report's priority groups.
+  panel filter, and the report's priority groups. Then retakes: a second
+  picture kept beside the first, the page scrolled to the element and put
+  back afterwards, an element that has gone saying so without losing the
+  first picture, and before/after side by side in the report.
 - `destinations.spec.mjs` — the adapter contract, run against Asana and against
   the shim by the same destination-blind driver: interface shape, connect,
   containers, an idempotent parent, an item whose `BMQ ref:` survives a
