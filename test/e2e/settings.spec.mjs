@@ -101,19 +101,32 @@ test("Test makes one call with the key, and says when it is wrong", async ({ dem
   expect(calls[0].path).not.toContain(AI_KEY);
 });
 
-test("built-in AI says so when this Chrome has none, and offers the key path", async ({ demo, seed, bg }) => {
+test("built-in AI explains what it is, and offers no button it cannot honour", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
 
   // Headless Chromium ships no built-in model, which is the case being tested.
-  const s = await bg({ type: "settings" });
-  expect(s.builtin.available).toBe(false);
-
   const modal = await open(page);
   await modal.locator("#setAi").selectOption("builtin");
-  await expect(modal.locator("#aiNote")).toContainText("built-in AI");
-  await expect(modal.locator("#aiNote")).toContainText("My own API key");
   await expect(modal.locator("#aiNote")).toHaveClass(/warn/);
+  // Headless has the API but cannot run the model, so this is the second of
+  // the two "no" answers; both name the thing rather than just refusing.
+  await expect(modal.locator("#aiNote")).toContainText(/no built-in AI|cannot run it/);
+  await expect(modal.locator("#aiNote")).toContainText(/your own machine|disk and memory/);
+  await expect(modal.locator("#aiNote")).toContainText("My own API key");
+  // And the option says so where it is chosen.
+  await expect(modal.locator('#setAi option[value="builtin"]')).toContainText("not on this Chrome");
+  await modal.locator('[data-act="close"]').click();
+
+  // Writing help is "on", but it cannot do anything here: no Tidy, no summary,
+  // rather than buttons that only ever explain themselves.
+  await page.locator('[data-testid="hero-heading"]').click();
+  await expect(page.locator("#bmq-host .card #d")).toBeVisible();
+  await expect(page.locator('#bmq-host .card [data-act="tidy"]')).toHaveCount(0);
+  await page.locator("#bmq-host .card #t").fill("One");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator('#bmq-host .panel [data-act="summary"]')).toHaveCount(0);
 });
 
 test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake }) => {

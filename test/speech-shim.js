@@ -12,6 +12,13 @@
   const want = new URLSearchParams(location.search).get("speech");
   if (!want) return;
 
+  if (want === "insecure") {
+    // What an http:// page looks like from in here: no secure context, so no
+    // speech recognition and no microphone either.
+    try { Object.defineProperty(window, "isSecureContext", { value: false, configurable: true }); } catch { /* older Chrome */ }
+    return;
+  }
+
   if (want === "none") {
     delete window.SpeechRecognition;
     delete window.webkitSpeechRecognition;
@@ -78,6 +85,16 @@
     addEventListener() {}
     removeEventListener() {}
   }
+
+  // BMQ asks the site for the microphone before it starts listening, which is
+  // what makes Chrome's prompt appear. Headless has no microphone, so the
+  // stand-in answers that question too: granted, unless the scenario is the
+  // blocked one.
+  const blocked = want === "err-mic";
+  navigator.mediaDevices = navigator.mediaDevices || {};
+  navigator.mediaDevices.getUserMedia = () => (blocked
+    ? Promise.reject(Object.assign(new Error("Permission denied"), { name: "NotAllowedError" }))
+    : Promise.resolve({ getTracks: () => [] }));
 
   window.SpeechRecognition = FakeSpeechRecognition;
   window.webkitSpeechRecognition = FakeSpeechRecognition;

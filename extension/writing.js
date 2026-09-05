@@ -64,31 +64,52 @@ export const PROVIDERS = {
 
 export const providerList = () => Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder }));
 
-/** Chrome's on-device model, if this browser has it and it is usable. */
-export async function builtinStatus() {
-  const api = self.Rewriter || self.LanguageModel;
-  if (!api?.availability) return { available: false, reason: "This Chrome has no built-in AI." };
+export const promptFor = (kind) => PROMPTS[kind] || "";
+
+/**
+ * Chrome's on-device model, if this browser has it and it is usable.
+ *
+ * `scope` is the realm to look in. These APIs live in window contexts — a
+ * service worker does not have them, so asking here and stopping there is how
+ * a Chrome that does have built-in AI was being told it had none. The overlay
+ * asks its own window and answers for itself; this is the fallback.
+ */
+export async function builtinStatus(scope = self) {
+  const api = scope.Rewriter || scope.LanguageModel;
+  if (!api?.availability) {
+    return {
+      available: false,
+      reason: "This Chrome has no built-in AI.",
+      what: "Chrome's built-in AI is a small model that ships with Chrome and runs on your own machine. It needs a recent Chrome on a desktop with enough disk and memory, and it downloads once, the first time it is used.",
+    };
+  }
   try {
     const state = await api.availability();
-    if (state === "unavailable") return { available: false, reason: "Chrome's built-in AI is not available on this device." };
+    if (state === "unavailable") {
+      return {
+        available: false,
+        reason: "Chrome has the built-in AI, but this machine cannot run it.",
+        what: "It needs a desktop with enough disk and memory; Chrome decides.",
+      };
+    }
     return { available: true, downloading: state !== "available" };
   } catch {
     return { available: false, reason: "Chrome's built-in AI could not be reached." };
   }
 }
 
-async function runBuiltin(kind, text) {
+export async function runBuiltin(kind, text, scope = self) {
   const prompt = PROMPTS[kind];
-  if (self.Rewriter?.create) {
-    const rewriter = await self.Rewriter.create({ sharedContext: prompt, tone: "as-is", length: "as-is" });
+  if (scope.Rewriter?.create) {
+    const rewriter = await scope.Rewriter.create({ sharedContext: prompt, tone: "as-is", length: "as-is" });
     try {
       return (await rewriter.rewrite(text, { context: prompt })).trim();
     } finally {
       rewriter.destroy?.();
     }
   }
-  if (self.LanguageModel?.create) {
-    const session = await self.LanguageModel.create({ initialPrompts: [{ role: "system", content: prompt }] });
+  if (scope.LanguageModel?.create) {
+    const session = await scope.LanguageModel.create({ initialPrompts: [{ role: "system", content: prompt }] });
     try {
       return (await session.prompt(text)).trim();
     } finally {

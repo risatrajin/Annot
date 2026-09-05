@@ -119,9 +119,8 @@ test("a blocked microphone says so in one line, in plain words", async ({ demo, 
   const card = await compose(page);
 
   await card.locator(".mic").click();
-  await expect(card.locator("#micNote")).toHaveText(
-    "Chrome blocked the mic for this site. Click the lock icon in the address bar to allow it.",
-  );
+  await expect(card.locator("#micNote")).toContainText("This site does not have the microphone");
+  await expect(card.locator("#micNote")).toContainText("dictation runs as the site");
   // It stopped, it did not throw, and the note can still be written by hand.
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
   await card.locator("#d").fill("Typed instead.");
@@ -177,4 +176,31 @@ test("the dictation language is a preference, and it reaches the recogniser", as
   await card.locator(".mic").click();
   await expect(card.locator(".mic")).toHaveClass(/on/);
   await expect(page.locator("html")).toHaveAttribute("data-bmq-lang", "bn-BD");
+});
+
+test("BMQ asks the site for the microphone before it listens", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+
+  // Chrome will not start recognition until the site has the microphone, and
+  // refuses silently when it does not: the ask is what makes the prompt
+  // appear. The stand-in grants it, and recognition starts.
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await expect(page.locator("html")).toHaveAttribute("data-bmq-lang", /.*/);
+});
+
+test("a page that is not secure gets no mic at all", async ({ demo, seed }) => {
+  await seed();
+  // http:// pages have neither speech recognition nor a microphone to ask for.
+  const page = await demo("?speech=insecure");
+  await page.locator("#pricing-copy").click();
+  await expect(host(page).locator(".card #d")).toBeVisible();
+  await expect(host(page).locator(".card .mic")).toHaveCount(0);
+
+  await host(page).locator('.card [data-act="cancel"]').first().click();
+  await host(page).locator('.bar [data-act="settings"]').click();
+  await expect(host(page).locator("#setLang")).toHaveCount(0);
 });

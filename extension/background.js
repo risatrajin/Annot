@@ -6,7 +6,7 @@
 // adapter interface. Adding a destination should not need a line in this file.
 
 import { ADAPTERS, CATALOG, adapterFor } from "./destinations/index.js";
-import { rewrite, builtinStatus, providerList } from "./writing.js";
+import { rewrite, builtinStatus, providerList, promptFor } from "./writing.js";
 
 // --- bmq:config --- (test builds merge an override in here; see test/build.mjs)
 const CONFIG = {
@@ -547,6 +547,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "pick-container": { await pickContainer(msg.container); return sendResponse({ ok: true }); }
       case "prefs-set": return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(msg.patch)) });
       case "avatar-set": return sendResponse({ ok: true, me: await setAvatar(msg.dataUrl) });
+      // The prompt for Chrome's own model. It is not a secret; what makes it
+      // live here is that all the wording lives in writing.js. The overlay runs
+      // the built-in model itself, because these APIs are in window contexts
+      // and a service worker does not have them.
+      case "ai-prompt": return sendResponse({ ok: true, prompt: promptFor(msg.kind) });
       case "ai-rewrite": {
         const prefs = await readPrefs();
         return sendResponse({ ok: true, text: await rewrite(prefs.writing, CONFIG.writing, msg.kind, msg.text) });

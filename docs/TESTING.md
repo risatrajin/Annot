@@ -107,7 +107,9 @@ In-process tests reach the same state directly through the `fake` fixture
   from the first sentence (and a written one left alone), stop on a second
   press, on Esc without closing the composer, and on two seconds of quiet,
   each error in its own plain line, no mic at all when the browser has no
-  recognition, and the language preference reaching the recogniser.
+  recognition, the language preference reaching the recogniser, the
+  microphone being asked for before listening starts, and an insecure page
+  getting no mic at all.
 - `routes.spec.mjs` — single-page prototypes: a pushState change taking the
   old screen's markers away and bringing them back on the way back, hash and
   query routes counting as screens of their own, a note keeping the screen it

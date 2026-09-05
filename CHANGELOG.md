@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- The mic asks the site for the microphone before it listens, which is what
+  makes Chrome's prompt appear — it was refusing silently and blaming itself.
+  A refusal now says the permission belongs to the site and where to change
+  it, and an insecure page shows no mic at all.
+- Chrome's built-in AI was being looked for in the service worker, where those
+  APIs do not exist, so a Chrome that has it was told it had none. The overlay
+  checks its own window and runs the model there. Settings now says what
+  built-in AI is, and when it cannot run there is no Tidy and no summary
+  rather than buttons that only explain themselves.
 - Fixed clicking doing nothing, with "Cannot read properties of null" in the
   console, on pages that put an element outside `<body>`: working out a
   selector walked up to `<html>` and read its parent. Describing what was

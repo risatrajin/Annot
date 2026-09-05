@@ -90,15 +90,102 @@
   };
   const labelPill = (l) => `<span class="pill${labelClass(l)}">${esc(l)}</span>`;
 
+  // ---- Chrome's built-in AI --------------------------------------------------
+  // These APIs live in window contexts. background.js is a service worker and
+  // does not have them, so asking it whether this Chrome has built-in AI always
+  // came back "no" — the overlay asks its own window instead, and runs the
+  // model here too. Nothing leaves the machine either way.
+
+  const builtinApi = () => window.Rewriter || window.LanguageModel || null;
+
+  async function builtinHere() {
+    const api = builtinApi();
+    if (!api?.availability) {
+      return {
+        available: false,
+        reason: "This Chrome has no built-in AI.",
+        what: "Chrome's built-in AI is a small model that ships with Chrome and runs on your own machine — nothing is sent anywhere. It needs a recent desktop Chrome with enough disk and memory, and it downloads once, the first time it is used.",
+      };
+    }
+    try {
+      const state = await api.availability();
+      if (state === "unavailable") {
+        return {
+          available: false,
+          reason: "Chrome has built-in AI, but this machine cannot run it.",
+          what: "It needs a desktop with enough disk and memory; Chrome decides.",
+        };
+      }
+      return { available: true, downloading: state !== "available" };
+    } catch {
+      return { available: false, reason: "Chrome's built-in AI could not be reached." };
+    }
+  }
+
+  /** Runs Chrome's own model, here, on this device. */
+  async function runBuiltinHere(kind, text) {
+    const r = await send({ type: "ai-prompt", kind });
+    if (!r?.ok) throw new Error(r?.error || "Could not read the prompt.");
+    const prompt = r.prompt;
+    if (window.Rewriter?.create) {
+      const rewriter = await window.Rewriter.create({ sharedContext: prompt, tone: "as-is", length: "as-is" });
+      try { return (await rewriter.rewrite(text, { context: prompt })).trim(); } finally { rewriter.destroy?.(); }
+    }
+    const session = await window.LanguageModel.create({ initialPrompts: [{ role: "system", content: prompt }] });
+    try { return (await session.prompt(text)).trim(); } finally { session.destroy?.(); }
+  }
+
+  /** Whether the chosen kind of writing help can actually do anything here. */
+  const writingWorks = () => (prefs.writing.mode === "key" ? true : prefs.writing.mode === "builtin" && builtin.available);
+
+  /** One way in for both paths: on-device here, a provider key in background. */
+  async function aiRewrite(kind, text) {
+    if (prefs.writing.mode !== "builtin") return send({ type: "ai-rewrite", kind, text });
+    if (!builtin.available) return { ok: false, error: builtin.reason };
+    try {
+      return { ok: true, text: await runBuiltinHere(kind, text) };
+    } catch (err) {
+      return { ok: false, error: err?.message || "Chrome's built-in AI could not finish that." };
+    }
+  }
+
   // ---- dictation ------------------------------------------------------------
   // Chrome's Web Speech API. It hands back words, not audio: no recording is
   // started, kept or uploaded by BMQ. Feature-detected on every use, so a
   // browser without it simply never shows a mic.
-  const SpeechAPI = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  // Dictation runs in the page's own origin, not BMQ's: Chrome asks the site
+  // for the microphone, and remembers the answer per site. On an insecure page
+  // it cannot ask at all.
+  const SpeechAPI = () => (window.isSecureContext ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null);
+
+  /**
+   * Chrome will not start recognition until the site has the microphone, and
+   * refuses silently with "not-allowed" when it does not. Asking for it first
+   * is what makes the prompt appear — and what makes a refusal explainable.
+   */
+  async function askForMic() {
+    if (!navigator.mediaDevices?.getUserMedia) return { ok: true }; // let recognition try
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, name: err?.name || "NotAllowedError" };
+    }
+  }
   const SILENCE_MS = 2000;
+  const BLOCKED = "This site does not have the microphone. Click the icon at the left of the address bar, set Microphone to Allow, then press the mic again — Chrome asks per site, and dictation runs as the site.";
+  const MIC_ERRORS = {
+    NotAllowedError: BLOCKED,
+    SecurityError: BLOCKED,
+    NotFoundError: "No microphone found. Connect one, then press the mic again.",
+    DevicesNotFoundError: "No microphone found. Connect one, then press the mic again.",
+    NotReadableError: "Something else is using the microphone. Close it, then press the mic again.",
+    AbortError: "Chrome could not open the microphone. Press the mic to try again.",
+  };
   const SPEECH_ERRORS = {
-    "not-allowed": "Chrome blocked the mic for this site. Click the lock icon in the address bar to allow it.",
-    "service-not-allowed": "Chrome blocked the mic for this site. Click the lock icon in the address bar to allow it.",
+    "not-allowed": BLOCKED,
+    "service-not-allowed": "Chrome would not run its speech service on this page. This is usually a page that blocks it, or a Chrome without speech support.",
     "no-speech": "Nothing was heard. Press the mic and speak again.",
     "audio-capture": "No microphone found. Connect one, then press the mic again.",
     network: "Dictation needs the network, and the connection dropped.",
@@ -572,7 +659,7 @@
     destContainer = s.container?.name || "";
     if (s.prefs) prefs = s.prefs;
     if (s.providers) providers = s.providers;
-    if (s.builtin) builtin = s.builtin;
+    builtin = await builtinHere();
     connected = !!s.connected;
     destContainer = s.container?.name || "";
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
@@ -1177,7 +1264,7 @@
         <label for="setAi">Improve my notes with</label>
         <select id="setAi">
           <option value="off"${w.mode === "off" ? " selected" : ""}>Off</option>
-          <option value="builtin"${w.mode === "builtin" ? " selected" : ""}>Chrome built-in AI (on this device, free)</option>
+          <option value="builtin"${w.mode === "builtin" ? " selected" : ""}>Chrome built-in AI (on this device, free)${builtin.available ? "" : " — not on this Chrome"}</option>
           <option value="key"${w.mode === "key" ? " selected" : ""}>My own API key</option>
         </select>
         <p class="fine" id="aiNote"></p>
@@ -1277,11 +1364,14 @@
       $("#keyBox", m).classList.toggle("hide", mode.value !== "key");
       note.className = "fine";
       if (mode.value === "builtin" && !builtin.available) {
-        // Say it here rather than letting Tidy fail later.
+        // Say it here rather than letting Tidy fail later — and say what the
+        // thing is, since "built-in AI" means nothing on its own.
         note.className = "fine warn";
-        note.textContent = `${builtin.reason} Choose “My own API key” instead.`;
+        note.textContent = `${builtin.reason} ${builtin.what || ""} Choose “My own API key” instead, or leave it off.`;
       } else if (mode.value === "builtin") {
-        note.textContent = builtin.downloading ? "Chrome is still downloading the model; the first Tidy may wait." : "Runs on this device. Nothing leaves your browser.";
+        note.textContent = builtin.downloading
+          ? "Chrome's own model, on this machine. It is still downloading, so the first Tidy may wait."
+          : "Chrome's own model, on this machine. Nothing leaves your browser.";
       } else if (mode.value === "key") {
         note.textContent = "";
       } else {
@@ -1519,7 +1609,7 @@
     destContainer = s.container?.name || "";
     if (s.prefs) prefs = s.prefs;
     if (s.providers) providers = s.providers;
-    if (s.builtin) builtin = s.builtin;
+    builtin = await builtinHere();
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
     render();
   }
@@ -1807,7 +1897,9 @@
    */
   function wireTidy(c) {
     const row = $("#tidyRow", c);
-    if (!row || prefs.writing.mode === "off") return;
+    // No button for something that cannot run: a Tidy that only ever explains
+    // itself is worse than no Tidy.
+    if (!row || !writingWorks()) return;
     row.innerHTML = `<button class="btn-t" type="button" data-act="tidy">Tidy</button><span class="fine" id="tidyNote"></span>`;
     const note = $("#tidyNote", c);
     const field = $("#d", c);
@@ -1823,7 +1915,7 @@
       let r;
       // finally, so a button can never be left disabled by a failed call.
       try {
-        r = await send({ type: "ai-rewrite", kind: "tidy", text });
+        r = await aiRewrite("tidy", text);
       } catch (err) {
         r = { ok: false, error: err.message };
       } finally {
@@ -1913,9 +2005,9 @@
       if (first) t.value = first;
     };
 
-    const fail = (code) => {
+    const fail = (code, text) => {
       note.className = "fine warn";
-      note.textContent = SPEECH_ERRORS[code] || "Dictation stopped. Press the mic to try again.";
+      note.textContent = text || SPEECH_ERRORS[code] || "Dictation stopped. Press the mic to try again.";
     };
 
     const paint = (on) => {
@@ -1967,7 +2059,14 @@
       }
     }
 
-    mic.onclick = () => { if (!stop()) listen(); };
+    mic.onclick = async () => {
+      if (stop()) return;
+      note.textContent = "";
+      note.className = "fine";
+      const allowed = await askForMic();
+      if (!allowed.ok) { fail(null, MIC_ERRORS[allowed.name] || `Chrome would not open the microphone (${allowed.name}).`); return; }
+      listen();
+    };
   }
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.
@@ -2384,7 +2483,7 @@
         <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${hint ? hint.html : linked
           ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
           : `Notes stay in this browser until you make a report.`}</p>
-        ${prefs.writing.mode === "off" ? "" : `<button class="btn-t" data-act="summary" style="align-self:center" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
+        ${!writingWorks() ? "" : `<button class="btn-t" data-act="summary" style="align-self:center" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
         <div class="row2" style="justify-content:center">
           ${items.some((it) => it.sent) ? `<button class="btn-t" data-act="clear-sent">Clear sent</button>` : ""}
           <button class="btn-t" data-act="clear" ${items.length ? "" : "disabled"}>Clear list</button>
@@ -2454,7 +2553,7 @@
     button.disabled = true;
     say("Writing the summary…");
     const text = items.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
-    const r = await send({ type: "ai-rewrite", kind: "changelog", text });
+    const r = await aiRewrite("changelog", text);
     button.disabled = false;
     if (!r?.ok) return say(r.error, true);
     try {
