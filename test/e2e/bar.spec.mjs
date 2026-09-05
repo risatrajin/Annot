@@ -74,6 +74,31 @@ test("Browse and Feedback switch review off and on", async ({ demo, seed }) => {
   await expect(page.locator("#bmq-host .card")).toBeVisible();
 });
 
+test("the switch is the designed one: the knob travels and the indicator morphs", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const sw = page.locator('#bmq-host [data-act="mode"]');
+  const box = async (sel) => (await page.locator(`#bmq-host [data-act="mode"] ${sel}`).boundingBox());
+
+  // On: lime track, knob to the right, indicator is the bar of a power symbol.
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  const onKnob = await box(".knob");
+  const onInd = await box(".ind");
+  expect(Math.round(onInd.width)).toBe(2);
+  expect(Math.round(onInd.height)).toBe(5);
+
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await page.waitForTimeout(400); // let the transition land
+
+  // Off: the knob has travelled left and the indicator has opened into a ring.
+  const offKnob = await box(".knob");
+  const offInd = await box(".ind");
+  expect(offKnob.x).toBeLessThan(onKnob.x - 10);
+  expect(Math.round(offInd.width)).toBe(8);
+  expect(Math.round(offInd.height)).toBe(8);
+});
+
 test("the comment count opens the notes panel", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
