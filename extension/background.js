@@ -469,4 +469,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // The seam the adapter contract tests drive. Inert at runtime: nothing outside
 // the extension's own service worker can reach it.
-self.BMQ = { CONFIG, ADAPTERS, CATALOG, makeCtx, current, refOf };
+self.BMQ = { CONFIG, ADAPTERS, CATALOG, makeCtx, current, refOf, toggleReview };

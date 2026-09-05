@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- The bar follows the design's pill chain: separate plates joined by bridges
+  rather than one long pill, and the note chip is a lime glyph with no number.
+- Desktop and mobile work. Mobile narrows the page to 390px and dims the rest,
+  so a layout can be reviewed at phone width; the selected one is lime and the
+  icons lift on hover.
+- Clicking the toolbar icon again closes the bar, and closing it undoes mobile
+  width, leaving the page as it was found.
 - Click your name on the bar to change it there. Enter or clicking away keeps
   it, Escape puts it back, and the avatar follows as you type.
 - Plus Jakarta Sans throughout, bundled under the OFL rather than fetched from

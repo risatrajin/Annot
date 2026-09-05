@@ -68,31 +68,42 @@
     .why.soft { color: #868685; }
     .pill.bug { background: #fbe3e4; color: #d03238; } .pill.design { background: #e2f6d5; color: #054d28; } .pill.copy { background: #fff3c4; color: #4a3b1c; } .pill.question { background: #dcf3ff; color: #0b4f6c; } .pill.idea { background: #ffe4cf; color: #7a3d00; } .pill.sent { background: #0e0f0c; color: #9fe870; }
     .msg { white-space: pre-wrap; font: 400 15px/22px var(--bmq-font); margin: 10px 0 0; }
-    /* The bar. Sits at the bottom of the page; there is no popup. */
-    .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; justify-content: space-between; gap: 24px;
-      min-width: 720px; max-width: calc(100vw - 40px); background: #353739; color: #fff; padding: 10px 18px 10px 12px; border-radius: 50px; box-shadow: 0 10px 34px rgba(0,0,0,.35); }
-    /* Browse hides the note count, so the right edge closes up to match. */
-    .bar[data-mode="browse"] { padding-right: 22px; }
-    .bar[data-mode="browse"] .count { display: none; }
-    .bar .grp { display: flex; align-items: center; gap: 20px; }
-    .bar .who { display: flex; align-items: center; gap: 8px; }
-    .bar .who .av { width: 32px; height: 32px; border-radius: 80px; overflow: hidden; flex: none; display: block; }
+    /* The bar: a chain of plates joined by short bridges, not one pill. The
+       bridges are plain bars in the gaps — every piece is the same flat colour,
+       so where they meet reads as one shape, which is what the union in the
+       file is. */
+    .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 40px); }
+    .bar .plate { position: relative; height: 52px; background: #353739; border-radius: 26px; display: flex; align-items: center; flex: none; }
+    .bar .plate + .plate::before { content: ""; position: absolute; right: 100%; top: 50%; width: 8px; height: 11.84px; margin-top: -5.92px; background: #353739; }
+    .bar .chip { width: 52px; justify-content: center; padding: 0; }
+    .bar .who { padding: 0 14px; }
+    .bar .who .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
     .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0; cursor: text; text-align: left; }
     .bar .who .nm:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
     /* The editor stands in for the name in place, at the same metrics, so the
        bar does not jump when it opens. */
     .bar .who .nm-edit { font: 500 18px/1 var(--bmq-font); color: #fff; background: rgba(255,255,255,.1); border: 0; border-radius: 6px;
       padding: 3px 6px; margin: -3px -6px; caret-color: #99ff5d; outline: none; min-width: 40px; }
-    .bar .rule { width: 1px; height: 16px; background: rgba(255,255,255,.45); flex: none; }
-    .bar .tools { display: flex; align-items: center; gap: 12px; }
-    .bar .ico { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: block; flex: none; }
-    .bar .ico img { display: block; width: 100%; height: 100%; }
-    .bar .ico[disabled] { cursor: default; }
-    .bar .right { display: flex; align-items: center; gap: 16px; }
-    .bar .mode { display: flex; align-items: center; gap: 10px; }
+    .bar .tools { padding: 0 17px; gap: 12px; }
+    .bar .mode { padding: 0 20px; gap: 10px; }
+
+    /* Icons are drawn as masks so state can colour them: the file bakes a
+       colour into each export, and the viewport pair has to change. */
+    .bar .glyph { display: block; width: 24px; height: 24px; flex: none; background: currentColor;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .bar .ico { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: block; flex: none; color: #858585; transition: color .12s ease; }
+    .bar .ico:hover { color: #f4f4f4; }
+    .bar .ico[aria-pressed="true"] { color: #99ff5d; }
+    .bar button:focus-visible { outline: 2px solid #99ff5d; outline-offset: 4px; border-radius: 6px; }
+
     .bar .mode span { font: 400 15px/1 var(--bmq-font); white-space: nowrap; }
     .bar .mode .off { color: rgba(255,255,255,.4); }
     .bar .mode .on { color: #fff; }
+
+    /* Browse hides the note chip: it belongs to Feedback. */
+    .bar[data-mode="browse"] .count { display: none; }
+    .bar[data-mode="browse"] .mode { padding-right: 22px; }
+
     /* The switch, from the file's two frames. The knob is wider than the track
        and overhangs it; the indicator is a power symbol that opens from a bar
        into a ring as Feedback gives way to Browse. */
@@ -111,14 +122,15 @@
         inset 0 -1.21px 1.048px 0 rgba(0,0,0,.37), inset -.524px .565px .968px 0 rgba(255,255,255,.25);
       display: grid; place-items: center; transition: left .26s cubic-bezier(.34,1.4,.64,1); }
     .bar .sw[aria-checked="true"] .knob { left: 19px; }
-    .bar .sw .ind { width: 8px; height: 8px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
-      transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease, border-radius .22s ease; }
+    .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
+      transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
     .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
-    .bar .count { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #fff; font: 400 16px/1 var(--bmq-font); }
+    .bar .count { border: 0; padding: 0; color: #99ff5d; cursor: pointer; transition: color .12s ease; }
+    .bar .count:hover { color: #c9ffab; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
        baseline, and flex centring then centres what you actually see. */
-    .bar .nm, .bar .mode span, .bar .count span { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
+    .bar .nm, .bar .mode span { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
     .panel { position: fixed; top: 0; right: 0; width: 380px; height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
     .ph { padding: 20px 24px 12px; display: flex; align-items: center; gap: 10px; }
     .ph h3 { margin: 0; font: 900 24px/28px var(--bmq-font); letter-spacing: -.02em; flex: 1; }
@@ -206,6 +218,36 @@
 
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
 
+  // ---------- desktop / mobile ----------
+  // A content script cannot change the viewport, so this narrows the document
+  // to a phone width and dims what is left. The page reflows and can be
+  // reviewed at that width; what it cannot do is re-evaluate the page's own
+  // media queries, which follow the real viewport.
+  const MOBILE_WIDTH = 390;
+  let viewport = "desktop";
+  let viewportStyle = null;
+
+  function setViewport(next) {
+    if (viewport === next) return;
+    viewport = next;
+
+    if (next === "mobile") {
+      viewportStyle = viewportStyle || document.createElement("style");
+      viewportStyle.id = "bmq-viewport";
+      viewportStyle.textContent = `html.bmq-mobile{width:${MOBILE_WIDTH}px!important;min-width:0!important;margin:0 auto!important;overflow-x:hidden!important;` +
+        `box-shadow:0 0 0 100vmax rgba(14,15,12,.55)!important;clip-path:inset(0 -100vmax)!important}`;
+      document.documentElement.appendChild(viewportStyle);
+      document.documentElement.classList.add("bmq-mobile");
+    } else {
+      document.documentElement.classList.remove("bmq-mobile");
+      viewportStyle?.remove();
+    }
+
+    // Anchors move when the page reflows, so the markers have to be redrawn.
+    renderMarkers();
+    paintBar();
+  }
+
   // Plus Jakarta Sans, bundled — nothing is fetched from Google. A @font-face
   // rule inside a shadow root is ignored by Chrome, so the faces go on the
   // document's font set instead. Same variable file, one entry per subset, so
@@ -239,24 +281,21 @@
    * so everything the popup used to hold lives on it.
    */
   function buildBar() {
+    const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
     const bar = el("div", "bar", `
-      <div class="grp">
-        <div class="who"><span class="av" id="barAv"></span><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
-        <span class="rule"></span>
-        <div class="tools">
-          <button class="ico" data-act="desktop" title="Desktop width" disabled><img src="${iconUrl("monitor")}" alt="Desktop"></button>
-          <button class="ico" data-act="mobile" title="Mobile width — not wired up yet" disabled><img src="${iconUrl("smart-phone")}" alt="Mobile"></button>
-          <button class="ico" data-act="settings" title="Settings"><img src="${iconUrl("setting")}" alt="Settings"></button>
-        </div>
+      <div class="plate chip"><span class="av" id="barAv"></span></div>
+      <div class="plate who"><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
+      <div class="plate tools">
+        <button class="ico" data-act="desktop" title="Desktop width" aria-pressed="true">${icon("monitor")}</button>
+        <button class="ico" data-act="mobile" title="Mobile width" aria-pressed="false">${icon("smart-phone")}</button>
+        <button class="ico" data-act="settings" title="Settings">${icon("setting")}</button>
       </div>
-      <div class="right">
-        <div class="mode">
-          <span class="off" id="browseLabel">Browse</span>
-          <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
-          <span class="on" id="feedbackLabel">Feedback</span>
-        </div>
-        <button class="count" data-act="panel" title="Notes"><img src="${iconUrl("comment")}" alt="" width="20" height="20"><span id="count">0</span></button>
-      </div>`);
+      <div class="plate mode">
+        <span class="off" id="browseLabel">Browse</span>
+        <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
+        <span class="on" id="feedbackLabel">Feedback</span>
+      </div>
+      <button class="plate chip count" data-act="panel" title="Notes">${icon("comment")}</button>`);
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
@@ -264,6 +303,8 @@
       if (act === "mode") toggleMode();
       if (act === "panel") togglePanel();
       if (act === "settings") openSettings();
+      if (act === "desktop") setViewport("desktop");
+      if (act === "mobile") setViewport("mobile");
     });
     return bar;
   }
@@ -344,7 +385,8 @@
     ui.bar.dataset.mode = review ? "feedback" : "browse";
     $("#browseLabel", ui.bar).className = review ? "off" : "on";
     $("#feedbackLabel", ui.bar).className = review ? "on" : "off";
-    $("#count", ui.bar).textContent = String(items.length);
+    $('[data-act="desktop"]', ui.bar).setAttribute("aria-pressed", String(viewport === "desktop"));
+    $('[data-act="mobile"]', ui.bar).setAttribute("aria-pressed", String(viewport === "mobile"));
   }
 
   function unmount() {
@@ -352,6 +394,10 @@
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("keydown", onKey, true);
     window.removeEventListener("resize", renderMarkers);
+    // Leave the page exactly as it was found.
+    document.documentElement.classList.remove("bmq-mobile");
+    viewportStyle?.remove();
+    viewport = "desktop";
     root?.host.remove(); root = null; ui = {}; card = null; ghost = null;
   }
 

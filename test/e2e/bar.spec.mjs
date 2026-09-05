@@ -5,7 +5,7 @@ import { test, expect } from "../fixtures.mjs";
 
 const bar = (p) => p.locator("#bmq-host .bar");
 
-test("the toolbar button switches review on for the site, with no popup", async ({ context, fake, seed, worker }) => {
+test("the toolbar button opens the bar, and closes it again", async ({ context, fake, seed, worker }) => {
   await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { activeOrigins: [] } });
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(fake.demoUrl);
@@ -15,22 +15,26 @@ test("the toolbar button switches review on for the site, with no popup", async 
   const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
   expect(manifest.action.default_popup).toBeUndefined();
 
-  await worker.evaluate(async () => {
+  // The real handler, not a stand-in for it.
+  const click = () => worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    await chrome.action.onClicked.dispatch(tab);
-  }).catch(async () => {
-    // dispatch() is a test-only helper; fall back to the same path the click takes.
-    await worker.evaluate(async () => {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      await chrome.tabs.sendMessage(tab.id, { type: "start" });
-      const { activeOrigins = [] } = await chrome.storage.local.get("activeOrigins");
-      await chrome.storage.local.set({ activeOrigins: [...activeOrigins, new URL(tab.url).origin] });
-    });
+    await self.BMQ.toggleReview(tab);
   });
 
-  await expect(bar(page)).toBeVisible();
-  const { activeOrigins } = await worker.evaluate(() => chrome.storage.local.get("activeOrigins"));
-  expect(activeOrigins).toContain(fake.url);
+  await click();
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  let stored = await worker.evaluate(() => chrome.storage.local.get("activeOrigins"));
+  expect(stored.activeOrigins).toContain(fake.url);
+
+  // Clicking it again closes it and forgets the site.
+  await click();
+  await expect(page.locator("#bmq-host")).toHaveCount(0);
+  stored = await worker.evaluate(() => chrome.storage.local.get("activeOrigins"));
+  expect(stored.activeOrigins).not.toContain(fake.url);
+
+  // And a third click brings it back, so the two directions are symmetrical.
+  await click();
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
 });
 
 test("the bar shows who is reviewing and how many notes there are", async ({ demo, seed }) => {
@@ -40,13 +44,12 @@ test("the bar shows who is reviewing and how many notes there are", async ({ dem
   await expect(bar(page)).toBeVisible();
   await expect(page.locator("#bmq-host #barName")).toHaveText("Rajin");
   await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
-  await expect(page.locator("#bmq-host #count")).toHaveText("0");
+  await expect(page.locator('#bmq-host .bar [data-act="panel"]')).toBeVisible();
 
   await page.locator('[data-testid="hero-heading"]').click();
   await page.locator("#bmq-host .card #t").fill("First note");
   await page.locator('#bmq-host .card [data-act="add"]').click();
   await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
-  await expect(page.locator("#bmq-host #count")).toHaveText("1");
 });
 
 test("Browse and Feedback switch review off and on", async ({ demo, seed }) => {
@@ -101,8 +104,8 @@ test("the switch is the designed one: the knob travels and the indicator morphs"
   const offInd = await box(".ind");
   expect(Math.round(onKnob.offset)).toBe(19);
   expect(Math.round(offKnob.offset)).toBe(3);
-  expect(Math.round(offInd.width)).toBe(8);
-  expect(Math.round(offInd.height)).toBe(8);
+  expect(Math.round(offInd.width)).toBe(10);
+  expect(Math.round(offInd.height)).toBe(10);
 });
 
 test("the comment count opens the notes panel, and belongs to Feedback only", async ({ demo, seed }) => {
@@ -224,7 +227,7 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
         offset: Math.abs(r.top + r.height / 2 - centre),
       };
     };
-    return [check(".bar #browseLabel", "Browse"), check(".bar #feedbackLabel", "Feedback"), check(".bar .nm", "Rajin"), check(".bar #count", "0")];
+    return [check(".bar #browseLabel", "Browse"), check(".bar #feedbackLabel", "Feedback"), check(".bar .nm", "Rajin")];
   });
 
   for (const el of aligned) {
@@ -298,4 +301,59 @@ test("an emptied name is refused rather than saved", async ({ demo, seed, worker
   await expect(host.locator("#barName")).toHaveText("Rajin");
   const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
   expect(me.name).toBe("Rajin");
+});
+
+test("desktop and mobile switch the page width, and hover lifts the icons", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const host = page.locator("#bmq-host");
+  const desktop = host.locator('[data-act="desktop"]');
+  const mobile = host.locator('[data-act="mobile"]');
+
+  // Desktop is the state the page is already in.
+  await expect(desktop).toHaveAttribute("aria-pressed", "true");
+  await expect(mobile).toHaveAttribute("aria-pressed", "false");
+  const full = await page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+  expect(full).toBeGreaterThan(700);
+
+  await mobile.click();
+  await expect(mobile).toHaveAttribute("aria-pressed", "true");
+  await expect(desktop).toHaveAttribute("aria-pressed", "false");
+  const narrow = await page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+  expect(Math.round(narrow)).toBe(390);
+  // The page really reflowed, not just got a frame drawn round it.
+  const heroWidth = await page.locator("#hero-copy").evaluate((el) => el.getBoundingClientRect().width);
+  expect(heroWidth).toBeLessThan(390);
+
+  await desktop.click();
+  expect(await page.evaluate(() => document.documentElement.getBoundingClientRect().width)).toBe(full);
+  expect(await page.evaluate(() => document.documentElement.className)).not.toContain("bmq-mobile");
+
+  // The selected viewport is lime, the other is muted, and hover lifts it.
+  // Colour is transitioned, so let it settle before reading it.
+  const colour = async (l) => { await page.waitForTimeout(200); return l.evaluate((el) => getComputedStyle(el).color); };
+  expect(await colour(desktop)).toBe("rgb(153, 255, 93)");
+  expect(await colour(mobile)).toBe("rgb(133, 133, 133)");
+  await mobile.hover();
+  expect(await colour(mobile)).toBe("rgb(244, 244, 244)");
+});
+
+test("switching to mobile and back leaves the page as it was found", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const before = await page.evaluate(() => document.documentElement.getAttribute("style") || "");
+
+  await page.locator('#bmq-host [data-act="mobile"]').click();
+  expect(await page.evaluate(() => document.documentElement.className)).toContain("bmq-mobile");
+
+  // Closing BMQ from the toolbar must undo it too, not leave the page narrow.
+  await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await self.BMQ.toggleReview(tab);
+  });
+  await expect(page.locator("#bmq-host")).toHaveCount(0);
+
+  expect(await page.evaluate(() => document.documentElement.className)).not.toContain("bmq-mobile");
+  expect(await page.evaluate(() => !!document.getElementById("bmq-viewport"))).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.getAttribute("style") || "")).toBe(before);
 });

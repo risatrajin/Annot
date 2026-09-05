@@ -75,7 +75,9 @@ In-process tests reach the same state directly through the `fake` fixture
   opening the panel, and the settings modal: rename, where notes go, Esc, and
   disconnect keeping the reviewer, the bundled font loading without a request
   leaving the extension, cap-height alignment, and renaming in place from the
-  bar.
+  bar, the desktop/mobile switch reflowing the page and undoing itself
+  cleanly, and the toolbar button opening and closing the bar through the real
+  chrome.action handler.
 - `auth.spec.mjs` — the OAuth round trip through `launchWebAuthFlow` (PKCE
   challenge and verifier are both asserted), proactive refresh of an expired
   access token, 401 → refresh → retry, a dead refresh token disconnecting with
