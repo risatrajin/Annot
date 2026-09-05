@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Motion: the bar rises in, the panel slides in and out, cards and modals grow
+  from where they belong, a new marker drops onto the page, toasts fade rather
+  than vanishing mid-sentence, and the hover highlight travels between
+  elements instead of teleporting. All of it is off under
+  prefers-reduced-motion.
 - The bar moves out from under the notes panel when it opens. It used to sit
   behind it, with the panel's "Clear list" exactly where the notes chip
   appeared to be.

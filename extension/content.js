@@ -100,21 +100,42 @@
     :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .tick, .x, .ico, .link):active { transform: scale(.97); }
     .marker:active { transform: scale(1.04); }
     :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .tick, .x, .link) { transition: transform .1s ease, background .14s ease, color .14s ease, border-color .14s ease; }
+    /* Motion. Everything arrives from where it belongs; nothing travels far,
+       and nothing takes longer than a glance. All of it is off under
+       prefers-reduced-motion, at the end of this stylesheet. */
+    @keyframes bmq-rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+    @keyframes bmq-pop { from { opacity: 0; transform: scale(.96) translateY(6px) } to { opacity: 1; transform: none } }
+    @keyframes bmq-fade { from { opacity: 0 } to { opacity: 1 } }
+    @keyframes bmq-panel-in { from { transform: translateX(100%) } to { transform: none } }
+    @keyframes bmq-panel-out { from { transform: none } to { transform: translateX(100%) } }
+    /* Bottom, not transform: the toast is centred with one already, and the
+       shifted variant moves it again to clear the panel. */
+    @keyframes bmq-toast-in { from { opacity: 0; bottom: 66px } to { opacity: 1; bottom: 80px } }
+    @keyframes bmq-drop { 0% { opacity: 0; transform: scale(.4) } 60% { transform: scale(1.14) } 100% { opacity: 1; transform: none } }
+
     .layer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 2147483000; }
-    .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000; }
+    /* The highlight travels between elements rather than teleporting — but
+       not on the way in, or it would fly across the page from wherever it was
+       last. */
+    .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000;
+      transition: left .12s ease-out, top .12s ease-out, width .12s ease-out, height .12s ease-out; }
+    .hover.jump { transition: none; }
     .hover .tag { position: absolute; left: -2px; top: -26px; background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
     .hover.low .tag { top: auto; bottom: -26px; }
     /* The cover over an embedded page: visible enough to explain itself,
        quiet enough to see the embed through. */
-    .frame { position: absolute; border: 2px dashed #0e0f0c; border-radius: 8px; background: rgba(232,235,230,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
+    .frame { animation: bmq-fade .2s ease-out both; position: absolute; border: 2px dashed #0e0f0c; border-radius: 8px; background: rgba(232,235,230,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
     .frame .lab { background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .frame .lab a { color: #9fe870; }
+    /* Only a marker that has just appeared: the eye should follow the one
+       that was added, not every one on the screen at every repaint. */
+    .marker.new { animation: bmq-drop .3s cubic-bezier(.34,1.4,.64,1) backwards; }
     .marker.approx { border-style: dashed; opacity: .82; }
     .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #0e0f0c; color: #9fe870; border: 2px solid #fff;
       box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); z-index: 2147483001; }
     .marker.sent { background: #9fe870; color: #0e0f0c; }
     .marker:hover, .marker.active { transform: scale(1.12); }
-    .card { position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
+    .card { animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
     .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--bmq-font); padding-right: 28px; }
     .ctx { font: 400 12px/16px var(--bmq-font); color: #868685; margin-bottom: 12px; }
     .ctx.warn { color: #a72027; }
@@ -149,7 +170,9 @@
        bridges are plain bars in the gaps — every piece is the same flat colour,
        so where they meet reads as one shape, which is what the union in the
        file is. */
-    .bar { position: fixed; left: 50%; bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 0; max-width: calc(100vw - 40px); }
+    .bar { position: fixed; left: 50%; bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 0; max-width: calc(100vw - 40px);
+      animation: bmq-rise .3s cubic-bezier(.22,.9,.3,1) both; }
+    .bar.placed { transition: left .3s cubic-bezier(.22,.8,.3,1); }
     /* Anything centred on the window has to make room for the panel. */
     .toast.shifted { transform: translateX(calc(-50% - 190px)); }
     /* The gaps are not equal in the file, and the neck is drawn from them, so
@@ -234,6 +257,8 @@
        leaves the letters sitting low. Trim the box to the cap height and the
        baseline, and flex centring then centres what you actually see. */
     .bar .nm, .bar .mode span { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
+    .panel.enter { animation: bmq-panel-in .26s cubic-bezier(.22,.8,.3,1) both; }
+    .panel.leaving { animation: bmq-panel-out .2s ease-in both; }
     .panel { position: fixed; top: 0; right: 0; width: 380px; height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
     .ph { padding: 20px 24px 12px; display: flex; align-items: center; gap: 10px; }
     .ph h3 { margin: 0; font: 900 24px/28px var(--bmq-font); letter-spacing: -.02em; flex: 1; }
@@ -258,7 +283,7 @@
     .tick[aria-pressed="true"]:hover { color: #9fe870; }
     .item.done .t { color: #454745; }
     .card .err { margin: 10px 0 0; font: 600 13px/18px var(--bmq-font); color: #a72027; }
-    .discard { margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
+    .discard { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
     .discard .grow { display: block; margin-bottom: 10px; }
     .discard .row2 { display: flex; gap: 8px; }
     .discard .btn-t { background: transparent; }
@@ -286,12 +311,12 @@
     .foot .hint a { color: #0e0f0c; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
-    .coach { position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
+    .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a { pointer-events: auto; }
     .coach b { display: block; font: 600 15px/22px var(--bmq-font); color: #9fe870; margin-bottom: 2px; }
     .coach .step { font: 600 11px/16px var(--bmq-font); color: #868685; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
-    .modal { position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
-    .modal .box { position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
+    .modal { animation: bmq-fade .16s ease-out both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
+    .modal .box { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
     .modal h2 { margin: 0 0 6px; font: 600 24px/31px var(--bmq-font); letter-spacing: -.02em; }
     .modal .lede { margin: 0 0 20px; font: 400 15px/22px var(--bmq-font); color: #454745; }
     .modal label { display: block; font: 600 14px/20px var(--bmq-font); margin: 0 0 6px; }
@@ -358,8 +383,12 @@
     @media (prefers-reduced-motion: reduce) {
       .mic.on::after { display: none; }
       .mirror i.w { animation: none; }
+      /* Everything arrives, nothing travels. */
+      .bar, .card, .panel.enter, .panel.leaving, .modal, .modal .box, .toast, .toast.out,
+      .marker.new, .discard, .offer, .coach, .frame { animation: none !important; }
+      .bar.placed, .hover { transition: none !important; }
     }
-    .offer { margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
+    .offer { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
     .offer .was { margin: 0; font: 400 14px/20px var(--bmq-font); color: #0e0f0c; white-space: pre-wrap; }
     /* Masked like the bar's icons; without the mask this is a filled square,
        which is what the panel's gear was until now. */
@@ -368,7 +397,8 @@
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--bmq-font); color: #868685; text-align: center; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--bmq-font); color: #454745; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
-    .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
+    .toast { animation: bmq-toast-in .2s ease-out both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
+    .toast.out { animation: bmq-fade .18s ease-in reverse both; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
   `;
 
@@ -391,7 +421,11 @@
   }
 
   // What this tab last wrote, so its own change coming back through
-  // storage.onChanged is not mistaken for another tab's.
+  // storage.onChanged is not mistaken for another tab's. Chrome hands the
+  // stored copy back with its keys in sorted order, so the comparison has to
+  // be one that does not care about key order.
+  const canon = (value) => JSON.stringify(value, (k, v) =>
+    (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v));
   let ours = null;
   let writing = Promise.resolve();
 
@@ -411,7 +445,7 @@
       const { [KEY]: stored } = await chrome.storage.local.get(KEY);
       const next = mutate(Array.isArray(stored) ? stored : []);
       items = next;
-      ours = JSON.stringify(next);
+      ours = canon(next);
       await chrome.storage.local.set({ [KEY]: next });
       return true;
     }).catch((err) => {
@@ -429,7 +463,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (!root || area !== "local" || !changes[KEY]) return;
     const next = Array.isArray(changes[KEY].newValue) ? changes[KEY].newValue : [];
-    const json = JSON.stringify(next);
+    const json = canon(next);
     if (json === ours) return; // our own write, coming back
     ours = json;
     items = next;
@@ -441,7 +475,7 @@
       // progress is left alone — it is unsaved work like any other.
       if (!card.leave) {
         if (!fresh) closeCard();
-        else if (JSON.stringify(fresh) !== JSON.stringify(open)) { closeCard(); openDetail(fresh); }
+        else if (canon(fresh) !== canon(open)) { closeCard(); openDetail(fresh); }
       }
     }
     render();
@@ -655,6 +689,9 @@
     // overlay between two device pixels, which is what makes them look chewed.
     const free = innerWidth - (panelOpen ? PANEL_W : 0);
     ui.bar.style.left = `${Math.round((free - width) / 2)}px`;
+    // Only from here on: the first measurement must land, not travel from the
+    // stylesheet's 50%.
+    if (!ui.bar.classList.contains("placed")) requestAnimationFrame(() => ui.bar?.classList.add("placed"));
   }
 
   // ---------- desktop / mobile ----------
@@ -1432,9 +1469,18 @@
     render();
   }
   function togglePanel(force) {
-    panelOpen = force ?? !panelOpen;
-    ui.panel?.remove();
+    const next = force ?? !panelOpen;
+    const old = ui.panel;
+    const opening = next && !panelOpen;
+    panelOpen = next;
     ui.panel = null;
+    if (old) {
+      if (next) old.remove(); // a repaint, not an opening: no animation
+      else { old.classList.add("leaving"); setTimeout(() => old.remove(), 240); }
+    }
+    // A note added at the same moment repaints the panel immediately, which
+    // would throw the entrance away: the flag outlives the repaint.
+    if (opening) { entering = true; setTimeout(() => { entering = false; }, 300); }
     if (panelOpen) renderPanel();
     paintBar(); // the bar moves over to make room for it
   }
@@ -1468,7 +1514,11 @@
     const n = pick(e.clientX, e.clientY);
     if (!n) return;
     const r = n.getBoundingClientRect();
-    ui.hover.hidden = false;
+    if (ui.hover.hidden) {
+      ui.hover.hidden = false;
+      ui.hover.classList.add("jump");
+      requestAnimationFrame(() => ui.hover.classList.remove("jump"));
+    }
     ui.hover.style.left = r.left + scrollX - 2 + "px"; ui.hover.style.top = r.top + scrollY - 2 + "px";
     ui.hover.style.width = r.width + 4 + "px"; ui.hover.style.height = r.height + 4 + "px";
     ui.hover.classList.toggle("low", r.top < 30);
@@ -2165,13 +2215,18 @@
     }
   }
 
+  // Which notes already had a marker on screen, so a repaint does not make
+  // every marker land again.
+  const drawn = new Set();
+
   function renderMarkers() {
     if (!root) return;
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
     items.forEach((it, i) => {
       if (!onThisRoute(it)) return;
       const { x, y, exact } = locate(it);
-      const m = el("button", "marker" + (it.sent ? " sent" : "") + (exact ? "" : " approx"), String(i + 1));
+      const m = el("button", "marker" + (it.sent ? " sent" : "") + (exact ? "" : " approx") + (drawn.has(it.id) ? "" : " new"), String(i + 1));
+      drawn.add(it.id);
       m.title = exact ? it.title : `${it.title} — approximate: this element is not on the screen any more`; m.style.left = x + "px"; m.style.top = y + "px";
       m.onclick = (e) => { e.stopPropagation(); openDetail(it); }; ui.layer.appendChild(m);
     });
@@ -2192,6 +2247,8 @@
 
   const matches = (it) => filter === "all"
     || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter);
+
+  let entering = false;
 
   function renderPanel() {
     ui.panel?.remove();
@@ -2224,6 +2281,7 @@
           <button class="btn-t" data-act="clear" ${items.length ? "" : "disabled"}>Clear list</button>
         </div>
       </div>`);
+    if (entering) p.classList.add("enter");
     ui.panel = p; root.appendChild(p);
     p.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
@@ -2421,7 +2479,10 @@ ${reportBody(items.map((it, i) => ({ it, n: i + 1 })))}
   function toast(m) {
     const t = el("div", "toast" + (panelOpen ? " shifted" : ""), `<i></i>${esc(m)}`);
     root.appendChild(t);
-    setTimeout(() => t.remove(), 2800);
+    setTimeout(() => {
+      t.classList.add("out");
+      setTimeout(() => t.remove(), 200);
+    }, 2600);
   }
 
   chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => { if (activeOrigins.includes(location.origin)) mount(); });

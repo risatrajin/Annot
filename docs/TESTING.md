@@ -132,7 +132,10 @@ In-process tests reach the same state directly through the `fake` fixture
   that cannot be reviewed, and the panel's status line being announced.
 - `ui.spec.mjs` — the bar keeping clear of the panel (and the notes chip
   staying the thing under the pointer), opening a note from the list with a
-  keyboard, BMQ's own focus ring, and a toast that keeps out of the panel.
+  keyboard, BMQ's own focus ring, a toast that keeps out of the panel, every
+  surface's arrival animation (and a repaint not replaying the panel's), the
+  hover highlight travelling but not flying in, and reduced motion turning all
+  of it off.
 - `dialogs.spec.mjs` — Escape and the backdrop closing a modal with nothing in
   it focused, focus taken on open, trapped by Tab and given back on close,
   dialog semantics, and the first-run modal being a dialog that cannot be

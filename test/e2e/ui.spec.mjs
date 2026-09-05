@@ -82,3 +82,90 @@ test("a toast keeps clear of the panel", async ({ demo, seed }) => {
   const panel = await host(page).locator(".panel").boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(panel.x + 1);
 });
+
+test("things arrive rather than appearing", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const animation = (sel) => page.evaluate((s) => {
+    const n = document.getElementById("bmq-host").shadowRoot.querySelector(s);
+    return n ? getComputedStyle(n).animationName : "missing";
+  }, sel);
+
+  expect(await animation(".bar")).toBe("bmq-rise");
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  expect(await animation(".card")).toBe("bmq-pop");
+  await host(page).locator(".card #t").fill("One");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  // The panel slides in when it opens, and the marker that has just been
+  // added is the only one that lands.
+  expect(await animation(".panel")).toBe("bmq-panel-in");
+  expect(await animation(".marker")).toBe("bmq-drop");
+  // The first note gets the one-time bubble; a second one gets the toast.
+  expect(await animation(".coach")).toBe("bmq-pop");
+  await page.locator("#pricing-copy").click();
+  await host(page).locator(".card #t").fill("Two");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  expect(await animation(".toast")).toBe("bmq-toast-in");
+
+  await host(page).locator('.bar [data-act="settings"]').click();
+  expect(await animation(".modal")).toBe("bmq-fade");
+  expect(await animation(".modal .box")).toBe("bmq-pop");
+  await page.keyboard.press("Escape");
+
+  // A repaint is not an opening: the panel does not slide in again.
+  await host(page).locator(".panel .item").first().locator(".tick").click();
+  await expect(host(page).locator(".panel .item").first()).toHaveClass(/done/);
+  await page.waitForTimeout(320); // the opening is allowed to finish first
+  expect(await animation(".panel")).toBe("none");
+
+  // Closing plays the way out, and the panel is gone once it has.
+  await host(page).locator('.panel [data-act="close"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+});
+
+test("the highlight travels, but does not fly in from the last thing it was on", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  const box = () => page.evaluate(() => {
+    const h = document.getElementById("bmq-host").shadowRoot.querySelector(".hover");
+    return { hidden: h.hidden, top: parseFloat(h.style.top), transition: getComputedStyle(h).transitionDuration };
+  });
+
+  await page.locator('[data-testid="hero-heading"]').hover();
+  await expect(host(page).locator(".hover")).toBeVisible();
+  const first = await box();
+  expect(first.transition).toContain("0.12s");
+
+  // Over BMQ's own furniture, so the highlight is put away.
+  await host(page).locator(".bar .who").hover();
+  await expect.poll(async () => (await box()).hidden).toBe(true);
+
+  // Back on, far below: it must be there at once rather than travelling down
+  // the page from where it last was.
+  await page.locator("#deep-copy").hover();
+  const back = await box();
+  const target = await page.locator("#deep-copy").boundingBox();
+  expect(Math.abs(back.top - (target.y + await page.evaluate(() => scrollY) - 2))).toBeLessThan(3);
+});
+
+test("with reduced motion, nothing moves", async ({ demo, seed, context }) => {
+  await seed();
+  const page = await demo();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await host(page).locator(".bar").waitFor();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  const still = await page.evaluate(() => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const name = (s) => { const n = r.querySelector(s); return n ? getComputedStyle(n).animationName : "missing"; };
+    return { bar: name(".bar"), card: name(".card") };
+  });
+  expect(still.bar).toBe("none");
+  expect(still.card).toBe("none");
+});

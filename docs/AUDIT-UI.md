@@ -18,8 +18,8 @@ the bar's notes chip is not just hidden behind the panel, it is behind the
 | ~~P2~~ | ~~Panel rows are `div`s with click handlers~~ — fixed: the row is a button (`ui.spec.mjs`) |
 | ~~P2~~ | ~~Focus rings are Chrome's default blue~~ — fixed: ink ring, lime halo (`ui.spec.mjs`) |
 | ~~P3~~ | ~~No pressed state on any button~~ — fixed |
-| **P3** | Nothing animates: the bar, the panel, cards, modals, toasts and markers all appear and vanish instantly |
-| **P3** | The hover highlight jumps between elements rather than travelling |
+| ~~P3~~ | ~~Nothing animates~~ — fixed (`ui.spec.mjs`) |
+| ~~P3~~ | ~~The hover highlight jumps between elements~~ — fixed (`ui.spec.mjs`) |
 
 ## 1. The panel covers the bar — measured
 
@@ -108,3 +108,22 @@ cursor rather than a box being redrawn.
 4. Motion: the bar, the panel, cards, modals, toasts, new markers, the hover
    highlight, and rows that open. All of it off under
    `prefers-reduced-motion`.
+
+## What the motion is, now that there is some
+
+| Surface | Arrives | Leaves |
+| --- | --- | --- |
+| Bar | rises 10px, 300ms | with the overlay |
+| Panel | slides in from its own edge, 260ms | slides back out, 200ms |
+| Cards (composer, detail, editor) | grows from 96%, 180ms | at once |
+| Modals | backdrop fades, box grows, 160/220ms | at once |
+| Toast | rises from 66px, 200ms | fades, 180ms |
+| A new marker | drops in with a slight overshoot, 300ms | at once |
+| Hover highlight | travels between elements, 120ms | hidden at once |
+| Discard row, Tidy offer, coach bubble, iframe cover | grow or fade in | at once |
+
+Two rules hold it together: only a marker that has not been drawn before
+animates, so a repaint does not make every marker land again; and a repaint of
+the panel is not an opening, so it does not slide in every time a note
+changes. Everything above is off under `prefers-reduced-motion`, which
+`ui.spec.mjs` checks by emulating it.
