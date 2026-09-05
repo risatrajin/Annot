@@ -6,7 +6,7 @@
 // adapter interface. Adding a destination should not need a line in this file.
 
 import { ADAPTERS, CATALOG, adapterFor } from "./destinations/index.js";
-import { rewrite, builtinStatus, providerList, promptFor } from "./writing.js";
+import { rewrite, providerList } from "./writing.js";
 
 // --- bmq:config --- (test builds merge an override in here; see test/build.mjs)
 const CONFIG = {
@@ -163,7 +163,7 @@ chrome.action.onClicked.addListener(toggleReview);
 
 const PREFS_KEY = "prefs";
 const DEFAULT_PREFS = {
-  writing: { mode: "off", provider: "anthropic", key: "" },
+  writing: { mode: "off" /* or "key" */, provider: "anthropic", key: "" },
   // Dictation language. Empty means the browser's own, whatever that is.
   speech: { lang: "" },
   reports: { labels: ["Bug", "Design", "Copy", "Question", "Idea"], pageSize: "A4", screenshots: true, reporter: true },
@@ -180,7 +180,12 @@ const mergePrefs = (base, patch) => {
 
 async function readPrefs() {
   const { [PREFS_KEY]: saved } = await chrome.storage.sync.get(PREFS_KEY);
-  return mergePrefs(DEFAULT_PREFS, saved || {});
+  const prefs = mergePrefs(DEFAULT_PREFS, saved || {});
+  // 0.3.0 offered Chrome's own on-device model as a third mode. It is gone;
+  // anyone left on it lands back on off rather than on something that cannot
+  // run.
+  if (prefs.writing.mode !== "off" && prefs.writing.mode !== "key") prefs.writing.mode = "off";
+  return prefs;
 }
 
 async function writePrefs(patch) {
@@ -389,7 +394,6 @@ async function settings() {
     // Deliberately no API key either: publicPrefs swaps it for hasKey.
     prefs: publicPrefs(await readPrefs()),
     providers: providerList(),
-    builtin: await builtinStatus(),
   };
 }
 
@@ -547,11 +551,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "pick-container": { await pickContainer(msg.container); return sendResponse({ ok: true }); }
       case "prefs-set": return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(msg.patch)) });
       case "avatar-set": return sendResponse({ ok: true, me: await setAvatar(msg.dataUrl) });
-      // The prompt for Chrome's own model. It is not a secret; what makes it
-      // live here is that all the wording lives in writing.js. The overlay runs
-      // the built-in model itself, because these APIs are in window contexts
-      // and a service worker does not have them.
-      case "ai-prompt": return sendResponse({ ok: true, prompt: promptFor(msg.kind) });
       case "ai-rewrite": {
         const prefs = await readPrefs();
         return sendResponse({ ok: true, text: await rewrite(prefs.writing, CONFIG.writing, msg.kind, msg.text) });

@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Writing help is one switch — "Use my own API key" — instead of a menu with
+  an option that could not run. Chrome's built-in on-device model is gone: it
+  is unavailable on the machines BMQ is used on, and a choice that only ever
+  explains why it cannot work is worse than no choice. Anyone left on it lands
+  back on off.
 - The mic asks the site for the microphone before it listens, which is what
   makes Chrome's prompt appear — it was refusing silently and blaming itself.
   A refusal now says the permission belongs to the site and where to change

@@ -90,66 +90,10 @@
   };
   const labelPill = (l) => `<span class="pill${labelClass(l)}">${esc(l)}</span>`;
 
-  // ---- Chrome's built-in AI --------------------------------------------------
-  // These APIs live in window contexts. background.js is a service worker and
-  // does not have them, so asking it whether this Chrome has built-in AI always
-  // came back "no" — the overlay asks its own window instead, and runs the
-  // model here too. Nothing leaves the machine either way.
+  /** Whether writing help can actually do anything here. */
+  const writingWorks = () => prefs.writing.mode === "key";
 
-  const builtinApi = () => window.Rewriter || window.LanguageModel || null;
-
-  async function builtinHere() {
-    const api = builtinApi();
-    if (!api?.availability) {
-      return {
-        available: false,
-        reason: "This Chrome has no built-in AI.",
-        what: "Chrome's built-in AI is a small model that ships with Chrome and runs on your own machine — nothing is sent anywhere. It needs a recent desktop Chrome with enough disk and memory, and it downloads once, the first time it is used.",
-      };
-    }
-    try {
-      const state = await api.availability();
-      if (state === "unavailable") {
-        return {
-          available: false,
-          reason: "Chrome has built-in AI, but this machine cannot run it.",
-          what: "It needs a desktop with enough disk and memory; Chrome decides.",
-        };
-      }
-      return { available: true, downloading: state !== "available" };
-    } catch {
-      return { available: false, reason: "Chrome's built-in AI could not be reached." };
-    }
-  }
-
-  /** Runs Chrome's own model, here, on this device. */
-  async function runBuiltinHere(kind, text) {
-    const r = await send({ type: "ai-prompt", kind });
-    if (!r?.ok) throw new Error(r?.error || "Could not read the prompt.");
-    const prompt = r.prompt;
-    if (window.Rewriter?.create) {
-      const rewriter = await window.Rewriter.create({ sharedContext: prompt, tone: "as-is", length: "as-is" });
-      try { return (await rewriter.rewrite(text, { context: prompt })).trim(); } finally { rewriter.destroy?.(); }
-    }
-    const session = await window.LanguageModel.create({ initialPrompts: [{ role: "system", content: prompt }] });
-    try { return (await session.prompt(text)).trim(); } finally { session.destroy?.(); }
-  }
-
-  /** Whether the chosen kind of writing help can actually do anything here. */
-  const writingWorks = () => (prefs.writing.mode === "key" ? true : prefs.writing.mode === "builtin" && builtin.available);
-
-  /** One way in for both paths: on-device here, a provider key in background. */
-  async function aiRewrite(kind, text) {
-    if (prefs.writing.mode !== "builtin") return send({ type: "ai-rewrite", kind, text });
-    if (!builtin.available) return { ok: false, error: builtin.reason };
-    try {
-      return { ok: true, text: await runBuiltinHere(kind, text) };
-    } catch (err) {
-      return { ok: false, error: err?.message || "Chrome's built-in AI could not finish that." };
-    }
-  }
-
-  // ---- dictation ------------------------------------------------------------
+    // ---- dictation ------------------------------------------------------------
   // Chrome's Web Speech API. It hands back words, not audio: no recording is
   // started, kept or uploaded by BMQ. Feature-detected on every use, so a
   // browser without it simply never shows a mic.
@@ -213,7 +157,6 @@
   // Preferences from background.js. The API key is never among them.
   let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { lang: "" }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
   let providers = [];
-  let builtin = { available: false, reason: "" };
   const liveStatus = new Map();
 
   const css = `
@@ -472,6 +415,14 @@
     .modal .fine.warn { color: #a72027; }
     .modal .fine.ok { color: #054d28; }
     .modal .err { color: #a72027; font: 400 13px/18px var(--bmq-font); margin: 8px 0 0; min-height: 1px; }
+    .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 0 0 16px; }
+    .switchrow .grow { flex: 1 1 auto; font: 400 14px/20px var(--bmq-font); color: #454745; }
+    .switchrow .grow b { display: block; font: 600 15px/22px var(--bmq-font); color: #0e0f0c; }
+    .switchrow .fine { margin: 4px 0 0; }
+    .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #0e0f0c; background: #fff; padding: 2px; display: flex; align-items: center; transition: background .18s ease, border-color .18s ease; }
+    .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #0e0f0c; transition: transform .22s cubic-bezier(.34,1.4,.64,1); }
+    .sw2[aria-checked="true"] { background: #9fe870; border-color: #9fe870; }
+    .sw2[aria-checked="true"] .knob { transform: translateX(20px); }
     .modal .check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 400 15px/22px var(--bmq-font); }
     .modal .check input { width: 18px; height: 18px; flex: none; accent-color: #0e0f0c; }
     .modal .check.off { color: #868685; }
@@ -521,7 +472,7 @@
       /* Everything arrives, nothing travels. */
       .bar, .card, .panel.enter, .panel.leaving, .modal, .modal .box, .toast, .toast.out,
       .marker.new, .discard, .offer, .coach, .frame { animation: none !important; }
-      .bar.placed, .hover { transition: none !important; }
+      .bar.placed, .hover, .sw2, .sw2 .knob { transition: none !important; }
     }
     .offer { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
     .offer .was { margin: 0; font: 400 14px/20px var(--bmq-font); color: #0e0f0c; white-space: pre-wrap; }
@@ -659,7 +610,6 @@
     destContainer = s.container?.name || "";
     if (s.prefs) prefs = s.prefs;
     if (s.providers) providers = s.providers;
-    builtin = await builtinHere();
     connected = !!s.connected;
     destContainer = s.container?.name || "";
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
@@ -1106,6 +1056,7 @@
    */
   let dialogs = 0;
   function asDialog(m, close, { dismissable = true } = {}) {
+    clearBubble(); // a hint has nothing to say behind a dialog
     const box = $(".box", m);
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
@@ -1261,13 +1212,11 @@
 
       <section class="sec">
         <h3>Writing help</h3>
-        <label for="setAi">Improve my notes with</label>
-        <select id="setAi">
-          <option value="off"${w.mode === "off" ? " selected" : ""}>Off</option>
-          <option value="builtin"${w.mode === "builtin" ? " selected" : ""}>Chrome built-in AI (on this device, free)${builtin.available ? "" : " — not on this Chrome"}</option>
-          <option value="key"${w.mode === "key" ? " selected" : ""}>My own API key</option>
-        </select>
-        <p class="fine" id="aiNote"></p>
+        <div class="switchrow">
+          <span class="grow"><b>Use my own API key</b>
+            <span class="fine left">Adds Tidy under a note's description, and Summarize for changelog in the panel. Nothing is sent until you press one of them.</span></span>
+          <button type="button" class="sw2" role="switch" id="setAiOn" aria-checked="${w.mode === "key"}" aria-label="Use my own API key"><span class="knob"></span></button>
+        </div>
         <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
           <label for="setProvider">Provider</label>
           <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
@@ -1358,28 +1307,15 @@
     });
 
     // ---- writing help ----
-    const mode = $("#setAi", m);
-    const note = $("#aiNote", m);
-    const paintAi = () => {
-      $("#keyBox", m).classList.toggle("hide", mode.value !== "key");
-      note.className = "fine";
-      if (mode.value === "builtin" && !builtin.available) {
-        // Say it here rather than letting Tidy fail later — and say what the
-        // thing is, since "built-in AI" means nothing on its own.
-        note.className = "fine warn";
-        note.textContent = `${builtin.reason} ${builtin.what || ""} Choose “My own API key” instead, or leave it off.`;
-      } else if (mode.value === "builtin") {
-        note.textContent = builtin.downloading
-          ? "Chrome's own model, on this machine. It is still downloading, so the first Tidy may wait."
-          : "Chrome's own model, on this machine. Nothing leaves your browser.";
-      } else if (mode.value === "key") {
-        note.textContent = "";
-      } else {
-        note.textContent = "No Tidy button, no summaries, no calls.";
-      }
+    const aiOn = $("#setAiOn", m);
+    aiOn.onclick = async () => {
+      const on = aiOn.getAttribute("aria-checked") !== "true";
+      aiOn.setAttribute("aria-checked", String(on));
+      $("#keyBox", m).classList.toggle("hide", !on);
+      await savePrefs({ writing: { mode: on ? "key" : "off" } });
+      render(); // Tidy and the summary come and go with it
+      if (on) $("#setKey", m)?.focus();
     };
-    paintAi();
-    mode.addEventListener("change", async () => { await savePrefs({ writing: { mode: mode.value } }); paintAi(); render(); });
 
     const provider = $("#setProvider", m);
     const key = $("#setKey", m);
@@ -1609,7 +1545,6 @@
     destContainer = s.container?.name || "";
     if (s.prefs) prefs = s.prefs;
     if (s.providers) providers = s.providers;
-    builtin = await builtinHere();
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
     render();
   }
@@ -1915,7 +1850,7 @@
       let r;
       // finally, so a button can never be left disabled by a failed call.
       try {
-        r = await aiRewrite("tidy", text);
+        r = await send({ type: "ai-rewrite", kind: "tidy", text });
       } catch (err) {
         r = { ok: false, error: err.message };
       } finally {
@@ -2553,7 +2488,7 @@
     button.disabled = true;
     say("Writing the summary…");
     const text = items.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
-    const r = await aiRewrite("changelog", text);
+    const r = await send({ type: "ai-rewrite", kind: "changelog", text });
     button.disabled = false;
     if (!r?.ok) return say(r.error, true);
     try {

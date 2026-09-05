@@ -63,7 +63,7 @@ test("the API key is stored but never handed to the overlay", async ({ demo, see
   const page = await demo();
   const modal = await open(page);
 
-  await modal.locator("#setAi").selectOption("key");
+  await modal.locator("#setAiOn").click();
   await expect(modal.locator("#keyBox")).toBeVisible();
   await modal.locator("#setKey").fill(AI_KEY);
   await modal.locator("#setKey").blur();
@@ -83,7 +83,7 @@ test("Test makes one call with the key, and says when it is wrong", async ({ dem
   await seed();
   const page = await demo();
   const modal = await open(page);
-  await modal.locator("#setAi").selectOption("key");
+  await modal.locator("#setAiOn").click();
 
   await modal.locator("#setKey").fill("sk-ant-wrong");
   await modal.locator('[data-act="test"]').click();
@@ -101,32 +101,46 @@ test("Test makes one call with the key, and says when it is wrong", async ({ dem
   expect(calls[0].path).not.toContain(AI_KEY);
 });
 
-test("built-in AI explains what it is, and offers no button it cannot honour", async ({ demo, seed }) => {
+test("writing help is one switch, and it is off", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
-
-  // Headless Chromium ships no built-in model, which is the case being tested.
   const modal = await open(page);
-  await modal.locator("#setAi").selectOption("builtin");
-  await expect(modal.locator("#aiNote")).toHaveClass(/warn/);
-  // Headless has the API but cannot run the model, so this is the second of
-  // the two "no" answers; both name the thing rather than just refusing.
-  await expect(modal.locator("#aiNote")).toContainText(/no built-in AI|cannot run it/);
-  await expect(modal.locator("#aiNote")).toContainText(/your own machine|disk and memory/);
-  await expect(modal.locator("#aiNote")).toContainText("My own API key");
-  // And the option says so where it is chosen.
-  await expect(modal.locator('#setAi option[value="builtin"]')).toContainText("not on this Chrome");
-  await modal.locator('[data-act="close"]').click();
 
-  // Writing help is "on", but it cannot do anything here: no Tidy, no summary,
-  // rather than buttons that only ever explain themselves.
+  // Off by default, and the key only appears once it is on.
+  const sw = modal.locator("#setAiOn");
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await expect(modal.locator("#keyBox")).toBeHidden();
+
+  // Nothing to press while it is off, either.
+  await modal.locator('[data-act="close"]').click();
   await page.locator('[data-testid="hero-heading"]').click();
-  await expect(page.locator("#bmq-host .card #d")).toBeVisible();
   await expect(page.locator('#bmq-host .card [data-act="tidy"]')).toHaveCount(0);
   await page.locator("#bmq-host .card #t").fill("One");
   await page.locator('#bmq-host .card [data-act="add"]').click();
   await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
   await expect(page.locator('#bmq-host .panel [data-act="summary"]')).toHaveCount(0);
+
+  await page.locator('#bmq-host .bar [data-act="settings"]').click();
+  await page.locator("#bmq-host #setAiOn").click();
+  await expect(page.locator("#bmq-host #setAiOn")).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#bmq-host #keyBox")).toBeVisible();
+  expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.writing.mode).toBe("key");
+
+  // And the buttons arrive with it.
+  await page.locator('#bmq-host .modal [data-act="close"]').click();
+  await expect(page.locator('#bmq-host .panel [data-act="summary"]')).toHaveCount(1);
+});
+
+test("a reviewer left on the on-device model lands back on off", async ({ demo, seed, bg }) => {
+  // 0.3.0 offered Chrome's built-in AI as a third mode; it is gone.
+  await seed({ sync: { prefs: { writing: { mode: "builtin" } } } });
+  const page = await demo();
+  const s = await bg({ type: "settings" });
+  expect(s.prefs.writing.mode).toBe("off");
+
+  const modal = await open(page);
+  await expect(modal.locator("#setAiOn")).toHaveAttribute("aria-checked", "false");
+  await expect(modal.locator("#setAi")).toHaveCount(0);
 });
 
 test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake }) => {

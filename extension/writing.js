@@ -1,9 +1,11 @@
 // Writing help. Optional, off by default, and never invoked without a click.
 //
-// Two paths. Chrome's built-in model runs on the device and sends nothing
-// anywhere. A reviewer's own API key sends the note text to the provider they
-// chose — which is the one place BMQ talks to something other than the
-// destination, so it is opt-in, per-provider, and stated plainly in the UI.
+// One path, off by default: a reviewer's own API key sends the note text to
+// the provider they chose. It is the one place BMQ talks to something other
+// than the destination, so it is opt-in, per-provider, and stated plainly in
+// the UI. (Chrome's own on-device model was offered here too; it is not
+// available on the machines this is used on, and an option that only ever
+// explains why it cannot work is worse than no option.)
 //
 // The key lives in chrome.storage.sync and is read here and nowhere else. It
 // is never logged, never put in a URL, and never returned to the overlay.
@@ -64,61 +66,6 @@ export const PROVIDERS = {
 
 export const providerList = () => Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder }));
 
-export const promptFor = (kind) => PROMPTS[kind] || "";
-
-/**
- * Chrome's on-device model, if this browser has it and it is usable.
- *
- * `scope` is the realm to look in. These APIs live in window contexts — a
- * service worker does not have them, so asking here and stopping there is how
- * a Chrome that does have built-in AI was being told it had none. The overlay
- * asks its own window and answers for itself; this is the fallback.
- */
-export async function builtinStatus(scope = self) {
-  const api = scope.Rewriter || scope.LanguageModel;
-  if (!api?.availability) {
-    return {
-      available: false,
-      reason: "This Chrome has no built-in AI.",
-      what: "Chrome's built-in AI is a small model that ships with Chrome and runs on your own machine. It needs a recent Chrome on a desktop with enough disk and memory, and it downloads once, the first time it is used.",
-    };
-  }
-  try {
-    const state = await api.availability();
-    if (state === "unavailable") {
-      return {
-        available: false,
-        reason: "Chrome has the built-in AI, but this machine cannot run it.",
-        what: "It needs a desktop with enough disk and memory; Chrome decides.",
-      };
-    }
-    return { available: true, downloading: state !== "available" };
-  } catch {
-    return { available: false, reason: "Chrome's built-in AI could not be reached." };
-  }
-}
-
-export async function runBuiltin(kind, text, scope = self) {
-  const prompt = PROMPTS[kind];
-  if (scope.Rewriter?.create) {
-    const rewriter = await scope.Rewriter.create({ sharedContext: prompt, tone: "as-is", length: "as-is" });
-    try {
-      return (await rewriter.rewrite(text, { context: prompt })).trim();
-    } finally {
-      rewriter.destroy?.();
-    }
-  }
-  if (scope.LanguageModel?.create) {
-    const session = await scope.LanguageModel.create({ initialPrompts: [{ role: "system", content: prompt }] });
-    try {
-      return (await session.prompt(text)).trim();
-    } finally {
-      session.destroy?.();
-    }
-  }
-  throw new Error("Chrome's built-in AI is not available on this device.");
-}
-
 async function runProvider(provider, config, key, kind, text) {
   const spec = PROVIDERS[provider];
   if (!spec) throw new Error("Pick a provider first.");
@@ -149,12 +96,6 @@ async function runProvider(provider, config, key, kind, text) {
 export async function rewrite(writing, config, kind, text) {
   if (!PROMPTS[kind]) throw new Error("Unknown request.");
   if (!text?.trim()) throw new Error("Nothing to rewrite.");
-
-  if (writing.mode === "builtin") {
-    const status = await builtinStatus();
-    if (!status.available) throw new Error(status.reason);
-    return runBuiltin(kind, text);
-  }
-  if (writing.mode === "key") return runProvider(writing.provider, config[writing.provider] || {}, writing.key, kind, text);
-  throw new Error("Writing help is off. Turn it on in Settings.");
+  if (writing.mode !== "key") throw new Error("Writing help is off. Turn it on in Settings.");
+  return runProvider(writing.provider, config[writing.provider] || {}, writing.key, kind, text);
 }
