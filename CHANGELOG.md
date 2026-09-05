@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- The bar's outline is measured sub-pixel and drawn on the pixel grid, so its
+  edges are crisp and no pale seam runs through a neck. It also carries the two
+  drop shadows the union has in the design.
 - The avatar no longer draws a white ground, which showed as a white ring
   inside the bar's dark chip.
 - Fixed a second bar appearing after the extension is reloaded. The old

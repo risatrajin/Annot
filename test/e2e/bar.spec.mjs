@@ -451,3 +451,37 @@ test("the claim event makes a live instance stand down", async ({ demo, seed }) 
   const clicked = await page.evaluate(() => document.activeElement?.getAttribute("data-testid"));
   expect(clicked).toBe("hero-cta");
 });
+
+test("the outline lands on the pixel grid, and carries the union's shadows", async ({ demo, seed }) => {
+  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  const page = await demo();
+  await page.waitForTimeout(200);
+
+  const crisp = await page.evaluate(() => {
+    const root = document.getElementById("bmq-host").shadowRoot;
+    const bar = root.querySelector(".bar");
+    const svg = root.querySelector(".chain");
+    const d = svg.querySelector("path").getAttribute("d");
+    // The long horizontal edges — a plate's top and bottom. A fraction on one
+    // of those is a grey fringe down the whole length of the bar. The notch
+    // endpoints in between are curve junctions and are fractional by nature.
+    const edges = [...d.matchAll(/L ([\d.]+) ([\d.]+)/g)]
+      .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }))
+      .filter((c) => c.y === 0 || c.y === 52);
+    return {
+      barLeft: bar.getBoundingClientRect().left,
+      edgeCount: edges.length,
+      wholePixels: edges.every((c) => Number.isInteger(c.x)),
+      shadow: getComputedStyle(svg).filter,
+    };
+  });
+
+  // The bar centres on a whole pixel: half of an odd width would put every
+  // edge in the overlay between two device pixels.
+  expect(Number.isInteger(crisp.barLeft)).toBe(true);
+  expect(crisp.edgeCount).toBeGreaterThan(0);
+  expect(crisp.wholePixels).toBe(true);
+  // Both shadows from the file's filter, not one and not none.
+  expect(crisp.shadow).toContain("drop-shadow");
+  expect(crisp.shadow.match(/drop-shadow/g)).toHaveLength(2);
+});

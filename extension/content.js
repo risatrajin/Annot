@@ -89,7 +89,7 @@
        bridges are plain bars in the gaps — every piece is the same flat colour,
        so where they meet reads as one shape, which is what the union in the
        file is. */
-    .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 0; max-width: calc(100vw - 40px); }
+    .bar { position: fixed; left: 50%; bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 0; max-width: calc(100vw - 40px); }
     /* The gaps are not equal in the file, and the neck is drawn from them, so
        they are set one by one rather than as a single flex gap. */
     .bar .plate:nth-child(3) { margin-left: 7.4px; }
@@ -99,7 +99,13 @@
     /* One shape behind everything: the plates and their bridges as a single
        union outline, so the joins are the concave fillets the file has and not
        square notches. Drawn to fit whatever the plates actually measure. */
-    .bar .chain { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+    /* The two drop shadows the union carries in the file. Its exporter puts
+       them in an SVG filter rather than in the style output, which is why they
+       were missed: feGaussianBlur is stated as a deviation, so the CSS blur is
+       twice it. They are what separate the shape from the page and stop the
+       notches reading as bare holes. */
+    .bar .chain { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none;
+      filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
     .bar .plate { position: relative; height: 52px; display: flex; align-items: center; flex: none; }
     .bar .chip { width: 52px; justify-content: center; padding: 0; background: transparent; }
     .bar .chip .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
@@ -234,7 +240,7 @@
     document.addEventListener("mousemove", onMove, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
-    window.addEventListener("resize", renderMarkers);
+    window.addEventListener("resize", onResize);
     await load();
     // The first review on any site starts by asking who is reviewing. Once a
     // name exists this never appears again.
@@ -330,19 +336,39 @@
     return `${d} Z`;
   }
 
-  /** Re-measures the plates and redraws the outline behind them. */
+  /**
+   * Re-measures the plates and redraws the outline behind them.
+   *
+   * Measured with getBoundingClientRect, not offsetLeft: the gaps are
+   * fractional, so the plates land on fractional positions and offsetLeft's
+   * integers put the outline up to half a pixel off them — which shows as a
+   * pale seam down the middle of a neck.
+   */
   function paintChain() {
     if (!ui.bar || !ui.chain) return;
+    const bar = ui.bar.getBoundingClientRect();
+    // Rounded to whole pixels on purpose. The plates are transparent — this
+    // outline is the only thing drawn — so it costs nothing to put every
+    // straight edge on the pixel grid, and it is the difference between crisp
+    // edges and a grey fringe on every one of them.
     const boxes = $$(".plate", ui.bar)
       .filter((el) => el.offsetParent !== null || el.offsetWidth)
-      .map((el) => ({ x: el.offsetLeft, w: el.offsetWidth }))
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: Math.round(r.left - bar.left), w: Math.round(r.width) };
+      })
       .filter((b) => b.w > 0);
     if (!boxes.length) return;
+
     const width = boxes[boxes.length - 1].x + boxes[boxes.length - 1].w;
     ui.chain.setAttribute("width", width);
     ui.chain.setAttribute("height", CHAIN.h);
     ui.chain.setAttribute("viewBox", `0 0 ${width} ${CHAIN.h}`);
     $("path", ui.chain).setAttribute("d", unionPath(boxes));
+
+    // Centre on whole pixels. Half of an odd width puts every edge in the
+    // overlay between two device pixels, which is what makes them look chewed.
+    ui.bar.style.left = `${Math.round((innerWidth - width) / 2)}px`;
   }
 
   // ---------- desktop / mobile ----------
@@ -410,7 +436,7 @@
   function buildBar() {
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
     const bar = el("div", "bar", `
-      <svg class="chain" aria-hidden="true"><path fill="#353739"></path></svg>
+      <svg class="chain" aria-hidden="true" shape-rendering="geometricPrecision"><path fill="#353739"></path></svg>
       <div class="plate chip"><span class="av" id="barAv"></span></div>
       <div class="plate who"><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
       <div class="plate tools">
@@ -520,12 +546,14 @@
     paintChain();
   }
 
+  function onResize() { renderMarkers(); paintChain(); }
+
   function unmount() {
     if (!root) return;
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("keydown", onKey, true);
-    window.removeEventListener("resize", renderMarkers);
+    window.removeEventListener("resize", onResize);
     // Leave the page exactly as it was found.
     document.documentElement.classList.remove("bmq-mobile");
     viewportStyle?.remove();
