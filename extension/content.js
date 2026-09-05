@@ -85,6 +85,21 @@
     :host { all: initial; --bmq-font: "BMQ Plus Jakarta Sans", "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     * { box-sizing: border-box; font-family: var(--bmq-font); }
     button { cursor: pointer; }
+
+    /* One focus language for the whole overlay. Chrome's own blue ring was
+       showing on everything except the bar, which had a lime one. Ink reads on
+       the lime primary and on the dark bar; the lime halo reads on white. */
+    :where(button, input, select, textarea, a, [tabindex]):focus-visible {
+      outline: 2px solid #0e0f0c;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px rgba(159,232,112,.6);
+    }
+    .bar :where(button, [tabindex]):focus-visible { outline-color: #9fe870; box-shadow: 0 0 0 5px rgba(159,232,112,.28); }
+
+    /* A press should be felt. Nothing here moves far enough to shift a layout. */
+    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .tick, .x, .ico, .link):active { transform: scale(.97); }
+    .marker:active { transform: scale(1.04); }
+    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .tick, .x, .link) { transition: transform .1s ease, background .14s ease, color .14s ease, border-color .14s ease; }
     .layer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 2147483000; }
     .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000; }
     .hover .tag { position: absolute; left: -2px; top: -26px; background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
@@ -107,7 +122,7 @@
     .card label { display: block; font: 600 14px/20px var(--bmq-font); margin: 12px 0 6px; }
     .card input[type=text], .card textarea { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 10px 14px; font: 400 15px/22px var(--bmq-font); }
     .card textarea { min-height: 78px; resize: vertical; }
-    .card input:focus, .card textarea:focus { outline: 2px solid #9fe870; outline-offset: 0; }
+    .card input:focus-visible, .card textarea:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { border: 1px solid #c9ccc6; background: #fff; color: #454745; font: 600 13px/18px var(--bmq-font); padding: 4px 12px; border-radius: 999px; }
     .chip[aria-pressed="true"] { background: #0e0f0c; color: #9fe870; border-color: #0e0f0c; }
@@ -135,6 +150,8 @@
        so where they meet reads as one shape, which is what the union in the
        file is. */
     .bar { position: fixed; left: 50%; bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 0; max-width: calc(100vw - 40px); }
+    /* Anything centred on the window has to make room for the panel. */
+    .toast.shifted { transform: translateX(calc(-50% - 190px)); }
     /* The gaps are not equal in the file, and the neck is drawn from them, so
        they are set one by one rather than as a single flex gap. */
     .bar .plate:nth-child(3) { margin-left: 7.4px; }
@@ -223,8 +240,11 @@
     .ph .x { position: static; }
     .sub { padding: 0 24px 10px; font: 400 12px/16px var(--bmq-font); color: #868685; }
     .list { flex: 1; overflow: auto; padding: 0 16px; }
-    .item { display: grid; grid-template-columns: 30px 1fr 28px; gap: 12px; padding: 14px 8px; border-top: 1px solid #e8ebe6; cursor: pointer; border-radius: 12px; }
+    .item { display: grid; grid-template-columns: 1fr 28px; gap: 12px; padding: 14px 8px; border-top: 1px solid #e8ebe6; border-radius: 12px; }
     .item:hover { background: #e8ebe6; }
+    /* The row opens the note, so the row is a button — a div with an onclick
+       could not be reached by a keyboard at all. */
+    .item .open { display: grid; grid-template-columns: 30px 1fr; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
     .item .num { width: 30px; height: 30px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); }
     .item.sent .num { background: #9fe870; color: #0e0f0c; }
     .item .t { font: 600 15px/20px var(--bmq-font); margin: 4px 0 2px; }
@@ -276,7 +296,7 @@
     .modal .lede { margin: 0 0 20px; font: 400 15px/22px var(--bmq-font); color: #454745; }
     .modal label { display: block; font: 600 14px/20px var(--bmq-font); margin: 0 0 6px; }
     .modal input[type=text] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--bmq-font); }
-    .modal input:focus { outline: 2px solid #9fe870; outline-offset: 0; }
+    .modal input:focus-visible, .modal select:focus-visible, .modal textarea:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
     .modal .btn-p { width: 100%; margin-top: 16px; }
     .modal .x { position: absolute; top: 18px; right: 18px; }
     .modal .box.wide { width: 520px; }
@@ -498,6 +518,7 @@
   // bridge. Measured from the real plates, so it holds at any name length.
 
   const CHAIN = { h: 52, mid: 26, bridge: 5.92, plateR: 10, chipR: 26 };
+  const PANEL_W = 380; // must match .panel's width
 
   const isChip = (b) => b.w <= CHAIN.h + 0.5;
 
@@ -626,9 +647,14 @@
     ui.chain.setAttribute("viewBox", `0 0 ${width} ${CHAIN.h}`);
     $("path", ui.chain).setAttribute("d", unionPath(boxes));
 
+    // Centre in what is free rather than in the window: with the panel open,
+    // the bar used to sit under it, and the point where the notes chip appears
+    // to be was the panel's "Clear list".
+    //
     // Centre on whole pixels. Half of an odd width puts every edge in the
     // overlay between two device pixels, which is what makes them look chewed.
-    ui.bar.style.left = `${Math.round((innerWidth - width) / 2)}px`;
+    const free = innerWidth - (panelOpen ? PANEL_W : 0);
+    ui.bar.style.left = `${Math.round((free - width) / 2)}px`;
   }
 
   // ---------- desktop / mobile ----------
@@ -1405,7 +1431,13 @@
     // render, not paintBar: the covers over embedded pages belong to Feedback.
     render();
   }
-  function togglePanel(force) { panelOpen = force ?? !panelOpen; ui.panel?.remove(); ui.panel = null; if (panelOpen) renderPanel(); }
+  function togglePanel(force) {
+    panelOpen = force ?? !panelOpen;
+    ui.panel?.remove();
+    ui.panel = null;
+    if (panelOpen) renderPanel();
+    paintBar(); // the bar moves over to make room for it
+  }
   // Capture, so the page cannot swallow Escape first. A mic that is listening
   // takes it before the composer does, and keeps it from travelling on.
   function onKey(e) {
@@ -2173,9 +2205,9 @@
       <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${done ? ` · ${done} of ${items.length} resolved` : ""}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
       ${items.length ? `<div class="filters">${filters().map((f) => `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${filter === f.id}">${esc(f.name)}${f.count === null ? "" : ` ${f.count}`}</button>`).join("")}</div>` : ""}
       <div class="list">${items.length ? (shown.length ? shown.map(({ it, n }) => `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}" data-id="${it.id}">
-        <span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
+        <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
         <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
-        ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div>
+        ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button>
         <button class="tick" data-tick="${it.id}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`).join("")
         : `<div class="empty"><b>Nothing here</b>Nothing matches that filter. Pick another one, or All.</div>`)
         : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
@@ -2200,8 +2232,8 @@
       e.stopPropagation();
       await toggleResolved(items.find((n) => n.id === b.dataset.tick));
     });
-    $$(".item", p).forEach((row) => row.onclick = () => {
-      const it = items.find((n) => n.id === row.dataset.id);
+    $$(".item .open", p).forEach((open) => open.onclick = () => {
+      const it = items.find((n) => n.id === open.closest(".item").dataset.id);
       // A note on another page means leaving this one. Never with unsaved
       // work in a composer, and never without saying that is what happened.
       if (!onThisRoute(it)) {
@@ -2386,7 +2418,11 @@ ${reportBody(items.map((it, i) => ({ it, n: i + 1 })))}
 </main></body></html>`;
   }
 
-  function toast(m) { const t = el("div", "toast", `<i></i>${esc(m)}`); root.appendChild(t); setTimeout(() => t.remove(), 2800); }
+  function toast(m) {
+    const t = el("div", "toast" + (panelOpen ? " shifted" : ""), `<i></i>${esc(m)}`);
+    root.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
 
   chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => { if (activeOrigins.includes(location.origin)) mount(); });
 })();

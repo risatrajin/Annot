@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- The bar moves out from under the notes panel when it opens. It used to sit
+  behind it, with the panel's "Clear list" exactly where the notes chip
+  appeared to be.
+- A note can be opened from the list with a keyboard: the row is a button
+  rather than a div with a click handler.
+- One focus ring for the whole overlay — ink with a lime halo — instead of
+  Chrome's blue on everything but the bar. Every button answers a press.
 - "Clear sent" empties the notes that have already been sent and leaves the
   rest, so a prototype reviewed every week stops becoming a history.
 - Settings has a "This browser" section that removes everything BMQ has

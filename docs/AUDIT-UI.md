@@ -14,10 +14,10 @@ the bar's notes chip is not just hidden behind the panel, it is behind the
 
 | | Finding |
 | --- | --- |
-| **P1** | The panel covers the bar. The chip that opens it is unreachable, and "Clear list" sits where the chip appears to be |
-| **P2** | Panel rows are `div`s with click handlers: no focus, no keyboard, no role |
-| **P2** | Focus rings are Chrome's default blue everywhere except the bar |
-| **P3** | No pressed state on any button |
+| ~~P1~~ | ~~The panel covers the bar~~ — fixed: the bar centres in what is free (`ui.spec.mjs`) |
+| ~~P2~~ | ~~Panel rows are `div`s with click handlers~~ — fixed: the row is a button (`ui.spec.mjs`) |
+| ~~P2~~ | ~~Focus rings are Chrome's default blue~~ — fixed: ink ring, lime halo (`ui.spec.mjs`) |
+| ~~P3~~ | ~~No pressed state on any button~~ — fixed |
 | **P3** | Nothing animates: the bar, the panel, cards, modals, toasts and markers all appear and vanish instantly |
 | **P3** | The hover highlight jumps between elements rather than travelling |
 
