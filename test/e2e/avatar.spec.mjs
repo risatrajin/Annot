@@ -1,4 +1,4 @@
-// Avatars are DiceBear's "Glyphs" style, rendered from the vendored definition.
+// Avatars are DiceBear's "Loops" style, rendered from the vendored definition.
 // Generated from the name, locally. No network call, ever.
 
 import { test, expect } from "../fixtures.mjs";
@@ -67,20 +67,14 @@ test("a note's detail card carries its author's avatar", async ({ demo, seed }) 
   const avatar = host(page).locator(".card .av svg");
   await expect(avatar).toBeVisible();
   await expect(avatar).toHaveAttribute("aria-label", "Test Reviewer");
-  // The Glyphs artwork: the glyph and the shoulder silhouette.
-  await expect(avatar.locator("ellipse")).toHaveCount(2);
-
-  // The style's white ground is dropped: on the bar's dark chip it read as a
-  // white ring. The mask needs its own white rect, so that one stays.
-  const grounds = await avatar.evaluate((svg) => {
-    const drawing = svg.querySelector("g[mask]");
-    return {
-      inDrawing: [...drawing.querySelectorAll('path[fill="white"]')].length,
-      inMask: [...svg.querySelectorAll('mask path[fill="white"]')].length,
-    };
-  });
-  expect(grounds.inDrawing).toBe(0);
-  expect(grounds.inMask).toBeGreaterThan(0);
+  // The Loops artwork: a coloured ground under a three-by-three grid of arcs.
+  const art = await avatar.evaluate((svg) => ({
+    ground: svg.querySelector("rect")?.getAttribute("fill"),
+    tiles: svg.querySelectorAll("path[stroke]").length,
+  }));
+  expect(art.ground).toMatch(/^#[0-9a-f]{6}$/i);
+  // Nine tiles, drawn twice by the "default" pattern and once by "alt".
+  expect([9, 18]).toContain(art.tiles);
 });
 
 test("drawing an avatar makes no network request", async ({ context, fake, seed }) => {
@@ -97,4 +91,40 @@ test("drawing an avatar makes no network request", async ({ context, fake, seed 
   await expect(host(page).locator(".bar")).toBeVisible();
 
   expect(offsite).toEqual([]);
+});
+
+test("the style's own rules are followed: contrast, nine turns, and no motion", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
+
+  const drawn = await page.evaluate(() => {
+    const svg = document.getElementById("bmq-host").shadowRoot.querySelector("#barAv svg");
+    return {
+      ground: svg.querySelector("rect").getAttribute("fill"),
+      strokes: [...svg.querySelectorAll("path[stroke]")].map((p) => p.getAttribute("stroke")),
+      rotations: [...svg.querySelectorAll("g[transform]")].map((g) => g.getAttribute("transform")).filter((t) => t.includes("rotate")),
+      positions: [...svg.querySelectorAll("g[transform]")].map((g) => (g.getAttribute("transform").match(/translate\([^)]*\)/) || [""])[0]).filter(Boolean),
+      // The "default" pattern lays an overlay pass over a plain one, so it
+      // draws each tile twice; "alt" draws them once.
+      overlay: !!svg.querySelector('g[style*="overlay"]'),
+      animated: svg.outerHTML.includes("@keyframes"),
+    };
+  });
+
+  const tiles = drawn.overlay ? 18 : 9;
+  expect(drawn.strokes).toHaveLength(tiles);
+  expect(new Set(drawn.strokes).size).toBe(1);
+  expect(drawn.ground).toMatch(/^#[0-9a-f]{6}$/i);
+  // Every background in the style is dark, so the readable line is white.
+  expect(drawn.strokes[0].toLowerCase()).toBe("#ffffff");
+
+  // Nine cells, each turned on its own — that is what makes two names differ.
+  // A turn of zero is left off as a no-op, so only the 90s appear here.
+  expect(new Set(drawn.positions).size).toBe(9);
+  expect(drawn.rotations.length).toBeGreaterThan(0);
+  for (const t of drawn.rotations) expect(t).toContain("rotate(90 14 14)");
+
+  // The style ships animation variants; an avatar in a toolbar sits still.
+  expect(drawn.animated).toBe(false);
 });

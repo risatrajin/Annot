@@ -33,7 +33,7 @@
         "https://*/*"
       ],
       "js": [
-        "glyphs.js",
+        "loops.js",
         "avatar.js",
         "content.js"
       ],

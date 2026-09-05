@@ -21,8 +21,8 @@ extension/
   destinations/
     index.js           ADAPTERS (what works) and CATALOG (what the connect flow lists, including "coming soon").
     asana.js           The Asana adapter. The only file that knows Asana's REST shape.
-  glyphs.js            DiceBear's "Glyphs" style definition, vendored under CC BY 4.0 (Matt Houser). Generated data; do not hand-edit — re-fetch api.dicebear.com/10.x/glyphs/definition.json instead.
-  avatar.js            Renders glyphs.js: hashes the reviewer's name to one of its 35 shapes and 7 colours, and emits an SVG. The style's white ground is dropped so the surface behind shows through (`avatarSvg(name, { ground: true })` keeps it); the mask's own white rect stays, or the avatar masks away to nothing. Loaded before content.js. Nothing is fetched at runtime.
+  loops.js             DiceBear's "Loops" style definition, vendored under CC0. Generated data; do not hand-edit — re-fetch api.dicebear.com/10.x/loops/definition.json instead.
+  avatar.js            Renders loops.js: seeds a PRNG from the reviewer's name, then draws the background, the nine independently rotated tiles and the line colour the style's contrastTo rule asks for. The animation variants are always "none" — an avatar in a toolbar sits still. Loaded before content.js. Nothing is fetched at runtime.
   content.js           Overlay in a closed shadow DOM: the bar, hover detection, composer card, markers, side panel, report HTML, modals and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
   fonts/               Plus Jakarta Sans (variable, four subsets) plus its OFL licence. content.js registers the faces on the document with the FontFace API, because a @font-face rule inside a shadow root is ignored.

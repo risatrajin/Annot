@@ -112,7 +112,7 @@ async function toggleReview(tab) {
   } catch {
     // The content script is not in this tab yet — a page that was already open
     // when BMQ was installed, say.
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["glyphs.js", "avatar.js", "content.js"] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["loops.js", "avatar.js", "content.js"] });
     if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" });
   }
 }
