@@ -1,0 +1,154 @@
+# BMQ — user flow audit
+
+The first audit (`docs/AUDIT.md`) went control by control. This one walks the
+journeys: what a reviewer actually does, in order, from installing BMQ to
+handing the report over. Every flow below was driven in the harness.
+
+Verdict: the main journey is clean end to end — first run, first note, connect
+mid-session, send, report, come back tomorrow. Three flows are broken, and two
+of those lose work. Every one of them is a flow that a real prototype review
+runs into on day one: a second tab, a single-page app, and a prototype in an
+iframe.
+
+## Severity
+
+| | Finding | Flow |
+| --- | --- | --- |
+| **P1** | A second tab on the same site overwrites the first tab's notes | Two tabs |
+| **P1** | Route changes in a single-page prototype leave the wrong markers on screen | SPA prototype |
+| **P2** | A prototype inside an iframe cannot be reviewed at all, and says nothing | Embedded prototype |
+| **P2** | A marker whose element is gone is drawn as if it were exact | Page changed underneath |
+| **P3** | Closing the panel while Browsing leaves no way to open it again | Browse mode |
+| **P3** | Sent notes stay in the list forever; Clear list is all or nothing | Long-running review |
+| **P3** | Nothing mentions the report until the panel is opened | First run |
+
+## 1. First run to first note — works
+
+Install, open the prototype, click the toolbar icon. The name modal comes up
+over the page, the avatar draws itself as the name is typed, "Start reviewing"
+brings up the bar, and a one-time bubble says review is on. Click anything,
+write, add: the panel opens by itself with the note in it and a second bubble
+saying what to do next. Nothing is asked twice, and nothing has to be
+connected.
+
+One gap: **the report is never mentioned until the panel is open.** The whole
+product works with no tool connected, and the way you get value out of it is a
+button the first-timer has not seen yet. The first bubble could say it.
+
+## 2. Connecting a tool mid-session — works
+
+Settings → Destinations → Connect → pick the tool → paste a token or run OAuth
+→ choose a project → Done. Done returns to Settings, closing Settings returns
+to the page, **and the panel that was already open has already changed its
+primary button to "Send 1 to Asana"** with the copy underneath naming the
+project. No reopening, no reload. Notes written before connecting are sent
+like any other.
+
+## 3. Writing, refining, resolving — works
+
+Hover, click, dictate or type, Tidy, priority, labels, add. Then edit it,
+retake its picture, resolve it, filter the list by priority or by sent. The
+number on a row is the reviewer's number and does not move under a filter.
+
+## 4. Send — works
+
+Queued → sending → sent, per note, persisted as each one lands. A failure
+mid-batch leaves the rest pending and never duplicates. Pressing Send again
+finishes the job. Errors say what happened and what to do.
+
+## 5. Report and handoff — works
+
+The report opens in its own tab, sections by page, priority groups, before and
+after pictures, resolved counts, the version. Save as PDF prints it. Nothing
+is uploaded.
+
+## 6. Coming back tomorrow — works
+
+Review stays on for the site. The bar comes back on its own, the count on the
+chip says how many notes are waiting, the notes and their state are all there.
+Switching review off and on again keeps everything.
+
+## 7. Two tabs on the same site — **broken, loses notes**
+
+Open the prototype in two tabs. Both have the bar. Write a note in tab A: tab
+B never hears about it — its count still says nothing and its panel is empty.
+Then write a note in tab B, and **tab B saves its own stale list over tab A's**.
+Reload tab A and the note it wrote is gone.
+
+Driven: A writes one note (A shows 1, B shows 0), B writes one note (B shows
+1, not 2), A reloads and shows 1 — B's note. A's is gone for good.
+
+Nothing listens to `chrome.storage.onChanged`, and `persist()` writes the
+whole array. Two tabs on the same prototype is not an exotic case — it is what
+happens when a reviewer opens a page in a new tab to compare it with another.
+
+## 8. A single-page prototype — **broken, markers lie**
+
+Markers are filtered by `location.pathname` at render time, and nothing
+re-renders when the route changes. Push a new route and the old route's
+markers stay exactly where they were, over content they have nothing to do
+with. Go back, and they are still there — right by accident.
+
+Driven: one note on `/demo/index.html`, `history.pushState` to `/demo/other`,
+marker still on screen.
+
+Notes also key on `pathname` alone, so `#/pricing` and `?tab=pricing` — the
+two commonest prototype routers — are the same page as far as BMQ is
+concerned. `CLAUDE.md`'s production item 5 asks for exactly this and it is not
+done.
+
+## 9. A prototype inside an iframe — **nothing happens, silently**
+
+The content script is top-frame only (`all_frames` is not set), so inside an
+embedded prototype there is no highlight, no click, no note — and no
+explanation either. `CLAUDE.md`'s item 3 says iframes should be skipped "with
+a clear message"; there is no message, because nothing in the frame is
+listening to say one.
+
+## 10. The page changed under the notes — half works
+
+`locate()` falls back to the note's absolute coordinates when the element is
+gone, which is right, but the marker is drawn exactly like any other. The
+reviewer has no way to tell "this is where it was" from "this is where it is".
+`CLAUDE.md` item 4 asks for it to be marked approximate. Retake does say so
+when it cannot find the element, which is the one place this is handled well.
+
+## 11. Reviewing at phone width — works
+
+The bar's mobile button narrows the document to 390px and dims the rest.
+Clicking, writing and capturing all work there: the crop comes back the right
+size, and the note carries the narrowed viewport in its metadata.
+
+## 12. Browsing rather than reviewing — one trap
+
+Switching to Browse stops the highlighting, which is the point. But the notes
+chip is hidden in Browse **and the panel can still be open**: close it there
+and there is no way to open it again without switching back to Feedback. The
+chip should stay, or the panel should close with the switch.
+
+## 13. A review that runs for weeks — one gap
+
+Sent notes stay in the list forever. There is no archive and no "clear the
+sent ones" — only Clear list, which takes everything. On a prototype reviewed
+weekly the panel becomes a history rather than a to-do list. The Sent filter
+helps read it; it does not help empty it.
+
+## 14. Turning it off and taking the data back — partly missing
+
+Per site: Clear list. Per tool: Disconnect. Everything at once: uninstall.
+There is no "clear everything on this machine" — `CLAUDE.md`'s options page
+(item 8) is not built, and `docs/PRIVACY.md` promises the data is the
+reviewer's to remove.
+
+## Fix order
+
+1. **Two tabs** — listen to `chrome.storage.onChanged` for this origin's notes
+   and re-render; merge rather than overwrite on write.
+2. **SPA routes** — watch `pushState`/`replaceState`/`popstate`/`hashchange`,
+   re-render markers, and key notes on the whole route rather than `pathname`.
+3. **Iframes** — inject into frames, or say plainly that an embedded prototype
+   has to be opened in its own tab.
+4. **Approximate markers** — draw a marker whose element is gone differently,
+   and say so on its note.
+5. **Browse** — keep the chip, or close the panel with the switch.
+6. **Clear the sent ones**, and a clear-everything in Settings.
