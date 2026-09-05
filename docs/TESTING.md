@@ -21,7 +21,7 @@ Run it before every commit.
 | `test/fake-asana.mjs` | Node HTTP server: the Asana REST endpoints `background.js` calls, the OAuth authorize/token endpoints, a static prototype page at `/demo/`, and a `/__test/*` control plane. Records every request. Rejects anything without a known `Authorization: Bearer` token. |
 | `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
-| `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
+| `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, an iframe of itself so embedded prototypes can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
 | The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
 | `test/fault-shim.js` | A test-only content script that makes a `chrome.*` call fail the way Chrome does, chosen by query string (`?fail=notes` refuses to write notes). It is how the overlay's own error paths are driven. |
 | `test/speech-shim.js` | A scripted stand-in for Chrome's `SpeechRecognition`, injected ahead of `content.js` in test builds only. Inert until a page asks for a scenario by query string: `?speech=basic` (interim words, then final phrases), `interim` (grey words, held still), `none` (no recognition at all), `err-mic` / `err-none` / `err-net`. It writes the language it was started with to `<html data-bmq-lang>`, which is the one thing both worlds can read. |
@@ -112,7 +112,9 @@ In-process tests reach the same state directly through the `fake` fixture
   old screen's markers away and bringing them back on the way back, hash and
   query routes counting as screens of their own, a note keeping the screen it
   was written on when the app routes away mid-sentence, and the report's
-  sections following the same idea.
+  sections following the same idea. Then embedded prototypes — the cover over
+  an iframe, its link, a note about the frame, and the cover stepping aside in
+  Browse — and a marker whose element has gone being drawn as approximate.
 - `tabs.spec.mjs` — two tabs on the same prototype: a note written in one
   appears in the other, neither saves over the other, resolving/editing/
   removing all carry across (closing a card whose note has gone), and an undo

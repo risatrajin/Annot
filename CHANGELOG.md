@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- An embedded prototype is no longer a dead area of the page: BMQ lays its own
+  cover over each iframe while review is on, saying the embed has to be opened
+  in its own tab to be reviewed, and letting a note be written about the frame
+  itself. Browse takes the cover away again.
+- A marker whose element is no longer on the screen is drawn dashed and says
+  it is approximate, on the marker and on its note.
 - Single-page prototypes work: changing screen without a page load takes the
   old screen's markers away and brings the new screen's back. A screen is the
   whole address, so `#/pricing` and `?tab=pricing` are screens of their own,

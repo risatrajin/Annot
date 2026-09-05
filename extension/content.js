@@ -89,6 +89,12 @@
     .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000; }
     .hover .tag { position: absolute; left: -2px; top: -26px; background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
     .hover.low .tag { top: auto; bottom: -26px; }
+    /* The cover over an embedded page: visible enough to explain itself,
+       quiet enough to see the embed through. */
+    .frame { position: absolute; border: 2px dashed #0e0f0c; border-radius: 8px; background: rgba(232,235,230,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
+    .frame .lab { background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .frame .lab a { color: #9fe870; }
+    .marker.approx { border-style: dashed; opacity: .82; }
     .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #0e0f0c; color: #9fe870; border: 2px solid #fff;
       box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); z-index: 2147483001; }
     .marker.sent { background: #9fe870; color: #0e0f0c; }
@@ -96,6 +102,8 @@
     .card { position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
     .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--bmq-font); padding-right: 28px; }
     .ctx { font: 400 12px/16px var(--bmq-font); color: #868685; margin-bottom: 12px; }
+    .ctx.warn { color: #a72027; }
+    .ctx a { color: #0e0f0c; }
     .card label { display: block; font: 600 14px/20px var(--bmq-font); margin: 12px 0 6px; }
     .card input[type=text], .card textarea { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 10px 14px; font: 400 15px/22px var(--bmq-font); }
     .card textarea { min-height: 78px; resize: vertical; }
@@ -806,7 +814,7 @@
     paintChain();
   }
 
-  function onResize() { renderMarkers(); paintChain(); }
+  function onResize() { renderMarkers(); renderFrames(); paintChain(); }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -1364,7 +1372,9 @@
 
   function toggleMode() {
     if (card?.dirty?.()) return nudge(card);
-    review = !review; ui.hover.hidden = true; closeCard(); paintBar();
+    review = !review; ui.hover.hidden = true; closeCard();
+    // render, not paintBar: the covers over embedded pages belong to Feedback.
+    render();
   }
   function togglePanel(force) { panelOpen = force ?? !panelOpen; ui.panel?.remove(); ui.panel = null; if (panelOpen) renderPanel(); }
   // Capture, so the page cannot swallow Escape first. A mic that is listening
@@ -1379,6 +1389,7 @@
 
   // ---------- hover + click ----------
   const describe = (n) => {
+    if (n.tagName === "IFRAME") return "Embedded page";
     const tag = n.tagName.toLowerCase();
     const txt = (n.innerText || n.alt || "").trim().replace(/\s+/g, " ");
     const name = { h1: "Heading", h2: "Heading", h3: "Heading", h4: "Heading", p: "Paragraph", button: "Button", a: "Link", img: "Image", svg: "Icon", nav: "Nav", header: "Header", footer: "Footer", article: "Card", section: "Section", ul: "List", li: "List item", input: "Input", select: "Select", textarea: "Text area", label: "Label", span: "Text", div: "Section", form: "Form", table: "Table" }[tag] || tag;
@@ -1414,6 +1425,9 @@
     const r = n.getBoundingClientRect();
     openComposer({
       element: describe(n), selector: selectorFor(n),
+      // A content script only runs in the top frame, so nothing inside an
+      // embedded page can be hovered, clicked or photographed from here.
+      embedded: n.tagName === "IFRAME" ? n.src || "" : null,
       rel_x: (e.clientX - r.left) / (r.width || 1), rel_y: (e.clientY - r.top) / (r.height || 1),
       abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
       // Where this was written. A prototype can route away mid-sentence.
@@ -1434,9 +1448,20 @@
     }
     return parts.join(" > ");
   }
+  /**
+   * Where a note's marker goes. `exact` is false when the element it was
+   * written on is not on this screen any more and the marker is falling back
+   * to the coordinates it was written at — which is a guess, and says so.
+   */
   function locate(it) {
-    try { const n = document.querySelector(it.selector); if (n) { const r = n.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + scrollX + r.width * it.rel_x, y: r.top + scrollY + r.height * it.rel_y }; } } catch {}
-    return { x: it.abs_x, y: it.abs_y };
+    try {
+      const n = document.querySelector(it.selector);
+      if (n) {
+        const r = n.getBoundingClientRect();
+        if (r.width || r.height) return { x: r.left + scrollX + r.width * it.rel_x, y: r.top + scrollY + r.height * it.rel_y, exact: true };
+      }
+    } catch { /* a selector that no longer parses is just a miss */ }
+    return { x: it.abs_x, y: it.abs_y, exact: false };
   }
 
   // ---------- cards ----------
@@ -1477,6 +1502,7 @@
     const mine = ghost;
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
+      ${d.embedded === null || d.embedded === undefined ? "" : `<div class="ctx warn">BMQ cannot see inside an embedded page: this note is about the frame itself.${d.embedded ? ` <a href="${esc(d.embedded)}" target="_blank" rel="noreferrer">Open it in its own tab</a> to review what is inside.` : ""}</div>`}
       <label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
       <label>Description</label>
       <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d" placeholder="Why, and what you expected instead"></textarea></div>
@@ -1808,6 +1834,7 @@
       <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
+      ${locate(it).exact ? "" : `<p class="fine">Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.</p>`}
       ${!it.screenshot ? `<p class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</p>` : ""}
       ${it.screenshot ? `<div class="shots${it.after ? " two" : ""}">
         <figure><img src="${it.screenshot}" alt="">${it.after ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
@@ -2037,14 +2064,54 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); if (panelOpen) renderPanel(); paintBar(); }
+  function render() { renderMarkers(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  /**
+   * Embedded prototypes. A content script runs in the top frame only, so the
+   * pointer never reaches BMQ while it is over an iframe: no highlight, no
+   * click, no note, and — until now — no explanation either.
+   *
+   * So each frame gets a cover of our own while review is on. It carries the
+   * one thing worth saying (open it in its own tab, where BMQ works) and lets
+   * a note be written about the frame itself.
+   */
+  function renderFrames() {
+    $$(".frame", ui.layer).forEach((n) => n.remove());
+    if (!review) return; // Browse is for using the page, embeds included
+    for (const f of document.querySelectorAll("iframe")) {
+      const r = f.getBoundingClientRect();
+      if (r.width < 24 || r.height < 24) continue;
+      const cover = el("div", "frame", `<span class="lab">Embedded page${f.src ? ` · <a href="${esc(f.src)}" target="_blank" rel="noreferrer">open in its own tab ↗</a>` : ""}</span>`);
+      cover.style.left = r.left + scrollX + "px";
+      cover.style.top = r.top + scrollY + "px";
+      cover.style.width = r.width + "px";
+      cover.style.height = r.height + "px";
+      cover.title = "BMQ cannot see inside an embedded page. Click to note the frame itself.";
+      cover.onclick = (e) => {
+        if (e.target.closest("a")) return; // the link is the link
+        e.stopPropagation();
+        const box = f.getBoundingClientRect();
+        openComposer({
+          element: describe(f), selector: selectorFor(f),
+          embedded: f.src || "",
+          rel_x: (e.clientX - box.left) / (box.width || 1), rel_y: (e.clientY - box.top) / (box.height || 1),
+          abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
+          rect: { x: box.left, y: box.top, w: box.width, h: box.height },
+          page_url: location.href, page_title: document.title,
+          meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${innerWidth}x${innerHeight}` },
+        });
+      };
+      ui.layer.appendChild(cover);
+    }
+  }
+
   function renderMarkers() {
     if (!root) return;
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
     items.forEach((it, i) => {
       if (!onThisRoute(it)) return;
-      const { x, y } = locate(it);
-      const m = el("button", "marker" + (it.sent ? " sent" : ""), String(i + 1)); m.title = it.title; m.style.left = x + "px"; m.style.top = y + "px";
+      const { x, y, exact } = locate(it);
+      const m = el("button", "marker" + (it.sent ? " sent" : "") + (exact ? "" : " approx"), String(i + 1));
+      m.title = exact ? it.title : `${it.title} — approximate: this element is not on the screen any more`; m.style.left = x + "px"; m.style.top = y + "px";
       m.onclick = (e) => { e.stopPropagation(); openDetail(it); }; ui.layer.appendChild(m);
     });
   }

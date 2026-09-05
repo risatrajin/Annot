@@ -16,8 +16,8 @@ iframe.
 | --- | --- | --- |
 | ~~P1~~ | ~~A second tab on the same site overwrites the first tab's notes~~ — fixed | `tabs.spec.mjs` |
 | ~~P1~~ | ~~Route changes in a single-page prototype leave the wrong markers on screen~~ — fixed | `routes.spec.mjs` |
-| **P2** | A prototype inside an iframe cannot be reviewed at all, and says nothing | Embedded prototype |
-| **P2** | A marker whose element is gone is drawn as if it were exact | Page changed underneath |
+| ~~P2~~ | ~~A prototype inside an iframe cannot be reviewed at all, and says nothing~~ — fixed | `routes.spec.mjs` |
+| ~~P2~~ | ~~A marker whose element is gone is drawn as if it were exact~~ — fixed | `routes.spec.mjs` |
 | **P3** | Closing the panel while Browsing leaves no way to open it again | Browse mode |
 | **P3** | Sent notes stay in the list forever; Clear list is all or nothing | Long-running review |
 | **P3** | Nothing mentions the report until the panel is opened | First run |
@@ -110,21 +110,24 @@ watched for: `popstate` and `hashchange` are events, the page's own
 covers it where Chrome has it and a cheap string comparison on a timer covers
 it where it does not. Covered by `routes.spec.mjs`.
 
-## 9. A prototype inside an iframe — **nothing happens, silently**
+## 9. A prototype inside an iframe — fixed
+
+*Was: nothing happened at all, silently.*
 
 The content script is top-frame only (`all_frames` is not set), so inside an
-embedded prototype there is no highlight, no click, no note — and no
-explanation either. `CLAUDE.md`'s item 3 says iframes should be skipped "with
-a clear message"; there is no message, because nothing in the frame is
-listening to say one.
+embedded prototype there was no highlight, no click, no note — and no
+explanation either, because nothing in the frame was listening to say one.
 
-## 10. The page changed under the notes — half works
+The pointer cannot be intercepted over a frame, so BMQ now covers each one
+while review is on: a dashed cover carrying "Embedded page · open in its own
+tab ↗", and a click on it writes a note about the frame itself. Browse takes
+the covers away, because Browse is for using the page.
+
+## 10. The page changed under the notes — fixed
 
 `locate()` falls back to the note's absolute coordinates when the element is
-gone, which is right, but the marker is drawn exactly like any other. The
-reviewer has no way to tell "this is where it was" from "this is where it is".
-`CLAUDE.md` item 4 asks for it to be marked approximate. Retake does say so
-when it cannot find the element, which is the one place this is handled well.
+gone, which is right, but the marker used to be drawn exactly like any other.
+It is now dashed and says "approximate" on hover, and the note says the same.
 
 ## 11. Reviewing at phone width — works
 

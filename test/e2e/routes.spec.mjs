@@ -94,3 +94,45 @@ test("the report sections follow the screens, not just the paths", async ({ demo
   await report.waitForLoadState();
   await expect(report.locator(".path")).toHaveText(["/demo/index.html1 note", "/demo/index.html#/pricing1 note"]);
 });
+
+test("an embedded prototype says what can and cannot be done with it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // A pointer over an iframe never reaches the top frame at all, so BMQ puts
+  // its own cover over it rather than pretending it can see inside.
+  const cover = host(page).locator(".frame");
+  await expect(cover).toHaveCount(1);
+  await expect(cover.locator(".lab")).toContainText("Embedded page");
+  await expect(cover.locator(".lab a")).toHaveAttribute("href", /\/demo\/index\.html\?embedded=1$/);
+
+  await cover.click({ position: { x: 40, y: 90 } });
+  const card = host(page).locator(".card");
+  await expect(card.locator(".ctx.warn")).toContainText("BMQ cannot see inside an embedded page");
+
+  // A note about the frame itself is a perfectly good note.
+  await card.locator("#t").fill("This embed is too short");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item .t")).toHaveText("This embed is too short");
+  await expect(host(page).locator(".panel .item .m")).toContainText("Embedded page");
+
+  // Browsing is for using the page, embeds included: the cover steps aside.
+  await host(page).locator('.bar [data-act="mode"]').click();
+  await expect(host(page).locator(".frame")).toHaveCount(0);
+});
+
+test("a marker whose element is gone says it is approximate", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, "#pricing-copy", "On something that will vanish");
+  const marker = host(page).locator(".marker").first();
+  await expect(marker).not.toHaveClass(/approx/);
+
+  await page.evaluate(() => document.querySelector("#pricing-copy").remove());
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await expect(marker).toHaveClass(/approx/);
+  await expect(marker).toHaveAttribute("title", /approximate/);
+
+  await marker.click();
+  await expect(host(page).locator(".card .fine").first()).toContainText("Approximate");
+});
