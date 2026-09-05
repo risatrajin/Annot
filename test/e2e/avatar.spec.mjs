@@ -67,8 +67,20 @@ test("a note's detail card carries its author's avatar", async ({ demo, seed }) 
   const avatar = host(page).locator(".card .av svg");
   await expect(avatar).toBeVisible();
   await expect(avatar).toHaveAttribute("aria-label", "Test Reviewer");
-  // The Glyphs artwork: a tinted ground, a glyph, and the shoulder silhouette.
+  // The Glyphs artwork: the glyph and the shoulder silhouette.
   await expect(avatar.locator("ellipse")).toHaveCount(2);
+
+  // The style's white ground is dropped: on the bar's dark chip it read as a
+  // white ring. The mask needs its own white rect, so that one stays.
+  const grounds = await avatar.evaluate((svg) => {
+    const drawing = svg.querySelector("g[mask]");
+    return {
+      inDrawing: [...drawing.querySelectorAll('path[fill="white"]')].length,
+      inMask: [...svg.querySelectorAll('mask path[fill="white"]')].length,
+    };
+  });
+  expect(grounds.inDrawing).toBe(0);
+  expect(grounds.inMask).toBeGreaterThan(0);
 });
 
 test("drawing an avatar makes no network request", async ({ context, fake, seed }) => {

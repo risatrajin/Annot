@@ -58,7 +58,13 @@
    * An inline SVG string, sized by whatever box it is dropped into.
    * The name is used as the seed and as the accessible label, never as markup.
    */
-  function avatarSvg(name) {
+  // The style paints a white square under everything. On a light card that is
+  // invisible; inside the bar's dark chip it reads as a white ring around the
+  // glyph. Dropping it lets whatever is behind show through, and the tint that
+  // sits above it still carries the colour.
+  const isGround = (node) => node.name === "path" && node.attributes?.fill === "white";
+
+  function avatarSvg(name, { ground = false } = {}) {
     const seed = String(name || "").trim().toLowerCase();
     const h = hash(seed);
 
@@ -71,7 +77,11 @@
     const canvas = DEF.canvas;
     const base = Object.entries(DEF.attributes || {}).map(([k, v]) => attr(k, v)).join(" ");
     const prefix = `bmq${h.toString(36)}-`;
-    const body = canvas.elements.map((e) => renderElement(e, colors, components, prefix)).join("");
+    // The <mask> is defined with a white rect too, and dropping that one would
+    // mask the whole avatar away — only the drawing group is filtered.
+    const keep = (nodes) => nodes.filter((n) => ground || !isGround(n));
+    const strip = (node) => (node.name === "mask" || !node.children ? node : { ...node, children: keep(node.children).map(strip) });
+    const body = keep(canvas.elements).map((e) => renderElement(strip(e), colors, components, prefix)).join("");
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" ${base}` +
       ` role="img" aria-label="${escapeText(name || "Reviewer")}" focusable="false">${body}</svg>`;

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The avatar no longer draws a white ground, which showed as a white ring
+  inside the bar's dark chip.
 - Fixed a second bar appearing after the extension is reloaded. The old
   overlay is now stood down and swept up by the new one, instead of both
   sitting on the page with the dead one still swallowing clicks.
