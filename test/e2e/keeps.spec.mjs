@@ -183,3 +183,70 @@ test("an edit in progress is not thrown away by a stray click", async ({ demo, s
   // Back to the note as it was.
   await expect(host(page).locator(".card h4")).toHaveText("#1 Headline is too long");
 });
+
+test("Clear sent takes only the sent ones, and is undoable too", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Goes to Asana");
+
+  await host(page).locator('.panel [data-act="send"]').click();
+  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await addNote(page, "#pricing-copy", "Written after the send");
+
+  await host(page).locator('.panel [data-act="clear-sent"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .item .t")).toHaveText("Written after the send");
+  await expect(host(page).locator(".panel #hint")).toContainText("1 sent note removed.");
+
+  await host(page).locator('.panel #hint [data-act="undo"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+
+  // With nothing sent, there is nothing to offer.
+  await host(page).locator('.panel [data-act="clear"]').click();
+  await expect(host(page).locator(".panel [data-act='clear-sent']")).toHaveCount(0);
+});
+
+test("switching to Browse closes the panel rather than stranding it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await expect(host(page).locator(".panel")).toHaveCount(1);
+
+  // The chip that opens the panel is a Feedback control, so a panel left open
+  // in Browse could not be reopened once closed.
+  await host(page).locator('.bar [data-act="mode"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+
+  await host(page).locator('.bar [data-act="mode"]').click();
+  await host(page).locator('[data-act="panel"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+});
+
+test("everything BMQ stored can be removed from this browser", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+
+  await host(page).locator('.bar [data-act="settings"]').click();
+  await host(page).locator('.modal [data-act="forget"]').click();
+  await expect(host(page).locator(".modal .discard")).toContainText("Remove every note, setting and connection");
+
+  // Cancel means cancel.
+  await host(page).locator('.modal .discard [data-act="stay"]').click();
+  await expect(host(page).locator(".modal .discard")).toHaveCount(0);
+
+  await host(page).locator('.modal [data-act="forget"]').click();
+  await host(page).locator('.modal .discard [data-act="drop"]').click();
+  await expect(host(page).locator(".modal h2")).toHaveText("All gone");
+
+  const left = await worker.evaluate(async () => ({
+    local: await chrome.storage.local.get(null),
+    sync: await chrome.storage.sync.get(null),
+  }));
+  expect(Object.keys(left.local)).toEqual([]);
+  expect(Object.keys(left.sync)).toEqual([]);
+
+  // And the overlay goes with it.
+  await host(page).locator('.modal [data-act="done"]').click();
+  await expect(host(page).locator(".bar")).toHaveCount(0);
+});

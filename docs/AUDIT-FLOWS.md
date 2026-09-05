@@ -18,9 +18,9 @@ iframe.
 | ~~P1~~ | ~~Route changes in a single-page prototype leave the wrong markers on screen~~ — fixed | `routes.spec.mjs` |
 | ~~P2~~ | ~~A prototype inside an iframe cannot be reviewed at all, and says nothing~~ — fixed | `routes.spec.mjs` |
 | ~~P2~~ | ~~A marker whose element is gone is drawn as if it were exact~~ — fixed | `routes.spec.mjs` |
-| **P3** | Closing the panel while Browsing leaves no way to open it again | Browse mode |
-| **P3** | Sent notes stay in the list forever; Clear list is all or nothing | Long-running review |
-| **P3** | Nothing mentions the report until the panel is opened | First run |
+| ~~P3~~ | ~~Closing the panel while Browsing leaves no way to open it again~~ — fixed | `keeps.spec.mjs` |
+| ~~P3~~ | ~~Sent notes stay in the list forever~~ — fixed, "Clear sent" | `keeps.spec.mjs` |
+| **P3** | Nothing mentions the report until the panel is opened | First run — still open |
 
 ## 1. First run to first note — works
 
@@ -135,26 +135,24 @@ The bar's mobile button narrows the document to 390px and dims the rest.
 Clicking, writing and capturing all work there: the crop comes back the right
 size, and the note carries the narrowed viewport in its metadata.
 
-## 12. Browsing rather than reviewing — one trap
+## 12. Browsing rather than reviewing — fixed
 
-Switching to Browse stops the highlighting, which is the point. But the notes
-chip is hidden in Browse **and the panel can still be open**: close it there
-and there is no way to open it again without switching back to Feedback. The
-chip should stay, or the panel should close with the switch.
+Switching to Browse stops the highlighting, which is the point. The notes chip
+is hidden in Browse, and the panel used to be able to stay open with no way to
+reopen it once closed. Browse now closes the panel with the switch.
 
-## 13. A review that runs for weeks — one gap
+## 13. A review that runs for weeks — fixed
 
-Sent notes stay in the list forever. There is no archive and no "clear the
-sent ones" — only Clear list, which takes everything. On a prototype reviewed
-weekly the panel becomes a history rather than a to-do list. The Sent filter
-helps read it; it does not help empty it.
+Sent notes used to stay in the list forever, with only Clear list — which
+takes everything — to empty it. "Clear sent" now takes the ones that have
+already gone somewhere and leaves the rest, and it is undoable like every
+other removal.
 
-## 14. Turning it off and taking the data back — partly missing
+## 14. Turning it off and taking the data back — fixed
 
-Per site: Clear list. Per tool: Disconnect. Everything at once: uninstall.
-There is no "clear everything on this machine" — `CLAUDE.md`'s options page
-(item 8) is not built, and `docs/PRIVACY.md` promises the data is the
-reviewer's to remove.
+Per site: Clear list, or Clear sent. Per tool: Disconnect. Everything at once:
+Settings → This browser → "Remove everything BMQ has stored", which clears
+both storages and takes the overlay down with it. `docs/PRIVACY.md` says so.
 
 ## Fix order
 
@@ -168,3 +166,10 @@ reviewer's to remove.
    and say so on its note.
 5. **Browse** — keep the chip, or close the panel with the switch.
 6. **Clear the sent ones**, and a clear-everything in Settings.
+
+## What is left
+
+Only the first-run copy: the coach bubble that says review is on could also
+say that a report is how the notes come out, since nothing else mentions it
+until the panel is open. Everything else on this list is fixed, with tests:
+`tabs.spec.mjs`, `routes.spec.mjs` and the additions to `keeps.spec.mjs`.

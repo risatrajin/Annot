@@ -122,8 +122,10 @@ In-process tests reach the same state directly through the `fake` fixture
 - `keeps.spec.mjs` — nothing written is thrown away: a click elsewhere keeps
   a written composer, Escape and ✕ ask first (and do not ask on an empty one),
   a label or priority counts as work, the empty-title message, undo for
-  Remove and Clear list, and editing a note after the fact (including an edit
-  in progress surviving a stray click).
+  Remove and Clear list, editing a note after the fact (including an edit in
+  progress surviving a stray click), "Clear sent" leaving the rest, Browse
+  closing the panel rather than stranding it, and "Remove everything BMQ has
+  stored" emptying both storages and taking the overlay with it.
 - `failures.spec.mjs` — nothing fails in silence: a refused screenshot (said,
   and shown on the note with a retake offered), a note the browser will not
   save, a setting and a name that will not save, the toolbar icon on a page

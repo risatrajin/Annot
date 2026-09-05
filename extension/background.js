@@ -557,6 +557,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await rewrite(writing, CONFIG.writing, "tidy", "the button is to small");
         return sendResponse({ ok: true });
       }
+      // Everything BMQ has put in this browser, gone. The privacy note
+      // promises the data is the reviewer's to remove; this is that button.
+      case "forget-everything": {
+        await chrome.storage.local.clear();
+        await chrome.storage.sync.clear();
+        return sendResponse({ ok: true });
+      }
       case "capture": {
         const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
         return sendResponse({ ok: true, dataUrl });

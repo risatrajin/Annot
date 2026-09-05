@@ -1078,6 +1078,12 @@
       </section>
 
       <section class="sec">
+        <h3>This browser</h3>
+        <p class="fine left">Notes, screenshots, your name and picture, your settings and your connection all live in this browser and nowhere else.</p>
+        <button class="btn-t del" type="button" data-act="forget">Remove everything BMQ has stored</button>
+      </section>
+
+      <section class="sec">
         <h3>Reports</h3>
         <label>Labels offered on a note</label>
         <div class="chips" id="setLabels"></div>
@@ -1181,6 +1187,26 @@
         testBtn.disabled = false;
       }
     });
+
+    // ---- this browser ----
+    const forget = $('[data-act="forget"]', m);
+    forget.onclick = () => {
+      if ($(".discard", m)) return;
+      const row = el("div", "discard", `<span class="grow">Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.</span>
+        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Remove everything</button>
+          <button class="btn-t" type="button" data-act="stay">Cancel</button></div>`);
+      forget.closest(".sec").append(row);
+      $('[data-act="stay"]', row).onclick = () => row.remove();
+      $('[data-act="drop"]', row).onclick = async () => {
+        const r = await send({ type: "forget-everything" }).catch((err) => ({ ok: false, error: err.message }));
+        if (!r?.ok) { row.innerHTML = `<span class="grow">That could not be done: ${esc(r?.error || "unknown error")}</span>`; return; }
+        // Nothing is left to show, so the overlay goes with it.
+        $(".box", m).innerHTML = `<h2>All gone</h2>
+          <p class="lede">BMQ has forgotten everything on this machine. Press the toolbar icon to start again.</p>
+          <button class="btn-p" type="button" data-act="done">Close</button>`;
+        $('[data-act="done"]', m).onclick = () => unmount();
+      };
+    };
 
     // ---- voice ----
     $("#setLang", m)?.addEventListener("change", (e) => savePrefs({ speech: { lang: e.target.value } }));
@@ -1373,6 +1399,9 @@
   function toggleMode() {
     if (card?.dirty?.()) return nudge(card);
     review = !review; ui.hover.hidden = true; closeCard();
+    // The chip that opens the panel belongs to Feedback, so leaving the panel
+    // up in Browse would strand it: closed there is the only honest state.
+    if (!review) togglePanel(false);
     // render, not paintBar: the covers over embedded pages belong to Feedback.
     render();
   }
@@ -2158,7 +2187,10 @@
           ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
           : `Notes stay in this browser until you make a report.`}</p>
         ${prefs.writing.mode === "off" ? "" : `<button class="btn-t" data-act="summary" style="align-self:center" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
-        <button class="btn-t" data-act="clear" style="align-self:center" ${items.length ? "" : "disabled"}>Clear list</button>
+        <div class="row2" style="justify-content:center">
+          ${items.some((it) => it.sent) ? `<button class="btn-t" data-act="clear-sent">Clear sent</button>` : ""}
+          <button class="btn-t" data-act="clear" ${items.length ? "" : "disabled"}>Clear list</button>
+        </div>
       </div>`);
     ui.panel = p; root.appendChild(p);
     p.addEventListener("keydown", (e) => e.stopPropagation());
@@ -2188,6 +2220,10 @@
       const n = items.length;
       await removeWithUndo(() => true, `${n} note${n === 1 ? "" : "s"} removed.`);
     };
+    $('[data-act="clear-sent"]', p)?.addEventListener("click", async () => {
+      const n = items.filter((it) => it.sent).length;
+      await removeWithUndo((it) => !!it.sent, `${n} sent note${n === 1 ? "" : "s"} removed.`);
+    });
     $('[data-act="settings"]', p).onclick = () => openSettings();
     $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);

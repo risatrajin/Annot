@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- "Clear sent" empties the notes that have already been sent and leaves the
+  rest, so a prototype reviewed every week stops becoming a history.
+- Settings has a "This browser" section that removes everything BMQ has
+  stored, in one press, with the overlay going with it.
+- Switching to Browse closes the notes panel instead of stranding it open
+  with no way to reopen it.
 - An embedded prototype is no longer a dead area of the page: BMQ lays its own
   cover over each iframe while review is on, saying the embed has to be opened
   in its own tab to be reviewed, and letting a note be written about the frame
