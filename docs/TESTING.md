@@ -32,7 +32,10 @@ Run it before every commit.
 2. **Test build**: `buildExtension()` deep-merges the fake's URLs into the
    shipped `CONFIG`, and copies `test/shim/shim.js` into `destinations/` as a
    second adapter, registered the same way a real one would be.
-3. **Chromium** is launched with `chromium.launchPersistentContext(profile, {
+3. **Chromium** runs at `deviceScaleFactor: 2`, like the machines BMQ is used
+   on. Rendering faults that only appear at 2x — soft edges, a seam down a
+   join — are invisible at 1x, which is how a stray 1px border on the bar went
+   unnoticed. It is launched with `chromium.launchPersistentContext(profile, {
    channel: "chromium", headless: true, args: ["--disable-extensions-except=…",
    "--load-extension=…"] })`. `channel: "chromium"` selects the new headless
    mode — the old one cannot load extensions. The service worker comes from

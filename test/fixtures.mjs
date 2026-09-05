@@ -73,6 +73,9 @@ export const test = base.extend({
       // points at a binary on machines without the Playwright-managed one.
       ...(process.env.BMQ_CHROMIUM ? { executablePath: process.env.BMQ_CHROMIUM } : { channel: "chromium" }),
       headless: true,
+      // Retina, like the machines this is actually used on. Rendering faults
+      // that only show at 2x — soft edges, seams — are invisible at 1x.
+      deviceScaleFactor: 2,
       args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`],
     });
     await use(context);

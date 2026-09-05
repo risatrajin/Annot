@@ -385,9 +385,9 @@ test("the bar is one union outline: round chips, r10 plates, necked joins", asyn
   const feedback = await read();
   // The end chips are circles and the middle plates are r10 rectangles — not
   // pills, which is what makes the silhouette read as the file's union.
-  expect(feedback.chips).toBe(4); // two chips, top and bottom
+  expect(feedback.chips).toBe(4); // two discs, top and bottom
   expect(feedback.corners).toBe(12); // three plates, four corners each
-  expect(feedback.necks).toBe(8); // four joins, top and bottom
+  expect(feedback.necks).toBe(16); // four joins, a fillet each side, both edges
   for (const bg of feedback.backgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
   expect(feedback.width).toBe(feedback.right);
   // Plate widths match the file: chip, name, tools, mode, chip.
@@ -400,15 +400,15 @@ test("the bar is one union outline: round chips, r10 plates, necked joins", asyn
   await expect(host.locator("#barName")).toHaveText("Margaret Hamilton");
   const wider = await read();
   expect(wider.width).toBeGreaterThan(feedback.width);
-  expect(wider.necks).toBe(8);
+  expect(wider.necks).toBe(16);
 
   // Browse drops the note chip, and a join goes with it.
   await host.locator('[data-act="mode"]').click();
   await expect(host.locator(".bar")).toHaveAttribute("data-mode", "browse");
   const browse = await read();
   expect(browse.width).toBeLessThan(wider.width);
-  expect(browse.chips).toBe(2); // one chip left
-  expect(browse.necks).toBe(6); // three joins
+  expect(browse.chips).toBe(2); // one disc left
+  expect(browse.necks).toBe(12); // three joins
 });
 
 test("a second instance takes over instead of stacking a second bar", async ({ demo, seed, worker }) => {
@@ -484,4 +484,26 @@ test("the outline lands on the pixel grid, and carries the union's shadows", asy
   // Both shadows from the file's filter, not one and not none.
   expect(crisp.shadow).toContain("drop-shadow");
   expect(crisp.shadow.match(/drop-shadow/g)).toHaveLength(2);
+});
+
+test("the bar's plates carry no border of their own", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+
+  // The round plates were once class "chip", which is also the composer's
+  // label pill — and that rule put a 1px #c9ccc6 border on every one of them.
+  // The outline is the only thing that should draw an edge here.
+  const edges = await page.evaluate(() =>
+    [...document.getElementById("bmq-host").shadowRoot.querySelectorAll(".bar .plate")].map((p) => {
+      const cs = getComputedStyle(p);
+      return { border: cs.borderTopWidth, bg: cs.backgroundColor, shadow: cs.boxShadow };
+    }));
+
+  expect(edges.length).toBeGreaterThan(0);
+  for (const e of edges) {
+    expect(e.border).toBe("0px");
+    expect(e.bg).toBe("rgba(0, 0, 0, 0)");
+    expect(e.shadow).toBe("none");
+  }
 });

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Fixed the pale outline around the bar's round plates: they shared a class
+  name with the composer's label pills and were inheriting a 1px border.
 - The bar's outline is measured sub-pixel and drawn on the pixel grid, so its
   edges are crisp and no pale seam runs through a neck. It also carries the two
   drop shadows the union has in the design.

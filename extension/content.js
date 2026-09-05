@@ -107,8 +107,10 @@
     .bar .chain { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none;
       filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
     .bar .plate { position: relative; height: 52px; display: flex; align-items: center; flex: none; }
-    .bar .chip { width: 52px; justify-content: center; padding: 0; background: transparent; }
-    .bar .chip .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
+    /* Named disc, not chip: .chip is the composer's label pill and was leaking
+       its 1px border onto these. */
+    .bar .disc { width: 52px; justify-content: center; padding: 0; background: transparent; border: 0; }
+    .bar .disc .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
     .bar .who { padding: 0 14px; }
     .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0; cursor: text; text-align: left; }
     .bar .who .nm:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
@@ -264,73 +266,96 @@
 
   const isChip = (b) => b.w <= CHAIN.h + 0.5;
 
-  /** Where a plate's outline sits at height y, on its right (+1) or left (-1). */
-  function edgeX(b, y, side) {
-    if (!isChip(b)) return side > 0 ? b.x + b.w : b.x;
-    const cx = b.x + CHAIN.chipR;
-    const dy = y - CHAIN.mid;
-    return cx + side * Math.sqrt(Math.max(0, CHAIN.chipR ** 2 - dy ** 2));
+  /**
+   * One side of a neck: an arc that leaves the plate tangentially and meets the
+   * bridge tangentially. `side` is +1 leaving a plate on the right, -1 arriving
+   * at one on the left; `dir` is -1 on the top edge and +1 on the bottom.
+   *
+   * A plain semicircle across the gap is tangent to a flat plate side, but it
+   * cuts into a circle — the path crosses itself and the overlap shows as a
+   * pale line down the chip's edge. Tangency is what avoids that.
+   */
+  function fillet(b, side, dir, f) {
+    const { mid, bridge, chipR } = CHAIN;
+    if (isChip(b)) {
+      const cx = b.x + chipR;
+      const k = Math.sqrt(Math.max(0, (chipR + f) ** 2 - (bridge + f) ** 2));
+      return {
+        tx: cx + side * (chipR * k) / (chipR + f),
+        ty: mid + dir * (chipR * (bridge + f)) / (chipR + f),
+        bx: cx + side * k,
+      };
+    }
+    const edge = side > 0 ? b.x + b.w : b.x;
+    return { tx: edge, ty: mid + dir * (bridge + f), bx: edge + side * f };
   }
 
-  /**
-   * The notch between two plates: a semicircle whose diameter is the distance
-   * between the two outlines at its own height, and whose lowest point lands on
-   * the bridge. Both depend on each other, so settle it by iteration.
-   */
-  function notch(a, b) {
-    let y = CHAIN.mid - CHAIN.bridge - (b.x - (a.x + a.w)) / 2;
-    let x1 = 0, x2 = 0, r = 0;
-    for (let i = 0; i < 8; i++) {
-      x1 = edgeX(a, y, 1);
-      x2 = edgeX(b, y, -1);
-      r = Math.max(0.5, (x2 - x1) / 2);
-      y = CHAIN.mid - CHAIN.bridge - r;
+  /** The largest fillet whose two sides still leave the bridge running forwards. */
+  function filletFor(a, b, dir) {
+    let lo = 0.5, hi = 8;
+    for (let i = 0; i < 20; i++) {
+      const f = (lo + hi) / 2;
+      if (fillet(a, 1, dir, f).bx <= fillet(b, -1, dir, f).bx) lo = f; else hi = f;
     }
-    return { y, x1, x2, r };
+    return lo;
   }
 
   const n2 = (v) => Number(v).toFixed(2);
+
+  /** The neck between two plates, written from wherever the path already is. */
+  function neck(a, b, dir) {
+    const f = filletFor(a, b, dir);
+    const left = fillet(a, 1, dir, f);
+    const right = fillet(b, -1, dir, f);
+    const y = CHAIN.mid + dir * CHAIN.bridge;
+    return ` A ${n2(f)} ${n2(f)} 0 0 0 ${n2(left.bx)} ${n2(y)}` +
+      ` L ${n2(right.bx)} ${n2(y)}` +
+      ` A ${n2(f)} ${n2(f)} 0 0 0 ${n2(right.tx)} ${n2(right.ty)}`;
+  }
+
+  /** Where the outline leaves a plate on its way into a neck. */
+  const exit = (a, b, dir) => fillet(a, 1, dir, filletFor(a, b, dir));
+  const entry = (a, b, dir) => fillet(b, -1, dir, filletFor(a, b, dir));
 
   /** boxes: [{ x, w }] in bar coordinates, left to right. */
   function unionPath(boxes) {
     const { h, mid, plateR, chipR } = CHAIN;
     const last = boxes.length - 1;
-    const joins = boxes.slice(0, last).map((b, i) => notch(b, boxes[i + 1]));
-
     let d = `M ${n2(boxes[0].x)} ${mid}`;
 
     // Top edge, left to right.
     for (let i = 0; i <= last; i++) {
       const b = boxes[i];
-      const outX = i === last ? b.x + b.w : joins[i].x1;
-      const outY = i === last ? mid : joins[i].y;
+      const out = i === last ? { tx: b.x + b.w, ty: mid } : exit(b, boxes[i + 1], -1);
 
       if (isChip(b)) {
-        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(outX)} ${n2(outY)}`;
+        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(out.tx)} ${n2(out.ty)}`;
       } else {
         d += ` L ${n2(b.x)} ${plateR} A ${plateR} ${plateR} 0 0 1 ${n2(b.x + plateR)} 0`;
         d += ` L ${n2(b.x + b.w - plateR)} 0 A ${plateR} ${plateR} 0 0 1 ${n2(b.x + b.w)} ${plateR}`;
-        d += ` L ${n2(outX)} ${n2(outY)}`;
+        d += ` L ${n2(out.tx)} ${n2(out.ty)}`;
       }
-      if (i < last) d += ` A ${n2(joins[i].r)} ${n2(joins[i].r)} 0 0 0 ${n2(joins[i].x2)} ${n2(joins[i].y)}`;
+      if (i < last) d += neck(b, boxes[i + 1], -1);
     }
 
     // Bottom edge, right to left: the same profile mirrored about the middle.
     for (let i = last; i >= 0; i--) {
       const b = boxes[i];
-      const outX = i === 0 ? b.x : joins[i - 1].x2;
-      const outY = i === 0 ? mid : h - joins[i - 1].y;
+      const out = i === 0 ? { tx: b.x, ty: mid } : entry(boxes[i - 1], b, 1);
 
       if (isChip(b)) {
-        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(outX)} ${n2(outY)}`;
+        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(out.tx)} ${n2(out.ty)}`;
       } else {
         d += ` L ${n2(b.x + b.w)} ${h - plateR} A ${plateR} ${plateR} 0 0 1 ${n2(b.x + b.w - plateR)} ${h}`;
         d += ` L ${n2(b.x + plateR)} ${h} A ${plateR} ${plateR} 0 0 1 ${n2(b.x)} ${h - plateR}`;
-        d += ` L ${n2(outX)} ${n2(outY)}`;
+        d += ` L ${n2(out.tx)} ${n2(out.ty)}`;
       }
       if (i > 0) {
-        const j = joins[i - 1];
-        d += ` A ${n2(j.r)} ${n2(j.r)} 0 0 0 ${n2(j.x1)} ${n2(h - j.y)}`;
+        const a = boxes[i - 1];
+        const f = filletFor(a, b, 1);
+        const l = fillet(a, 1, 1, f), r = fillet(b, -1, 1, f);
+        const y = mid + CHAIN.bridge;
+        d += ` A ${n2(f)} ${n2(f)} 0 0 0 ${n2(r.bx)} ${n2(y)} L ${n2(l.bx)} ${n2(y)} A ${n2(f)} ${n2(f)} 0 0 0 ${n2(l.tx)} ${n2(l.ty)}`;
       }
     }
     return `${d} Z`;
@@ -437,7 +462,7 @@
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
     const bar = el("div", "bar", `
       <svg class="chain" aria-hidden="true" shape-rendering="geometricPrecision"><path fill="#353739"></path></svg>
-      <div class="plate chip"><span class="av" id="barAv"></span></div>
+      <div class="plate disc"><span class="av" id="barAv"></span></div>
       <div class="plate who"><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
       <div class="plate tools">
         <button class="ico" data-act="desktop" title="Desktop width" aria-pressed="true">${icon("monitor")}</button>
@@ -449,7 +474,7 @@
         <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
         <span class="on" id="feedbackLabel">Feedback</span>
       </div>
-      <button class="plate chip count" data-act="panel" title="Notes">${icon("comment")}</button>`);
+      <button class="plate disc count" data-act="panel" title="Notes">${icon("comment")}</button>`);
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
