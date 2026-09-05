@@ -22,7 +22,7 @@ extension/
     index.js           ADAPTERS (what works) and CATALOG (what the connect flow lists, including "coming soon").
     asana.js           The Asana adapter. The only file that knows Asana's REST shape.
   loops.js             DiceBear's "Loops" style definition, vendored under CC0. Generated data; do not hand-edit — re-fetch api.dicebear.com/10.x/loops/definition.json instead.
-  avatar.js            Renders loops.js: seeds a PRNG from the reviewer's name, then draws the background, the nine independently rotated tiles and the line colour the style's contrastTo rule asks for. The animation variants are always "none" — an avatar in a toolbar sits still. Loaded before content.js. Nothing is fetched at runtime.
+  avatar.js            Renders loops.js: seeds a PRNG from the reviewer's name, then draws the ground and the nine independently rotated tiles. Duotone, from DESIGN.md tokens — the style's twelve saturated backgrounds would be twelve accent colours. Variants that animate, or that blend a third tone out of the two, are ruled out. Loaded before content.js. Nothing is fetched at runtime.
   content.js           Overlay in a closed shadow DOM: the bar, hover detection, composer card, markers, side panel, report HTML, modals and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
   fonts/               Plus Jakarta Sans (variable, four subsets) plus its OFL licence. content.js registers the faces on the document with the FontFace API, because a @font-face rule inside a shadow root is ignored.

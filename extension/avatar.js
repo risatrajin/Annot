@@ -34,6 +34,20 @@
 
   const choose = (rand, list) => list[Math.floor(rand() * list.length)];
 
+  // Duotone, from docs/DESIGN.md. The style ships twelve saturated backgrounds
+  // and a black-or-white line, which would put a dozen accent colours into a
+  // product whose whole rule is one. Every pair here is lime and ink, so an
+  // avatar is two colours and the wall is one family — the variety comes from
+  // the pattern rather than the hue.
+  const DUOTONE = [
+    { background: "#0e0f0c", line: "#9fe870" }, // ink / lime
+    { background: "#163300", line: "#9fe870" }, // ink-deep / lime
+    { background: "#054d28", line: "#c5edab" }, // positive-deep / lime neutral
+    { background: "#9fe870", line: "#0e0f0c" }, // lime / ink
+    { background: "#c5edab", line: "#163300" }, // lime neutral / ink-deep
+    { background: "#e2f6d5", line: "#163300" }, // lime pale / ink-deep
+  ];
+
   // ---- colour -------------------------------------------------------------
   const luminance = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -45,12 +59,19 @@
     return (hi + 0.05) / (lo + 0.05);
   };
 
-  /** Resolves the colour slots, honouring any contrastTo constraint. */
+  /**
+   * Resolves the colour slots. A duotone pair supplies whatever it names; any
+   * slot it does not cover falls back to the style's own values, still
+   * honouring a contrastTo constraint.
+   */
   function pickColors(rand) {
+    const pair = choose(rand, DUOTONE);
     const colors = {};
     const deferred = [];
+
     for (const [name, spec] of Object.entries(DEF.colors)) {
-      if (spec.contrastTo) deferred.push([name, spec]);
+      if (pair[name]) colors[name] = pair[name];
+      else if (spec.contrastTo) deferred.push([name, spec]);
       else colors[name] = choose(rand, spec.values);
     }
     // Resolved second: "the readable one against that background".
@@ -75,10 +96,22 @@
     return c;
   }
 
+  /** Does a variant blend layers, rather than just drawing them? */
+  function blends(variant) {
+    const walk = (node) =>
+      /mix-blend-mode/.test(node?.attributes?.style || "") || (node?.children || []).some(walk);
+    return (variant.elements || []).some(walk);
+  }
+
   /**
    * One draw per component *name*, so tile02 turns independently of tile even
    * though they share artwork — which is the whole point of the grid.
-   * The animation variants are skipped: an avatar in a toolbar should sit still.
+   *
+   * Two variants are ruled out where there is an alternative. The animation
+   * ones, because an avatar in a toolbar should sit still. And any that blend
+   * layers: Loops' default pattern lays an overlay pass over a plain one,
+   * which mixes a third tone out of the two it was given, and the point here
+   * is two.
    */
   function pickComponents(rand) {
     const picked = {};
@@ -86,7 +119,9 @@
       const def = definitionOf(name);
       if (!def?.variants) continue;
       const names = Object.keys(def.variants);
-      const variant = names.includes("none") ? "none" : choose(rand, names);
+      const flat = names.filter((n) => !blends(def.variants[n]));
+      const usable = flat.length ? flat : names;
+      const variant = names.includes("none") ? "none" : choose(rand, usable);
       let rotate = 0;
       if (def.rotate) {
         const { min = 0, max = 0, step = 1 } = def.rotate;
