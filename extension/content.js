@@ -1596,7 +1596,7 @@
     const { x, y } = locate(it), i = items.indexOf(it) + 1;
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
-      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
+      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
       ${it.screenshot ? `<div class="shots${it.after ? " two" : ""}">
@@ -1606,7 +1606,7 @@
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
       <p class="fine" id="retakeNote"></p>
       <div class="row2"><button class="btn-t" type="button" data-act="copyref">Copy reference</button><span class="fine" id="refOut"></span></div>
-      <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
+      <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="edit">Edit</button><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
@@ -1614,6 +1614,7 @@
       closeCard();
       await removeWithUndo(items.filter((n) => n !== it), "Note removed.");
     };
+    $('[data-act="edit"]', c).onclick = () => openEditor(it);
     $('[data-act="retake"]', c).onclick = (e) => retake(it, e.target, $("#retakeNote", c));
     $('[data-act="copyref"]', c).onclick = async () => {
       const out = $("#refOut", c);
@@ -1686,6 +1687,87 @@
       return await fn();
     } finally {
       hide.forEach((n) => { n.style.visibility = ""; });
+    }
+  }
+
+  /**
+   * Editing a note after the fact. The same fields the composer offers, minus
+   * the ones that describe where it was written: the element, the picture and
+   * the position stay as they were, because they are a record of the moment.
+   */
+  function openEditor(it) {
+    closeCard();
+    const { x, y } = locate(it), i = items.indexOf(it) + 1;
+    const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
+      <h4>Edit #${i}</h4>
+      <label>Title</label><input type="text" id="t" maxlength="120" value="${esc(it.title)}">
+      <label>Description</label>
+      <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d"></textarea></div>
+      <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
+      <div class="tidy" id="tidyRow"></div>
+      <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="${it.priority === p.id}">${p.name}</button>`).join("")}</div>
+      <label>Labels</label><div class="chips">${[...new Set([...labels(), ...it.labels])].map((l) => `<button type="button" class="chip" data-l="${esc(l)}" aria-pressed="${it.labels.includes(l)}">${esc(l)}</button>`).join("")}</div>
+      ${it.sent ? `<p class="fine">Edited here only. The ${esc(dest.words.item || "note")} already in ${esc(dest.name)} keeps what was sent.</p>` : ""}
+      <p class="err" id="cardErr"></p>
+      <div class="actions"><button class="btn-p" data-act="save">Save</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
+
+    // The textarea is filled rather than templated, so nothing has to be
+    // escaped twice and the mirror starts in step with it.
+    $("#d", c).value = it.desc || "";
+    c.dirty = () => $("#t", c).value.trim() !== it.title
+      || $("#d", c).value.trim() !== (it.desc || "")
+      || ($('[data-p][aria-pressed="true"]', c)?.dataset.p || null) !== (it.priority || null)
+      || $$('[data-l][aria-pressed="true"]', c).map((b) => b.dataset.l).join("|") !== it.labels.join("|");
+    wireTidy(c);
+    wireMic(c);
+    place(c, x, y);
+    setTimeout(() => $("#t", c).focus(), 0);
+
+    c.addEventListener("click", (e) => {
+      const ch = e.target.closest("[data-l]");
+      if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true");
+      const pr = e.target.closest("[data-p]");
+      if (pr) {
+        const on = pr.getAttribute("aria-pressed") !== "true";
+        $$("[data-p]", c).forEach((b) => b.setAttribute("aria-pressed", "false"));
+        pr.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    });
+    c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) leave(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") save(); });
+    $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => leave());
+    $('[data-act="save"]', c).onclick = save;
+
+    // Same bargain as the composer: unsaved changes are asked about, not lost.
+    c.leave = leave;
+    function leave() {
+      if (!c.dirty()) return openDetail(it);
+      if ($(".discard", c)) return;
+      const row = el("div", "discard", `<span class="grow">Throw away these changes?</span>
+        <button class="btn-t del" type="button" data-act="drop">Throw away</button>
+        <button class="btn-t" type="button" data-act="stay">Keep editing</button>`);
+      $(".actions", c).before(row);
+      $('[data-act="drop"]', row).onclick = () => { c.dirty = () => false; openDetail(it); };
+      $('[data-act="stay"]', row).onclick = () => { row.remove(); $("#t", c).focus(); };
+    }
+
+    async function save() {
+      c.stopMic?.();
+      const title = $("#t", c).value.trim();
+      if (!title) {
+        $("#cardErr", c).textContent = "A title is the line the team reads first. Add one.";
+        $("#t", c).focus();
+        return;
+      }
+      it.title = title;
+      it.desc = $("#d", c).value.trim();
+      it.labels = $$('[data-l][aria-pressed="true"]', c).map((b) => b.dataset.l);
+      it.priority = $('[data-p][aria-pressed="true"]', c)?.dataset.p || null;
+      it.edited = Date.now();
+      c.dirty = () => false;
+      await persist();
+      render();
+      openDetail(it);
+      toast("Note updated.");
     }
   }
 

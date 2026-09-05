@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Notes can be edited after they are written: title, description, priority and
+  labels, with Tidy and the mic available the same way. What records where the
+  note was written — the element, the picture, the position — is left alone,
+  and the note says when it was last edited.
 - A written note is no longer thrown away by a stray click: clicking the page
   keeps the composer and says so. Escape and ✕ ask before discarding one, and
   still close an empty one without a question.

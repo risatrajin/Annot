@@ -129,3 +129,57 @@ test("Clear list is undoable, and asks nothing", async ({ demo, seed }) => {
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(2);
 });
+
+test("a note can be edited after it is written", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  await host(page).locator(".marker").first().click();
+  await host(page).locator('.card [data-act="edit"]').click();
+  const card = host(page).locator(".card");
+  await expect(card.locator("h4")).toHaveText("Edit #1");
+
+  await card.locator("#t").fill("Headline is three words too long");
+  await card.locator("#d").fill("Cut it to six.");
+  await card.locator('.chip[data-p="must"]').click();
+  await card.locator('.chip[data-l="Copy"]').click();
+  await card.locator('[data-act="save"]').click();
+
+  // Back to the note, with the changes on it.
+  await expect(card.locator("h4")).toHaveText("#1 Headline is three words too long");
+  await expect(card.locator(".msg")).toHaveText("Cut it to six.");
+  await expect(card.locator(".pill.must")).toHaveText("Must");
+  await expect(card.locator(".row").first()).toContainText("edited");
+  await expect(host(page).locator(".panel .item .t")).toHaveText("Headline is three words too long");
+
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].title).toBe("Headline is three words too long");
+  expect(saved[0].desc).toBe("Cut it to six.");
+  expect(saved[0].labels).toEqual(["Copy"]);
+  expect(saved[0].priority).toBe("must");
+  // What records where it was written is left alone.
+  expect(saved[0].element).toContain("Heading");
+  expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
+});
+
+test("an edit in progress is not thrown away by a stray click", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  await host(page).locator(".marker").first().click();
+  await host(page).locator('.card [data-act="edit"]').click();
+  const card = host(page).locator(".card");
+  await card.locator("#t").fill("Half an edit");
+
+  await page.locator("#pricing-copy").click();
+  await expect(card.locator("#t")).toHaveValue("Half an edit");
+
+  await card.locator('[data-act="cancel"]').first().click();
+  await expect(card.locator(".discard")).toContainText("Throw away these changes?");
+  await card.locator('[data-act="drop"]').click();
+
+  // Back to the note as it was.
+  await expect(host(page).locator(".card h4")).toHaveText("#1 Headline is too long");
+});

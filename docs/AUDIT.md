@@ -20,7 +20,7 @@ would try first.
 | **P1** | Escape does not close a modal unless focus is already inside it | [content.js:820](../extension/content.js#L820), [content.js:1033](../extension/content.js#L1033) |
 | **P1** | Clicking the backdrop does not close a modal | same |
 | ~~P1~~ | ~~"Add to list" with an empty title does nothing~~ — fixed | `keeps.spec.mjs` |
-| **P1** | No way to edit a note after writing it | detail card, [content.js:1518](../extension/content.js#L1518) |
+| ~~P1~~ | ~~No way to edit a note after writing it~~ — fixed | `keeps.spec.mjs` |
 | **P2** | A failed screenshot is silent — the note is saved without one | [content.js:1293](../extension/content.js#L1293) |
 | **P2** | A failed save is silent, and the note is gone on reload | [content.js:335](../extension/content.js#L335) |
 | **P2** | A failed preference or version write is silent and reverts on reload | [content.js:345](../extension/content.js#L345), [content.js:805](../extension/content.js#L805) |
