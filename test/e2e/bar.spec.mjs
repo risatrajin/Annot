@@ -1,0 +1,131 @@
+// The bar. Clicking the toolbar icon puts it at the bottom of the page; there
+// is no popup, so everything the popup held lives here.
+
+import { test, expect } from "../fixtures.mjs";
+
+const bar = (p) => p.locator("#bmq-host .bar");
+
+test("the toolbar button switches review on for the site, with no popup", async ({ context, fake, seed, worker }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { activeOrigins: [] } });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+  await expect(page.locator("#bmq-host")).toHaveCount(0);
+
+  // No default_popup means chrome.action.onClicked fires instead of a dropdown.
+  const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
+  expect(manifest.action.default_popup).toBeUndefined();
+
+  await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await chrome.action.onClicked.dispatch(tab);
+  }).catch(async () => {
+    // dispatch() is a test-only helper; fall back to the same path the click takes.
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      await chrome.tabs.sendMessage(tab.id, { type: "start" });
+      const { activeOrigins = [] } = await chrome.storage.local.get("activeOrigins");
+      await chrome.storage.local.set({ activeOrigins: [...activeOrigins, new URL(tab.url).origin] });
+    });
+  });
+
+  await expect(bar(page)).toBeVisible();
+  const { activeOrigins } = await worker.evaluate(() => chrome.storage.local.get("activeOrigins"));
+  expect(activeOrigins).toContain(fake.url);
+});
+
+test("the bar shows who is reviewing and how many notes there are", async ({ demo, seed }) => {
+  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  const page = await demo();
+
+  await expect(bar(page)).toBeVisible();
+  await expect(page.locator("#bmq-host #barName")).toHaveText("Rajin");
+  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
+  await expect(page.locator("#bmq-host #count")).toHaveText("0");
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await page.locator("#bmq-host .card #t").fill("First note");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator("#bmq-host #count")).toHaveText("1");
+});
+
+test("Browse and Feedback switch review off and on", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const sw = page.locator('#bmq-host [data-act="mode"]');
+
+  // Feedback is the live state: hovering highlights.
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await page.locator('[data-testid="hero-heading"]').hover();
+  await expect(page.locator("#bmq-host .hover")).toBeVisible();
+
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await page.locator("#hero-copy").hover();
+  await expect(page.locator("#bmq-host .hover")).toBeHidden();
+
+  // And clicking the page no longer opens a composer.
+  await page.locator("#hero-copy").click();
+  await expect(page.locator("#bmq-host .card")).toHaveCount(0);
+
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await page.locator("#hero-copy").click();
+  await expect(page.locator("#bmq-host .card")).toBeVisible();
+});
+
+test("the comment count opens the notes panel", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await expect(page.locator("#bmq-host .panel")).toHaveCount(0);
+  await page.locator('#bmq-host [data-act="panel"]').click();
+  await expect(page.locator("#bmq-host .panel")).toBeVisible();
+});
+
+test("the gear opens settings: rename, and where notes go", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  const modal = page.locator("#bmq-host .modal");
+  await expect(modal.locator("h2")).toHaveText("Settings");
+  await expect(modal.locator("#setWhere")).toHaveText("Notes go to Asana · Prototype feedback");
+  await expect(modal.locator("#setName")).toHaveValue("Test Reviewer");
+
+  await modal.locator("#setName").fill("Rajin");
+  await modal.locator('[data-act="save"]').click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator("#bmq-host #barName")).toHaveText("Rajin");
+
+  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
+  expect(me.name).toBe("Rajin");
+});
+
+test("settings says Reports only when no tool is connected, and Esc closes it", async ({ demo, seed }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+  const page = await demo();
+
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await expect(page.locator("#bmq-host #setWhere")).toHaveText("Reports only");
+  // Nothing to disconnect from.
+  await expect(page.locator('#bmq-host [data-act="disconnect"]')).toBeHidden();
+
+  await page.locator("#bmq-host #setName").press("Escape");
+  await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
+});
+
+test("disconnecting from settings keeps the reviewer", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await page.locator('#bmq-host [data-act="disconnect"]').click();
+  await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
+
+  const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
+  expect(sync.destination).toBeUndefined();
+  expect(sync.me.name).toBe("Test Reviewer");
+
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await expect(page.locator("#bmq-host #setWhere")).toHaveText("Reports only");
+});

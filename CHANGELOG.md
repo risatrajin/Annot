@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- No popup. Clicking the toolbar icon switches review on for the site you are
+  on, and a bar appears at the bottom of the page: avatar and name, a
+  Browse/Feedback switch, a settings gear, and the note count. Settings — your
+  name, where notes go, disconnect — moved into a modal on the bar.
 - Every reviewer gets an avatar, generated from their name: DiceBear's "Glyphs"
   style, vendored under CC BY 4.0 and drawn locally, so it works offline and
   fetches nothing. It shows in the popup, in the name modal as you type, and on

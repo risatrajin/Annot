@@ -23,6 +23,8 @@
   // A tool is connected and a place was chosen. Without it, BMQ makes reports
   // and never mentions sending.
   let linked = false;
+  let connected = false;
+  let destContainer = "";
   const liveStatus = new Map();
 
   const css = `
@@ -66,11 +68,28 @@
     .why.soft { color: #868685; }
     .pill.bug { background: #fbe3e4; color: #d03238; } .pill.design { background: #e2f6d5; color: #054d28; } .pill.copy { background: #fff3c4; color: #4a3b1c; } .pill.question { background: #dcf3ff; color: #0b4f6c; } .pill.idea { background: #ffe4cf; color: #7a3d00; } .pill.sent { background: #0e0f0c; color: #9fe870; }
     .msg { white-space: pre-wrap; font: 400 15px/22px Inter, sans-serif; margin: 10px 0 0; }
-    .fab { position: fixed; right: 20px; bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 6px; background: #0e0f0c; color: #fff; padding: 8px 8px 8px 16px; border-radius: 999px; box-shadow: 0 8px 30px rgba(14,15,12,.35); font: 600 13px/18px Inter, sans-serif; }
-    .fab .dot { width: 8px; height: 8px; border-radius: 50%; background: #9fe870; }
-    .fab button { border: 0; border-radius: 999px; padding: 7px 14px; font: 600 13px/18px Inter, sans-serif; background: #9fe870; color: #0e0f0c; }
-    .fab button.ghost { background: #2c2f2a; color: #fff; }
-    .fab button.ghost.on { background: #fff; color: #0e0f0c; }
+    /* The bar. Sits at the bottom of the page; there is no popup. */
+    .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      min-width: 720px; max-width: calc(100vw - 40px); background: #353739; color: #fff; padding: 8px 16px 8px 10px; border-radius: 50px; box-shadow: 0 10px 34px rgba(0,0,0,.35); }
+    .bar .grp { display: flex; align-items: center; gap: 20px; }
+    .bar .who { display: flex; align-items: center; gap: 8px; }
+    .bar .who .av { width: 26px; height: 26px; border-radius: 80px; overflow: hidden; flex: none; display: block; }
+    .bar .who .nm { font: 500 16px/normal Inter, sans-serif; color: #fff; white-space: nowrap; }
+    .bar .rule { width: 1px; height: 16px; background: rgba(255,255,255,.45); flex: none; }
+    .bar .tools { display: flex; align-items: center; gap: 9px; }
+    .bar .ico { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; display: block; flex: none; }
+    .bar .ico img { display: block; width: 100%; height: 100%; }
+    .bar .ico[disabled] { cursor: default; }
+    .bar .right { display: flex; align-items: center; gap: 16px; }
+    .bar .mode { display: flex; align-items: center; gap: 10px; }
+    .bar .mode span { font: 400 14px/normal Inter, sans-serif; white-space: nowrap; }
+    .bar .mode .off { color: rgba(255,255,255,.4); }
+    .bar .mode .on { color: #fff; }
+    .bar .sw { width: 44px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: #585d61; position: relative; flex: none; transition: background .15s; }
+    .bar .sw[aria-checked="true"] { background: #99ff5d; }
+    .bar .sw i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #f4f4f4; box-shadow: 0 1px 2px rgba(0,0,0,.4); transition: left .15s; }
+    .bar .sw[aria-checked="true"] i { left: 23px; }
+    .bar .count { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #fff; font: 400 16px/normal Inter, sans-serif; }
     .panel { position: fixed; top: 0; right: 0; width: 380px; height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
     .ph { padding: 20px 24px 12px; display: flex; align-items: center; gap: 10px; }
     .ph h3 { margin: 0; font: 900 24px/28px Inter, sans-serif; letter-spacing: -.02em; flex: 1; }
@@ -106,6 +125,7 @@
     .modal input[type=text] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px Inter, sans-serif; }
     .modal input:focus { outline: 2px solid #9fe870; outline-offset: 0; }
     .modal .btn-p { width: 100%; margin-top: 16px; }
+    .modal .x { position: absolute; top: 18px; right: 18px; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px Inter, sans-serif; color: #868685; text-align: center; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px Inter, sans-serif; color: #454745; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
@@ -128,6 +148,8 @@
     const s = await send({ type: "settings" });
     me = s.me || null;
     linked = !!s.linked;
+    connected = !!s.connected;
+    destContainer = s.container?.name || "";
     if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
     const host = el("div"); host.id = "bmq-host"; host.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
@@ -138,9 +160,8 @@
     root.appendChild(Object.assign(el("style"), { textContent: css }));
     ui.layer = el("div", "layer");
     ui.hover = el("div", "hover", `<span class="tag"></span>`); ui.hover.hidden = true;
-    ui.fab = el("div", "fab", `<span class="dot"></span><span id="count">BMQ</span><button class="ghost on" data-act="mode" title="Toggle review mode">Review on</button><button data-act="panel">Notes</button>`);
-    ui.fab.addEventListener("click", (e) => { const a = e.target.closest("[data-act]")?.dataset.act; if (a === "mode") toggleMode(); if (a === "panel") togglePanel(); });
-    root.append(ui.layer, ui.hover, ui.fab);
+    ui.bar = buildBar();
+    root.append(ui.layer, ui.hover, ui.bar);
     document.addEventListener("mousemove", onMove, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
@@ -151,6 +172,53 @@
     if (!me) return askWhoIsReviewing();
     render();
     hintOnce("reviewOn", HINTS.reviewOn);
+  }
+
+  const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
+
+  /**
+   * The bar. Clicking the toolbar icon is what puts it here; there is no popup,
+   * so everything the popup used to hold lives on it.
+   */
+  function buildBar() {
+    const bar = el("div", "bar", `
+      <div class="grp">
+        <div class="who"><span class="av" id="barAv"></span><span class="nm" id="barName"></span></div>
+        <span class="rule"></span>
+        <div class="tools">
+          <button class="ico" data-act="desktop" title="Desktop width" disabled><img src="${iconUrl("monitor")}" alt="Desktop"></button>
+          <button class="ico" data-act="mobile" title="Mobile width — not wired up yet" disabled><img src="${iconUrl("smart-phone")}" alt="Mobile"></button>
+          <button class="ico" data-act="settings" title="Settings"><img src="${iconUrl("setting")}" alt="Settings"></button>
+        </div>
+      </div>
+      <div class="right">
+        <div class="mode">
+          <span class="off" id="browseLabel">Browse</span>
+          <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><i></i></button>
+          <span class="on" id="feedbackLabel">Feedback</span>
+        </div>
+        <button class="count" data-act="panel" title="Notes"><img src="${iconUrl("comment")}" alt="" width="20" height="20"><span id="count">0</span></button>
+      </div>`);
+
+    bar.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "mode") toggleMode();
+      if (act === "panel") togglePanel();
+      if (act === "settings") openSettings();
+    });
+    return bar;
+  }
+
+  /** Browse vs Feedback: the same review switch the fab used to carry. */
+  function paintBar() {
+    if (!ui.bar) return;
+    $("#barAv", ui.bar).innerHTML = BMQAvatar.avatarSvg(me?.name || "");
+    $("#barName", ui.bar).textContent = me?.name || "";
+    const sw = $('[data-act="mode"]', ui.bar);
+    sw.setAttribute("aria-checked", String(review));
+    $("#browseLabel", ui.bar).className = review ? "off" : "on";
+    $("#feedbackLabel", ui.bar).className = review ? "on" : "off";
+    $("#count", ui.bar).textContent = String(items.length);
   }
 
   function unmount() {
@@ -208,7 +276,64 @@
     });
   }
 
-  function toggleMode() { review = !review; const b = $('[data-act="mode"]'); b.textContent = review ? "Review on" : "Review off"; b.classList.toggle("on", review); ui.hover.hidden = true; closeCard(); }
+  /**
+   * Settings, from the gear on the bar. The popup used to hold this: who you
+   * are, where notes go, and how to disconnect.
+   */
+  function openSettings() {
+    if ($(".modal")) return;
+    const m = el("div", "modal", `<form class="box">
+      <button class="x" data-act="close" aria-label="Close">✕</button>
+      <h2>Settings</h2>
+      <p class="lede">Notes on this site are kept in this browser under your name.</p>
+      <div class="preview"><span class="av" id="setAv">${BMQAvatar.avatarSvg(me?.name || "")}</span><span id="setWhere"></span></div>
+      <label for="setName">Your name</label>
+      <input type="text" id="setName" maxlength="80" autocomplete="name" value="${esc(me?.name || "")}">
+      <button class="btn-p" type="submit" data-act="save">Save</button>
+      <button class="btn-t" type="button" data-act="disconnect" style="width:100%;margin-top:8px">Disconnect ${esc(dest.name)}</button>
+    </form>`);
+    root.appendChild(m);
+    m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") m.remove(); });
+
+    const input = $("#setName", m);
+    const where = $("#setWhere", m);
+    where.textContent = linked ? `Notes go to ${dest.name} · ${destContainer}` : "Reports only";
+    $('[data-act="disconnect"]', m).hidden = !connected;
+
+    // The avatar follows the name as it is typed, same as the first run.
+    input.addEventListener("input", () => { $("#setAv", m).innerHTML = BMQAvatar.avatarSvg(input.value.trim()); });
+    $('[data-act="close"]', m).onclick = () => m.remove();
+
+    $('[data-act="disconnect"]', m).onclick = async () => {
+      await send({ type: "disconnect" });
+      m.remove();
+      await refreshSettings();
+    };
+
+    $("form", m).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) return input.focus();
+      const r = await send({ type: "set-reviewer", name });
+      if (!r?.ok) return;
+      me = r.me;
+      m.remove();
+      render();
+    });
+  }
+
+  /** Re-reads what background.js knows and repaints. */
+  async function refreshSettings() {
+    const s = await send({ type: "settings" });
+    me = s.me || me;
+    linked = !!s.linked;
+    connected = !!s.connected;
+    destContainer = s.container?.name || "";
+    if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
+    render();
+  }
+
+  function toggleMode() { review = !review; ui.hover.hidden = true; closeCard(); paintBar(); }
   function togglePanel(force) { panelOpen = force ?? !panelOpen; ui.panel?.remove(); ui.panel = null; if (panelOpen) renderPanel(); }
   function onKey(e) { if (e.key === "Escape") { closeCard(); } }
 
@@ -310,9 +435,9 @@
     async function submit() {
       const title = $("#t", c).value.trim(); if (!title) return $("#t", c).focus();
       const btn = $('[data-act="add"]', c); btn.disabled = true; btn.textContent = "Capturing…";
-      c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.fab.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
+      c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.bar.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
       const shot = await screenshot(d).catch(() => null);
-      ui.fab.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
+      ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       items.push({ id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
         page_url: location.href, page_title: document.title, author_name: me.name, created: Date.now(), sent: null });
@@ -395,7 +520,7 @@
     const { hints = {} } = await chrome.storage.local.get("hints");
     if (hints[id]) return;
     await chrome.storage.local.set({ hints: { ...hints, [id]: Date.now() } });
-    const b = showBubble({ ...body, anchor: ui.fab });
+    const b = showBubble({ ...body, anchor: ui.bar });
     setTimeout(() => { if (bubble === b) clearBubble(); }, 9000);
   }
 
@@ -410,7 +535,7 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); if (panelOpen) renderPanel(); const n = items.filter((i) => !i.sent).length; $("#count").textContent = !linked ? (items.length ? `${items.length} note${items.length === 1 ? "" : "s"}` : "BMQ") : n ? `${n} to send` : items.length ? "All sent" : "BMQ"; }
+  function render() { renderMarkers(); if (panelOpen) renderPanel(); paintBar(); }
   function renderMarkers() {
     if (!root) return;
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());

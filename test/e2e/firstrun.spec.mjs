@@ -24,7 +24,7 @@ test("the first review asks who is reviewing, and saves it", async ({ context, f
   await start.click();
 
   await expect(modal).toHaveCount(0);
-  await expect(host(page).locator(".fab")).toBeVisible();
+  await expect(host(page).locator(".bar")).toBeVisible();
 
   const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
   expect(me).toEqual({ name: "Ada" });
@@ -53,11 +53,11 @@ test("the name is asked for once, ever", async ({ context, fake, seed }) => {
 
   // Same site again, and a different one: no modal either time.
   await page.reload();
-  await expect(host(page).locator(".fab")).toBeVisible();
+  await expect(host(page).locator(".bar")).toBeVisible();
   await expect(host(page).locator(".modal")).toHaveCount(0);
 
   await page.goto(`${fake.url}/demo/index.html?second=1`);
-  await expect(host(page).locator(".fab")).toBeVisible();
+  await expect(host(page).locator(".bar")).toBeVisible();
   await expect(host(page).locator(".modal")).toHaveCount(0);
 });
 
@@ -67,7 +67,7 @@ test("notes carry the name that was typed", async ({ context, fake, seed }) => {
   await page.goto(fake.demoUrl);
   await host(page).locator("#who").fill("Ada");
   await host(page).locator("#who").press("Enter");
-  await expect(host(page).locator(".fab")).toBeVisible();
+  await expect(host(page).locator(".bar")).toBeVisible();
 
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator(".card #t").fill("Headline is too long");

@@ -94,6 +94,31 @@ async function setReviewer(name) {
   return { name: clean };
 }
 
+// ---- the toolbar button ---------------------------------------------------
+// There is no popup. Clicking the icon switches review on for the site in the
+// active tab, and the bar appears at the bottom of the page itself.
+
+async function toggleReview(tab) {
+  let origin;
+  try { origin = new URL(tab.url).origin; } catch { return; }
+  if (!/^https?:/.test(origin)) return; // nothing to review on a browser page
+
+  const { activeOrigins = [] } = await chrome.storage.local.get("activeOrigins");
+  const on = activeOrigins.includes(origin);
+  await chrome.storage.local.set({ activeOrigins: on ? activeOrigins.filter((o) => o !== origin) : [...activeOrigins, origin] });
+
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type: on ? "stop" : "start" });
+  } catch {
+    // The content script is not in this tab yet — a page that was already open
+    // when BMQ was installed, say.
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["glyphs.js", "avatar.js", "content.js"] });
+    if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" });
+  }
+}
+
+chrome.action.onClicked.addListener(toggleReview);
+
 // ---- pacing and retries ---------------------------------------------------
 // A destination answers 429 when the reviewer goes over its rate limit, and 5xx
 // when it is having a bad day. Both are worth waiting out rather than failing

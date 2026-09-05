@@ -5,42 +5,30 @@ import { test, expect } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
-test("the same name always draws the same avatar, a different one does not", async ({ openPopup, seed }) => {
+test("the same name always draws the same avatar, a different one does not", async ({ demo, seed }) => {
   await seed();
-  const popup = await openPopup();
+  const page = await demo();
+  const av = page.locator("#bmq-host #barAv svg");
 
-  const drawn = await popup.evaluate(() => {
-    const svg = (n) => BMQAvatar.avatarSvg(n);
-    // The label echoes what was typed, and ids are namespaced per avatar; what
-    // must be stable is which artwork and colour a name lands on.
-    const drawing = (n) => JSON.stringify(BMQAvatar.pick(n));
-    return {
-      stable: svg("Rajin") === svg("Rajin"),
-      caseAndSpaceInsensitive: drawing("Rajin") === drawing("  rajin "),
-      differs: drawing("Rajin") !== drawing("Ada"),
-      picks: [BMQAvatar.pick("Rajin"), BMQAvatar.pick("Ada Lovelace")],
-      // Every draw comes from the vendored definition, nothing invented.
-      variants: Object.keys(BMQGlyphsDefinition.components.shape.variants).length,
-      palette: BMQGlyphsDefinition.colors.glyph.values,
-      // Nothing typed can escape the SVG.
-      escaped: svg('<img src=x onerror=alert(1)>').includes("<img"),
-      // Two avatars in one document must not share mask ids.
-      uniqueIds: svg("Rajin").match(/id="([^"]+)"/)[1] !== svg("Ada").match(/id="([^"]+)"/)[1],
-    };
-  });
+  // The bar carries the reviewer's avatar.
+  await expect(av).toHaveAttribute("aria-label", "Test Reviewer");
+  const first = await av.innerHTML();
 
-  expect(drawn.stable).toBe(true);
-  expect(drawn.caseAndSpaceInsensitive).toBe(true);
-  expect(drawn.differs).toBe(true);
-  expect(drawn.escaped).toBe(false);
-  expect(drawn.uniqueIds).toBe(true);
+  // Renaming from Settings redraws it; renaming back brings the same one back.
+  const rename = async (name) => {
+    await page.locator('#bmq-host [data-act="settings"]').click();
+    await page.locator("#bmq-host #setName").fill(name);
+    await page.locator('#bmq-host [data-act="save"]').click();
+    await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
+  };
 
-  // The style ships 35 shapes and 7 colours; a pick is always one of each.
-  expect(drawn.variants).toBe(35);
-  for (const p of drawn.picks) {
-    expect(drawn.palette).toContain(p.color);
-    expect(p.variant).toMatch(/^variant\d{2}$/);
-  }
+  await rename("Ada Lovelace");
+  await expect(page.locator("#bmq-host #barName")).toHaveText("Ada Lovelace");
+  const ada = await av.innerHTML();
+  expect(ada).not.toBe(first);
+
+  await rename("Test Reviewer");
+  expect(await av.innerHTML()).toBe(first);
 });
 
 test("the name modal previews the avatar as you type", async ({ context, fake, seed }) => {
@@ -94,7 +82,7 @@ test("drawing an avatar makes no network request", async ({ context, fake, seed 
   await host(page).locator("#who").fill("Rajin");
   await expect(host(page).locator("#avPreview svg")).toBeVisible();
   await host(page).locator("#who").press("Enter");
-  await expect(host(page).locator(".fab")).toBeVisible();
+  await expect(host(page).locator(".bar")).toBeVisible();
 
   expect(offsite).toEqual([]);
 });

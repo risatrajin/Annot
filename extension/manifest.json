@@ -24,8 +24,7 @@
     "type": "module"
   },
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "BMQ"
+    "default_title": "BMQ \u2014 review this page"
   },
   "content_scripts": [
     {
@@ -44,7 +43,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "report.html"
+        "report.html",
+        "icons/ui/*.svg"
       ],
       "matches": [
         "<all_urls>"

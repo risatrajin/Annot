@@ -119,8 +119,8 @@ test("a subtask created before the tab lost the answer is not created twice", as
     await chrome.storage.local.set({ [key]: notes });
   }, fake.url);
   await page.reload();
-  await page.locator("#bmq-host .fab").waitFor();
-  await host(page).locator('.fab [data-act="panel"]').click();
+  await page.locator("#bmq-host .bar").waitFor();
+  await host(page).locator(".bar [data-act=\"panel\"]").click();
   await expect(host(page).locator('.panel [data-act="send"]')).toHaveText("Send 1 to Asana");
 
   await host(page).locator('.panel [data-act="send"]').click();

@@ -136,7 +136,7 @@ export const test = base.extend({
     await use(async () => {
       const page = context.pages()[0] ?? (await context.newPage());
       await page.goto(fake.demoUrl);
-      await page.locator("#bmq-host .fab").waitFor();
+      await page.locator("#bmq-host .bar").waitFor();
       return page;
     });
   },
@@ -156,19 +156,6 @@ export const test = base.extend({
     await page?.close();
   },
 
-  // Opens popup.html in a background tab so the demo page stays the active tab,
-  // which is what chrome.tabs.query sees when the real popup is open.
-  openPopup: async ({ context, worker, extensionId }, use) => {
-    await use(async () => {
-      const url = `chrome-extension://${extensionId}/popup.html`;
-      const [page] = await Promise.all([
-        context.waitForEvent("page"),
-        worker.evaluate((u) => chrome.tabs.create({ url: u, active: false }), url),
-      ]);
-      await page.waitForLoadState();
-      return page;
-    });
-  },
 });
 
 /** All calls the fake Asana has seen, in order. */

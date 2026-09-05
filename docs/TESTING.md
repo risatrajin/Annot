@@ -20,7 +20,7 @@ Run it before every commit.
 | --- | --- |
 | `test/fake-asana.mjs` | Node HTTP server: the Asana REST endpoints `background.js` calls, the OAuth authorize/token endpoints, a static prototype page at `/demo/`, and a `/__test/*` control plane. Records every request. Rejects anything without a known `Authorization: Bearer` token. |
 | `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
-| `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page, `openPopup()` for the popup. |
+| `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, plus a tall section so scrolling can be tested. |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
@@ -41,9 +41,6 @@ Run it before every commit.
 4. **The overlay** lives in a shadow root that is `closed` in production. Tests
    seed `local.bmqDebug = true`, which opens it, so ordinary Playwright
    selectors reach inside: `page.locator("#bmq-host").locator(".fab")`.
-5. **The popup** is opened in a *background* tab via `chrome.tabs.create({
-   active: false })`, so `chrome.tabs.query({ active: true })` still returns the
-   prototype — the same thing the real popup sees.
 
 ## Control plane
 
@@ -73,9 +70,10 @@ In-process tests reach the same state directly through the `fake` fixture
 - `firstrun.spec.mjs` — the name modal: it appears on the first review, saves
   through background.js, submits on Enter, and is never shown again once a name
   exists.
-- `popup.spec.mjs` — the line before a name exists, the two status lines after,
-  turning review on for a site, disconnect keeping the reviewer, and changing
-  the reviewer's name from Edit.
+- `bar.spec.mjs` — the toolbar button switching review on with no popup, the
+  bar's name, avatar and note count, the Browse/Feedback switch, the count
+  opening the panel, and the settings modal: rename, where notes go, Esc, and
+  disconnect keeping the reviewer.
 - `auth.spec.mjs` — the OAuth round trip through `launchWebAuthFlow` (PKCE
   challenge and verifier are both asserted), proactive refresh of an expired
   access token, 401 → refresh → retry, a dead refresh token disconnecting with
@@ -91,8 +89,8 @@ In-process tests reach the same state directly through the `fake` fixture
   the shim by the same destination-blind driver: interface shape, connect,
   containers, an idempotent parent, an item whose `BMQ ref:` survives a
   round trip, tag and attach. Then a whole batch sent through the shim, retry
-  and resume through the shim, and the popup listing not-yet-ready
-  destinations as disabled.
+  and resume through the shim, and a catalogued destination being offered on
+  its own.
 
 
 

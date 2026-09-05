@@ -16,20 +16,21 @@ BMQ is a Chrome extension (Manifest V3) for reviewing live prototypes. A reviewe
 
 ```
 extension/
-  manifest.json        MV3. permissions: identity, storage, unlimitedStorage, activeTab, tabs, scripting. host_permissions: <all_urls> (needed for captureVisibleTab + injecting on any prototype URL) and https://app.asana.com/*
+  manifest.json        MV3. No action.default_popup: clicking the toolbar icon fires chrome.action.onClicked, which switches review on for the active tab. permissions: identity, storage, unlimitedStorage, activeTab, tabs, scripting. host_permissions: <all_urls> (needed for captureVisibleTab + injecting on any prototype URL) and https://app.asana.com/*
   background.js        Service worker (type: module). Destination-neutral core: pacing, retries, credential storage and renewal, the resumable send loop, captureVisibleTab, opening the report tab. Knows no destination's API.
   destinations/
-    index.js           ADAPTERS (what works) and CATALOG (what the popup lists, including "coming soon").
+    index.js           ADAPTERS (what works) and CATALOG (what the connect flow lists, including "coming soon").
     asana.js           The Asana adapter. The only file that knows Asana's REST shape.
   glyphs.js            DiceBear's "Glyphs" style definition, vendored under CC BY 4.0 (Matt Houser). Generated data; do not hand-edit — re-fetch api.dicebear.com/10.x/glyphs/definition.json instead.
-  avatar.js            Renders glyphs.js: hashes the reviewer's name to one of its 35 shapes and 7 colours, and emits an SVG. Loaded before content.js and by the popup. Nothing is fetched at runtime.
-  content.js           Overlay in a closed shadow DOM: hover detection, composer card, markers, side panel, report HTML, modals and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
-  popup.html/.js       Avatar, "Reviewing as <name> · Reports only" or "· Notes go to <project>", an Edit for the name, and the review toggle. Before a name exists: "Open a prototype and press Review this page".
+  avatar.js            Renders glyphs.js: hashes the reviewer's name to one of its 35 shapes and 7 colours, and emits an SVG. Loaded before content.js. Nothing is fetched at runtime.
+  content.js           Overlay in a closed shadow DOM: the bar, hover detection, composer card, markers, side panel, report HTML, modals and one-time hints. Sleeps unless the origin is in activeOrigins. Names the destination from settings, never hard-coded.
   report.html/.js      Renders the HTML report from storage; "Save as PDF" = window.print().
-  icons/
+  icons/               Extension icons, plus icons/ui/*.svg — the bar's icons, exported from the Figma source.
 ```
 
 Storage keys: `sync`: destination (`{kind, auth, container}` — `auth` is whatever the adapter returned from `connect()` and is opaque to the core; `container` is `{id, name, group}`), me (`{id, name, email, groups[]}`). Older shapes are migrated on read: a bare `token` string from 0.1.0, and `auth` + `project`/`projectName`/`workspace`/`workspaces` from 0.2.0. `local`: activeOrigins (string[]), `notes:<origin>` (Note[]), pendingReport (string), hints (`{reviewOn, firstNote, firstSend}` — each written the first time that hint is shown, so it never shows again), bmqDebug (opens the shadow root for tests). `me` may be just `{name}` before any tool is connected; disconnecting a tool keeps the name. Any `sync.onboarding` an older build left behind is ignored.
+
+No popup. Clicking the toolbar icon switches review on for the site in the active tab, and a bar appears at the bottom of the page: avatar and name, a Browse/Feedback switch, a settings gear, and the note count. Everything the popup used to hold lives on the bar or in its settings modal.
 
 First run: no page of its own, nothing opens on install. The first time review is switched on, the overlay puts one modal over the page asking who is reviewing; a name in `sync.me` is what "already set up" means, and it is never asked again. Connecting a tool is a separate modal, never part of the first run.
 
@@ -52,7 +53,7 @@ To add one, write `extension/destinations/<kind>.js` exporting an object with:
 | Member | What it does |
 | --- | --- |
 | `id`, `name` | The storage key and the name shown to the reviewer. |
-| `words` | `{ container, parent, item }` — the destination's own nouns ("project/task/subtask", "board/column/card"). The popup and panel borrow them. |
+| `words` | `{ container, parent, item }` — the destination's own nouns ("project/task/subtask", "board/column/card"). The bar and panel borrow them. |
 | `limits` | Optional `{ perMinute, uploadGapMs }`. The core does the waiting. |
 | `authMethods(config)` | The ways in this build supports: `{ id: "oauth" \| "pat", label, link?, field?, placeholder?, help? }`. Return only what is usable — an OAuth entry needs a client id. |
 | `authorize(ctx)` | The request headers for `ctx.auth`. The only place a credential is read. |

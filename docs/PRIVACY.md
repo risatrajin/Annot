@@ -10,6 +10,6 @@ BMQ is a browser extension for leaving design feedback on live web pages and sen
 
 **What BMQ does not do.** No analytics, no tracking, no advertising, no servers of our own. We never see your notes, screenshots, or credentials.
 
-**Removing your data.** Use "Clear list" in the panel to delete notes for a site, "Disconnect" in the popup to remove your Asana credential, or uninstall the extension to remove everything.
+**Removing your data.** Use "Clear list" in the panel to delete notes for a site, "Disconnect" in the bar's settings to remove your Asana credential, or uninstall the extension to remove everything.
 
 **Contact.** [your email]
