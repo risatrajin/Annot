@@ -1,0 +1,111 @@
+// The escaping, the guards and the links. Every one of these was a finding in
+// docs/AUDIT-CODE.md.
+
+import { test, expect } from "../fixtures.mjs";
+
+const host = (p) => p.locator("#bmq-host");
+const NASTY = 'x"><img src=x onerror="document.title=\'PWNED\'">';
+
+test("a label is text, never markup", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { reports: { labels: ["Bug", NASTY] } } } });
+  const page = await demo();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+  await expect(card.locator(".chip[data-l]")).toHaveCount(2);
+  // Nothing was smuggled in as an element, and nothing ran.
+  await expect(card.locator("img")).toHaveCount(0);
+  expect(await page.title()).not.toBe("PWNED");
+  await expect(card.locator(".chip[data-l]").nth(1)).toHaveText(NASTY);
+
+  // The same label on a note, in the panel and on its detail card.
+  await card.locator(".chip[data-l]").nth(1).click();
+  await card.locator("#t").fill("A note with an awkward label");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .item img")).toHaveCount(0);
+
+  await host(page).locator(".marker").first().click();
+  await expect(host(page).locator(".card .pill").last()).toHaveText(NASTY);
+  await expect(host(page).locator(".card .shots img")).toHaveCount(1); // the screenshot, and nothing else
+  expect(await page.title()).not.toBe("PWNED");
+});
+
+test("a label does not borrow another pill's colour", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { reports: { labels: ["Bug", "sent", "Copy edit"] } } } });
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+  await card.locator("#t").fill("One");
+  for (const l of ["sent", "Copy edit"]) await card.locator(`.chip[data-l="${l}"]`).click();
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  const classes = await host(page).locator(".panel .item .m .pill").evaluateAll((n) => n.map((x) => x.className));
+  // "sent" is a state; a label called sent is still just a label, and a
+  // two-word label is one class, not two.
+  expect(classes).toEqual(["pill", "pill"]);
+});
+
+test("the report only carries pictures BMQ made", async ({ demo, seed, worker, fake }) => {
+  await seed({
+    local: {
+      [`notes:${fake.url}`]: [{
+        id: "n-1", title: "Planted", desc: "", labels: [], priority: null,
+        resolved: false, resolvedBy: null, resolvedAt: null, element: "Heading", selector: "h1",
+        rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40,
+        // Not a picture: what a tampered store could hold.
+        screenshot: 'data:text/html,<img src=x onerror="document.title=\'PWNED\'">',
+        meta: { browser: "Chrome/1", viewport: "800x600" },
+        page_url: `${fake.url}/demo/index.html`, page_title: "Acme",
+        author_name: "Test Reviewer", created: Date.now(), sent: null,
+      }],
+    },
+  });
+  const page = await demo();
+  await host(page).locator('[data-act="panel"]').click();
+
+  const [report] = await Promise.all([
+    page.context().waitForEvent("page"),
+    host(page).locator('.panel [data-act="report"]').click(),
+  ]);
+  await report.waitForLoadState();
+  await expect(report.locator("section.note")).toHaveCount(1);
+  await expect(report.locator("section.note img")).toHaveCount(0);
+  expect(await report.title()).toContain("Prototype review");
+});
+
+test("links out of BMQ do not hand over the tab", async ({ demo, seed, fake }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("One");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await host(page).locator('.panel [data-act="send"]').click();
+  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+
+  await host(page).locator(".marker").first().click();
+  const link = host(page).locator('.card a[target="_blank"]');
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+
+  // The cover over an embedded page links to the frame's own address, which
+  // the page under review wrote.
+  await expect(host(page).locator(".frame .lab a")).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+test("a frame that points somewhere BMQ will not follow gets no link", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.evaluate(() => {
+    const f = document.querySelector("#embedded-prototype");
+    f.src = "javascript:void(0)";
+  });
+  await page.waitForTimeout(500);
+  await host(page).locator('.bar [data-act="mode"]').click(); // repaint the covers
+  await host(page).locator('.bar [data-act="mode"]').click();
+
+  await expect(host(page).locator(".frame")).toHaveCount(1);
+  await expect(host(page).locator(".frame .lab")).toHaveText("Embedded page");
+  await expect(host(page).locator(".frame .lab a")).toHaveCount(0);
+});

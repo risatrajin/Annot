@@ -15,15 +15,15 @@ with an inconsistent hand on the escape helper.
 
 | | Finding | Kind |
 | --- | --- | --- |
-| **P1** | A label is written into the page unescaped — `<img onerror>` in a label runs | bug + security |
-| **P2** | A label becomes a CSS class, so "Copy edit" is two classes and "sent" steals a state's styling | bug |
-| **P2** | `send()` has no guard: after the extension reloads, all 23 call sites throw | bug |
-| **P2** | Any page can stand BMQ down with one `bmq:claim` event | security |
-| **P3** | `target="_blank"` with no `rel="noopener noreferrer"` | security |
-| **P3** | An iframe's `src` becomes a link `href` with no scheme check | security |
-| **P3** | Screenshot data URLs go into the report unescaped and unvalidated | security |
+| ~~P1~~ | ~~A label is written into the page unescaped~~ — fixed (`hardening.spec.mjs`) | bug + security |
+| ~~P2~~ | ~~A label becomes a CSS class~~ — fixed (`hardening.spec.mjs`) | bug |
+| ~~P2~~ | ~~`send()` has no guard~~ — fixed: one catch, one sentence | bug |
+| ~~P2~~ | ~~Any page can stand BMQ down with one `bmq:claim` event~~ — fixed: the claim is signed (`bar.spec.mjs`) | security |
+| ~~P3~~ | ~~`target="_blank"` with no `rel`~~ — fixed | security |
+| ~~P3~~ | ~~An iframe's `src` becomes a link with no scheme check~~ — fixed: `safeUrl()` | security |
+| ~~P3~~ | ~~Screenshot data URLs go into the report unvalidated~~ — fixed: `safeShot()` | security |
 | **P3** | An iframe that resizes or loads late keeps the cover it had | bug |
-| **P3** | Per-mount state (`drawn`, `liveStatus`, `undone`) is never reset | bug |
+| ~~P3~~ | ~~Per-mount state is never reset~~ — fixed: `unmount()` clears it | bug |
 | **P3** | `content.js` is 2,491 lines; `openSettings` alone is 246 | code |
 | **P3** | The composer and the editor duplicate their fields, chips and discard row | code |
 | **P3** | No linter, so none of the above was going to be caught mechanically | code |

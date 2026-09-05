@@ -10,11 +10,27 @@
   // how a new instance tells any older one to stand down.
   const CLAIM = "bmq:claim";
   let claiming = false;
-  document.addEventListener(CLAIM, () => { if (!claiming) unmount(); });
+  // The page shares this document, so it can dispatch this event too — and
+  // standing BMQ down used to be one line of page script. The token lives in
+  // extension storage, which the page cannot read.
+  let claimToken = null;
+  document.addEventListener(CLAIM, (e) => {
+    if (claiming || !claimToken || e.detail !== claimToken) return;
+    unmount();
+  });
 
-  function claim() {
+  /** Reads (or mints) the token, then tells any older instance to stand down. */
+  async function claim() {
+    try {
+      const { bmqClaim } = await chrome.storage.local.get("bmqClaim");
+      claimToken = bmqClaim || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      if (!bmqClaim) await chrome.storage.local.set({ bmqClaim: claimToken });
+    } catch {
+      // Storage is gone (the extension was reloaded): sweeping still works.
+      claimToken = null;
+    }
     claiming = true;
-    document.dispatchEvent(new CustomEvent(CLAIM));
+    if (claimToken) document.dispatchEvent(new CustomEvent(CLAIM, { detail: claimToken }));
     claiming = false;
     // And sweep up after any instance that died without unmounting.
     document.querySelectorAll("#bmq-host").forEach((n) => n.remove());
@@ -29,8 +45,31 @@
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   const SITE = location.hostname;
   const KEY = "notes:" + location.origin;
-  const send = (msg) => chrome.runtime.sendMessage(msg);
+  /**
+   * Every message to background.js. chrome.runtime.sendMessage rejects when
+   * the extension has been reloaded or updated under an open tab, and there
+   * are two dozen call sites: catching it here is what stops each of them
+   * rejecting into nothing.
+   */
+  const send = async (msg) => {
+    try {
+      return await chrome.runtime.sendMessage(msg);
+    } catch (err) {
+      const gone = /context invalidated|Receiving end does not exist/i.test(err.message || "");
+      return { ok: false, error: gone ? "BMQ was reloaded. Refresh this page to carry on." : err.message };
+    }
+  };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  /**
+   * A link BMQ is willing to offer. Escaping keeps a URL inside its attribute;
+   * it does nothing about what the URL then does, and some of these addresses
+   * are written by the page under review (an iframe's src).
+   */
+  const safeUrl = (url) => {
+    try { return /^https?:$/.test(new URL(url, location.href).protocol) ? url : ""; } catch { return ""; }
+  };
+  /** A picture BMQ made: a JPEG or PNG data URL, and nothing else. */
+  const safeShot = (url) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(url || "")) ? url : "");
   const when = (ts) => { const m = (Date.now() - ts) / 6e4; return m < 1 ? "just now" : m < 60 ? `${Math.round(m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : new Date(ts).toLocaleDateString(); };
   const stamp = () => new Date().toISOString().slice(0, 10);
 
@@ -41,6 +80,15 @@
   const here = () => routeOf(location.href);
   const onThisRoute = (it) => routeOf(it.page_url) === here();
   const sentence = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
+  // A label is the reviewer's own words: it is text, never markup, and never a
+  // class name of its own — "Copy edit" would be two classes, and a label
+  // called "sent" or "failed" would take a state's styling.
+  const KNOWN_LABELS = ["bug", "design", "copy", "question", "idea"];
+  const labelClass = (l) => {
+    const slug = String(l || "").trim().toLowerCase();
+    return KNOWN_LABELS.includes(slug) ? ` ${slug}` : "";
+  };
+  const labelPill = (l) => `<span class="pill${labelClass(l)}">${esc(l)}</span>`;
 
   // ---- dictation ------------------------------------------------------------
   // Chrome's Web Speech API. It hands back words, not audio: no recording is
@@ -404,7 +452,7 @@
 
   /** The reviewer's picture if they uploaded one, otherwise the generated one. */
   const avatarFor = (name, uploaded) =>
-    uploaded ? `<img src="${esc(uploaded)}" alt="${esc(name || "Reviewer")}" width="100" height="100">` : BMQAvatar.avatarSvg(name);
+    safeShot(uploaded) ? `<img src="${esc(safeShot(uploaded))}" alt="${esc(name || "Reviewer")}" width="100" height="100">` : BMQAvatar.avatarSvg(name);
   const myAvatar = () => avatarFor(me?.name || "", me?.avatar);
 
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
@@ -502,7 +550,7 @@
   // ---------- mount ----------
   async function mount() {
     if (root) return;
-    claim();
+    await claim();
     await readVersion();
     const s = await send({ type: "settings" });
     me = s.me || null;
@@ -553,6 +601,7 @@
 
   const CHAIN = { h: 52, mid: 26, bridge: 5.92, plateR: 10, chipR: 26 };
   const PANEL_W = 380; // must match .panel's width
+  let lastPanel = null; // whether the panel was open the last time the bar was placed
 
   const isChip = (b) => b.w <= CHAIN.h + 0.5;
 
@@ -687,11 +736,13 @@
     //
     // Centre on whole pixels. Half of an odd width puts every edge in the
     // overlay between two device pixels, which is what makes them look chewed.
+    // The bar travels only when it is making room for the panel. Every other
+    // re-measure — the first one, a font settling, a rename, a resize — has to
+    // land where it belongs rather than sliding there.
     const free = innerWidth - (panelOpen ? PANEL_W : 0);
+    ui.bar.classList.toggle("placed", lastPanel !== null && lastPanel !== panelOpen);
+    lastPanel = panelOpen;
     ui.bar.style.left = `${Math.round((free - width) / 2)}px`;
-    // Only from here on: the first measurement must land, not travel from the
-    // stylesheet's 50%.
-    if (!ui.bar.classList.contains("placed")) requestAnimationFrame(() => ui.bar?.classList.add("placed"));
   }
 
   // ---------- desktop / mobile ----------
@@ -924,6 +975,11 @@
 
   function unmount() {
     if (!root) return;
+    // Everything that only made sense while this mount was up.
+    drawn.clear();
+    liveStatus.clear();
+    undone = null;
+    clearTimeout(removeWithUndo.timer);
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("keydown", onKey, true);
@@ -1613,14 +1669,14 @@
     const mine = ghost;
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
-      ${d.embedded === null || d.embedded === undefined ? "" : `<div class="ctx warn">BMQ cannot see inside an embedded page: this note is about the frame itself.${d.embedded ? ` <a href="${esc(d.embedded)}" target="_blank" rel="noreferrer">Open it in its own tab</a> to review what is inside.` : ""}</div>`}
+      ${d.embedded === null || d.embedded === undefined ? "" : `<div class="ctx warn">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(d.embedded) ? ` <a href="${esc(safeUrl(d.embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a> to review what is inside.` : ""}</div>`}
       <label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
       <label>Description</label>
       <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d" placeholder="Why, and what you expected instead"></textarea></div>
       <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
       <div class="tidy" id="tidyRow"></div>
       <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="false">${p.name}</button>`).join("")}</div>
-      <label>Labels</label><div class="chips">${labels().map((l) => `<button type="button" class="chip" data-l="${l}" aria-pressed="false">${l}</button>`).join("")}</div>
+      <label>Labels</label><div class="chips">${labels().map((l) => `<button type="button" class="chip" data-l="${esc(l)}" aria-pressed="false">${esc(l)}</button>`).join("")}</div>
       <p class="err" id="cardErr"></p>
       <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
     c.marker = mine;
@@ -1943,19 +1999,19 @@
     const { x, y } = locate(it), i = numberOf(it);
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
-      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
+      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
       ${locate(it).exact ? "" : `<p class="fine">Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.</p>`}
       ${!it.screenshot ? `<p class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</p>` : ""}
-      ${it.screenshot ? `<div class="shots${it.after ? " two" : ""}">
-        <figure><img src="${it.screenshot}" alt="">${it.after ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
-        ${it.after ? `<figure><img src="${it.after}" alt=""><figcaption>After · ${esc(when(it.afterAt || Date.now()))}</figcaption></figure>` : ""}
+      ${safeShot(it.screenshot) ? `<div class="shots${safeShot(it.after) ? " two" : ""}">
+        <figure><img src="${esc(safeShot(it.screenshot))}" alt="">${safeShot(it.after) ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
+        ${safeShot(it.after) ? `<figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After · ${esc(when(it.afterAt || Date.now()))}</figcaption></figure>` : ""}
       </div>` : ""}
       <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
       <p class="fine" id="retakeNote"></p>
       <div class="row2"><button class="btn-t" type="button" data-act="copyref">Copy reference</button><span class="fine" id="refOut"></span></div>
-      <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="edit">Edit</button><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
+      <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="edit">Edit</button><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
     c.note = it; // so a change from another tab knows what is on screen
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
@@ -2193,7 +2249,8 @@
     for (const f of document.querySelectorAll("iframe")) {
       const r = f.getBoundingClientRect();
       if (r.width < 24 || r.height < 24) continue;
-      const cover = el("div", "frame", `<span class="lab">Embedded page${f.src ? ` · <a href="${esc(f.src)}" target="_blank" rel="noreferrer">open in its own tab ↗</a>` : ""}</span>`);
+      const src = safeUrl(f.src);
+      const cover = el("div", "frame", `<span class="lab">Embedded page${src ? ` · <a href="${esc(src)}" target="_blank" rel="noopener noreferrer">open in its own tab ↗</a>` : ""}</span>`);
       cover.style.left = r.left + scrollX + "px";
       cover.style.top = r.top + scrollY + "px";
       cover.style.width = r.width + "px";
@@ -2265,7 +2322,7 @@
       ${items.length ? `<div class="filters">${filters().map((f) => `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${filter === f.id}">${esc(f.name)}${f.count === null ? "" : ` ${f.count}`}</button>`).join("")}</div>` : ""}
       <div class="list">${items.length ? (shown.length ? shown.map(({ it, n }) => `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}" data-id="${it.id}">
         <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
+        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
         ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button>
         <button class="tick" data-tick="${it.id}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`).join("")
         : `<div class="empty"><b>Nothing here</b>Nothing matches that filter. Pick another one, or All.</div>`)
@@ -2433,9 +2490,9 @@
       <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
       <div class="meta">On ${esc(it.element)} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
-      ${prefs.reports.screenshots && it.screenshot ? (it.after
-        ? `<div class="shots"><figure><img src="${it.screenshot}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${it.after}" alt=""><figcaption>After</figcaption></figure></div>`
-        : `<img src="${it.screenshot}" alt="">`) : ""}</section>`;
+      ${prefs.reports.screenshots && safeShot(it.screenshot) ? (safeShot(it.after)
+        ? `<div class="shots"><figure><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
+        : `<img src="${esc(safeShot(it.screenshot))}" alt="">`) : ""}</section>`;
   }
 
   /**

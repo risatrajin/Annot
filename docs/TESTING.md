@@ -130,6 +130,10 @@ In-process tests reach the same state directly through the `fake` fixture
   and shown on the note with a retake offered), a note the browser will not
   save, a setting and a name that will not save, the toolbar icon on a page
   that cannot be reviewed, and the panel's status line being announced.
+- `hardening.spec.mjs` — a label being text rather than markup (and not
+  borrowing another pill's colour), the report rendering only pictures BMQ
+  made, links out carrying rel="noopener noreferrer", and a frame whose src is
+  not http(s) getting no link at all.
 - `ui.spec.mjs` — the bar keeping clear of the panel (and the notes chip
   staying the thing under the pointer), opening a note from the list with a
   keyboard, BMQ's own focus ring, a toast that keeps out of the panel, every

@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Fixed a label being written into the page as markup rather than text, and a
+  label being used as a CSS class (so "Copy edit" was two classes and a label
+  called "sent" took a state's styling).
+- A page can no longer switch BMQ off: the claim an overlay makes when it
+  takes over a page is signed with a token from extension storage.
+- Links out of BMQ carry rel="noopener noreferrer", an embedded page's link is
+  only offered when it is http(s), and the report only renders pictures BMQ
+  itself made.
+- A message to the extension that cannot be delivered — because BMQ was
+  reloaded under an open tab — says so instead of failing silently.
 - Motion: the bar rises in, the panel slides in and out, cards and modals grow
   from where they belong, a new marker drops onto the page, toasts fade rather
   than vanishing mid-sentence, and the hover highlight travels between
