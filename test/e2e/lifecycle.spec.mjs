@@ -110,22 +110,23 @@ test("priority is one of three or none, and the panel filters by it", async ({ d
   await expect(rows).toHaveCount(3);
   await expect(rows.first().locator(".pill.must")).toHaveText("Must");
 
-  // The counts are on the filters themselves.
+  // The counts are on the filters themselves. Sent and Not sent are there
+  // because this reviewer has somewhere to send to.
   const filters = host(page).locator(".panel .filters .chip");
-  await expect(filters).toHaveText(["All", "Must 1", "Should 0", "Nice 1"]);
+  await expect(filters).toHaveText(["All", "Not sent 3", "Sent 0", "Must 1", "Should 0", "Nice 1"]);
 
-  await filters.nth(1).click();
+  await filters.nth(3).click();
   await expect(rows).toHaveCount(1);
   // Numbered by the whole list, so #1 is still #1 under a filter.
   await expect(rows.first().locator(".num")).toHaveText("1");
 
-  await filters.nth(3).click();
+  await filters.nth(5).click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first().locator(".num")).toHaveText("2");
 
-  await filters.nth(2).click();
+  await filters.nth(4).click();
   await expect(rows).toHaveCount(0);
-  await expect(host(page).locator(".panel .empty")).toContainText("Nothing at that priority");
+  await expect(host(page).locator(".panel .empty")).toContainText("Nothing matches that filter");
 
   await filters.first().click();
   await expect(rows).toHaveCount(3);
@@ -329,4 +330,53 @@ test("a review of one page has no page headings", async ({ demo, seed }) => {
   const report = await openReport(page);
   await expect(report.locator(".path")).toHaveCount(0);
   await expect(report.locator("section.note")).toHaveCount(2);
+});
+
+test("the panel filters by sent and not sent once there is somewhere to send", async ({ demo, seed, fake }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Goes to Asana" });
+  await addNote(page, { target: "#pricing-copy", title: "Stays here for now" });
+
+  await host(page).locator('.panel [data-act="send"]').click();
+  await expect(host(page).locator(".panel .item.sent")).toHaveCount(2, { timeout: 20_000 });
+
+  const filters = host(page).locator(".panel .filters .chip");
+  await expect(filters.nth(1)).toHaveText("Not sent 0");
+  await expect(filters.nth(2)).toHaveText("Sent 2");
+
+  await filters.nth(1).click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  await filters.nth(2).click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+});
+
+test("a note from another page says which one, and opening it says so too", async ({ demo, seed, fake }) => {
+  await seed({
+    local: {
+      [`notes:${fake.url}`]: [{
+        id: "n-1", title: "Pricing is wrong", desc: "", labels: [], priority: null,
+        resolved: false, resolvedBy: null, resolvedAt: null, element: "Heading", selector: "h1",
+        rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40, screenshot: null,
+        meta: { browser: "Chrome/1", viewport: "800x600" },
+        page_url: `${fake.url}/demo/pricing`, page_title: "Acme", author_name: "Test Reviewer",
+        created: Date.now(), sent: null,
+      }],
+    },
+  });
+  const page = await demo();
+  await host(page).locator('[data-act="panel"]').click();
+
+  const row = host(page).locator(".panel .item").first();
+  await expect(row.locator(".pill.where")).toHaveText("/demo/pricing");
+  // No marker for it here: it does not belong to this page.
+  await expect(host(page).locator(".marker")).toHaveCount(0);
+});
+
+test("no filter without notes, and no filters row at all", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await host(page).locator('[data-act="panel"]').click();
+  await expect(host(page).locator(".panel .filters")).toHaveCount(0);
+  await expect(host(page).locator(".panel .empty")).toContainText("No notes yet");
 });

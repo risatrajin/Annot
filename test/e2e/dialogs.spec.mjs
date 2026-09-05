@@ -96,3 +96,13 @@ test("the connect modal closes the same ways", async ({ demo, seed }) => {
   // Closing Connect goes back to Settings, which it was opened from.
   await expect(host(page).locator(".modal #setName")).toBeVisible();
 });
+
+test("the report tab explains itself when there is no report", async ({ context, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/report.html`);
+
+  await expect(page.locator("h1")).toHaveText("No report waiting");
+  await expect(page.locator("main")).toContainText("Report with screenshots (PDF)");
+  // Styled like BMQ, not like a default browser page.
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(232, 235, 230)");
+});

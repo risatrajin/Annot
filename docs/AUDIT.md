@@ -27,12 +27,12 @@ would try first.
 | ~~P2~~ | ~~A failed rename is silent~~ — fixed | `failures.spec.mjs` |
 | ~~P2~~ | ~~Clicking the toolbar icon on a page BMQ cannot review does nothing~~ — fixed | `failures.spec.mjs` |
 | ~~P2~~ | ~~Remove is instant and irreversible; Clear list asks~~ — both are undoable now; Disconnect still instant | `keeps.spec.mjs` |
-| **P2** | Opening a note from another page navigates away without warning | [content.js:1710](../extension/content.js#L1710) |
+| ~~P2~~ | ~~Opening a note from another page navigates away without warning~~ — fixed | `lifecycle.spec.mjs` |
 | ~~P2~~ | ~~Modals are not dialogs: no role, no focus, no trap~~ — fixed | `dialogs.spec.mjs` |
 | ~~P3~~ | ~~The panel's status line is not announced~~ — fixed | `failures.spec.mjs` |
-| **P3** | No filter for sent / not sent | [content.js:1690](../extension/content.js#L1690) |
-| **P3** | The report page's empty state is unstyled plain text | [report.js:2](../extension/report.js#L2) |
-| **P3** | A panel row does not say which page its note is on | [content.js:1694](../extension/content.js#L1694) |
+| ~~P3~~ | ~~No filter for sent / not sent~~ — fixed | `lifecycle.spec.mjs` |
+| ~~P3~~ | ~~The report page's empty state is unstyled plain text~~ — fixed | `dialogs.spec.mjs` |
+| ~~P3~~ | ~~A panel row does not say which page its note is on~~ — fixed | `lifecycle.spec.mjs` |
 
 ## 1. Losing work
 
@@ -146,3 +146,19 @@ Weak:
    pages BMQ cannot review, and the panel's status line announced.
 4. **The rest** — sent/not-sent filter, report empty state, the missing labels
    and the page a note belongs to.
+
+## What was left alone, on purpose
+
+- **No close button on the bar.** The Figma design has none, and the toolbar
+  icon toggles review off. Adding a ✕ would be a control the design does not
+  have, so the fix here was to leave it and say so.
+- **The bar shows no note count.** Same reason: the chip in the design is a
+  glyph, not a badge. The panel carries the count.
+- **A resolved note cannot be resolved from its marker.** Worth doing, not
+  worth inventing a second control for in the same pass.
+
+## Everything above is now either fixed or listed here
+
+Fixed in `ec33d75`, `289a72b`, `32f3979`, `bed94fc` and this commit, each with
+tests: `keeps.spec.mjs`, `dialogs.spec.mjs`, `failures.spec.mjs`, and the
+additions to `lifecycle.spec.mjs`.

@@ -162,6 +162,14 @@ test("disconnecting from settings keeps the reviewer", async ({ demo, seed, work
 
   await page.locator('#bmq-host [data-act="settings"]').click();
   await page.locator('#bmq-host .modal [data-act="disconnect"]').click();
+
+  // Disconnecting drops a credential, so it asks first — and Cancel means it.
+  await expect(page.locator("#bmq-host .modal .discard")).toContainText("Disconnect Asana?");
+  await page.locator('#bmq-host .modal .discard [data-act="stay"]').click();
+  await expect(page.locator("#bmq-host #destWhere")).toContainText("Notes go to Asana");
+
+  await page.locator('#bmq-host .modal [data-act="disconnect"]').click();
+  await page.locator('#bmq-host .modal .discard [data-act="drop"]').click();
   await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
 
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));

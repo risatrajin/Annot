@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- The panel filters by Not sent and Sent as well as by priority, and a note
+  from another page says which page, instead of navigating there unannounced.
+- Disconnecting a tool asks first, since it drops a credential.
+- The report tab explains itself when there is no report waiting, and the
+  prototype's address in the report header is a link.
 - Failures that used to be silent now say what happened: a screenshot Chrome
   refused (and the note says it, with Retake to fix it), a note the browser
   would not save, a setting or version that would not stick, and a name that

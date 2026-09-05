@@ -130,7 +130,9 @@ In-process tests reach the same state directly through the `fake` fixture
   first picture, and before/after side by side in the report. Then the
   report's shape: one section per page path when notes span pages and none
   when they do not, a per-origin version reaching the header, and "Copy
-  reference" landing one line on the clipboard.
+  reference" landing one line on the clipboard. Then the panel's Sent and Not
+  sent filters, a note from another page carrying its path, and the filters
+  row staying away until there are notes.
 - `destinations.spec.mjs` — the adapter contract, run against Asana and against
   the shim by the same destination-blind driver: interface shape, connect,
   containers, an idempotent parent, an item whose `BMQ ref:` survives a
