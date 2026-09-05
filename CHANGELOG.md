@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Settings and Connect close on Escape and on a click outside them. They now
+  take the focus when they open, keep Tab inside while they are up, and give
+  the focus back to whatever opened them. All three modals are real dialogs to
+  a screen reader.
 - Notes can be edited after they are written: title, description, priority and
   labels, with Tidy and the mic available the same way. What records where the
   note was written — the element, the picture, the position — is left alone,

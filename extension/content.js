@@ -729,6 +729,54 @@
   }
 
   /**
+   * What every modal in the overlay owes the reviewer: it is a dialog, it
+   * takes the focus, it keeps the focus, it gives it back, and — unless it is
+   * the one that has to be answered — Escape and the backdrop close it.
+   *
+   * Escape used to be listened for on the modal itself while nothing inside
+   * was focused, so the key never reached it.
+   */
+  let dialogs = 0;
+  function asDialog(m, close, { dismissable = true } = {}) {
+    const box = $(".box", m);
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.tabIndex = -1;
+    const heading = $("h2", box);
+    if (heading) {
+      heading.id = heading.id || `bmq-dlg-${++dialogs}`;
+      box.setAttribute("aria-labelledby", heading.id);
+    }
+
+    const inside = () => $$("button, input, select, textarea, a[href]", box).filter((n) => !n.disabled && n.type !== "hidden" && n.offsetParent !== null);
+    const previously = root.activeElement;
+    setTimeout(() => (inside().find((n) => n.tagName === "INPUT") || inside()[0] || box).focus(), 0);
+
+    const leave = () => {
+      close();
+      // Back where it came from, so a keyboard does not start again at the top.
+      if (previously?.isConnected) previously.focus();
+    };
+
+    m.addEventListener("keydown", (e) => {
+      e.stopPropagation(); // the page and the overlay both listen for keys
+      if (e.key === "Escape" && dismissable) { e.preventDefault(); leave(); return; }
+      if (e.key !== "Tab") return;
+      // Trapped: a dialog the eye cannot leave should not be one the Tab key
+      // can leave either.
+      const stops = inside();
+      if (!stops.length) return;
+      const first = stops[0], last = stops[stops.length - 1];
+      const on = root.activeElement;
+      if (e.shiftKey && (on === first || on === box)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && on === last) { e.preventDefault(); first.focus(); }
+    });
+
+    if (dismissable) m.addEventListener("mousedown", (e) => { if (e.target === m) leave(); });
+    return leave;
+  }
+
+  /**
    * The whole first run: one modal over the page the reviewer is already on.
    * Shown the first time review is switched on and never again, because a
    * name in sync.me is what "already set up" means.
@@ -747,10 +795,7 @@
 
     const input = $("#who", m);
     const start = $('[data-act="start"]', m);
-    setTimeout(() => input.focus(), 0);
-
-    // The page underneath must not see any of this.
-    m.addEventListener("keydown", (e) => e.stopPropagation());
+    asDialog(m, () => {}, { dismissable: false });
     const preview = $("#avPreview", m);
     const previewName = $("#avName", m);
     input.addEventListener("input", () => {
@@ -900,8 +945,8 @@
       </section>
     </div>`);
     root.appendChild(m);
-    m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") m.remove(); });
-    $('[data-act="close"]', m).onclick = () => m.remove();
+    const shut = asDialog(m, () => m.remove());
+    $('[data-act="close"]', m).onclick = shut;
 
     // ---- profile ----
     const name = $("#setName", m);
@@ -1038,8 +1083,8 @@
     if ($(".modal")) return;
     const m = el("div", "modal", `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button><div id="cBody"></div></div>`);
     root.appendChild(m);
-    m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") close(); });
     const close = () => { m.remove(); refreshSettings().then(openSettings); };
+    asDialog(m, close);
     $('[data-act="close"]', m).onclick = close;
 
     const body = $("#cBody", m);

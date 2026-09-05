@@ -17,8 +17,8 @@ would try first.
 | --- | --- | --- |
 | ~~P1~~ | ~~A typed note is discarded by a click on the page~~ — fixed | `keeps.spec.mjs` |
 | ~~P1~~ | ~~Escape discards a typed note the same way~~ — fixed | `keeps.spec.mjs` |
-| **P1** | Escape does not close a modal unless focus is already inside it | [content.js:820](../extension/content.js#L820), [content.js:1033](../extension/content.js#L1033) |
-| **P1** | Clicking the backdrop does not close a modal | same |
+| ~~P1~~ | ~~Escape does not close a modal unless focus is inside it~~ — fixed | `dialogs.spec.mjs` |
+| ~~P1~~ | ~~Clicking the backdrop does not close a modal~~ — fixed | `dialogs.spec.mjs` |
 | ~~P1~~ | ~~"Add to list" with an empty title does nothing~~ — fixed | `keeps.spec.mjs` |
 | ~~P1~~ | ~~No way to edit a note after writing it~~ — fixed | `keeps.spec.mjs` |
 | **P2** | A failed screenshot is silent — the note is saved without one | [content.js:1293](../extension/content.js#L1293) |
@@ -28,7 +28,7 @@ would try first.
 | **P2** | Clicking the toolbar icon on a page BMQ cannot review does nothing | [background.js:109](../extension/background.js#L109) |
 | ~~P2~~ | ~~Remove is instant and irreversible; Clear list asks~~ — both are undoable now; Disconnect still instant | `keeps.spec.mjs` |
 | **P2** | Opening a note from another page navigates away without warning | [content.js:1710](../extension/content.js#L1710) |
-| **P2** | Modals are not dialogs: no role, no focus, no trap | overlay-wide |
+| ~~P2~~ | ~~Modals are not dialogs: no role, no focus, no trap~~ — fixed | `dialogs.spec.mjs` |
 | **P3** | The panel's status line is not announced | [content.js:1699](../extension/content.js#L1699) |
 | **P3** | No filter for sent / not sent | [content.js:1690](../extension/content.js#L1690) |
 | **P3** | The report page's empty state is unstyled plain text | [report.js:2](../extension/report.js#L2) |

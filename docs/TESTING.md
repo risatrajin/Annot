@@ -112,6 +112,10 @@ In-process tests reach the same state directly through the `fake` fixture
   a label or priority counts as work, the empty-title message, undo for
   Remove and Clear list, and editing a note after the fact (including an edit
   in progress surviving a stray click).
+- `dialogs.spec.mjs` — Escape and the backdrop closing a modal with nothing in
+  it focused, focus taken on open, trapped by Tab and given back on close,
+  dialog semantics, and the first-run modal being a dialog that cannot be
+  dismissed.
 - `lifecycle.spec.mjs` — resolving a note from the panel and from its detail
   (who and when, kept with the note, surviving a reload and undoable), the
   check and the count in the report, priority as one of three or none, the
