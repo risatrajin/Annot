@@ -71,41 +71,44 @@
     /* The bar. Sits at the bottom of the page; there is no popup. */
     .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; justify-content: space-between; gap: 24px;
       min-width: 720px; max-width: calc(100vw - 40px); background: #353739; color: #fff; padding: 10px 18px 10px 12px; border-radius: 50px; box-shadow: 0 10px 34px rgba(0,0,0,.35); }
+    /* Browse hides the note count, so the right edge closes up to match. */
+    .bar[data-mode="browse"] { padding-right: 22px; }
+    .bar[data-mode="browse"] .count { display: none; }
     .bar .grp { display: flex; align-items: center; gap: 20px; }
     .bar .who { display: flex; align-items: center; gap: 8px; }
-    .bar .who .av { width: 26px; height: 26px; border-radius: 80px; overflow: hidden; flex: none; display: block; }
-    .bar .who .nm { font: 500 16px/normal Inter, sans-serif; color: #fff; white-space: nowrap; }
+    .bar .who .av { width: 32px; height: 32px; border-radius: 80px; overflow: hidden; flex: none; display: block; }
+    .bar .who .nm { font: 500 18px/normal Inter, sans-serif; color: #fff; white-space: nowrap; }
     .bar .rule { width: 1px; height: 16px; background: rgba(255,255,255,.45); flex: none; }
-    .bar .tools { display: flex; align-items: center; gap: 9px; }
-    .bar .ico { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; display: block; flex: none; }
+    .bar .tools { display: flex; align-items: center; gap: 12px; }
+    .bar .ico { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: block; flex: none; }
     .bar .ico img { display: block; width: 100%; height: 100%; }
     .bar .ico[disabled] { cursor: default; }
     .bar .right { display: flex; align-items: center; gap: 16px; }
     .bar .mode { display: flex; align-items: center; gap: 10px; }
-    .bar .mode span { font: 400 14px/normal Inter, sans-serif; white-space: nowrap; }
+    .bar .mode span { font: 400 15px/normal Inter, sans-serif; white-space: nowrap; }
     .bar .mode .off { color: rgba(255,255,255,.4); }
     .bar .mode .on { color: #fff; }
-    /* The switch, to the design's own geometry inside a 51x28 clipped box.
-       The knob is wider than the track and overhangs it; the indicator morphs
-       between a bar when on and a ring when off, the way a power symbol does. */
+    /* The switch, from the file's two frames. The knob is wider than the track
+       and overhangs it; the indicator is a power symbol that opens from a bar
+       into a ring as Feedback gives way to Browse. */
     .bar .sw { position: relative; width: 51px; height: 28px; padding: 0; border: 0; background: transparent; overflow: hidden; flex: none; }
-    .bar .sw .track { position: absolute; left: 4px; top: 7px; width: 35px; height: 14px; border-radius: 12px; background: #6b6e70; transition: background .22s ease; }
-    .bar .sw[aria-checked="true"] .track { background: #99ff5d; }
-    .bar .sw .well { position: absolute; top: 6px; left: 2px; width: 28px; height: 16px; border-radius: 8.065px;
-      background: linear-gradient(184.2deg, rgba(0,0,0,.3) 14.407%, rgba(0,0,0,0) 87.75%), #787b7c;
+    .bar .sw .track { position: absolute; top: 5px; left: 12px; width: 35px; height: 18px; border-radius: 42px; background: #6f6f6f;
+      transition: background .22s ease, left .26s cubic-bezier(.34,1.4,.64,1); }
+    .bar .sw[aria-checked="true"] .track { left: 3px; background: #99ff5d; }
+    .bar .sw .well { position: absolute; top: 4px; left: 2px; width: 30px; height: 20px; border-radius: 99px;
+      background: linear-gradient(184.898deg, rgba(0,0,0,.3) 14.407%, rgba(0,0,0,0) 87.75%), #787b7c;
       box-shadow: .161px .161px .645px 0 rgba(0,0,0,.3), inset .242px -.444px .605px 0 rgba(0,0,0,.19), inset 0 .202px .121px 0 rgba(255,255,255,.19);
       transition: left .26s cubic-bezier(.34,1.4,.64,1); }
-    .bar .sw[aria-checked="true"] .well { left: 19px; }
-    .bar .sw .knob { position: absolute; top: 7px; left: 5px; width: 26px; height: 14px; border-radius: 8.065px; background: #585d61;
+    .bar .sw[aria-checked="true"] .well { left: 18px; }
+    .bar .sw .knob { position: absolute; top: 5px; left: 3px; width: 28px; height: 18px; border-radius: 99px; background: #585d61;
       box-shadow: -.403px .605px .968px .847px rgba(0,0,0,.46), 1.048px 1.129px 2.339px 1.452px rgba(0,0,0,.25), .081px .806px .484px 0 rgba(0,0,0,.58),
         inset .282px 0 .484px 0 rgba(255,255,255,.44), inset -.081px .444px .363px .161px rgba(255,255,255,.12), inset -.121px -.363px .403px 0 rgba(0,0,0,.75),
         inset 0 -1.21px 1.048px 0 rgba(0,0,0,.37), inset -.524px .565px .968px 0 rgba(255,255,255,.25);
       display: grid; place-items: center; transition: left .26s cubic-bezier(.34,1.4,.64,1); }
-    .bar .sw[aria-checked="true"] .knob { left: 20px; }
-    /* Off: a ring. On: it closes into the bar of a power symbol. */
-    .bar .sw .ind { width: 8px; height: 8px; border-radius: 999px; background: transparent; border: 1.5px solid #8f9497; box-sizing: border-box;
-      transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
-    .bar .sw[aria-checked="true"] .ind { width: 2px; height: 5px; border-width: 0; background: #99ff5d; }
+    .bar .sw[aria-checked="true"] .knob { left: 19px; }
+    .bar .sw .ind { width: 8px; height: 8px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
+      transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease, border-radius .22s ease; }
+    .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
     .bar .count { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #fff; font: 400 16px/normal Inter, sans-serif; }
     .panel { position: fixed; top: 0; right: 0; width: 380px; height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
     .ph { padding: 20px 24px 12px; display: flex; align-items: center; gap: 10px; }
@@ -233,6 +236,8 @@
     $("#barName", ui.bar).textContent = me?.name || "";
     const sw = $('[data-act="mode"]', ui.bar);
     sw.setAttribute("aria-checked", String(review));
+    // Browse is the reading state: the count belongs to Feedback.
+    ui.bar.dataset.mode = review ? "feedback" : "browse";
     $("#browseLabel", ui.bar).className = review ? "off" : "on";
     $("#feedbackLabel", ui.bar).className = review ? "on" : "off";
     $("#count", ui.bar).textContent = String(items.length);

@@ -78,14 +78,19 @@ test("the switch is the designed one: the knob travels and the indicator morphs"
   await seed();
   const page = await demo();
   const sw = page.locator('#bmq-host [data-act="mode"]');
-  const box = async (sel) => (await page.locator(`#bmq-host [data-act="mode"] ${sel}`).boundingBox());
+  // Measured inside the switch: hiding the count re-lays the bar out, so page
+  // coordinates are not comparable between the two states.
+  const box = async (sel) => {
+    const [outer, inner] = await Promise.all([sw.boundingBox(), page.locator(`#bmq-host [data-act="mode"] ${sel}`).boundingBox()]);
+    return { ...inner, offset: inner.x - outer.x };
+  };
 
   // On: lime track, knob to the right, indicator is the bar of a power symbol.
   await expect(sw).toHaveAttribute("aria-checked", "true");
   const onKnob = await box(".knob");
   const onInd = await box(".ind");
-  expect(Math.round(onInd.width)).toBe(2);
-  expect(Math.round(onInd.height)).toBe(5);
+  expect(Math.round(onInd.width)).toBe(4);
+  expect(Math.round(onInd.height)).toBe(10);
 
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
@@ -94,17 +99,26 @@ test("the switch is the designed one: the knob travels and the indicator morphs"
   // Off: the knob has travelled left and the indicator has opened into a ring.
   const offKnob = await box(".knob");
   const offInd = await box(".ind");
-  expect(offKnob.x).toBeLessThan(onKnob.x - 10);
+  expect(Math.round(onKnob.offset)).toBe(19);
+  expect(Math.round(offKnob.offset)).toBe(3);
   expect(Math.round(offInd.width)).toBe(8);
   expect(Math.round(offInd.height)).toBe(8);
 });
 
-test("the comment count opens the notes panel", async ({ demo, seed }) => {
+test("the comment count opens the notes panel, and belongs to Feedback only", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await expect(page.locator("#bmq-host .panel")).toHaveCount(0);
   await page.locator('#bmq-host [data-act="panel"]').click();
   await expect(page.locator("#bmq-host .panel")).toBeVisible();
+
+  // Browse is the reading state: the count goes with the mode.
+  await page.locator('#bmq-host [data-act="mode"]').click();
+  await expect(page.locator("#bmq-host .bar")).toHaveAttribute("data-mode", "browse");
+  await expect(page.locator('#bmq-host .bar [data-act="panel"]')).toBeHidden();
+
+  await page.locator('#bmq-host [data-act="mode"]').click();
+  await expect(page.locator('#bmq-host .bar [data-act="panel"]')).toBeVisible();
 });
 
 test("the gear opens settings: rename, and where notes go", async ({ demo, seed, worker }) => {
