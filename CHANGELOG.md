@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Two tabs on the same prototype no longer overwrite each other. A note
+  written in one appears in the other straight away, and every change —
+  adding, editing, resolving, removing, sending, undo — is applied to what is
+  on disk rather than to whatever that tab happened to be holding.
 - The bar's notes chip carries the count, so the number of notes on a site is
   visible without opening the panel.
 - The panel filters by Not sent and Sent as well as by priority, and a note

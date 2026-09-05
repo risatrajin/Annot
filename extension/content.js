@@ -355,17 +355,62 @@
     else toast(text);
   }
 
-  // A write that fails leaves the note on screen and not on disk, which is the
-  // worst of both: it looks saved until the page is reloaded. Say so instead.
-  async function persist() {
-    try {
-      await chrome.storage.local.set({ [KEY]: items });
+  // What this tab last wrote, so its own change coming back through
+  // storage.onChanged is not mistaken for another tab's.
+  let ours = null;
+  let writing = Promise.resolve();
+
+  /**
+   * Every change to the list is applied to what is on disk rather than to what
+   * this tab happens to be holding — a second tab on the same prototype has
+   * its own copy, and whoever wrote last used to win the whole array.
+   *
+   * `mutate` takes the stored list and returns the new one. Writes are queued,
+   * so two changes in the same tab cannot read the same list and race.
+   *
+   * A write that fails leaves the note on screen and not on disk, which is the
+   * worst of both: it looks saved until the page is reloaded. Say so instead.
+   */
+  async function commit(mutate) {
+    const done = writing.then(async () => {
+      const { [KEY]: stored } = await chrome.storage.local.get(KEY);
+      const next = mutate(Array.isArray(stored) ? stored : []);
+      items = next;
+      ours = JSON.stringify(next);
+      await chrome.storage.local.set({ [KEY]: next });
       return true;
-    } catch (err) {
+    }).catch((err) => {
       warn(`This browser would not save the note: ${err.message}`);
       return false;
-    }
+    });
+    writing = done.then(() => {}, () => {});
+    return done;
   }
+
+  /** The same change, wherever the note now lives in the stored list. */
+  const editing = (id, change) => (list) => list.map((n) => (n.id === id ? change(n) : n));
+
+  // Another tab wrote. Take what it wrote rather than arguing with it.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (!root || area !== "local" || !changes[KEY]) return;
+    const next = Array.isArray(changes[KEY].newValue) ? changes[KEY].newValue : [];
+    const json = JSON.stringify(next);
+    if (json === ours) return; // our own write, coming back
+    ours = json;
+    items = next;
+    const open = card?.note;
+    if (open) {
+      const fresh = items.find((n) => n.id === open.id);
+      // A card open on a note another tab removed has nothing left to show;
+      // one whose note changed is reopened on the new version. An edit in
+      // progress is left alone — it is unsaved work like any other.
+      if (!card.leave) {
+        if (!fresh) closeCard();
+        else if (JSON.stringify(fresh) !== JSON.stringify(open)) { closeCard(); openDetail(fresh); }
+      }
+    }
+    render();
+  });
 
   async function readVersion() {
     const { versions = {} } = await chrome.storage.sync.get("versions");
@@ -1441,13 +1486,13 @@
       c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.bar.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
       const shot = await screenshot(d).catch(() => null);
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
-      items.push({ id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
+      const note = { id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
         priority: $('[data-p][aria-pressed="true"]', c)?.dataset.p || null, resolved: false, resolvedBy: null, resolvedAt: null,
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
-        page_url: location.href, page_title: document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null });
+        page_url: location.href, page_title: document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
       hint = null;
-      const first = items.length === 1;
-      await persist(); closeCard(c); togglePanel(true); render();
+      const first = !items.length;
+      await commit((list) => [...list, note]); closeCard(c); togglePanel(true); render();
       if (!shot) warn("Added, but Chrome would not give a picture of this tab. Open the note and press Retake screenshot.");
       else if (first) hintOnce("firstNote", HINTS.firstNote());
       else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
@@ -1658,12 +1703,11 @@
    * back — cheaper than a confirmation on every single note.
    */
   let undone = null;
-  async function removeWithUndo(keep, text) {
+  async function removeWithUndo(drop, text) {
     clearTimeout(removeWithUndo.timer);
     const before = items.slice();
-    items = keep;
     undone = before;
-    await persist();
+    await commit((list) => list.filter((n) => !drop(n)));
     togglePanel(true); // the offer lives in the panel, so the panel has to be up
     render();
     sayHtml(`${esc(text)} <button type="button" class="link" data-act="undo">Undo</button>`);
@@ -1672,9 +1716,15 @@
 
   async function undoRemove() {
     if (!undone) return;
-    items = undone;
+    const back = undone;
     undone = null;
-    await persist();
+    // Put back what was removed without taking away anything another tab has
+    // written in the meantime.
+    await commit((list) => {
+      const have = new Set(list.map((n) => n.id));
+      const restored = back.filter((n) => !have.has(n.id));
+      return [...list, ...restored].sort((a, b) => a.created - b.created);
+    });
     render();
     say("Put back.");
   }
@@ -1682,18 +1732,23 @@
   /** Marks a note done, or undoes that. Who and when, because a report says so. */
   async function toggleResolved(it) {
     const done = !it.resolved;
-    it.resolved = done;
-    it.resolvedBy = done ? me?.name || null : null;
-    it.resolvedAt = done ? Date.now() : null;
-    await persist();
+    const change = { resolved: done, resolvedBy: done ? me?.name || null : null, resolvedAt: done ? Date.now() : null };
+    Object.assign(it, change);
+    await commit(editing(it.id, (n) => ({ ...n, ...change })));
     render();
     return done;
   }
 
+  /** A note's number in the list, found by id: the object may be a stale copy. */
+  const numberOf = (it) => items.findIndex((n) => n.id === it.id) + 1;
+  /** The stored version of a note this tab is holding a copy of. */
+  const current = (it) => items.find((n) => n.id === it.id) || it;
+
   function openDetail(it) {
     if (card?.dirty?.()) return nudge(card);
     closeCard();
-    const { x, y } = locate(it), i = items.indexOf(it) + 1;
+    it = current(it);
+    const { x, y } = locate(it), i = numberOf(it);
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
       <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
@@ -1708,12 +1763,13 @@
       <p class="fine" id="retakeNote"></p>
       <div class="row2"><button class="btn-t" type="button" data-act="copyref">Copy reference</button><span class="fine" id="refOut"></span></div>
       <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="edit">Edit</button><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(it.sent.url)}" target="_blank">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
+    c.note = it; // so a change from another tab knows what is on screen
     place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
     $('[data-act="del"]', c).onclick = async () => {
       closeCard();
-      await removeWithUndo(items.filter((n) => n !== it), "Note removed.");
+      await removeWithUndo((n) => n.id === it.id, "Note removed.");
     };
     $('[data-act="edit"]', c).onclick = () => openEditor(it);
     $('[data-act="retake"]', c).onclick = (e) => retake(it, e.target, $("#retakeNote", c));
@@ -1774,10 +1830,10 @@
     }
     it.after = shot;
     it.afterAt = Date.now();
-    await persist();
+    await commit(editing(it.id, (n) => ({ ...n, after: it.after, afterAt: it.afterAt })));
     closeCard();
     render();
-    openDetail(it);
+    openDetail(current(it));
   }
 
   /** Runs `fn` with BMQ's own furniture out of the picture. */
@@ -1798,7 +1854,7 @@
    */
   function openEditor(it) {
     closeCard();
-    const { x, y } = locate(it), i = items.indexOf(it) + 1;
+    const { x, y } = locate(it), i = numberOf(it);
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>Edit #${i}</h4>
       <label>Title</label><input type="text" id="t" maxlength="120" value="${esc(it.title)}">
@@ -1815,6 +1871,7 @@
     // The textarea is filled rather than templated, so nothing has to be
     // escaped twice and the mirror starts in step with it.
     $("#d", c).value = it.desc || "";
+    c.note = it;
     c.dirty = () => $("#t", c).value.trim() !== it.title
       || $("#d", c).value.trim() !== (it.desc || "")
       || ($('[data-p][aria-pressed="true"]', c)?.dataset.p || null) !== (it.priority || null)
@@ -1865,9 +1922,10 @@
       it.priority = $('[data-p][aria-pressed="true"]', c)?.dataset.p || null;
       it.edited = Date.now();
       c.dirty = () => false;
-      await persist();
+      const { title: t, desc, labels: ls, priority, edited } = it;
+      await commit(editing(it.id, (n) => ({ ...n, title: t, desc, labels: ls, priority, edited })));
       render();
-      openDetail(it);
+      openDetail(current(it));
       toast("Note updated.");
     }
   }
@@ -2007,7 +2065,7 @@
     // voice rather than the browser's.
     $('[data-act="clear"]', p).onclick = async () => {
       const n = items.length;
-      await removeWithUndo([], `${n} note${n === 1 ? "" : "s"} removed.`);
+      await removeWithUndo(() => true, `${n} note${n === 1 ? "" : "s"} removed.`);
     };
     $('[data-act="settings"]', p).onclick = () => openSettings();
     $('[data-act="summary"]', p)?.addEventListener("click", summarize);
@@ -2071,10 +2129,10 @@
     if (u.status === "sent") {
       it.sent = { gid: u.gid, url: u.url, at: u.at || Date.now() };
       it.lastError = u.warning ? { message: u.warning, at: Date.now() } : null;
-      await persist();
+      await commit(editing(it.id, (n) => ({ ...n, sent: it.sent, lastError: it.lastError })));
     } else if (u.status === "failed") {
       it.lastError = { message: u.error, at: Date.now() };
-      await persist();
+      await commit(editing(it.id, (n) => ({ ...n, lastError: it.lastError })));
     }
     if (u.text) hint = { html: esc(u.text), error: false };
     render();

@@ -14,7 +14,7 @@ iframe.
 
 | | Finding | Flow |
 | --- | --- | --- |
-| **P1** | A second tab on the same site overwrites the first tab's notes | Two tabs |
+| ~~P1~~ | ~~A second tab on the same site overwrites the first tab's notes~~ — fixed | `tabs.spec.mjs` |
 | **P1** | Route changes in a single-page prototype leave the wrong markers on screen | SPA prototype |
 | **P2** | A prototype inside an iframe cannot be reviewed at all, and says nothing | Embedded prototype |
 | **P2** | A marker whose element is gone is drawn as if it were exact | Page changed underneath |
@@ -68,7 +68,9 @@ Review stays on for the site. The bar comes back on its own, the count on the
 chip says how many notes are waiting, the notes and their state are all there.
 Switching review off and on again keeps everything.
 
-## 7. Two tabs on the same site — **broken, loses notes**
+## 7. Two tabs on the same site — fixed
+
+*Was: broken, and losing notes.*
 
 Open the prototype in two tabs. Both have the bar. Write a note in tab A: tab
 B never hears about it — its count still says nothing and its panel is empty.
@@ -78,9 +80,13 @@ Reload tab A and the note it wrote is gone.
 Driven: A writes one note (A shows 1, B shows 0), B writes one note (B shows
 1, not 2), A reloads and shows 1 — B's note. A's is gone for good.
 
-Nothing listens to `chrome.storage.onChanged`, and `persist()` writes the
+Nothing listened to `chrome.storage.onChanged`, and `persist()` wrote the
 whole array. Two tabs on the same prototype is not an exotic case — it is what
 happens when a reviewer opens a page in a new tab to compare it with another.
+
+Now every change goes through `commit()`, which re-reads the stored list,
+applies the change to that and writes it back, and both tabs repaint from
+`storage.onChanged`. Covered by `tabs.spec.mjs`.
 
 ## 8. A single-page prototype — **broken, markers lie**
 

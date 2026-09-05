@@ -90,7 +90,9 @@ test("the connect modal closes the same ways", async ({ demo, seed }) => {
   await host(page).locator('.modal [data-act="connect"]').click();
   // Wait for the step to finish painting: it asks background.js what is
   // connected before it knows which of the three states to show.
-  await expect(host(page).locator(".modal #cList, .modal .dests, .modal #cToken").first()).toBeVisible();
+  // Longer than the default: this step asks background.js what is connected,
+  // and a sleeping service worker has to wake up first.
+  await expect(host(page).locator(".modal #cList, .modal .dests, .modal #cToken").first()).toBeVisible({ timeout: 20_000 });
 
   await page.keyboard.press("Escape");
   // Closing Connect goes back to Settings, which it was opened from.
