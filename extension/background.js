@@ -106,10 +106,32 @@ async function setReviewer(name) {
 // There is no popup. Clicking the icon switches review on for the site in the
 // active tab, and the bar appears at the bottom of the page itself.
 
+/**
+ * The toolbar button used to return quietly on a page it cannot inject into —
+ * a chrome:// tab, the Web Store, a PDF — which reads as a broken extension.
+ * It says so on the icon instead, for as long as that tab is in front.
+ */
+async function cannotReview(tabId, why) {
+  try {
+    await chrome.action.setBadgeText({ tabId, text: "—" });
+    await chrome.action.setBadgeBackgroundColor({ tabId, color: "#a72027" });
+    await chrome.action.setTitle({ tabId, title: `BMQ — ${why}` });
+  } catch { /* the tab went away; nothing to say it to */ }
+}
+
+async function clearBadge(tabId) {
+  try {
+    await chrome.action.setBadgeText({ tabId, text: "" });
+    await chrome.action.setTitle({ tabId, title: "BMQ — review this page" });
+  } catch { /* same */ }
+}
+
 async function toggleReview(tab) {
   let origin;
-  try { origin = new URL(tab.url).origin; } catch { return; }
-  if (!/^https?:/.test(origin)) return; // nothing to review on a browser page
+  try { origin = new URL(tab.url).origin; } catch { origin = null; }
+  if (!origin || !/^https?:/.test(origin)) {
+    return cannotReview(tab.id, "this page cannot be reviewed. Open the prototype at its http:// or https:// address.");
+  }
 
   const { activeOrigins = [] } = await chrome.storage.local.get("activeOrigins");
   const on = activeOrigins.includes(origin);
@@ -120,9 +142,17 @@ async function toggleReview(tab) {
   } catch {
     // The content script is not in this tab yet — a page that was already open
     // when BMQ was installed, say.
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["loops.js", "avatar.js", "content.js"] });
-    if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" });
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["loops.js", "avatar.js", "content.js"] });
+      if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" });
+    } catch (err) {
+      // Injection refused: an extension gallery, a file:// page without
+      // permission, a tab that is still loading its error page.
+      await chrome.storage.local.set({ activeOrigins });
+      return cannotReview(tab.id, `Chrome would not let BMQ open here. ${err.message}`);
+    }
   }
+  await clearBadge(tab.id);
 }
 
 chrome.action.onClicked.addListener(toggleReview);

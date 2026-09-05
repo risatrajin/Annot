@@ -14,6 +14,7 @@ export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
 const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
 const SPEECH_SOURCE = fileURLToPath(new URL("./speech-shim.js", import.meta.url));
+const FAULT_SOURCE = fileURLToPath(new URL("./fault-shim.js", import.meta.url));
 
 export const test = base.extend({
   // One server + one built copy of the extension per worker.
@@ -57,7 +58,7 @@ export const test = base.extend({
         // The second adapter exists only in the test build. It is what proves
         // background.js is destination-neutral. The speech stand-in is inert
         // until a page asks for it by query string.
-        { adapters: [{ id: "shim", source: SHIM_SOURCE }], speech: SPEECH_SOURCE },
+        { adapters: [{ id: "shim", source: SHIM_SOURCE }], shims: [SPEECH_SOURCE, FAULT_SOURCE] },
       );
       await use(built.dir);
       await built.cleanup();

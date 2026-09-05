@@ -5,7 +5,7 @@
 import { cp, readFile, writeFile, appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const START = "// --- bmq:config ---";
@@ -31,11 +31,11 @@ function mergeSource(overrides) {
  *   adapters extra destination adapters: { id, source, name }. They are copied
  *            into destinations/ and registered, which is how the adapter
  *            contract gets tested without shipping a second adapter.
- *   speech   path to a scripted SpeechRecognition stand-in, injected ahead of
- *            content.js. It only takes over when the page asks for it by query
- *            string, so a build carrying it still behaves like a plain one.
+ *   shims    paths to test-only content scripts, injected ahead of content.js.
+ *            Each only takes over when the page asks for it by query string,
+ *            so a build carrying them still behaves like a plain one.
  */
-export async function buildExtension(config, { adapters = [], speech = null } = {}) {
+export async function buildExtension(config, { adapters = [], shims = [] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "bmq-build-"));
   await cp(join(ROOT, "extension"), dir, { recursive: true });
 
@@ -57,16 +57,21 @@ function deepMerge(target, patch) {
 `;
   await writeFile(file, src.slice(0, start) + original + override + src.slice(end), "utf8");
 
-  if (speech) {
-    await cp(speech, join(dir, "speech-shim.js"));
+  if (shims.length) {
+    const names = [];
+    for (const shim of shims) {
+      const name = basename(shim);
+      names.push(name);
+      await cp(shim, join(dir, name));
+    }
     const manifestPath = join(dir, "manifest.json");
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-    for (const entry of manifest.content_scripts) entry.js.unshift("speech-shim.js");
+    for (const entry of manifest.content_scripts) entry.js.unshift(...names);
     await writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
     // The toolbar path injects by hand, so it needs the same list.
     await writeFile(
       file,
-      (await readFile(file, "utf8")).replace('files: ["loops.js"', 'files: ["speech-shim.js", "loops.js"'),
+      (await readFile(file, "utf8")).replace('files: ["loops.js"', `files: [${names.map((n) => JSON.stringify(n)).join(", ")}, "loops.js"`),
       "utf8",
     );
   }

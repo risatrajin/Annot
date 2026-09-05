@@ -23,6 +23,7 @@ Run it before every commit.
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
 | The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
+| `test/fault-shim.js` | A test-only content script that makes a `chrome.*` call fail the way Chrome does, chosen by query string (`?fail=notes` refuses to write notes). It is how the overlay's own error paths are driven. |
 | `test/speech-shim.js` | A scripted stand-in for Chrome's `SpeechRecognition`, injected ahead of `content.js` in test builds only. Inert until a page asks for a scenario by query string: `?speech=basic` (interim words, then final phrases), `interim` (grey words, held still), `none` (no recognition at all), `err-mic` / `err-none` / `err-net`. It writes the language it was started with to `<html data-bmq-lang>`, which is the one thing both worlds can read. |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
@@ -112,6 +113,10 @@ In-process tests reach the same state directly through the `fake` fixture
   a label or priority counts as work, the empty-title message, undo for
   Remove and Clear list, and editing a note after the fact (including an edit
   in progress surviving a stray click).
+- `failures.spec.mjs` — nothing fails in silence: a refused screenshot (said,
+  and shown on the note with a retake offered), a note the browser will not
+  save, a setting and a name that will not save, the toolbar icon on a page
+  that cannot be reviewed, and the panel's status line being announced.
 - `dialogs.spec.mjs` — Escape and the backdrop closing a modal with nothing in
   it focused, focus taken on open, trapped by Tab and given back on close,
   dialog semantics, and the first-run modal being a dialog that cannot be

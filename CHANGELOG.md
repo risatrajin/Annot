@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Failures that used to be silent now say what happened: a screenshot Chrome
+  refused (and the note says it, with Retake to fix it), a note the browser
+  would not save, a setting or version that would not stick, and a name that
+  could not be saved.
+- Clicking the toolbar icon on a page BMQ cannot review marks the icon and
+  says why, instead of doing nothing.
+- The panel's status line is announced to screen readers, and the bar's
+  viewport buttons have labels.
 - Settings and Connect close on Escape and on a click outside them. They now
   take the focus when they open, keep Tab inside while they are up, and give
   the focus back to whatever opened them. All three modals are real dialogs to

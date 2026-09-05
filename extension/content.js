@@ -339,18 +339,40 @@
 
   // ---------- storage ----------
   async function load() { const o = await chrome.storage.local.get(KEY); items = o[KEY] || []; }
-  async function persist() { await chrome.storage.local.set({ [KEY]: items }); }
+  /** Says something went wrong, wherever the reviewer is looking. */
+  function warn(text) {
+    if (panelOpen && ui.panel) say(text, true);
+    else toast(text);
+  }
+
+  // A write that fails leaves the note on screen and not on disk, which is the
+  // worst of both: it looks saved until the page is reloaded. Say so instead.
+  async function persist() {
+    try {
+      await chrome.storage.local.set({ [KEY]: items });
+      return true;
+    } catch (err) {
+      warn(`This browser would not save the note: ${err.message}`);
+      return false;
+    }
+  }
 
   async function readVersion() {
     const { versions = {} } = await chrome.storage.sync.get("versions");
     version = versions[location.origin] || "";
   }
   async function saveVersion(value) {
-    const { versions = {} } = await chrome.storage.sync.get("versions");
-    const next = { ...versions };
-    if (value) next[location.origin] = value; else delete next[location.origin];
-    await chrome.storage.sync.set({ versions: next });
-    version = value;
+    try {
+      const { versions = {} } = await chrome.storage.sync.get("versions");
+      const next = { ...versions };
+      if (value) next[location.origin] = value; else delete next[location.origin];
+      await chrome.storage.sync.set({ versions: next });
+      version = value;
+      return true;
+    } catch (err) {
+      warn(`Chrome would not save the version: ${err.message}`);
+      return false;
+    }
   }
 
   // ---------- mount ----------
@@ -607,9 +629,9 @@
       <div class="plate disc"><span class="av" id="barAv"></span></div>
       <div class="plate who"><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
       <div class="plate tools">
-        <button class="ico" data-act="desktop" title="Desktop width" aria-pressed="true">${icon("monitor")}</button>
-        <button class="ico" data-act="mobile" title="Mobile width" aria-pressed="false">${icon("smart-phone")}</button>
-        <button class="ico" data-act="settings" title="Settings">${icon("setting")}</button>
+        <button class="ico" data-act="desktop" title="Desktop width" aria-label="Desktop width" aria-pressed="true">${icon("monitor")}</button>
+        <button class="ico" data-act="mobile" title="Mobile width" aria-label="Mobile width" aria-pressed="false">${icon("smart-phone")}</button>
+        <button class="ico" data-act="settings" title="Settings" aria-label="Settings">${icon("setting")}</button>
       </div>
       <div class="plate mode">
         <span class="off" id="browseLabel">Browse</span>
@@ -678,8 +700,9 @@
       renaming = false;
 
       if (save && name && name !== me?.name) {
-        const r = await send({ type: "set-reviewer", name });
+        const r = await send({ type: "set-reviewer", name }).catch((err) => ({ ok: false, error: err.message }));
         if (r?.ok) me = r.me;
+        else warn(`That name could not be saved: ${r?.error || "unknown error"}`);
       }
       render();
     };
@@ -854,8 +877,10 @@
   }
 
   const savePrefs = async (patch) => {
-    const r = await send({ type: "prefs-set", patch });
-    if (r?.ok) prefs = r.prefs;
+    const r = await send({ type: "prefs-set", patch }).catch((err) => ({ ok: false, error: err.message }));
+    // A setting that silently does not stick is worse than one that refuses.
+    if (!r?.ok) { warn(`Chrome would not save that setting: ${r?.error || "unknown error"}`); return prefs; }
+    prefs = r.prefs;
     return r;
   };
 
@@ -955,8 +980,9 @@
     name.addEventListener("change", async () => {
       const value = name.value.trim();
       if (!value || value === me?.name) return;
-      const r = await send({ type: "set-reviewer", name: value });
+      const r = await send({ type: "set-reviewer", name: value }).catch((err) => ({ ok: false, error: err.message }));
       if (r?.ok) { me = r.me; render(); }
+      else fail.textContent = `That name could not be saved: ${r?.error || "unknown error"}`;
     });
 
     $('[data-act="pick"]', m).onclick = () => $("#setFile", m).click();
@@ -1395,7 +1421,9 @@
       hint = null;
       const first = items.length === 1;
       await persist(); closeCard(c); togglePanel(true); render();
-      if (first) hintOnce("firstNote", HINTS.firstNote()); else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
+      if (!shot) warn("Added, but Chrome would not give a picture of this tab. Open the note and press Retake screenshot.");
+      else if (first) hintOnce("firstNote", HINTS.firstNote());
+      else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
     }
   }
 
@@ -1644,6 +1672,7 @@
       <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill ${l.toLowerCase()}">${l}</span>`).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
+      ${!it.screenshot ? `<p class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</p>` : ""}
       ${it.screenshot ? `<div class="shots${it.after ? " two" : ""}">
         <figure><img src="${it.screenshot}" alt="">${it.after ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
         ${it.after ? `<figure><img src="${it.after}" alt=""><figcaption>After · ${esc(when(it.afterAt || Date.now()))}</figcaption></figure>` : ""}
@@ -1902,7 +1931,7 @@
         ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
             <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`
           : `<button class="btn-p" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`}
-        <p class="${hint?.error ? "err" : "hint"}" id="hint">${hint ? hint.html : linked
+        <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${hint ? hint.html : linked
           ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
           : `Notes stay in this browser until you make a report.`}</p>
         ${prefs.writing.mode === "off" ? "" : `<button class="btn-t" data-act="summary" style="align-self:center" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
