@@ -73,11 +73,14 @@
        so where they meet reads as one shape, which is what the union in the
        file is. */
     .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 40px); }
-    .bar .plate { position: relative; height: 52px; background: #353739; border-radius: 26px; display: flex; align-items: center; flex: none; }
-    .bar .plate + .plate::before { content: ""; position: absolute; right: 100%; top: 50%; width: 8px; height: 11.84px; margin-top: -5.92px; background: #353739; }
-    .bar .chip { width: 52px; justify-content: center; padding: 0; }
+    /* One shape behind everything: the plates and their bridges as a single
+       union outline, so the joins are the concave fillets the file has and not
+       square notches. Drawn to fit whatever the plates actually measure. */
+    .bar .chain { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+    .bar .plate { position: relative; height: 52px; display: flex; align-items: center; flex: none; }
+    .bar .chip { width: 52px; justify-content: center; padding: 0; background: transparent; }
+    .bar .chip .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
     .bar .who { padding: 0 14px; }
-    .bar .who .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
     .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0; cursor: text; text-align: left; }
     .bar .who .nm:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
     /* The editor stands in for the name in place, at the same metrics, so the
@@ -125,7 +128,7 @@
     .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
       transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
     .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
-    .bar .count { border: 0; padding: 0; color: #99ff5d; cursor: pointer; transition: color .12s ease; }
+    .bar .count { border: 0; padding: 0; background: transparent; color: #99ff5d; cursor: pointer; transition: color .12s ease; }
     .bar .count:hover { color: #c9ffab; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
@@ -213,10 +216,95 @@
     // name exists this never appears again.
     if (!me) return askWhoIsReviewing();
     render();
+    // Text metrics settle once the face is in, and the plates resize with them.
+    document.fonts?.ready?.then(paintChain).catch(() => {});
     hintOnce("reviewOn", HINTS.reviewOn);
   }
 
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
+
+  // ---------- the chain outline ----------
+  // The bar is a boolean union in the design: pill plates joined by a slim
+  // bridge, so every join is a concave fillet rather than a corner. This walks
+  // the measured plates and writes that outline as one path.
+
+  const CHAIN = { h: 52, r: 26, bridge: 5.92, fillet: 9 };
+
+  /** The largest fillet whose two halves still fit the gap. */
+  function filletFor(gap) {
+    const { r, bridge, fillet } = CHAIN;
+    const reach = (f) => Math.sqrt((r + f) ** 2 - (bridge + f) ** 2) - r;
+    let lo = 0, hi = fillet;
+    for (let i = 0; i < 24; i++) {
+      const f = (lo + hi) / 2;
+      if (2 * reach(f) <= gap) lo = f; else hi = f;
+    }
+    return lo;
+  }
+
+  /** A join between two plates, on the top edge (dir -1) or the bottom (+1). */
+  function join(d, leftEnd, rightStart, dir) {
+    const { h, r, bridge } = CHAIN;
+    const f = filletFor(rightStart - leftEnd);
+    const k = Math.sqrt((r + f) ** 2 - (bridge + f) ** 2);
+    const reach = k - r;
+    const ux = k / (r + f), uy = (dir * (bridge + f)) / (r + f);
+    const mid = h / 2;
+    return d +
+      ` A ${r} ${r} 0 0 1 ${(leftEnd - r + r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
+      ` A ${f} ${f} 0 0 0 ${(leftEnd + reach).toFixed(2)} ${(mid + dir * bridge).toFixed(2)}` +
+      ` L ${(rightStart - reach).toFixed(2)} ${(mid + dir * bridge).toFixed(2)}` +
+      ` A ${f} ${f} 0 0 0 ${(rightStart + r - r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
+      ` A ${r} ${r} 0 0 1 ${(rightStart + r).toFixed(2)} ${dir < 0 ? 0 : h}`;
+  }
+
+  /** boxes: [{ x, w }] in bar coordinates, left to right. */
+  function unionPath(boxes) {
+    const { h, r } = CHAIN;
+    const first = boxes[0], last = boxes[boxes.length - 1];
+    let d = `M ${first.x + r} 0`;
+
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      d += ` L ${b.x + b.w - r} 0`;
+      if (i < boxes.length - 1) d = join(d, b.x + b.w, boxes[i + 1].x, -1);
+    }
+    d += ` A ${r} ${r} 0 0 1 ${last.x + last.w - r} ${h}`; // right cap
+
+    for (let i = boxes.length - 1; i >= 0; i--) {
+      const b = boxes[i];
+      d += ` L ${b.x + r} ${h}`;
+      if (i > 0) {
+        const prev = boxes[i - 1];
+        const f = filletFor(b.x - (prev.x + prev.w));
+        const k = Math.sqrt((r + f) ** 2 - (CHAIN.bridge + f) ** 2);
+        const reach = k - r;
+        const ux = k / (r + f), uy = (CHAIN.bridge + f) / (r + f);
+        const mid = h / 2, leftEnd = prev.x + prev.w;
+        d += ` A ${r} ${r} 0 0 1 ${(b.x + r - r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
+             ` A ${f} ${f} 0 0 0 ${(b.x - reach).toFixed(2)} ${(mid + CHAIN.bridge).toFixed(2)}` +
+             ` L ${(leftEnd + reach).toFixed(2)} ${(mid + CHAIN.bridge).toFixed(2)}` +
+             ` A ${f} ${f} 0 0 0 ${(leftEnd - r + r * ux).toFixed(2)} ${(mid + r * uy).toFixed(2)}` +
+             ` A ${r} ${r} 0 0 1 ${(leftEnd - r).toFixed(2)} ${h}`;
+      }
+    }
+    return `${d} A ${r} ${r} 0 0 1 ${first.x + r} 0 Z`;
+  }
+
+  /** Re-measures the plates and redraws the outline behind them. */
+  function paintChain() {
+    if (!ui.bar || !ui.chain) return;
+    const boxes = $$(".plate", ui.bar)
+      .filter((el) => el.offsetParent !== null || el.offsetWidth)
+      .map((el) => ({ x: el.offsetLeft, w: el.offsetWidth }))
+      .filter((b) => b.w > 0);
+    if (!boxes.length) return;
+    const width = boxes[boxes.length - 1].x + boxes[boxes.length - 1].w;
+    ui.chain.setAttribute("width", width);
+    ui.chain.setAttribute("height", CHAIN.h);
+    ui.chain.setAttribute("viewBox", `0 0 ${width} ${CHAIN.h}`);
+    $("path", ui.chain).setAttribute("d", unionPath(boxes));
+  }
 
   // ---------- desktop / mobile ----------
   // A content script cannot change the viewport, so this narrows the document
@@ -283,6 +371,7 @@
   function buildBar() {
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
     const bar = el("div", "bar", `
+      <svg class="chain" aria-hidden="true"><path fill="#353739"></path></svg>
       <div class="plate chip"><span class="av" id="barAv"></span></div>
       <div class="plate who"><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
       <div class="plate tools">
@@ -306,6 +395,7 @@
       if (act === "desktop") setViewport("desktop");
       if (act === "mobile") setViewport("mobile");
     });
+    ui.chain = $(".chain", bar);
     return bar;
   }
 
@@ -341,6 +431,7 @@
       const cs = getComputedStyle(input);
       const chrome_ = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
       input.style.width = `${Math.max(40, textWidth(input.value || " ", input) + chrome_ + 4)}px`;
+      paintChain(); // the plate grew, so the outline has to grow with it
     };
     fit();
     input.focus();
@@ -387,6 +478,7 @@
     $("#feedbackLabel", ui.bar).className = review ? "on" : "off";
     $('[data-act="desktop"]', ui.bar).setAttribute("aria-pressed", String(viewport === "desktop"));
     $('[data-act="mobile"]', ui.bar).setAttribute("aria-pressed", String(viewport === "mobile"));
+    paintChain();
   }
 
   function unmount() {

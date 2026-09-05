@@ -357,3 +357,51 @@ test("switching to mobile and back leaves the page as it was found", async ({ de
   expect(await page.evaluate(() => !!document.getElementById("bmq-viewport"))).toBe(false);
   expect(await page.evaluate(() => document.documentElement.getAttribute("style") || "")).toBe(before);
 });
+
+test("the bar is one union outline, with fillets at the joins", async ({ demo, seed }) => {
+  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  const page = await demo();
+  const host = page.locator("#bmq-host");
+  const chain = host.locator(".chain");
+  await expect(chain).toBeVisible();
+
+  const shape = await page.evaluate(() => {
+    const root = document.getElementById("bmq-host").shadowRoot;
+    const svg = root.querySelector(".bar .chain");
+    const d = svg.querySelector("path").getAttribute("d");
+    const radii = [...d.matchAll(/A ([\d.]+) /g)].map((m) => Number(m[1]));
+    const plates = [...root.querySelectorAll(".bar .plate")].filter((p) => p.offsetWidth);
+    const last = plates[plates.length - 1];
+    return {
+      caps: radii.filter((r) => r === 26).length,
+      fillets: radii.filter((r) => r > 0 && r < 12).length,
+      // Nothing paints its own background: the shape is the path.
+      plateBackgrounds: plates.map((p) => getComputedStyle(p).backgroundColor),
+      width: Number(svg.getAttribute("width")),
+      plateRight: last.offsetLeft + last.offsetWidth,
+    };
+  });
+
+  // Five plates: two caps each on the outer two, plus the joins, top and bottom.
+  expect(shape.caps).toBeGreaterThanOrEqual(10);
+  // Four joins, two fillets each, on both edges: square corners would be none.
+  expect(shape.fillets).toBe(16);
+  for (const bg of shape.plateBackgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
+  expect(shape.width).toBe(shape.plateRight);
+
+  // The outline is measured, not fixed: a longer name stretches it.
+  await host.locator("#barName").click();
+  await host.locator(".nm-edit").fill("Margaret Hamilton");
+  await host.locator(".nm-edit").press("Enter");
+  await expect(host.locator("#barName")).toHaveText("Margaret Hamilton");
+  const wider = await chain.evaluate((el) => Number(el.getAttribute("width")));
+  expect(wider).toBeGreaterThan(shape.width);
+
+  // Browse drops the note chip, so the chain ends a plate earlier.
+  await host.locator('[data-act="mode"]').click();
+  await expect(host.locator(".bar")).toHaveAttribute("data-mode", "browse");
+  const shorter = await chain.evaluate((el) => Number(el.getAttribute("width")));
+  expect(shorter).toBeLessThan(wider);
+  const joins = await chain.evaluate((el) => [...el.querySelector("path").getAttribute("d").matchAll(/A ([\d.]+) /g)].map((m) => Number(m[1])).filter((r) => r > 0 && r < 12).length);
+  expect(joins).toBe(12); // three joins now, two fillets each, both edges
+});

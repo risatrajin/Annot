@@ -1,8 +1,9 @@
 # Changelog
 
 ## Unreleased
-- The bar follows the design's pill chain: separate plates joined by bridges
-  rather than one long pill, and the note chip is a lime glyph with no number.
+- The bar is the design's boolean union: pill plates joined by a slim bridge,
+  every join a concave fillet, drawn as one measured SVG outline so it holds at
+  any name length. The note chip is a lime glyph with no number.
 - Desktop and mobile work. Mobile narrows the page to 390px and dims the rest,
   so a layout can be reviewed at phone width; the selected one is lime and the
   icons lift on hover.
