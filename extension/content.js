@@ -985,6 +985,7 @@
     document.removeEventListener("keydown", onKey, true);
     window.removeEventListener("resize", onResize);
     stopWatchingRoutes();
+    frameWatch?.disconnect();
     // Leave the page exactly as it was found.
     document.documentElement.classList.remove("bmq-mobile");
     viewportStyle?.remove();
@@ -1309,23 +1310,19 @@
 
     // ---- this browser ----
     const forget = $('[data-act="forget"]', m);
-    forget.onclick = () => {
-      if ($(".discard", m)) return;
-      const row = el("div", "discard", `<span class="grow">Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.</span>
-        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Remove everything</button>
-          <button class="btn-t" type="button" data-act="stay">Cancel</button></div>`);
-      forget.closest(".sec").append(row);
-      $('[data-act="stay"]', row).onclick = () => row.remove();
-      $('[data-act="drop"]', row).onclick = async () => {
-        const r = await send({ type: "forget-everything" }).catch((err) => ({ ok: false, error: err.message }));
+    forget.onclick = () => askFirst(forget.closest(".sec"), {
+      question: "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.",
+      yes: "Remove everything",
+      onYes: async (row) => {
+        const r = await send({ type: "forget-everything" });
         if (!r?.ok) { row.innerHTML = `<span class="grow">That could not be done: ${esc(r?.error || "unknown error")}</span>`; return; }
         // Nothing is left to show, so the overlay goes with it.
         $(".box", m).innerHTML = `<h2>All gone</h2>
           <p class="lede">BMQ has forgotten everything on this machine. Press the toolbar icon to start again.</p>
           <button class="btn-p" type="button" data-act="done">Close</button>`;
         $('[data-act="done"]', m).onclick = () => unmount();
-      };
-    };
+      },
+    });
 
     // ---- voice ----
     $("#setLang", m)?.addEventListener("change", (e) => savePrefs({ speech: { lang: e.target.value } }));
@@ -1334,20 +1331,16 @@
     $("#destWhere", m).textContent = linked ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}` : "Reports only. Nothing is connected.";
     $('[data-act="connect"]', m).onclick = () => { m.remove(); openConnect(); };
     const drop = $('[data-act="disconnect"]', m);
-    drop?.addEventListener("click", () => {
-      if ($(".discard", m)) return;
-      const row = el("div", "discard", `<span class="grow">Disconnect ${esc(dest.name)}? Notes already sent stay where they are.</span>
-        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Disconnect</button>
-          <button class="btn-t" type="button" data-act="stay">Cancel</button></div>`);
-      drop.closest(".sec").append(row);
-      $('[data-act="stay"]', row).onclick = () => row.remove();
-      $('[data-act="drop"]', row).onclick = async () => {
+    drop?.addEventListener("click", () => askFirst(drop.closest(".sec"), {
+      question: `Disconnect ${dest.name}? Notes already sent stay where they are.`,
+      yes: "Disconnect",
+      onYes: async () => {
         await send({ type: "disconnect" });
         m.remove();
         await refreshSettings();
         openSettings();
-      };
-    });
+      },
+    }));
     $("#setAuto", m).addEventListener("change", (e) => savePrefs({ destinations: { autoSend: e.target.checked } }));
 
     // ---- reports ----
@@ -1663,6 +1656,55 @@
     $("#t", c).focus();
   }
 
+  /**
+   * The fields a note is written in — the same ones whether it is being
+   * written for the first time or edited afterwards.
+   */
+  function noteFields({ desc = false, priority = null, labels: chosen = [] } = {}) {
+    const list = [...new Set([...labels(), ...chosen])];
+    return `<label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
+      <label>Description</label>
+      <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d"${desc ? "" : ` placeholder="Why, and what you expected instead"`}></textarea></div>
+      <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
+      <div class="tidy" id="tidyRow"></div>
+      <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="${priority === p.id}">${p.name}</button>`).join("")}</div>
+      <label>Labels</label><div class="chips">${list.map((l) => `<button type="button" class="chip" data-l="${esc(l)}" aria-pressed="${chosen.includes(l)}">${esc(l)}</button>`).join("")}</div>
+      <p class="err" id="cardErr"></p>`;
+  }
+
+  /** Labels toggle freely; priority is one of three, or none. */
+  function wireChips(c) {
+    c.addEventListener("click", (e) => {
+      const label = e.target.closest("[data-l]");
+      if (label) label.setAttribute("aria-pressed", label.getAttribute("aria-pressed") !== "true");
+      const priority = e.target.closest("[data-p]");
+      if (priority) {
+        const on = priority.getAttribute("aria-pressed") !== "true";
+        $$("[data-p]", c).forEach((b) => b.setAttribute("aria-pressed", "false"));
+        priority.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    });
+  }
+
+  const chosenLabels = (c) => $$('[data-l][aria-pressed="true"]', c).map((b) => b.dataset.l);
+  const chosenPriority = (c) => $('[data-p][aria-pressed="true"]', c)?.dataset.p || null;
+
+  /**
+   * The bargain every destructive step in the overlay makes: say what will be
+   * lost, and offer both answers. Used by the composer, the editor, Disconnect
+   * and "Remove everything".
+   */
+  function askFirst(where, { question, yes, no = "Cancel", before = null, onYes }) {
+    if ($(".discard", where)) return null;
+    const row = el("div", "discard", `<span class="grow">${esc(question)}</span>
+      <div class="row2"><button class="btn-t del" type="button" data-act="drop">${esc(yes)}</button>
+        <button class="btn-t" type="button" data-act="stay">${esc(no)}</button></div>`);
+    if (before) before.before(row); else where.append(row);
+    $('[data-act="stay"]', row).onclick = () => row.remove();
+    $('[data-act="drop"]', row).onclick = () => onYes(row);
+    return row;
+  }
+
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1)); ghost.style.left = d.abs_x + "px"; ghost.style.top = d.abs_y + "px"; ui.layer.appendChild(ghost);
@@ -1670,34 +1712,17 @@
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
       ${d.embedded === null || d.embedded === undefined ? "" : `<div class="ctx warn">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(d.embedded) ? ` <a href="${esc(safeUrl(d.embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a> to review what is inside.` : ""}</div>`}
-      <label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
-      <label>Description</label>
-      <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d" placeholder="Why, and what you expected instead"></textarea></div>
-      <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
-      <div class="tidy" id="tidyRow"></div>
-      <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="false">${p.name}</button>`).join("")}</div>
-      <label>Labels</label><div class="chips">${labels().map((l) => `<button type="button" class="chip" data-l="${esc(l)}" aria-pressed="false">${esc(l)}</button>`).join("")}</div>
-      <p class="err" id="cardErr"></p>
+      ${noteFields()}
       <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
     c.marker = mine;
     // Anything typed or picked counts as work worth keeping.
-    c.dirty = () => !!($("#t", c).value.trim() || $("#d", c).value.trim() || $$('[data-l][aria-pressed="true"]', c).length || $('[data-p][aria-pressed="true"]', c));
+    c.dirty = () => !!($("#t", c).value.trim() || $("#d", c).value.trim() || chosenLabels(c).length || chosenPriority(c));
     wireTidy(c);
     wireMic(c);
     place(c, d.abs_x, d.abs_y);
     // preventScroll: the page must not jump because a card took the focus.
     setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
-    c.addEventListener("click", (e) => {
-      const ch = e.target.closest("[data-l]");
-      if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true");
-      // Priority is one of three, or none: pressing the pressed one clears it.
-      const pr = e.target.closest("[data-p]");
-      if (pr) {
-        const on = pr.getAttribute("aria-pressed") !== "true";
-        $$("[data-p]", c).forEach((b) => b.setAttribute("aria-pressed", "false"));
-        pr.setAttribute("aria-pressed", on ? "true" : "false");
-      }
-    });
+    wireChips(c);
     // Esc belongs to the mic while it is listening; it closes the card only
     // once nothing is being dictated.
     c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) leave(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
@@ -1707,13 +1732,10 @@
     c.leave = leave;
     function leave() {
       if (!c.dirty()) return closeCard();
-      if ($(".discard", c)) return;
-      const row = el("div", "discard", `<span class="grow">Discard this note?</span>
-        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Discard</button>
-          <button class="btn-t" type="button" data-act="stay">Keep writing</button></div>`);
-      $(".actions", c).before(row);
-      $('[data-act="drop"]', row).onclick = () => closeCard();
-      $('[data-act="stay"]', row).onclick = () => { row.remove(); $("#t", c).focus(); };
+      askFirst(c, {
+        question: "Discard this note?", yes: "Discard", no: "Keep writing",
+        before: $(".actions", c), onYes: () => closeCard(),
+      });
     }
     $('[data-act="add"]', c).onclick = submit;
     async function submit() {
@@ -1734,8 +1756,8 @@
       c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.bar.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
       const shot = await screenshot(d).catch(() => null);
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
-      const note = { id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: $$('[data-l][aria-pressed="true"]', c).map((x) => x.dataset.l),
-        priority: $('[data-p][aria-pressed="true"]', c)?.dataset.p || null, resolved: false, resolvedBy: null, resolvedAt: null,
+      const note = { id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: chosenLabels(c),
+        priority: chosenPriority(c), resolved: false, resolvedBy: null, resolvedAt: null,
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
         page_url: d.page_url || location.href, page_title: d.page_title || document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
       hint = null;
@@ -2106,15 +2128,8 @@
     const { x, y } = locate(it), i = numberOf(it);
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>Edit #${i}</h4>
-      <label>Title</label><input type="text" id="t" maxlength="120" value="${esc(it.title)}">
-      <label>Description</label>
-      <div class="field" id="dField"><div class="mirror" id="dMirror" aria-hidden="true"></div><textarea id="d"></textarea></div>
-      <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
-      <div class="tidy" id="tidyRow"></div>
-      <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="${it.priority === p.id}">${p.name}</button>`).join("")}</div>
-      <label>Labels</label><div class="chips">${[...new Set([...labels(), ...it.labels])].map((l) => `<button type="button" class="chip" data-l="${esc(l)}" aria-pressed="${it.labels.includes(l)}">${esc(l)}</button>`).join("")}</div>
+      ${noteFields({ desc: true, priority: it.priority, labels: it.labels })}
       ${it.sent ? `<p class="fine">Edited here only. The ${esc(dest.words.item || "note")} already in ${esc(dest.name)} keeps what was sent.</p>` : ""}
-      <p class="err" id="cardErr"></p>
       <div class="actions"><button class="btn-p" data-act="save">Save</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
 
     // The textarea is filled rather than templated, so nothing has to be
@@ -2123,24 +2138,15 @@
     c.note = it;
     c.dirty = () => $("#t", c).value.trim() !== it.title
       || $("#d", c).value.trim() !== (it.desc || "")
-      || ($('[data-p][aria-pressed="true"]', c)?.dataset.p || null) !== (it.priority || null)
-      || $$('[data-l][aria-pressed="true"]', c).map((b) => b.dataset.l).join("|") !== it.labels.join("|");
+      || chosenPriority(c) !== (it.priority || null)
+      || chosenLabels(c).join("|") !== it.labels.join("|");
     wireTidy(c);
     wireMic(c);
     place(c, x, y);
     // preventScroll: the page must not jump because a card took the focus.
     setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
 
-    c.addEventListener("click", (e) => {
-      const ch = e.target.closest("[data-l]");
-      if (ch) ch.setAttribute("aria-pressed", ch.getAttribute("aria-pressed") !== "true");
-      const pr = e.target.closest("[data-p]");
-      if (pr) {
-        const on = pr.getAttribute("aria-pressed") !== "true";
-        $$("[data-p]", c).forEach((b) => b.setAttribute("aria-pressed", "false"));
-        pr.setAttribute("aria-pressed", on ? "true" : "false");
-      }
-    });
+    wireChips(c);
     c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) leave(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") save(); });
     $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => leave());
     $('[data-act="save"]', c).onclick = save;
@@ -2149,13 +2155,11 @@
     c.leave = leave;
     function leave() {
       if (!c.dirty()) return openDetail(it);
-      if ($(".discard", c)) return;
-      const row = el("div", "discard", `<span class="grow">Throw away these changes?</span>
-        <div class="row2"><button class="btn-t del" type="button" data-act="drop">Throw away</button>
-          <button class="btn-t" type="button" data-act="stay">Keep editing</button></div>`);
-      $(".actions", c).before(row);
-      $('[data-act="drop"]', row).onclick = () => { c.dirty = () => false; openDetail(it); };
-      $('[data-act="stay"]', row).onclick = () => { row.remove(); $("#t", c).focus(); };
+      askFirst(c, {
+        question: "Throw away these changes?", yes: "Throw away", no: "Keep editing",
+        before: $(".actions", c),
+        onYes: () => { c.dirty = () => false; openDetail(it); },
+      });
     }
 
     async function save() {
@@ -2168,8 +2172,8 @@
       }
       it.title = title;
       it.desc = $("#d", c).value.trim();
-      it.labels = $$('[data-l][aria-pressed="true"]', c).map((b) => b.dataset.l);
-      it.priority = $('[data-p][aria-pressed="true"]', c)?.dataset.p || null;
+      it.labels = chosenLabels(c);
+      it.priority = chosenPriority(c);
       it.edited = Date.now();
       c.dirty = () => false;
       const { title: t, desc, labels: ls, priority, edited } = it;
@@ -2243,10 +2247,25 @@
    * one thing worth saying (open it in its own tab, where BMQ works) and lets
    * a note be written about the frame itself.
    */
+  // An iframe that loads late, or one the page resizes, would otherwise keep
+  // the cover it had, in the wrong place. Observing an element calls back at
+  // once, so the covers are only redrawn when a frame has actually moved —
+  // otherwise the observer would keep repainting what it just painted.
+  const frameShapes = () => [...document.querySelectorAll("iframe")]
+    .map((f) => { const r = f.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y + scrollY)},${Math.round(r.width)},${Math.round(r.height)}`; })
+    .join("|");
+  let framesAt = "";
+  const frameWatch = typeof ResizeObserver === "function"
+    ? new ResizeObserver(() => { if (frameShapes() !== framesAt) renderFrames(); })
+    : null;
+
   function renderFrames() {
     $$(".frame", ui.layer).forEach((n) => n.remove());
+    framesAt = frameShapes();
     if (!review) return; // Browse is for using the page, embeds included
     for (const f of document.querySelectorAll("iframe")) {
+      frameWatch?.observe(f); // observing the same element twice is a no-op
+      if (!f.dataset.bmqWatched) { f.dataset.bmqWatched = "1"; f.addEventListener("load", () => renderFrames()); }
       const r = f.getBoundingClientRect();
       if (r.width < 24 || r.height < 24) continue;
       const src = safeUrl(f.src);
@@ -2508,19 +2527,17 @@
       .join("");
   }
 
-  const pathOf = (it) => routeOf(it.page_url);
-
   /**
    * A review that wandered across pages reads as one section per page, in the
    * order the pages were first written about. A review of a single page has
    * no headings for it, because there is nothing to tell apart.
    */
   function reportBody(rows) {
-    const paths = [...new Set(rows.map(({ it }) => pathOf(it)))];
+    const paths = [...new Set(rows.map(({ it }) => routeOf(it.page_url)))];
     if (paths.length < 2) return reportGroups(rows);
     return paths
       .map((path) => {
-        const here = rows.filter(({ it }) => pathOf(it) === path);
+        const here = rows.filter(({ it }) => routeOf(it.page_url) === path);
         return `<h2 class="path">${esc(path)}<span>${here.length} note${here.length === 1 ? "" : "s"}</span></h2>${reportGroups(here, "h3")}`;
       })
       .join("");

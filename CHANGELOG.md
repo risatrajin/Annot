@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The cover over an embedded page follows it when the page resizes it or it
+  loads late, instead of staying where the frame used to be.
 - Fixed a label being written into the page as markup rather than text, and a
   label being used as a CSS class (so "Copy edit" was two classes and a label
   called "sent" took a state's styling).

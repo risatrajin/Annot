@@ -136,3 +136,19 @@ test("a marker whose element is gone says it is approximate", async ({ demo, see
   await marker.click();
   await expect(host(page).locator(".card .fine").first()).toContainText("Approximate");
 });
+
+test("a cover follows the frame it is over", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const cover = host(page).locator(".frame");
+  await expect(cover).toHaveCount(1);
+  const before = await cover.boundingBox();
+
+  // The page grows its embed, the way a prototype does when its content loads.
+  await page.evaluate(() => { document.querySelector("#embedded-prototype").style.height = "420px"; });
+  await expect.poll(async () => Math.round((await cover.boundingBox()).height)).toBeGreaterThan(before.height + 100);
+
+  const frame = await page.locator("#embedded-prototype").boundingBox();
+  const after = await cover.boundingBox();
+  expect(Math.abs(after.y - frame.y)).toBeLessThan(2);
+});

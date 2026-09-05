@@ -22,10 +22,10 @@ with an inconsistent hand on the escape helper.
 | ~~P3~~ | ~~`target="_blank"` with no `rel`~~ — fixed | security |
 | ~~P3~~ | ~~An iframe's `src` becomes a link with no scheme check~~ — fixed: `safeUrl()` | security |
 | ~~P3~~ | ~~Screenshot data URLs go into the report unvalidated~~ — fixed: `safeShot()` | security |
-| **P3** | An iframe that resizes or loads late keeps the cover it had | bug |
+| ~~P3~~ | ~~An iframe that resizes or loads late keeps the cover it had~~ — fixed (`routes.spec.mjs`) | bug |
 | ~~P3~~ | ~~Per-mount state is never reset~~ — fixed: `unmount()` clears it | bug |
 | **P3** | `content.js` is 2,491 lines; `openSettings` alone is 246 | code |
-| **P3** | The composer and the editor duplicate their fields, chips and discard row | code |
+| ~~P3~~ | ~~The composer and the editor duplicate their fields, chips and discard row~~ — fixed: `noteFields()`, `wireChips()`, `askFirst()` | code |
 | **P3** | No linter, so none of the above was going to be caught mechanically | code |
 
 ## Bugs
@@ -116,12 +116,12 @@ report builder, the settings modal, and the connect flow.
 one function. Each section is independent; each could be its own function
 returning markup plus a `wire(m)`.
 
-**The composer and the editor are near-duplicates.** Same fields, same chip
-behaviour, same discard row, same dirty test, written twice. A third copy of
-the discard row lives in Settings (Disconnect) and a fourth in "Remove
-everything".
+~~**The composer and the editor are near-duplicates.**~~ Fixed: `noteFields()`
+is the markup, `wireChips()` the behaviour, and `askFirst()` the "say what
+will be lost and offer both answers" row — which the editor, the composer,
+Disconnect and "Remove everything" all now share.
 
-**`pathOf` is now an alias for `routeOf`** and should go.
+~~**`pathOf` is now an alias for `routeOf`**~~ — gone.
 
 **No linter.** `CLAUDE.md`'s production item 10 asks for ESLint and Prettier;
 neither is set up. Every finding in the bugs section above is the kind a
@@ -140,4 +140,11 @@ tests that made every one of these findings safe to go and check.
 4. `rel="noopener noreferrer"`, a scheme check on the frame link, and escaped,
    validated data URLs in the report.
 5. Reset per-mount state; keep the covers on embedded pages up to date.
-6. Split `content.js`, and share the composer and editor's fields.
+6. ~~Share the composer and editor's fields.~~ Done.
+7. **Still open: split `content.js`.** It is 2,565 lines. The cuts are the
+   report builder, the settings modal and the connect flow, each with
+   `avatar.js`'s shape — a plain file loaded first, talking through one
+   global. Worth doing when the next feature lands in one of them, rather than
+   as a move of its own with 140 tests to re-point.
+8. **Still open: ESLint and Prettier** (`CLAUDE.md` item 10). Every bug in the
+   first section is the kind a linter catches for free.

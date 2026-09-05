@@ -112,7 +112,8 @@ In-process tests reach the same state directly through the `fake` fixture
   old screen's markers away and bringing them back on the way back, hash and
   query routes counting as screens of their own, a note keeping the screen it
   was written on when the app routes away mid-sentence, and the report's
-  sections following the same idea. Then embedded prototypes — the cover over
+  sections following the same idea. Then embedded prototypes — including a
+  cover that follows its frame when the page resizes it — the cover over
   an iframe, its link, a note about the frame, and the cover stepping aside in
   Browse — and a marker whose element has gone being drawn as approximate.
 - `tabs.spec.mjs` — two tabs on the same prototype: a note written in one
