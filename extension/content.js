@@ -409,6 +409,9 @@
        scaled size — otherwise every device would leave a gap the width of a
        phone next to it. */
     .wall .dev { margin: 0; flex: none; width: calc(var(--w) * 1px * var(--z, 1)); }
+    /* A device arriving on the wall, and one leaving it. */
+    .wall .dev.coming { animation: bmq-pop .24s cubic-bezier(.22,.9,.3,1) both; }
+    .wall .dev.going { animation: bmq-pop .18s ease-in reverse both; }
     .wall .box { position: relative; width: 100%; height: calc(var(--h) * 1px * var(--z, 1)); }
     .wall .dev figcaption { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font: 600 13px/18px var(--bmq-font); }
     .wall .dev figcaption span { color: #9a9c99; font-weight: 400; }
@@ -423,7 +426,8 @@
     @media (prefers-reduced-motion: reduce) { .wall { animation: none; } }
 
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
-    .picks { position: fixed; z-index: 2147483001; width: 300px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
+    /* Above the bar: a menu the bar opens must not be covered by it. */
+    .picks { position: fixed; z-index: 2147483005; width: 300px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
       padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
       box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
     .picks-list { flex: 1 1 auto; overflow: auto; min-height: 0; }
@@ -441,8 +445,10 @@
     .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
     /* Off is dimmed, not recoloured: the name stays readable either way. */
     .picks .size[aria-checked="false"] .nm { color: #9a9c99; }
-    @media (prefers-reduced-motion: reduce) { .picks .size .box { transition: none; } }
-    @media (prefers-reduced-motion: reduce) { .picks { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .picks, .wall .dev.coming, .wall .dev.going { animation: none; }
+      .picks .size .box { transition: none; }
+    }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a { pointer-events: auto; }
     .coach b { display: block; font: 600 15px/22px var(--bmq-font); color: #9fe870; margin-bottom: 2px; }
@@ -562,6 +568,11 @@
 
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
   const inHost = (n) => root && root.host.contains(n);
+  /** Was this pointer event inside that element's box? */
+  const within = (n, e) => {
+    const r = n.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  };
   const $ = (s, r = root) => r.querySelector(s);
   const $$ = (s, r = root) => [...r.querySelectorAll(s)];
 
@@ -869,16 +880,20 @@
   // phones people actually carry, the fold in both of its shapes, and the two
   // tablets a layout usually breaks on.
   const MOBILE_SIZES = [
-    { w: 344, h: 882, name: "Galaxy Z Fold, closed", note: "the narrowest screen there is" },
-    { w: 360, h: 780, name: "Galaxy S24", note: "and S23, S25" },
-    { w: 375, h: 667, name: "iPhone SE", note: "and iPhone 8" },
-    { w: 393, h: 852, name: "iPhone 15", note: "and 14, 16" },
-    { w: 402, h: 874, name: "iPhone 16 Pro", note: "" },
-    { w: 412, h: 923, name: "Pixel 9", note: "and Pixel 8" },
-    { w: 440, h: 956, name: "iPhone 16 Pro Max", note: "the widest phone" },
-    { w: 673, h: 841, name: "Galaxy Z Fold, open", note: "a tablet in a pocket" },
-    { w: 744, h: 1133, name: "iPad mini", note: "" },
-    { w: 820, h: 1180, name: "iPad Air", note: "portrait tablet" },
+    { id: "s24", w: 360, h: 780, name: "Galaxy S24", note: "and S23, S25" },
+    { id: "se", w: 375, h: 667, name: "iPhone SE", note: "and iPhone 8" },
+    { id: "s24u", w: 384, h: 832, name: "Galaxy S24 Ultra", note: "and S25 Ultra" },
+    { id: "ip15", w: 393, h: 852, name: "iPhone 15", note: "and 14, 16" },
+    { id: "ip16p", w: 402, h: 874, name: "iPhone 16 Pro", note: "" },
+    { id: "a55", w: 412, h: 915, name: "Galaxy A55", note: "the common mid-range Android" },
+    { id: "pixel9", w: 412, h: 923, name: "Pixel 9", note: "and Pixel 8" },
+    { id: "ip16pm", w: 440, h: 956, name: "iPhone 16 Pro Max", note: "the widest phone" },
+    { id: "pixel9xl", w: 448, h: 992, name: "Pixel 9 Pro XL", note: "" },
+    { id: "fold-shut", w: 344, h: 882, name: "Galaxy Z Fold, closed", note: "the narrowest screen there is" },
+    { id: "fold-open", w: 673, h: 841, name: "Galaxy Z Fold, open", note: "a tablet in a pocket" },
+    { id: "ipadmini", w: 744, h: 1133, name: "iPad mini", note: "" },
+    { id: "ipadair", w: 820, h: 1180, name: "iPad Air", note: "portrait tablet" },
+    { id: "ipadpro", w: 1024, h: 1366, name: 'iPad Pro 13"', note: "where a desktop layout starts" },
   ];
   const DEFAULT_MOBILE = 393;
   const sizeFor = (w) => MOBILE_SIZES.find((s) => s.w === w) || MOBILE_SIZES.find((s) => s.w === DEFAULT_MOBILE);
@@ -890,7 +905,7 @@
   /** The devices the wall shows. All of them until the reviewer says otherwise. */
   const shownDevices = () => {
     const picked = prefs.viewport?.devices;
-    const list = Array.isArray(picked) ? MOBILE_SIZES.filter((d) => picked.includes(d.w)) : MOBILE_SIZES;
+    const list = Array.isArray(picked) ? MOBILE_SIZES.filter((d) => picked.includes(d.id)) : MOBILE_SIZES;
     return list.length ? list : MOBILE_SIZES;
   };
 
@@ -914,20 +929,36 @@
     if (wall) $('[data-act="picks"]', wall)?.setAttribute("aria-expanded", "false");
   }
 
-  function paintPicks() {
-    const on = shownDevices();
+  /** `ids` paints ahead of the preference write, so the wall answers at once. */
+  function paintPicks(ids = null) {
+    const on = ids ? MOBILE_SIZES.filter((d) => ids.includes(d.id)) : shownDevices();
     $("#pickCount", wall).textContent = on.length === MOBILE_SIZES.length
       ? `All ${MOBILE_SIZES.length} devices`
       : `${on.length} of ${MOBILE_SIZES.length} devices`;
-    $$(".dev", wall).forEach((figure) => { figure.hidden = !on.some((d) => String(d.w) === figure.dataset.w); });
+    // A frame arrives and leaves rather than blinking in and out of the row.
+    $$(".dev", wall).forEach((figure) => {
+      const wanted = on.some((d) => d.id === figure.dataset.id);
+      if (wanted === !figure.hidden && !figure.classList.contains("going")) return;
+      clearTimeout(figure.timer);
+      figure.classList.remove("going", "coming");
+      if (wanted) {
+        figure.hidden = false;
+        figure.classList.add("coming");
+        figure.timer = setTimeout(() => figure.classList.remove("coming"), 260);
+      } else {
+        figure.classList.add("going");
+        figure.timer = setTimeout(() => { figure.classList.remove("going"); figure.hidden = true; }, 180);
+      }
+    });
   }
 
   function togglePicks(anchor) {
     if (picks) return closePicks();
     clearBubble();
     const on = shownDevices();
-    picks = el("div", "picks", `<div class="picks-t">Show</div><div class="picks-list">${MOBILE_SIZES.map((d) => `
-      <button type="button" class="size" data-w="${d.w}" role="checkbox" aria-checked="${on.includes(d)}">
+    picks = el("div", "picks", `<div class="picks-t"><span>Show</span><button class="x" type="button" data-act="picks-close" aria-label="Close">✕</button></div>
+      <div class="picks-list">${MOBILE_SIZES.map((d) => `
+      <button type="button" class="size" data-id="${d.id}" role="checkbox" aria-checked="${on.includes(d)}">
         <span class="box" aria-hidden="true">✓</span>
         <span class="nm">${esc(d.name)}</span><span class="px">${d.w} × ${d.h}</span>
         ${d.note ? `<span class="note">${esc(d.note)}</span>` : ""}
@@ -939,19 +970,23 @@
     picks.style.top = r.bottom + 8 + "px";
     picks.style.left = Math.max(12, Math.min(innerWidth - picks.offsetWidth - 12, r.right - picks.offsetWidth)) + "px";
 
-    const save = async (widths) => {
-      await savePrefs({ viewport: { devices: widths } });
-      paintPicks();
-      $$("[data-w]", picks).forEach((b) => b.setAttribute("aria-checked", String(widths.includes(Number(b.dataset.w)))));
+    // The dropdown stays put while devices are switched on and off: picking
+    // more than one is the whole point of it.
+    const box = picks; // the row's own handler must work even if the menu has gone
+    const save = async (ids) => {
+      $$("[data-id]", box).forEach((b) => b.setAttribute("aria-checked", String(ids.includes(b.dataset.id))));
+      paintPicks(ids); // the wall answers the press, not the storage write
+      await savePrefs({ viewport: { devices: ids } });
     };
-    $$(".size[data-w]", picks).forEach((b) => b.onclick = () => {
-      const w = Number(b.dataset.w);
-      const now = shownDevices().map((d) => d.w);
-      const next = now.includes(w) ? now.filter((x) => x !== w) : [...now, w];
+    $$(".size[data-id]", picks).forEach((b) => b.onclick = () => {
+      const id = b.dataset.id;
+      const now = shownDevices().map((d) => d.id);
+      const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
       // Never all of them off: an empty wall says nothing.
       save(next.length ? next : now);
     });
-    $('[data-act="pick-all"]', picks).onclick = () => save(MOBILE_SIZES.map((d) => d.w));
+    $('[data-act="pick-all"]', picks).onclick = () => save(MOBILE_SIZES.map((d) => d.id));
+    $('[data-act="picks-close"]', picks).onclick = closePicks;
     picks.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePicks(); });
   }
 
@@ -984,7 +1019,7 @@
         <button class="x" type="button" data-act="wall-close" aria-label="Close">✕</button>
       </div>
       <div class="wall-scroll">${MOBILE_SIZES.map((d) => `
-        <figure class="dev" data-w="${d.w}" style="--w:${d.w};--h:${d.h}"${shownDevices().includes(d) ? "" : " hidden"}>
+        <figure class="dev" data-id="${d.id}" data-w="${d.w}" style="--w:${d.w};--h:${d.h}"${shownDevices().includes(d) ? "" : " hidden"}>
           <figcaption><b>${esc(d.name)}</b><span>${d.w} × ${d.h}</span></figcaption>
           <div class="box"><div class="screen">
             <iframe title="${esc(d.name)}" src="${esc(url)}" loading="lazy"></iframe>
@@ -1009,7 +1044,7 @@
         let ok = false;
         try { ok = !!f.contentDocument?.body; } catch { ok = false; }
         if (!ok) { f.hidden = true; $(".blocked", f.parentElement).hidden = false; return; }
-        wireFrame(f, MOBILE_SIZES.find((d) => String(d.w) === f.closest(".dev").dataset.w));
+        wireFrame(f, MOBILE_SIZES.find((d) => d.id === f.closest(".dev").dataset.id));
       });
     });
 
@@ -1909,9 +1944,11 @@
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
   }
   function onClick(e) {
-    // e.target is the shadow host from out here, so the path is what says
-    // whether the click was inside the dropdown or somewhere else.
-    if (picks && !e.composedPath?.().includes(picks)) closePicks();
+    // Whether the click was inside the dropdown is a question of geometry, not
+    // of the event's target: in production the shadow root is closed, so both
+    // e.target and composedPath() stop at the host, and every click — including
+    // the ones on the dropdown's own rows — looked like a click outside.
+    if (picks && !within(picks, e)) closePicks();
     if (!root || !review || inHost(e.target)) return;
     e.preventDefault(); e.stopPropagation();
     // A written composer keeps the click: closing it here is how a note that

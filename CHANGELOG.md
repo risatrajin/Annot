@@ -2,7 +2,14 @@
 
 ## Unreleased
 - The wall's device dropdown is a checkbox list: white names, a lime tick for
-  what is shown, and a name that stays readable when it is not.
+  what is shown, and a name that stays readable when it is not. It stays open
+  while several are switched, has a close button of its own, and closes on a
+  click outside — which it was doing on every click, including its own rows.
+- A device arriving on the wall or leaving it is animated rather than blinking
+  in and out of the row.
+- Four more devices — Galaxy S24 Ultra, Galaxy A55, Pixel 9 Pro XL and an
+  iPad Pro 13" — and the two Galaxy Z Fold shapes now sit together after the
+  phones.
 - The mobile button opens every screen at once; desktop closes it. The picker
   over the bar is gone, and so is narrowing this page to a phone width — which
   could only ever apply a width, and left the page's own breakpoints answering

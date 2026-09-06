@@ -18,9 +18,9 @@ test("every device gets a frame at its own size", async ({ demo, seed, fake }) =
   const page = await demo();
   const wall = await openWall(page);
 
-  await expect(wall.locator(".dev")).toHaveCount(10);
-  await expect(wall.locator(".dev figcaption").first()).toContainText("Galaxy Z Fold, closed");
-  await expect(wall.locator(".dev figcaption").first()).toContainText("344 × 882");
+  await expect(wall.locator(".dev")).toHaveCount(14);
+  await expect(wall.locator(".dev figcaption").first()).toContainText("Galaxy S24");
+  await expect(wall.locator(".dev figcaption").first()).toContainText("360 × 780");
 
   // The frames are the page itself, live.
   const srcs = await wall.locator("iframe").evaluateAll((f) => f.map((n) => n.getAttribute("src")));
@@ -36,7 +36,8 @@ test("every device gets a frame at its own size", async ({ demo, seed, fake }) =
     widths.push(await f.evaluate(() => innerWidth).catch(() => null));
   }
   // Each frame is the width of the device it stands for, whatever the window is.
-  expect(widths.filter((w) => [344, 360, 375, 393, 402, 412, 440, 673, 744, 820].includes(w)).length).toBeGreaterThan(2);
+  const sizes = [344, 360, 375, 384, 393, 402, 412, 440, 448, 673, 744, 820, 1024];
+  expect(widths.filter((w) => sizes.includes(w)).length).toBeGreaterThan(2);
 });
 
 test("the wall scales to fit, and the room a frame takes scales with it", async ({ demo, seed }) => {
@@ -47,15 +48,15 @@ test("the wall scales to fit, and the room a frame takes scales with it", async 
   const first = wall.locator(".dev").first();
   const fit = await first.boundingBox();
   // Fit is what makes the tallest device visible in the window.
-  expect(fit.width).toBeLessThan(344);
+  expect(fit.width).toBeLessThan(360);
 
   await wall.locator("#wallZoom").selectOption("1");
   const full = await first.boundingBox();
-  expect(Math.round(full.width)).toBe(344);
+  expect(Math.round(full.width)).toBe(360);
 
   await wall.locator("#wallZoom").selectOption("0.5");
   const half = await first.boundingBox();
-  expect(Math.round(half.width)).toBe(172);
+  expect(Math.round(half.width)).toBe(180);
 });
 
 test("the wall closes, and the page is as it was", async ({ demo, seed }) => {
@@ -126,7 +127,7 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
 
   await at("mousemove");
   // The highlight follows into the frame, and says which device it is over.
-  await expect(host(page).locator(".hover .tag")).toContainText("Galaxy Z Fold, closed");
+  await expect(host(page).locator(".hover .tag")).toContainText("Galaxy S24");
   await expect(host(page).locator(".hover")).toHaveClass(/fixed/);
 
   await at("click");
@@ -139,10 +140,10 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
 
   // The note remembers the screen it was written on.
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
-  expect(saved[0].device).toBe("Galaxy Z Fold, closed 344×882");
-  expect(saved[0].meta.viewport).toBe("344x882 Galaxy Z Fold, closed (device frame)");
+  expect(saved[0].device).toBe("Galaxy S24 360×780");
+  expect(saved[0].meta.viewport).toBe("360x780 Galaxy S24 (device frame)");
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
-  await expect(host(page).locator(".panel .item .pill.where").first()).toHaveText("Galaxy Z Fold, closed 344×882");
+  await expect(host(page).locator(".panel .item .pill.where").first()).toHaveText("Galaxy S24 360×780");
 });
 
 test("the devices are chosen from the wall's own dropdown", async ({ demo, seed, worker }) => {
@@ -150,10 +151,10 @@ test("the devices are chosen from the wall's own dropdown", async ({ demo, seed,
   const page = await demo();
   const wall = await openWall(page);
 
-  await expect(wall.locator('[data-act="picks"]')).toContainText("All 10 devices");
+  await expect(wall.locator('[data-act="picks"]')).toContainText("All 14 devices");
   await wall.locator('[data-act="picks"]').click();
   const picks = host(page).locator(".picks");
-  await expect(picks.locator(".size")).toHaveCount(10);
+  await expect(picks.locator(".size")).toHaveCount(14);
 
   // The list scrolls inside the dropdown rather than running off the screen.
   const fits = await picks.evaluate((n) => {
@@ -162,24 +163,27 @@ test("the devices are chosen from the wall's own dropdown", async ({ demo, seed,
   });
   expect(fits).toEqual({ scrolls: true, inWindow: true });
 
-  // Turning one off takes its frame off the wall, and is remembered.
-  await picks.locator('.size[data-w="744"]').click();
-  await expect(picks.locator('.size[data-w="744"]')).toHaveAttribute("aria-checked", "false");
+  // Turning one off takes its frame off the wall, and is remembered. The row
+  // is scrolled to first: Playwright does not scroll a list inside a shadow
+  // root on its own.
+  await picks.locator('.size[data-id="ipadmini"]').evaluate((n) => n.scrollIntoView({ block: "center" }));
+  await picks.locator('.size[data-id="ipadmini"]').click();
+  await expect(picks.locator('.size[data-id="ipadmini"]')).toHaveAttribute("aria-checked", "false");
   // A row is a checkbox, and its name stays readable whether it is on or off.
-  const ink = await picks.locator('.size[data-w="744"] .nm').evaluate((n) => getComputedStyle(n).color);
-  const lit = await picks.locator('.size[data-w="360"] .nm').evaluate((n) => getComputedStyle(n).color);
+  const ink = await picks.locator('.size[data-id="ipadmini"] .nm').evaluate((n) => getComputedStyle(n).color);
+  const lit = await picks.locator('.size[data-id="s24"] .nm').evaluate((n) => getComputedStyle(n).color);
   expect(lit).toBe("rgb(244, 244, 244)");
   expect(ink).not.toBe(lit);
-  await expect(picks.locator('.size[data-w="360"] .box')).toBeVisible();
-  await expect(wall.locator('[data-act="picks"]')).toContainText("9 of 10 devices");
-  await expect(wall.locator('.dev[data-w="744"]')).toBeHidden();
-  await expect(wall.locator(".dev:visible")).toHaveCount(9);
+  await expect(picks.locator('.size[data-id="s24"] .box')).toBeVisible();
+  await expect(wall.locator('[data-act="picks"]')).toContainText("13 of 14 devices");
+  await expect(wall.locator('.dev[data-id="ipadmini"]')).toBeHidden();
+  await expect(wall.locator(".dev:visible")).toHaveCount(13);
 
   const saved = (await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs;
-  expect(saved.viewport.devices).not.toContain(744);
+  expect(saved.viewport.devices).not.toContain("ipadmini");
 
   await picks.locator('[data-act="pick-all"]').click();
-  await expect(wall.locator(".dev:visible")).toHaveCount(10);
+  await expect(wall.locator(".dev:visible")).toHaveCount(14);
 });
 
 test("desktop closes the wall, and mobile opens it again", async ({ demo, seed }) => {
@@ -196,4 +200,58 @@ test("desktop closes the wall, and mobile opens it again", async ({ demo, seed }
   expect(await page.evaluate(() => document.documentElement.className)).toBe("");
   await host(page).locator('.bar [data-act="mobile"]').click();
   await expect(host(page).locator(".wall")).toBeVisible();
+});
+
+test("the dropdown stays open while devices are switched, and closes when asked", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await wall.locator('[data-act="picks"]').click();
+  const picks = host(page).locator(".picks");
+
+  // Several in a row: the dropdown is for picking more than one.
+  for (const id of ["se", "s24u", "a55"]) {
+    await picks.locator(`.size[data-id="${id}"]`).click();
+    await expect(picks.locator(`.size[data-id="${id}"]`)).toHaveAttribute("aria-checked", "false");
+    await expect(picks).toBeVisible();
+  }
+  await expect(wall.locator('[data-act="picks"]')).toContainText("11 of 14 devices");
+
+  // Its own close button, and a click on the wall behind it.
+  await picks.locator('[data-act="picks-close"]').click();
+  await expect(picks).toHaveCount(0);
+
+  await wall.locator('[data-act="picks"]').click();
+  await expect(host(page).locator(".picks")).toBeVisible();
+  await page.mouse.click(60, 600);
+  await expect(host(page).locator(".picks")).toHaveCount(0);
+});
+
+test("a device arriving on the wall is animated, and so is one leaving", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await wall.locator('[data-act="picks"]').click();
+  const picks = host(page).locator(".picks");
+
+  // The class is on for the length of the animation only, so it is recorded
+  // as it happens rather than looked for afterwards.
+  const watch = (id) => page.evaluate((deviceId) => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const dev = r.querySelector(`.wall .dev[data-id="${deviceId}"]`);
+    window.__seen = [];
+    new MutationObserver(() => window.__seen.push(dev.className)).observe(dev, { attributes: true, attributeFilter: ["class"] });
+  }, id);
+  const seen = () => page.evaluate(() => window.__seen.join(" "));
+
+  await watch("se");
+  await picks.locator('.size[data-id="se"]').click();
+  await expect(wall.locator('.dev[data-id="se"]')).toBeHidden();
+  expect(await seen()).toContain("going");
+
+  await watch("se");
+  await picks.locator('.size[data-id="se"]').click();
+  await expect(wall.locator('.dev[data-id="se"]')).toBeVisible();
+  expect(await seen()).toContain("coming");
+  expect(await wall.locator('.dev[data-id="se"]').evaluate((n) => getComputedStyle(n).animationName)).toBe("bmq-pop");
 });
