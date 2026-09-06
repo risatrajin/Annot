@@ -396,6 +396,7 @@
     .modal { animation: bmq-fade .16s ease-out both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
     .modal .box { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
     .modal h2 { margin: 0 0 6px; font: 600 24px/31px var(--bmq-font); letter-spacing: -.02em; }
+    .modal .box.wide h2 { margin-bottom: 22px; }
     .modal .lede { margin: 0 0 20px; font: 400 15px/22px var(--bmq-font); color: #454745; }
     .modal label { display: block; font: 600 14px/20px var(--bmq-font); margin: 0 0 6px; }
     .modal input[type=text] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--bmq-font); }
@@ -406,6 +407,15 @@
     .modal .sec { border-top: 1px solid #e8ebe6; margin-top: 20px; padding-top: 16px; }
     .modal .sec:first-of-type { border-top: 0; margin-top: 4px; padding-top: 0; }
     .modal .sec h3 { margin: 0 0 12px; font: 600 16px/24px var(--bmq-font); }
+    /* A settings section is a form: every control gets air above its label,
+       and its footnotes read from the left like the rest of it. The centred
+       .fine is for the first-run and connect cards, which are prose. */
+    .modal .sec label { margin-top: 20px; margin-bottom: 8px; }
+    .modal .sec h3 + label, .modal .sec > label:first-child { margin-top: 0; }
+    .modal .sec .fine { text-align: left; margin-top: 8px; }
+    .modal .sec .check { margin-top: 12px; }
+    .modal .sec .row2 { margin-top: 12px; }
+    .modal .sec .fine + .btn-t, .modal .sec .fine + .btn-p { margin-top: 12px; }
     .modal select { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--bmq-font); }
     .modal input[type=password] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--bmq-font); }
     .modal .row2 { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
@@ -415,10 +425,13 @@
     .modal .fine.warn { color: #a72027; }
     .modal .fine.ok { color: #054d28; }
     .modal .err { color: #a72027; font: 400 13px/18px var(--bmq-font); margin: 8px 0 0; min-height: 1px; }
-    .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 0 0 16px; }
+    .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 14px 0 0; }
+    .switchrow:first-of-type { margin-top: 0; }
+    .switchrow.off { opacity: .45; }
     .switchrow .grow { flex: 1 1 auto; font: 400 14px/20px var(--bmq-font); color: #454745; }
     .switchrow .grow b { display: block; font: 600 15px/22px var(--bmq-font); color: #0e0f0c; }
     .switchrow .fine { margin: 4px 0 0; }
+    .sw2:disabled { cursor: default; }
     .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #0e0f0c; background: #fff; padding: 2px; display: flex; align-items: center; transition: background .18s ease, border-color .18s ease; }
     .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #0e0f0c; transition: transform .22s cubic-bezier(.34,1.4,.64,1); }
     .sw2[aria-checked="true"] { background: #9fe870; border-color: #9fe870; }
@@ -1184,6 +1197,24 @@
    * Settings: one card, four sections. Everything here is stored in sync, so
    * it follows the reviewer between machines.
    */
+  /** One row of Settings that is on or off. The same switch throughout. */
+  const switchRow = (id, title, note, on, { off = false } = {}) =>
+    `<div class="switchrow${off ? " off" : ""}">
+      <span class="grow"><b>${esc(title)}</b>${note ? `<span class="fine left">${esc(note)}</span>` : ""}</span>
+      <button type="button" class="sw2" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(title)}"${off ? " disabled" : ""}><span class="knob"></span></button>
+    </div>`;
+
+  /** Wires one of those to a preference. */
+  function wireSwitch(m, id, apply) {
+    const sw = $("#" + id, m);
+    if (!sw || sw.disabled) return;
+    sw.onclick = async () => {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", String(on));
+      await apply(on);
+    };
+  }
+
   function openSettings() {
     if ($(".modal")) return;
     const w = prefs.writing;
@@ -1212,11 +1243,7 @@
 
       <section class="sec">
         <h3>Writing help</h3>
-        <div class="switchrow">
-          <span class="grow"><b>Use my own API key</b>
-            <span class="fine left">Adds Tidy under a note's description, and Summarize for changelog in the panel. Nothing is sent until you press one of them.</span></span>
-          <button type="button" class="sw2" role="switch" id="setAiOn" aria-checked="${w.mode === "key"}" aria-label="Use my own API key"><span class="knob"></span></button>
-        </div>
+        ${switchRow("setAiOn", "Use my own API key", "Adds Tidy under a note's description, and Summarize for changelog in the panel. Nothing is sent until you press one of them.", w.mode === "key")}
         <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
           <label for="setProvider">Provider</label>
           <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
@@ -1245,8 +1272,7 @@
           <button class="btn-t" type="button" data-act="connect">${connected ? "Change" : "Connect a tool"}</button>
           ${connected ? `<button class="btn-t del" type="button" data-act="disconnect">Disconnect</button>` : ""}
         </div>
-        <label class="check ${linked ? "" : "off"}"><input type="checkbox" id="setAuto"${rp && prefs.destinations.autoSend ? " checked" : ""}${linked ? "" : " disabled"}>
-          <span>Send to ${esc(dest.name)} automatically when I make a report</span></label>
+        ${switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend, { off: !linked })}
       </section>
 
       <section class="sec">
@@ -1262,8 +1288,8 @@
         <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
         <label for="setPage">Page size</label>
         <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
-        <label class="check"><input type="checkbox" id="setShots"${rp.screenshots ? " checked" : ""}><span>Include screenshots</span></label>
-        <label class="check"><input type="checkbox" id="setWho"${rp.reporter ? " checked" : ""}><span>Include the reporter's name</span></label>
+        ${switchRow("setShots", "Include screenshots", "", rp.screenshots)}
+        ${switchRow("setWho", "Include the reporter's name", "", rp.reporter)}
         <label for="setVersion">Version of ${esc(SITE)}</label>
         <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
         <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>
@@ -1307,15 +1333,12 @@
     });
 
     // ---- writing help ----
-    const aiOn = $("#setAiOn", m);
-    aiOn.onclick = async () => {
-      const on = aiOn.getAttribute("aria-checked") !== "true";
-      aiOn.setAttribute("aria-checked", String(on));
+    wireSwitch(m, "setAiOn", async (on) => {
       $("#keyBox", m).classList.toggle("hide", !on);
       await savePrefs({ writing: { mode: on ? "key" : "off" } });
       render(); // Tidy and the summary come and go with it
       if (on) $("#setKey", m)?.focus();
-    };
+    });
 
     const provider = $("#setProvider", m);
     const key = $("#setKey", m);
@@ -1383,7 +1406,7 @@
         openSettings();
       },
     }));
-    $("#setAuto", m).addEventListener("change", (e) => savePrefs({ destinations: { autoSend: e.target.checked } }));
+    wireSwitch(m, "setAuto", (on) => savePrefs({ destinations: { autoSend: on } }));
 
     // ---- reports ----
     const paintLabels = () => {
@@ -1407,8 +1430,8 @@
     $("#newLabel", m).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addLabel(); } });
 
     $("#setPage", m).addEventListener("change", (e) => savePrefs({ reports: { pageSize: e.target.value } }));
-    $("#setShots", m).addEventListener("change", (e) => savePrefs({ reports: { screenshots: e.target.checked } }));
-    $("#setWho", m).addEventListener("change", (e) => savePrefs({ reports: { reporter: e.target.checked } }));
+    wireSwitch(m, "setShots", (on) => savePrefs({ reports: { screenshots: on } }));
+    wireSwitch(m, "setWho", (on) => savePrefs({ reports: { reporter: on } }));
     $("#setVersion", m).addEventListener("change", (e) => saveVersion(e.target.value.trim()));
   }
 

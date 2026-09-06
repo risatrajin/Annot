@@ -233,8 +233,8 @@ test("report preferences change the report", async ({ demo, seed }) => {
   await expect(modal.locator("#setLabels .chip")).toHaveCount(6);
 
   await modal.locator("#setPage").selectOption("Letter");
-  await modal.locator("#setShots").uncheck();
-  await modal.locator("#setWho").uncheck();
+  await modal.locator("#setShots").click();
+  await modal.locator("#setWho").click();
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
@@ -268,4 +268,36 @@ test("the panel's gear is the icon, not a filled square", async ({ demo, seed })
   expect(mask.image).toContain("chrome-extension://");
   expect(mask.image).toContain("setting.svg");
   expect(mask.size).toBe("contain");
+});
+
+test("every on/off in Settings is the same switch", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  // No native checkboxes left in here: one shape for on and off.
+  await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
+  await expect(modal.locator('[role="switch"]')).toHaveCount(4);
+
+  await modal.locator("#setAuto").click();
+  await expect(modal.locator("#setAuto")).toHaveAttribute("aria-checked", "true");
+  await modal.locator("#setShots").click();
+  await expect(modal.locator("#setShots")).toHaveAttribute("aria-checked", "false");
+
+  const prefs = (await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs;
+  expect(prefs.destinations.autoSend).toBe(true);
+  expect(prefs.reports.screenshots).toBe(false);
+});
+
+test("auto-send is off and unusable until something is connected", async ({ context, fake, seed }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+  await page.locator("#bmq-host .bar").waitFor();
+
+  await page.locator('#bmq-host .bar [data-act="settings"]').click();
+  const sw = page.locator("#bmq-host #setAuto");
+  await expect(sw).toBeDisabled();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await expect(page.locator("#bmq-host .switchrow.off")).toHaveCount(1);
 });

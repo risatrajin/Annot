@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Settings reads as one form again: air under the card's title, a rhythm
+  between a label and the control above it, footnotes left-aligned inside a
+  section, and every on/off is the same switch — the native checkboxes are
+  gone.
 - Writing help is one switch — "Use my own API key" — instead of a menu with
   an option that could not run. Chrome's built-in on-device model is gone: it
   is unavailable on the machines BMQ is used on, and a choice that only ever

@@ -53,7 +53,7 @@ test("a setting that will not save says so", async ({ demo, seed, worker }) => {
   });
 
   await host(page).locator('.bar [data-act="settings"]').click();
-  await host(page).locator("#setShots").uncheck();
+  await host(page).locator("#setShots").click();
   await expect(host(page).locator(".toast")).toContainText("MAX_WRITE_OPERATIONS_PER_MINUTE");
 });
 

@@ -146,7 +146,9 @@ test("a cover follows the frame it is over", async ({ demo, seed }) => {
 
   // The page grows its embed, the way a prototype does when its content loads.
   await page.evaluate(() => { document.querySelector("#embedded-prototype").style.height = "420px"; });
-  await expect.poll(async () => Math.round((await cover.boundingBox()).height)).toBeGreaterThan(before.height + 100);
+  // The cover is replaced as it is redrawn, so a measurement can land between
+  // the two: poll past that rather than reading a detached node.
+  await expect.poll(async () => Math.round((await cover.boundingBox())?.height ?? 0)).toBeGreaterThan(before.height + 100);
 
   const frame = await page.locator("#embedded-prototype").boundingBox();
   const after = await cover.boundingBox();
