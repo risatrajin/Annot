@@ -296,9 +296,15 @@ test("a note's marker stays on the device it was written on", async ({ demo, see
   expect(Math.abs(where.markX - where.targetX)).toBeLessThan(40);
   expect(Math.abs(where.markY - where.targetY)).toBeLessThan(40);
 
-  // Closing the wall gives the page its own marker back.
+  // Closing the wall does not bring it out onto the page: it was written on a
+  // 360-wide phone, and its coordinates mean nothing in a desktop layout.
   await host(page).locator('.bar [data-act="desktop"]').click();
-  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(0);
+
+  // It is still in the list, and opening it from there says where it lives.
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await host(page).locator(".panel .item .open").first().click();
+  await expect(host(page).locator(".card")).toContainText("Written on Galaxy S24 360×780");
 });
 
 test("the marks scroll with the frame they are in", async ({ demo, seed }) => {
@@ -562,9 +568,39 @@ test("the page's own markers are not left over the wall", async ({ demo, seed })
   // Closing it gives the page back, markers and all.
   await host(page).locator('.bar [data-act="desktop"]').click();
   await expect(host(page).locator(".wall")).toHaveCount(0);
-  // All three: the note written on a device is about an element of this page
-  // too, and out here it is placed on that element rather than at the
-  // coordinates it had inside the frame.
-  await expect(host(page).locator(".layer .marker")).toHaveCount(3);
+  // The two written here, and not the one written on a device: that one is
+  // marked on its own phone and nowhere else.
+  await expect(host(page).locator(".layer .marker")).toHaveCount(2);
   await expect(host(page).locator(".layer .frame")).toHaveCount(1);
+});
+
+test("the composer's own marker is not drawn over the wall", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // Two notes first, so the next one has a number of its own to show.
+  await noteOn(page, '[data-testid="hero-heading"]', "One");
+  await noteOn(page, "#pricing-copy", "Two");
+  const wall = await openWall(page);
+  await page.waitForTimeout(1000);
+
+  // Writing a note on the fifth phone. The preview marker that follows a
+  // composer is placed in page coordinates, and the click was in a frame's
+  // coordinates — drawn, it lands on whichever phone is at those pixels.
+  const inner = wall.locator('.dev[data-id="ip16p"] iframe').contentFrame();
+  await inner.locator("#pricing-copy").click();
+  await expect(host(page).locator(".card #t")).toBeVisible();
+
+  const shown = await host(page).locator(".layer").evaluate((l) => [...l.querySelectorAll(".marker")]
+    .filter((m) => getComputedStyle(m).display !== "none").length);
+  expect(shown).toBe(0);
+  expect(await host(page).locator(".wall .marks .marker").count()).toBe(0);
+
+  // And once it is written it is on its own phone, numbered 3, and nowhere else.
+  await host(page).locator(".card #t").fill("Three, on the iPhone 16 Pro");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(3);
+  expect(await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
+    .map((d) => ({ id: d.dataset.id, marks: [...d.querySelectorAll(".marks .marker")].map((m) => m.textContent) }))
+    .filter((x) => x.marks.length))).toEqual([{ id: "ip16p", marks: ["3"] }]);
 });

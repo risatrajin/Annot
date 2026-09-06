@@ -205,6 +205,10 @@
     .marker.approx { border-style: dashed; opacity: .82; }
     .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #0e0f0c; color: #9fe870; border: 2px solid #fff;
       box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); z-index: 2147483001; }
+    /* display:grid beats the browser's own [hidden]. The composer's own marker
+       is hidden while the note is being written on a device — its coordinates
+       are that phone's, and drawn out here they land on another one. */
+    .marker[hidden] { display: none; }
     .marker.sent { background: #9fe870; color: #0e0f0c; }
     .marker:hover, .marker.active { transform: scale(1.12); }
     .card.fixed { position: fixed; }
@@ -2191,6 +2195,12 @@
     // A note written on a device is placed against that device's frame while
     // the wall is up: judging it against the page behind said "approximate"
     // for an element that is right there in the frame.
+    //
+    // With the wall down it has no place on this page at all. Its coordinates
+    // are a 384-wide phone's, and dropping them on a desktop layout put its
+    // number in the sidebar — the reviewer's own words: the desktop is showing
+    // the mobile's things.
+    if (!wall && it.device) return { x: it.abs_x, y: it.abs_y, exact: false, elsewhere: true };
     if (wall && it.device) {
       const figure = $$(".dev", wall).find((f) => {
         const d = MOBILE_SIZES.find((x) => x.id === f.dataset.id);
@@ -2688,13 +2698,14 @@
     if (card?.dirty?.()) return nudge(card);
     closeCard();
     it = current(it);
-    const { x, y } = locate(it), i = numberOf(it);
+    const where = locate(it), { x, y } = where, i = numberOf(it);
     const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>#${i} ${esc(it.title)}</h4>
       <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
       <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
       ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
-      ${locate(it).exact ? "" : `<p class="fine">Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.</p>`}
+      ${where.elsewhere ? `<p class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</p>`
+        : where.exact ? "" : `<p class="fine">Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.</p>`}
       ${!it.screenshot ? `<p class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</p>` : ""}
       ${safeShot(it.screenshot) ? `<div class="shots${safeShot(it.after) ? " two" : ""}">
         <figure><img src="${esc(safeShot(it.screenshot))}" alt="">${safeShot(it.after) ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
@@ -2708,6 +2719,7 @@
     // `at` is a point on screen: a note on a device frame opens beside the
     // marker that was pressed, not at the page coordinates underneath the wall.
     if (at) place(c, at.x, at.y, { fixed: true });
+    else if (where.elsewhere) place(c, innerWidth / 2, innerHeight / 2, { fixed: true });
     else place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
@@ -2855,7 +2867,7 @@
    */
   function openEditor(it) {
     closeCard();
-    const { x, y } = locate(it), i = numberOf(it);
+    const where = locate(it), i = numberOf(it);
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>Edit #${i}</h4>
       ${noteFields({ desc: true, priority: it.priority, labels: it.labels })}
@@ -2873,7 +2885,8 @@
       || chosenLabels(c).join("|") !== it.labels.join("|");
     wireTidy(c);
     wireMic(c);
-    place(c, x, y);
+    if (where.elsewhere) place(c, innerWidth / 2, innerHeight / 2, { fixed: true });
+    else place(c, where.x, where.y);
     // preventScroll: the page must not jump because a card took the focus.
     setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
 
@@ -3088,6 +3101,9 @@
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
     items.forEach((it, i) => {
       if (!onThisRoute(it)) return;
+      // A note written on a device belongs to that device, and is drawn on it
+      // when the wall is up. Nothing of the wall's is drawn out here.
+      if (it.device) return;
       const { x, y, exact } = locate(it);
       const m = el("button", "marker" + (it.sent ? " sent" : "") + (exact ? "" : " approx") + (drawn.has(it.id) ? "" : " new"), String(i + 1));
       drawn.add(it.id);

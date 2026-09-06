@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- A note written on a device is marked on that device and nowhere else. Its
+  marker was also being drawn on the desktop page, at the coordinates it had
+  inside a 384-wide phone, which put its number in the sidebar. Opening it from
+  the list on the desktop now says which phone it was written on and opens in
+  the middle of the screen instead of somewhere arbitrary.
+- The marker that follows the composer while a note is being written on a
+  device is no longer drawn over the wall. It is placed in page coordinates,
+  so on the wall it appeared on whichever phone happened to be at those pixels
+  — a note being written on one phone showing its number on another. It was
+  meant to be hidden all along; the marker's own `display` was overriding the
+  browser's `hidden`.
 - Opening the device wall puts the page's own markers away. They were left up,
   drawn in page coordinates, so a note written on the desktop page floated over
   whichever phone happened to be at those pixels — or in the gap between two of
