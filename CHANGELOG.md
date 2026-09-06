@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- The mobile button opens every screen at once; desktop closes it. The picker
+  over the bar is gone, and so is narrowing this page to a phone width — which
+  could only ever apply a width, and left the page's own breakpoints answering
+  the window. Which devices are on the wall is a dropdown in its own header.
 - The device wall is for reviewing, not only looking: hover and click work
   inside every frame, and a note written there records which device it was
   written on — shown on the row, the note and the report. The bar and the

@@ -123,7 +123,8 @@ In-process tests reach the same state directly through the `fake` fixture
   own width), fit and fixed zoom scaling both the frame and the room it takes,
   closing on Escape and on ✕, a page served with X-Frame-Options saying so in
   every cell, the bar staying in front of the wall, a note written inside a
-  frame carrying its device, and the device list scrolling inside its card.
+  frame carrying its device, the header's dropdown choosing which devices are
+  shown (and remembering it), and desktop/mobile closing and opening the wall.
 - `bar.spec.mjs` also covers the mobile widths — the picker over the bar, the
   page narrowing to the chosen one, the choice being remembered, a note
   recording the width it was written at — and two mounts at once making one bar — a start

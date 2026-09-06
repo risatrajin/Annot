@@ -7,8 +7,8 @@ import { test, expect } from "../fixtures.mjs";
 const host = (p) => p.locator("#bmq-host");
 
 async function openWall(page) {
+  // Mobile is the wall: one press, every screen.
   await host(page).locator('.bar [data-act="mobile"]').click();
-  await host(page).locator('.sizes [data-act="wall"]').click();
   await expect(host(page).locator(".wall")).toBeVisible();
   return host(page).locator(".wall");
 }
@@ -145,19 +145,49 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
   await expect(host(page).locator(".panel .item .pill.where").first()).toHaveText("Galaxy Z Fold, closed 344×882");
 });
 
-test("the device list scrolls inside its card", async ({ demo, seed }) => {
+test("the devices are chosen from the wall's own dropdown", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
-  await host(page).locator('.bar [data-act="mobile"]').click();
-  const picker = host(page).locator(".sizes");
+  const wall = await openWall(page);
 
-  const fits = await picker.evaluate((n) => {
-    const list = n.querySelector(".sizes-list");
-    return {
-      scrolls: list.scrollHeight > list.clientHeight + 1,
-      cardInWindow: n.getBoundingClientRect().height <= innerHeight,
-      buttonVisible: n.querySelector('[data-act="wall"]').getBoundingClientRect().bottom <= n.getBoundingClientRect().bottom + 1,
-    };
+  await expect(wall.locator('[data-act="picks"]')).toContainText("All 10 devices");
+  await wall.locator('[data-act="picks"]').click();
+  const picks = host(page).locator(".picks");
+  await expect(picks.locator(".size")).toHaveCount(10);
+
+  // The list scrolls inside the dropdown rather than running off the screen.
+  const fits = await picks.evaluate((n) => {
+    const list = n.querySelector(".picks-list");
+    return { scrolls: list.scrollHeight > list.clientHeight + 1, inWindow: n.getBoundingClientRect().bottom <= innerHeight + 1 };
   });
-  expect(fits).toEqual({ scrolls: true, cardInWindow: true, buttonVisible: true });
+  expect(fits).toEqual({ scrolls: true, inWindow: true });
+
+  // Turning one off takes its frame off the wall, and is remembered.
+  await picks.locator('.size[data-w="744"]').click();
+  await expect(picks.locator('.size[data-w="744"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(wall.locator('[data-act="picks"]')).toContainText("9 of 10 devices");
+  await expect(wall.locator('.dev[data-w="744"]')).toBeHidden();
+  await expect(wall.locator(".dev:visible")).toHaveCount(9);
+
+  const saved = (await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs;
+  expect(saved.viewport.devices).not.toContain(744);
+
+  await picks.locator('[data-act="pick-all"]').click();
+  await expect(wall.locator(".dev:visible")).toHaveCount(10);
+});
+
+test("desktop closes the wall, and mobile opens it again", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await openWall(page);
+  await expect(host(page).locator('.bar [data-act="mobile"]')).toHaveAttribute("aria-pressed", "true");
+
+  await host(page).locator('.bar [data-act="desktop"]').click();
+  await expect(host(page).locator(".wall")).toHaveCount(0);
+  await expect(host(page).locator('.bar [data-act="desktop"]')).toHaveAttribute("aria-pressed", "true");
+
+  // Nothing was left on the page: the document was never narrowed to begin with.
+  expect(await page.evaluate(() => document.documentElement.className)).toBe("");
+  await host(page).locator('.bar [data-act="mobile"]').click();
+  await expect(host(page).locator(".wall")).toBeVisible();
 });

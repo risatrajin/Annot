@@ -156,7 +156,7 @@
   let connected = false;
   let destContainer = "";
   // Preferences from background.js. The API key is never among them.
-  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { lang: "" }, viewport: { width: 390 }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
+  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { lang: "" }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
   let providers = [];
   const liveStatus = new Map();
 
@@ -420,29 +420,24 @@
       background: #e8ebe6; color: #454745; font: 400 14px/20px var(--bmq-font); }
     /* display:grid beats the browser's own [hidden], so say it here. */
     .wall .blocked[hidden] { display: none; }
-    .btn-w { width: 100%; margin-top: 6px; background: #99ff5d; color: #0e0f0c; border: 0; border-radius: 12px; padding: 9px 12px; font: 600 13px/18px var(--bmq-font); }
-    .btn-w:hover { background: #b6ff87; }
     @media (prefers-reduced-motion: reduce) { .wall { animation: none; } }
 
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
-    .sizes { position: fixed; z-index: 2147483004; width: 288px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 120px)); display: flex; flex-direction: column; padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
+    .picks { position: fixed; z-index: 2147483001; width: 300px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
+      padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
       box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
-    .sizes-t { flex: none; font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
-    /* Ten devices is more than fits over a bar: the list scrolls, the way out
-       of it does not. */
-    .sizes-list { flex: 1 1 auto; overflow: auto; min-height: 0; }
-    .sizes .btn-w, .sizes-f { flex: none; }
-    .sizes .size { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; }
-    .sizes .size:hover { background: rgba(255,255,255,.08); }
-    .sizes .size .nm { font: 600 14px/20px var(--bmq-font); }
-    .sizes .size .px { font: 600 13px/20px var(--bmq-font); color: #9a9c99; }
-    .sizes .size .note { grid-column: 1 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
-    .sizes-f { margin: 8px 6px 2px; font: 400 11px/16px var(--bmq-font); color: #9a9c99; }
-    /* The fold: the height an extension cannot apply, drawn where it falls. */
-    .fold { position: absolute; height: 0; border-top: 2px dashed #0e0f0c; pointer-events: none; z-index: 2147483001; }
-    .fold .lab { position: absolute; right: 0; top: -22px; background: #0e0f0c; color: #9fe870; font: 600 11px/16px var(--bmq-font); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-    .sizes .size[aria-pressed="true"] .nm, .sizes .size[aria-pressed="true"] .px { color: #99ff5d; }
-    @media (prefers-reduced-motion: reduce) { .sizes { animation: none; } }
+    .picks-list { flex: 1 1 auto; overflow: auto; min-height: 0; }
+    .picks-f { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 6px 2px; }
+    .picks-f .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
+    .picks-f .fine { margin: 0; font: 400 11px/15px var(--bmq-font); color: #9a9c99; }
+    .picks-t { flex: none; font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
+    .picks .size { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; }
+    .picks .size:hover { background: rgba(255,255,255,.08); }
+    .picks .size .nm { font: 600 14px/20px var(--bmq-font); }
+    .picks .size .px { font: 600 13px/20px var(--bmq-font); color: #9a9c99; }
+    .picks .size .note { grid-column: 1 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
+    .picks .size[aria-pressed="true"] .nm, .picks .size[aria-pressed="true"] .px { color: #99ff5d; }
+    @media (prefers-reduced-motion: reduce) { .picks { animation: none; } }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a { pointer-events: auto; }
     .coach b { display: block; font: 600 15px/22px var(--bmq-font); color: #9fe870; margin-bottom: 2px; }
@@ -883,68 +878,16 @@
   const DEFAULT_MOBILE = 393;
   const sizeFor = (w) => MOBILE_SIZES.find((s) => s.w === w) || MOBILE_SIZES.find((s) => s.w === DEFAULT_MOBILE);
   let viewport = "desktop";
-  let viewportStyle = null;
-  const mobileWidth = () => MOBILE_SIZES.some((s) => s.w === prefs.viewport?.width) ? prefs.viewport.width : DEFAULT_MOBILE;
 
-  /** What a note records it was written at. */
-  const viewportLabel = () => {
-    if (viewport !== "mobile") return `${innerWidth}x${innerHeight}`;
-    const sz = sizeFor(mobileWidth());
-    return `${sz.w}x${sz.h} ${sz.name} (mobile; window ${innerHeight}px tall)`;
+  /** What a note records it was written at, outside a device frame. */
+  const viewportLabel = () => `${innerWidth}x${innerHeight}`;
+
+  /** The devices the wall shows. All of them until the reviewer says otherwise. */
+  const shownDevices = () => {
+    const picked = prefs.viewport?.devices;
+    const list = Array.isArray(picked) ? MOBILE_SIZES.filter((d) => picked.includes(d.w)) : MOBILE_SIZES;
+    return list.length ? list : MOBILE_SIZES;
   };
-
-  /**
-   * The fold. A content script cannot change the viewport's height — the
-   * window is the height it is — so the device's height is drawn across the
-   * page instead: above the line is what the phone shows first.
-   */
-  function renderFold() {
-    $$(".fold", ui.layer).forEach((n) => n.remove());
-    if (viewport !== "mobile") return;
-    const sz = sizeFor(mobileWidth());
-    const fold = el("div", "fold", `<span class="lab">${esc(sz.name)} fold · ${sz.h}px</span>`);
-    fold.style.top = sz.h + "px";
-    fold.style.width = sz.w + "px";
-    fold.style.left = Math.max(0, Math.round((innerWidth - sz.w) / 2)) + "px";
-    ui.layer.appendChild(fold);
-  }
-
-  /**
-   * The widths, over the bar. Mobile is not one size — a layout that holds at
-   * 430 can still break at 360 — so the button that switches to a phone width
-   * is also the one that says which phone.
-   */
-  let sizes = null;
-
-  function closeSizes() { sizes?.remove(); sizes = null; }
-
-  function toggleSizes(anchor) {
-    if (sizes) return closeSizes();
-    clearBubble(); // a hint has nothing to say over the widths
-    const chosen = mobileWidth();
-    sizes = el("div", "sizes", `<div class="sizes-t">Review at</div><div class="sizes-list">${MOBILE_SIZES.map((sz) => `
-      <button type="button" class="size" data-w="${sz.w}" aria-pressed="${sz.w === chosen}">
-        <span class="nm">${esc(sz.name)}</span><span class="px">${sz.w} × ${sz.h}</span>
-        <span class="note">${esc(sz.note)}</span>
-      </button>`).join("")}</div>
-      <button type="button" class="btn-w" data-act="wall">See every screen at once ↗</button>
-      <p class="sizes-f">A width here narrows this page, and the height is drawn as the fold. “Every screen” opens each device in a frame of its own size, where the height applies and the page's own breakpoints answer it.</p>`);
-    root.appendChild(sizes);
-
-    const r = anchor.getBoundingClientRect();
-    sizes.style.left = Math.max(12, Math.min(innerWidth - sizes.offsetWidth - 12, r.left + r.width / 2 - sizes.offsetWidth / 2)) + "px";
-    sizes.style.bottom = innerHeight - r.top + 14 + "px";
-
-    $('[data-act="wall"]', sizes).onclick = openWall;
-    $$(".size[data-w]", sizes).forEach((b) => b.onclick = async () => {
-      const width = Number(b.dataset.w);
-      closeSizes();
-      await savePrefs({ viewport: { width } });
-      setViewport("mobile", { force: true });
-    });
-    sizes.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeSizes(); });
-    setTimeout(() => $(".size[aria-pressed='true']", sizes)?.focus({ preventScroll: true }), 0);
-  }
 
   /**
    * Every device at once, each in a frame of its own real size.
@@ -957,7 +900,57 @@
    */
   let wall = null;
 
+  /** Which devices are on the wall, and the dropdown that changes that. */
+  let picks = null;
+
+  function closePicks() {
+    picks?.remove();
+    picks = null;
+    if (wall) $('[data-act="picks"]', wall)?.setAttribute("aria-expanded", "false");
+  }
+
+  function paintPicks() {
+    const on = shownDevices();
+    $("#pickCount", wall).textContent = on.length === MOBILE_SIZES.length
+      ? `All ${MOBILE_SIZES.length} devices`
+      : `${on.length} of ${MOBILE_SIZES.length} devices`;
+    $$(".dev", wall).forEach((figure) => { figure.hidden = !on.some((d) => String(d.w) === figure.dataset.w); });
+  }
+
+  function togglePicks(anchor) {
+    if (picks) return closePicks();
+    clearBubble();
+    const on = shownDevices();
+    picks = el("div", "picks", `<div class="picks-t">Show</div><div class="picks-list">${MOBILE_SIZES.map((d) => `
+      <button type="button" class="size" data-w="${d.w}" aria-pressed="${on.includes(d)}">
+        <span class="nm">${esc(d.name)}</span><span class="px">${d.w} × ${d.h}</span>
+        ${d.note ? `<span class="note">${esc(d.note)}</span>` : ""}
+      </button>`).join("")}</div>
+      <div class="picks-f"><button type="button" class="btn-t" data-act="pick-all">All</button><span class="fine">Each frame is a real viewport.</span></div>`);
+    wall.appendChild(picks);
+    anchor.setAttribute("aria-expanded", "true");
+    const r = anchor.getBoundingClientRect();
+    picks.style.top = r.bottom + 8 + "px";
+    picks.style.left = Math.max(12, Math.min(innerWidth - picks.offsetWidth - 12, r.right - picks.offsetWidth)) + "px";
+
+    const save = async (widths) => {
+      await savePrefs({ viewport: { devices: widths } });
+      paintPicks();
+      $$("[data-w]", picks).forEach((b) => b.setAttribute("aria-pressed", String(widths.includes(Number(b.dataset.w)))));
+    };
+    $$(".size[data-w]", picks).forEach((b) => b.onclick = () => {
+      const w = Number(b.dataset.w);
+      const now = shownDevices().map((d) => d.w);
+      const next = now.includes(w) ? now.filter((x) => x !== w) : [...now, w];
+      // Never all of them off: an empty wall says nothing.
+      save(next.length ? next : now);
+    });
+    $('[data-act="pick-all"]', picks).onclick = () => save(MOBILE_SIZES.map((d) => d.w));
+    picks.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePicks(); });
+  }
+
   function closeWall() {
+    closePicks();
     wall?.remove();
     wall = null;
     ui.hover?.classList.remove("fixed");
@@ -966,14 +959,13 @@
   }
 
   function openWall() {
-    closeSizes();
-    if (wall) return closeWall();
-    setViewport("desktop"); // the wall is the mobile view; the column is not
+    if (wall) return;
     const url = location.href;
     wall = el("div", "wall", `
       <div class="wall-top">
         <b>Every screen</b>
-        <span class="fine">${esc(routeOf(url))} · live, in a frame each. Notes are still taken on the page behind this.</span>
+        <span class="fine">${esc(routeOf(url))} · live, in a frame each. Hover and click inside one to write a note against that device.</span>
+        <button class="btn-t" type="button" data-act="picks" aria-expanded="false"><span id="pickCount"></span> ▾</button>
         <label class="zoom">Zoom
           <select id="wallZoom">
             <option value="fit" selected>Fit</option>
@@ -986,7 +978,7 @@
         <button class="x" type="button" data-act="wall-close" aria-label="Close">✕</button>
       </div>
       <div class="wall-scroll">${MOBILE_SIZES.map((d) => `
-        <figure class="dev" data-w="${d.w}" style="--w:${d.w};--h:${d.h}">
+        <figure class="dev" data-w="${d.w}" style="--w:${d.w};--h:${d.h}"${shownDevices().includes(d) ? "" : " hidden"}>
           <figcaption><b>${esc(d.name)}</b><span>${d.w} × ${d.h}</span></figcaption>
           <div class="box"><div class="screen">
             <iframe title="${esc(d.name)}" src="${esc(url)}" loading="lazy"></iframe>
@@ -1015,7 +1007,9 @@
       });
     });
 
-    $('[data-act="wall-close"]', wall).onclick = closeWall;
+    paintPicks();
+    $('[data-act="picks"]', wall).onclick = (e) => togglePicks(e.currentTarget);
+    $('[data-act="wall-close"]', wall).onclick = () => setViewport("desktop");
     $('[data-act="wall-reload"]', wall).onclick = () => $$("iframe", wall).forEach((f) => { f.src = url; });
     wall.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeWall(); });
     setTimeout(() => $('[data-act="wall-close"]', wall)?.focus({ preventScroll: true }), 0);
@@ -1092,25 +1086,14 @@
     }, true);
   }
 
-  function setViewport(next, { force = false } = {}) {
-    if (viewport === next && !force) return;
+  /**
+   * Mobile is the wall now. Narrowing this page could only ever change its
+   * width, and the frames do the real thing — so the button that used to
+   * squeeze the document opens every screen instead, and desktop closes it.
+   */
+  function setViewport(next) {
     viewport = next;
-
-    if (next === "mobile") {
-      viewportStyle = viewportStyle || document.createElement("style");
-      viewportStyle.id = "bmq-viewport";
-      viewportStyle.textContent = `html.bmq-mobile{width:${mobileWidth()}px!important;min-width:0!important;margin:0 auto!important;overflow-x:hidden!important;` +
-        `box-shadow:0 0 0 100vmax rgba(14,15,12,.55)!important;clip-path:inset(0 -100vmax)!important}`;
-      document.documentElement.appendChild(viewportStyle);
-      document.documentElement.classList.add("bmq-mobile");
-    } else {
-      document.documentElement.classList.remove("bmq-mobile");
-      viewportStyle?.remove();
-    }
-
-    // Anchors move when the page reflows, so the markers have to be redrawn.
-    renderMarkers();
-    renderFold();
+    if (next === "mobile") openWall(); else closeWall();
     paintBar();
   }
 
@@ -1170,8 +1153,8 @@
       if (act === "mode") toggleMode();
       if (act === "panel") togglePanel();
       if (act === "settings") openSettings();
-      if (act === "desktop") { closeSizes(); setViewport("desktop"); }
-      if (act === "mobile") { setViewport("mobile"); toggleSizes(e.target.closest("[data-act]")); }
+      if (act === "desktop") setViewport("desktop");
+      if (act === "mobile") setViewport("mobile");
     });
     ui.chain = $(".chain", bar);
     return bar;
@@ -1267,7 +1250,7 @@
     paintChain();
   }
 
-  function onResize() { renderMarkers(); renderFold(); renderFrames(); paintChain(); }
+  function onResize() { renderMarkers(); renderFrames(); paintChain(); }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -1326,10 +1309,7 @@
     stopWatchingRoutes();
     frameWatch?.disconnect();
     // Leave the page exactly as it was found.
-    closeSizes();
     closeWall();
-    document.documentElement.classList.remove("bmq-mobile");
-    viewportStyle?.remove();
     viewport = "desktop";
     root?.host.remove(); root = null; ui = {}; card = null; ghost = null;
   }
@@ -1884,8 +1864,8 @@
   // takes it before the composer does, and keeps it from travelling on.
   function onKey(e) {
     if (e.key !== "Escape") return;
-    if (sizes) { e.stopPropagation(); return closeSizes(); }
-    if (wall) { e.stopPropagation(); return closeWall(); }
+    if (picks) { e.stopPropagation(); return closePicks(); }
+    if (wall) { e.stopPropagation(); setViewport("desktop"); return; }
     if (card?.stopMic?.()) { e.stopPropagation(); return; }
     // A composer decides for itself what Escape means; a detail card just closes.
     if (card?.leave) { e.stopPropagation(); card.leave(); return; }
@@ -1923,7 +1903,9 @@
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
   }
   function onClick(e) {
-    if (sizes && !sizes.contains(e.target)) closeSizes();
+    // e.target is the shadow host from out here, so the path is what says
+    // whether the click was inside the dropdown or somewhere else.
+    if (picks && !e.composedPath?.().includes(picks)) closePicks();
     if (!root || !review || inHost(e.target)) return;
     e.preventDefault(); e.stopPropagation();
     // A written composer keeps the click: closing it here is how a note that
@@ -2623,7 +2605,7 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); renderFold(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  function render() { renderMarkers(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
    * pointer never reaches BMQ while it is over an iframe: no highlight, no
