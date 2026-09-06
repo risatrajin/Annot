@@ -206,9 +206,8 @@ test("the editor has the same mic, and no first-time line of its own", async ({ 
   await dictate(editor.locator("#d"), "Dictated into the description.");
   await expect(editor.locator("#micNote")).toHaveText("");
 
-  // The editor opens with an empty title field — a bug of its own, filed
-  // separately; this test is about the description reaching the note.
-  await editor.locator("#t").fill("Something to edit");
+  // The title came in with the note, so saving does not need it retyped.
+  await expect(editor.locator("#t")).toHaveValue("Something to edit");
   await editor.locator('[data-act="save"]').click();
   await expect
     .poll(() => worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]?.[0]?.desc)))

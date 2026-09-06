@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Edit opens on the note as it stands. The title field was coming up empty, so
+  every edit began by deleting the title, Save refused until it was retyped,
+  and Cancel always asked about changes no one had made.
 - A note opened from a device frame appears beside its own marker instead of
   at the page coordinates under the wall, no longer calls itself approximate
   when the element is right there in the frame, and retakes its screenshot

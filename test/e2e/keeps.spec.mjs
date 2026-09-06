@@ -139,6 +139,11 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   const card = host(page).locator(".card");
   await expect(card.locator("h4")).toHaveText("Edit #1");
 
+  // The editor opens on the note as it stands. An empty title here would be
+  // an edit that starts by deleting the work.
+  await expect(card.locator("#t")).toHaveValue("Headline is too long");
+  await expect(card.locator("#d")).toHaveValue("");
+
   await card.locator("#t").fill("Headline is three words too long");
   await card.locator("#d").fill("Cut it to six.");
   await card.locator('.chip[data-p="must"]').click();
@@ -160,6 +165,22 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   // What records where it was written is left alone.
   expect(saved[0].element).toContain("Heading");
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
+});
+
+test("an editor that has been changed by no one closes without a question", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  await host(page).locator(".marker").first().click();
+  await host(page).locator('.card [data-act="edit"]').click();
+  const card = host(page).locator(".card");
+  await expect(card.locator("h4")).toHaveText("Edit #1");
+
+  // Nothing was touched, so there is nothing to throw away.
+  await card.locator('[data-act="cancel"]').first().click();
+  await expect(card.locator(".discard")).toHaveCount(0);
+  await expect(card.locator("h4")).toHaveText("#1 Headline is too long");
 });
 
 test("an edit in progress is not thrown away by a stray click", async ({ demo, seed }) => {

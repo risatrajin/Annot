@@ -2772,8 +2772,9 @@
       ${it.sent ? `<p class="fine">Edited here only. The ${esc(dest.words.item || "note")} already in ${esc(dest.name)} keeps what was sent.</p>` : ""}
       <div class="actions"><button class="btn-p" data-act="save">Save</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
 
-    // The textarea is filled rather than templated, so nothing has to be
-    // escaped twice.
+    // Filled rather than templated, so nothing has to be escaped twice — and
+    // so the editor opens on the note as it stands, which is what "edit" means.
+    $("#t", c).value = it.title || "";
     $("#d", c).value = it.desc || "";
     c.note = it;
     c.dirty = () => $("#t", c).value.trim() !== it.title
