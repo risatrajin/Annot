@@ -2,7 +2,8 @@
 
 ## Unreleased
 - The composer is the Figma design: one 320px card, one field, a grip, and a
-  floating toolbar with labels, priority, the mic and "Add to list". What is
+  floating toolbar with labels, priority, the mic and "Add to list". Tidy is
+  not on it — a note is written here and tidied where it is edited. What is
   picked reads back at the top of the note. The first line written is the
   note's title, everything under it the description — so a note is one thing
   to write rather than a form to fill in.

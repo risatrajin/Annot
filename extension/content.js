@@ -249,7 +249,12 @@
     .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #fff; }
     .card.compose .tool[aria-pressed="true"] { background: #fff; }
     .card.compose .tool[aria-pressed="true"] .glyph { background: #008cff; }
-    .card.compose .mic.tool.on { background: #9fe870; }
+    /* The composer's mic is one of its tools, and pulses in place. */
+    .card.compose .mic.tool { position: relative; border: 0; background: transparent; }
+    .card.compose .mic.tool .glyph { width: 20px; height: 20px; }
+    .card.compose .mic.tool:hover { background: #fff; }
+    .card.compose .mic.tool.on { background: #9fe870; border: 0; }
+    .card.compose .mic.tool.on .glyph { background: #0e0f0c; }
     .card.compose .mic.tool.on::after { inset: -4px; }
     .card.compose .add { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 40px; background: #0e0f0c; color: #fff;
       padding: 12px 10px; font: 600 15px/1 var(--bmq-font); }
@@ -582,8 +587,8 @@
     .mirror i { font-style: normal; color: #868685; }
     .mirror i.w { animation: bmq-word 120ms ease-out both; }
     @keyframes bmq-word { from { opacity: 0 } to { opacity: 1 } }
-    .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
-    .mic svg { width: 15px; height: 15px; display: block; }
+    .field .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
+    .mic .glyph, .mic svg { width: 15px; height: 15px; display: block; }
     .mic.on { background: #9fe870; border-color: #9fe870; }
     .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #9fe870; animation: bmq-pulse 1.2s ease-out infinite; }
     @keyframes bmq-pulse { from { opacity: .7; transform: scale(.86) } to { opacity: 0; transform: scale(1.3) } }
@@ -2246,7 +2251,6 @@
       <div class="note-tools">
         <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
         <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
-        <div class="tidy" id="tidyRow"></div>
         <button class="add" type="button" data-act="add">Add to list</button>
       </div>`);
     c.marker = mine;
@@ -2254,7 +2258,6 @@
     // What was written, what was picked: all of it is work worth keeping.
     c.picked = { labels: [], priority: null };
     c.dirty = () => !!($("#t", c).value.trim() || c.picked.labels.length || c.picked.priority);
-    wireTidy(c, "t");
     wireMic(c, "t");
     wireNoteMenus(c);
     place(c, d.fixed ? d.client.x : d.abs_x, d.fixed ? d.client.y : d.abs_y, { fixed: !!d.fixed });
@@ -2382,7 +2385,9 @@
     mic.setAttribute("aria-pressed", "false");
     mic.setAttribute("aria-label", "Dictate");
     mic.title = "Dictate";
-    ($(".note-tools", c) || wrap).insertBefore(mic, $(".note-tools", c) ? $("#tidyRow", c) : null);
+    const tools = $(".note-tools", c);
+    if (tools) tools.insertBefore(mic, $(".add", tools));
+    else wrap.appendChild(mic);
 
     // The mirror repeats the typed text in transparent ink so the grey words
     // land exactly where the browser will put them once they are final.

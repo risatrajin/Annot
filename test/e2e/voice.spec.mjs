@@ -203,3 +203,31 @@ test("a page that is not secure gets no mic at all", async ({ demo, seed }) => {
   await host(page).locator('.bar [data-act="settings"]').click();
   await expect(host(page).locator("#setLang")).toHaveCount(0);
 });
+
+test("the mic is one of the composer's tools, not a corner of the field", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+
+  const mic = card.locator(".mic");
+  await expect(mic).toBeVisible();
+  // In the toolbar, between the priority flag and Add to list — not floating
+  // over the button in the corner it used to sit in.
+  const where = await card.evaluate((c) => {
+    const tools = c.querySelector(".note-tools");
+    return {
+      inTools: !!tools?.contains(c.querySelector(".mic")),
+      order: [...tools.children].map((n) => n.dataset.act || n.className),
+      position: getComputedStyle(c.querySelector(".mic")).position,
+    };
+  });
+  expect(where.inTools).toBe(true);
+  expect(where.position).toBe("relative");
+  expect(where.order).toEqual(["labels", "priority", "mic", "add"]);
+
+  // And it still listens.
+  await mic.click();
+  await expect(mic).toHaveClass(/on/);
+  await expect(card.locator("#t")).toHaveValue(/header/);
+});

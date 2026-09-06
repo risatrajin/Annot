@@ -147,10 +147,18 @@ test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake
   await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY } } } });
   const page = await demo();
 
+  // Tidy lives where a note is edited: the composer is for writing it down.
   await page.locator('[data-testid="hero-heading"]').click();
   const card = page.locator("#bmq-host .card");
-  await card.locator("#t").fill("Headline");
+  await expect(card.locator('[data-act="tidy"]')).toHaveCount(0);
   await card.locator("#t").fill("the button is to small");
+  await card.locator('[data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+
+  await page.locator("#bmq-host .marker").first().click();
+  await page.locator('#bmq-host .card [data-act="edit"]').click();
+
+  await card.locator("#d").fill("the button is to small");
 
   // Nothing has been asked of anyone yet.
   expect(fake.state.calls.filter((c) => c.ai)).toHaveLength(0);
@@ -158,15 +166,15 @@ test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake
   await card.locator('[data-act="tidy"]').click();
   await expect(card.locator(".offer .was")).toHaveText("Tidied: the button is to small");
   // The reviewer's own words are still there until they say otherwise.
-  await expect(card.locator("#t")).toHaveValue("the button is to small");
+  await expect(card.locator("#d")).toHaveValue("the button is to small");
 
   await card.locator('.offer [data-act="keep"]').click();
   await expect(card.locator(".offer")).toHaveCount(0);
-  await expect(card.locator("#t")).toHaveValue("the button is to small");
+  await expect(card.locator("#d")).toHaveValue("the button is to small");
 
   await card.locator('[data-act="tidy"]').click();
   await card.locator('.offer [data-act="take"]').click();
-  await expect(card.locator("#t")).toHaveValue("Tidied: the button is to small");
+  await expect(card.locator("#d")).toHaveValue("Tidied: the button is to small");
 });
 
 test("with writing help off there is no Tidy and no summarize", async ({ demo, seed }) => {
