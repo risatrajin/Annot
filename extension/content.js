@@ -202,7 +202,11 @@
     /* Only a marker that has just appeared: the eye should follow the one
        that was added, not every one on the screen at every repaint. */
     .marker.new { animation: bmq-drop .3s cubic-bezier(.34,1.4,.64,1) backwards; }
-    .marker.approx { border-style: dashed; opacity: .82; }
+    /* Approximate: BMQ could not find the element and put the marker where the
+       note was written. A dashed 2px border on a 30px circle reads as a cog,
+       and worse inside a device frame, where the wall scales it down. Muted
+       and solid instead: the same shape, plainly less certain. */
+    .marker.approx { background: #56594f; color: #e8ebe6; opacity: .92; }
     .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #0e0f0c; color: #9fe870; border: 2px solid #fff;
       box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); z-index: 2147483001; }
     /* display:grid beats the browser's own [hidden]. The composer's own marker

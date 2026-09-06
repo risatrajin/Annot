@@ -132,6 +132,16 @@ test("a marker whose element is gone says it is approximate", async ({ demo, see
   await page.evaluate(() => window.dispatchEvent(new Event("resize")));
   await expect(marker).toHaveClass(/approx/);
   await expect(marker).toHaveAttribute("title", /approximate/);
+  // It says so by going quiet, not by breaking its own outline: a dashed
+  // border on a 30px circle reads as a cog, and as a broken one when a device
+  // frame scales it down.
+  const look = await marker.evaluate((m) => {
+    const s = getComputedStyle(m);
+    return { border: s.borderTopStyle, radius: s.borderTopLeftRadius, background: s.backgroundColor };
+  });
+  expect(look.border).toBe("solid");
+  expect(look.radius).toBe("50%");
+  expect(look.background).toBe("rgb(86, 89, 79)"); // muted, not the ink of a sure one
 
   await marker.click();
   await expect(host(page).locator(".card .fine").first()).toContainText("Approximate");

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- A marker that is not sure where it belongs is muted, not dashed. The dashed
+  border read as a cog on a 30px circle, and as a broken one inside a device
+  frame, where the wall scales it down.
 - A note written on a device is marked on that device and nowhere else. Its
   marker was also being drawn on the desktop page, at the coordinates it had
   inside a 384-wide phone, which put its number in the sidebar. Opening it from
