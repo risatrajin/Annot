@@ -249,3 +249,48 @@ test("everything BMQ stored can be removed from this browser", async ({ demo, se
   await host(page).locator('.modal [data-act="done"]').click();
   await expect(host(page).locator(".bar")).toHaveCount(0);
 });
+
+test("the grip moves the card, and what is written comes with it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+  await card.locator("#t").fill("Written before it was moved");
+
+  const where = () => card.evaluate((c) => ({ left: parseFloat(c.style.left), top: parseFloat(c.style.top) }));
+  const grip = card.locator(".note-grip");
+  // hover() lands on the handle exactly: it is three pixels tall.
+  await grip.hover();
+  const before = await where();
+  const start = await grip.boundingBox();
+
+  await page.mouse.down();
+  await page.mouse.move(start.x + 140, start.y + 60, { steps: 8 });
+  await page.mouse.up();
+
+  const after = await where();
+  expect(Math.round(after.left - before.left)).toBeGreaterThan(100);
+  expect(Math.round(after.top - before.top)).toBeGreaterThan(40);
+  // A card that moved is still the card that was being written in.
+  await expect(card.locator("#t")).toHaveValue("Written before it was moved");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item .t")).toHaveText("Written before it was moved");
+});
+
+test("the card cannot be dragged off the screen", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator("#pricing-copy").click();
+  const card = host(page).locator(".card");
+  const grip = card.locator(".note-grip");
+  await grip.hover();
+  const start = await grip.boundingBox();
+
+  await page.mouse.down();
+  await page.mouse.move(start.x - 4000, start.y - 4000, { steps: 6 });
+  await page.mouse.up();
+
+  const box = await card.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(6);
+  expect(box.y).toBeGreaterThanOrEqual(6);
+});

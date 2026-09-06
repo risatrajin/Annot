@@ -138,7 +138,8 @@ In-process tests reach the same state directly through the `fake` fixture
 - `keeps.spec.mjs` — nothing written is thrown away: a click elsewhere keeps
   a written composer, Escape and ✕ ask first (and do not ask on an empty one),
   a label or priority counts as work, the empty-title message, undo for
-  Remove and Clear list, editing a note after the fact (including an edit in
+  Remove and Clear list, the grip dragging the card (and refusing to drag it
+  off the screen), editing a note after the fact (including an edit in
   progress surviving a stray click), "Clear sent" leaving the rest, Browse
   closing the panel rather than stranding it, and "Remove everything BMQ has
   stored" emptying both storages and taking the overlay with it.

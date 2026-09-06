@@ -220,12 +220,16 @@
     /* The composer, to the design: one field, a toolbar under it, one button.
        320 wide, 10px corners, and the toolbar floating on the card's own
        translucent white. */
-    .card.compose { width: 320px; padding: 0; background: transparent; box-shadow: none; }
-    .card.compose .note-body { background: #fff; border-radius: 10px; padding: 14px 0 9px; overflow: hidden; position: relative;
+    .card.compose { width: 320px; padding: 2px 0 0; background: #fff; border-radius: 10px;
       box-shadow: 0 16px 48px rgba(14,15,12,.22); }
+    .card.compose .note-head { position: relative; display: grid; place-items: center; padding: 10px 0; }
+    .card.compose .note-grip { width: 36px; height: 3px; padding: 0; border: 0; border-radius: 40px; background: #d9d9d9; cursor: grab; }
+    .card.compose .note-grip:hover { background: #b9bbb7; }
+    .card.compose.moving .note-grip { cursor: grabbing; }
+    .card.compose.moving { user-select: none; }
     .card.compose .note-tags { padding: 3px 16px 0; min-height: 22px; font: 500 13px/19px var(--bmq-font); color: #008cff; white-space: pre-wrap; }
     /* Over the field, which is a positioned layer of its own. */
-    .card.compose .note-x { position: absolute; right: 6px; top: 6px; z-index: 4; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
+    .card.compose .note-x { position: absolute; right: 6px; top: 0; z-index: 4; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
     .card.compose .note-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .card.compose .note-x:hover .glyph { opacity: 1; }
@@ -235,14 +239,12 @@
     .card.compose .note-field textarea::placeholder { color: rgba(0,0,0,.5); }
     .card.compose .note-field textarea:focus-visible { outline: none; box-shadow: none; }
     .card.compose .note-field .mirror { padding: 0 16px; border: 0; font: 400 16px/23px var(--bmq-font); }
-    .card.compose .note-grip { width: 36px; height: 3px; margin: 6px auto 0; border-radius: 40px; background: #d9d9d9; }
     .card.compose .microw { padding: 0 16px; }
     .card.compose .err { padding: 0 16px; }
     .card.compose .note-embed { margin: 6px 0 0; padding: 0 16px; font: 400 12px/16px var(--bmq-font); color: #a72027; }
     .card.compose .note-embed a { color: #0e0f0c; }
-    .card.compose .note-tools { display: flex; align-items: center; gap: 6px; margin: -9px 11px 0; padding: 10px 12px 8px;
-      background: rgba(255,255,255,.6); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
-      border-radius: 0 0 10px 10px; box-shadow: 0 16px 40px rgba(14,15,12,.18); }
+    .card.compose .note-tools { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-top: 1px solid #ececec; border-radius: 0 0 10px 10px; background: #fff; }
+    .card.compose .note-icons { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
     .card.compose .tool { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 40px; background: transparent; }
     .card.compose .tool:disabled { opacity: .35; cursor: default; }
     .card.compose .tool:disabled:hover { background: transparent; }
@@ -258,15 +260,15 @@
     .card.compose .mic.tool.on { background: #9fe870; border: 0; }
     .card.compose .mic.tool.on .glyph { background: #0e0f0c; }
     .card.compose .mic.tool.on::after { inset: -4px; }
-    .card.compose .add { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 40px; background: #0e0f0c; color: #fff;
-      padding: 12px 10px; font: 600 15px/1 var(--bmq-font); }
+    .card.compose .add { flex: none; width: 102px; height: 29px; border: 0; border-radius: 40px; background: #0e0f0c; color: #fff;
+      padding: 0 10px; font: 600 13px/1 var(--bmq-font); }
     .card.compose .add:hover { background: #2a2c28; }
     .card.compose .add:disabled { opacity: .6; }
     .card.compose .tidy { margin: 0; }
     .card.compose .tidy .btn-t { padding: 6px 12px; font: 600 13px/18px var(--bmq-font); }
     .card.compose .discard { margin: 10px 16px 0; }
     /* The little lists the toolbar opens. */
-    .note-menu { position: absolute; left: 12px; right: 12px; bottom: 62px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
+    .note-menu { position: absolute; left: 12px; right: 12px; bottom: 54px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
       box-shadow: 0 12px 32px rgba(14,15,12,.24); border: 1px solid #e8ebe6; animation: bmq-pop .16s ease-out both; }
     .note-menu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
       background: transparent; font: 500 14px/20px var(--bmq-font); color: #0e0f0c; }
@@ -2004,6 +2006,7 @@
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
   }
   function onClick(e) {
+    if (dragged) return; // the release at the end of a drag is not a click
     // Whether the click was inside the dropdown is a question of geometry, not
     // of the event's target: in production the shadow root is closed, so both
     // e.target and composedPath() stop at the host, and every click — including
@@ -2229,6 +2232,53 @@
     });
   }
 
+  /**
+   * The grip moves the card. A composer lands next to what was clicked, which
+   * is sometimes exactly what it needs to be looked at — so it can be pushed
+   * out of the way without losing what is written in it.
+   */
+  let dragged = false;
+
+  function wireGrip(c) {
+    const grip = $(".note-grip", c);
+    if (!grip) return;
+    grip.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const box = c.getBoundingClientRect();
+      const fixed = c.classList.contains("fixed");
+      const from = { x: e.clientX, y: e.clientY, left: parseFloat(c.style.left) || 0, top: parseFloat(c.style.top) || 0 };
+      c.classList.add("moving");
+
+      const move = (ev) => {
+        const left = from.left + (ev.clientX - from.x);
+        const top = from.top + (ev.clientY - from.y);
+        // Kept on screen: a card dragged past the edge is a card lost.
+        const minX = fixed ? 8 : scrollX + 8;
+        const maxX = (fixed ? 0 : scrollX) + innerWidth - box.width - 8;
+        const minY = fixed ? 8 : scrollY + 8;
+        const maxY = (fixed ? 0 : scrollY) + innerHeight - 40;
+        c.style.left = Math.max(minX, Math.min(maxX, left)) + "px";
+        c.style.top = Math.max(minY, Math.min(maxY, top)) + "px";
+      };
+      // On the window, not on the grip: a 3px handle is easy to slide off, and
+      // pointer capture is not always granted.
+      const drop = () => {
+        removeEventListener("pointermove", move, true);
+        removeEventListener("pointerup", drop, true);
+        removeEventListener("pointercancel", drop, true);
+        c.classList.remove("moving");
+        // The click that follows a drag is not a click on the page: without
+        // this, letting go over the page closed the card or opened another.
+        dragged = true;
+        setTimeout(() => { dragged = false; }, 0);
+      };
+      addEventListener("pointermove", move, true);
+      addEventListener("pointerup", drop, true);
+      addEventListener("pointercancel", drop, true);
+    });
+  }
+
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1));
@@ -2238,21 +2288,24 @@
     ui.layer.appendChild(ghost);
     const mine = ghost;
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
-    const c = el("div", "card compose", `<div class="note-body">
-        <div class="note-tags" id="noteTags" hidden></div>
+    const c = el("div", "card compose", `
+      <div class="note-head">
+        <button class="note-grip" type="button" data-act="move" aria-label="Move this note card" title="Drag to move · on ${esc(d.element)}"></button>
         <button class="note-x" data-act="cancel" aria-label="Close">${icon("close")}</button>
-        <div class="note-field" id="tField">
-          <div class="mirror" id="tMirror" aria-hidden="true"></div>
-          <textarea id="t" placeholder="What should change" maxlength="600"></textarea>
-        </div>
-        <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
-        <p class="err" id="cardErr"></p>
-        ${d.embedded === null || d.embedded === undefined ? "" : `<p class="note-embed">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(d.embedded) ? ` <a href="${esc(safeUrl(d.embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
-        <div class="note-grip" title="On ${esc(d.element)}"></div>
       </div>
+      <div class="note-tags" id="noteTags" hidden></div>
+      <div class="note-field" id="tField">
+        <div class="mirror" id="tMirror" aria-hidden="true"></div>
+        <textarea id="t" placeholder="What should change" maxlength="600"></textarea>
+      </div>
+      <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
+      <p class="err" id="cardErr"></p>
+      ${d.embedded === null || d.embedded === undefined ? "" : `<p class="note-embed">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(d.embedded) ? ` <a href="${esc(safeUrl(d.embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
       <div class="note-tools">
-        <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
-        <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
+        <div class="note-icons">
+          <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
+          <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
+        </div>
         <button class="add" type="button" data-act="add">Add to list</button>
       </div>`);
     c.marker = mine;
@@ -2262,6 +2315,7 @@
     c.dirty = () => !!($("#t", c).value.trim() || c.picked.labels.length || c.picked.priority);
     wireMic(c, "t");
     wireNoteMenus(c);
+    wireGrip(c);
     place(c, d.fixed ? d.client.x : d.abs_x, d.fixed ? d.client.y : d.abs_y, { fixed: !!d.fixed });
     // preventScroll: the page must not jump because a card took the focus.
     setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
@@ -2385,7 +2439,7 @@
       off.disabled = true;
       off.title = why;
       off.setAttribute("aria-label", why);
-      tools.insertBefore(off, $(".add", tools));
+      ($(".note-icons", c) || tools).appendChild(off);
       return;
     }
 
@@ -2403,7 +2457,9 @@
     mic.setAttribute("aria-pressed", "false");
     mic.setAttribute("aria-label", "Dictate");
     mic.title = "Dictate";
-    if (tools) tools.insertBefore(mic, $(".add", tools));
+    const icons = $(".note-icons", c);
+    if (icons) icons.appendChild(mic);
+    else if (tools) tools.insertBefore(mic, $(".add", tools));
     else wrap.appendChild(mic);
 
     // The mirror repeats the typed text in transparent ink so the grey words

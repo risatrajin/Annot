@@ -217,16 +217,16 @@ test("the mic is one of the composer's tools, not a corner of the field", async 
   // In the toolbar, between the priority flag and Add to list — not floating
   // over the button in the corner it used to sit in.
   const where = await card.evaluate((c) => {
-    const tools = c.querySelector(".note-tools");
+    const icons = c.querySelector(".note-icons");
     return {
-      inTools: !!tools?.contains(c.querySelector(".mic")),
-      order: [...tools.children].map((n) => n.dataset.act || n.className),
+      inIcons: !!icons?.contains(c.querySelector(".mic")),
+      order: [...icons.children].map((n) => n.dataset.act || (n.classList.contains("mic") ? "mic" : n.className)),
       position: getComputedStyle(c.querySelector(".mic")).position,
     };
   });
-  expect(where.inTools).toBe(true);
+  expect(where.inIcons).toBe(true);
   expect(where.position).toBe("relative");
-  expect(where.order).toEqual(["labels", "priority", "mic", "add"]);
+  expect(where.order).toEqual(["labels", "priority", "mic"]);
 
   // And it still listens.
   await mic.click();
