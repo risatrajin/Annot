@@ -391,7 +391,7 @@
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
-    .sizes { position: fixed; z-index: 2147483004; min-width: 230px; max-height: calc(100vh - 120px); overflow: auto; padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
+    .sizes { position: fixed; z-index: 2147483004; width: 288px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px); overflow: auto; padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
       box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
     .sizes-t { font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
     .sizes .size { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; }
@@ -399,6 +399,10 @@
     .sizes .size .nm { font: 600 14px/20px var(--bmq-font); }
     .sizes .size .px { font: 600 13px/20px var(--bmq-font); color: #9a9c99; }
     .sizes .size .note { grid-column: 1 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
+    .sizes-f { margin: 8px 6px 2px; font: 400 11px/16px var(--bmq-font); color: #9a9c99; }
+    /* The fold: the height an extension cannot apply, drawn where it falls. */
+    .fold { position: absolute; height: 0; border-top: 2px dashed #0e0f0c; pointer-events: none; z-index: 2147483001; }
+    .fold .lab { position: absolute; right: 0; top: -22px; background: #0e0f0c; color: #9fe870; font: 600 11px/16px var(--bmq-font); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
     .sizes .size[aria-pressed="true"] .nm, .sizes .size[aria-pressed="true"] .px { color: #99ff5d; }
     @media (prefers-reduced-motion: reduce) { .sizes { animation: none; } }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
@@ -821,23 +825,44 @@
   // media queries, which follow the real viewport.
   // The widths worth reviewing at. Names, because "390" means nothing at a
   // glance and "iPhone 14" does.
+  // The sizes Chrome's own device list uses, so a review at "iPhone 14" here
+  // means the same thing as a review at "iPhone 14" in DevTools.
   const MOBILE_SIZES = [
-    { w: 360, name: "Small Android", note: "Galaxy S, Pixel a" },
-    { w: 375, name: "iPhone SE", note: "and iPhone 8" },
-    { w: 390, name: "iPhone 14", note: "and 13, 12" },
-    { w: 393, name: "Pixel 8", note: "and Pixel 7" },
-    { w: 430, name: "iPhone 15 Pro Max", note: "the widest phone" },
-    { w: 768, name: "iPad mini", note: "portrait tablet" },
+    { w: 360, h: 740, name: "Small Android", note: "Galaxy S, Pixel a" },
+    { w: 375, h: 667, name: "iPhone SE", note: "and iPhone 8" },
+    { w: 390, h: 844, name: "iPhone 14", note: "and 13, 12" },
+    { w: 393, h: 852, name: "Pixel 8", note: "and Pixel 7" },
+    { w: 430, h: 932, name: "iPhone 15 Pro Max", note: "the widest phone" },
+    { w: 768, h: 1024, name: "iPad mini", note: "portrait tablet" },
   ];
+  const sizeFor = (w) => MOBILE_SIZES.find((s) => s.w === w) || MOBILE_SIZES.find((s) => s.w === DEFAULT_MOBILE);
   const DEFAULT_MOBILE = 390;
   let viewport = "desktop";
   let viewportStyle = null;
   const mobileWidth = () => MOBILE_SIZES.some((s) => s.w === prefs.viewport?.width) ? prefs.viewport.width : DEFAULT_MOBILE;
 
   /** What a note records it was written at. */
-  const viewportLabel = () => (viewport === "mobile"
-    ? `${mobileWidth()}x${innerHeight} (mobile)`
-    : `${innerWidth}x${innerHeight}`);
+  const viewportLabel = () => {
+    if (viewport !== "mobile") return `${innerWidth}x${innerHeight}`;
+    const sz = sizeFor(mobileWidth());
+    return `${sz.w}x${sz.h} ${sz.name} (mobile; window ${innerHeight}px tall)`;
+  };
+
+  /**
+   * The fold. A content script cannot change the viewport's height — the
+   * window is the height it is — so the device's height is drawn across the
+   * page instead: above the line is what the phone shows first.
+   */
+  function renderFold() {
+    $$(".fold", ui.layer).forEach((n) => n.remove());
+    if (viewport !== "mobile") return;
+    const sz = sizeFor(mobileWidth());
+    const fold = el("div", "fold", `<span class="lab">${esc(sz.name)} fold · ${sz.h}px</span>`);
+    fold.style.top = sz.h + "px";
+    fold.style.width = sz.w + "px";
+    fold.style.left = Math.max(0, Math.round((innerWidth - sz.w) / 2)) + "px";
+    ui.layer.appendChild(fold);
+  }
 
   /**
    * The widths, over the bar. Mobile is not one size — a layout that holds at
@@ -854,9 +879,10 @@
     const chosen = mobileWidth();
     sizes = el("div", "sizes", `<div class="sizes-t">Review at</div>${MOBILE_SIZES.map((sz) => `
       <button type="button" class="size" data-w="${sz.w}" aria-pressed="${sz.w === chosen}">
-        <span class="nm">${esc(sz.name)}</span><span class="px">${sz.w}px</span>
+        <span class="nm">${esc(sz.name)}</span><span class="px">${sz.w} × ${sz.h}</span>
         <span class="note">${esc(sz.note)}</span>
-      </button>`).join("")}`);
+      </button>`).join("")}
+      <p class="sizes-f">Chrome only lets an extension change the width, so the height is drawn on the page as the fold — everything above the line is the first screenful.</p>`);
     root.appendChild(sizes);
 
     const r = anchor.getBoundingClientRect();
@@ -891,6 +917,7 @@
 
     // Anchors move when the page reflows, so the markers have to be redrawn.
     renderMarkers();
+    renderFold();
     paintBar();
   }
 
@@ -1047,7 +1074,7 @@
     paintChain();
   }
 
-  function onResize() { renderMarkers(); renderFrames(); paintChain(); }
+  function onResize() { renderMarkers(); renderFold(); renderFrames(); paintChain(); }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -2389,7 +2416,7 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  function render() { renderMarkers(); renderFold(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
    * pointer never reaches BMQ while it is over an iframe: no highlight, no

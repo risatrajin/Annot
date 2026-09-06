@@ -621,8 +621,9 @@ test("a note says which width it was written at", async ({ demo, seed, worker })
   await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
-  expect(saved[0].meta.viewport).toContain("430x");
-  expect(saved[0].meta.viewport).toContain("(mobile)");
+  expect(saved[0].meta.viewport).toContain("430x932");
+  expect(saved[0].meta.viewport).toContain("iPhone 15 Pro Max");
+  expect(saved[0].meta.viewport).toContain("mobile");
 });
 
 test("the picker closes on Escape and on a click elsewhere", async ({ demo, seed }) => {
@@ -641,4 +642,28 @@ test("the picker closes on Escape and on a click elsewhere", async ({ demo, seed
   await expect(picker).toBeVisible();
   await page.locator('[data-testid="hero-heading"]').click();
   await expect(picker).toHaveCount(0);
+});
+
+test("the height an extension cannot apply is drawn as the fold", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const fold = page.locator("#bmq-host .fold");
+
+  await expect(fold).toHaveCount(0);
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await page.locator('#bmq-host .sizes .size[data-w="375"]').click();
+
+  // The window is the height it is; the device's height is a line on the page.
+  await expect(fold).toHaveCount(1);
+  await expect(fold.locator(".lab")).toHaveText("iPhone SE fold · 667px");
+  const box = await fold.evaluate((n) => ({ top: n.style.top, width: n.style.width }));
+  expect(box).toEqual({ top: "667px", width: "375px" });
+
+  // The list says both numbers, and why only one of them is applied.
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await expect(page.locator('#bmq-host .sizes .size[data-w="375"] .px')).toHaveText("375 × 667");
+  await expect(page.locator("#bmq-host .sizes-f")).toContainText("only lets an extension change the width");
+
+  await page.locator('#bmq-host .bar [data-act="desktop"]').click();
+  await expect(fold).toHaveCount(0);
 });
