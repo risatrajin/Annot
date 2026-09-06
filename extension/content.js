@@ -390,6 +390,37 @@
     .foot .hint a { color: #0e0f0c; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
+    /* Every screen at once. A frame is a real viewport, so the page's own
+       breakpoints answer it — which a narrowed column can never do. */
+    .wall { position: fixed; inset: 0; z-index: 2147483004; background: #22241f; color: #f4f4f4; display: flex; flex-direction: column;
+      animation: bmq-fade .18s ease-out both; }
+    .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
+    .wall-top b { font: 600 16px/24px var(--bmq-font); }
+    .wall-top .fine { flex: 1 1 auto; margin: 0; color: #9a9c99; font: 400 12px/16px var(--bmq-font); }
+    .wall-top .zoom { display: flex; align-items: center; gap: 8px; font: 600 12px/16px var(--bmq-font); color: #9a9c99; }
+    .wall-top select { background: #353739; color: #f4f4f4; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 6px 8px; font: 600 12px/16px var(--bmq-font); }
+    .wall-top .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
+    .wall-top .x { position: static; background: rgba(255,255,255,.12); color: #f4f4f4; }
+    .wall-scroll { flex: 1 1 auto; overflow: auto; display: flex; align-items: flex-start; gap: 22px; padding: 22px; }
+    /* The frame is its real size and then scaled, so the room it takes is the
+       scaled size — otherwise every device would leave a gap the width of a
+       phone next to it. */
+    .wall .dev { margin: 0; flex: none; width: calc(var(--w) * 1px * var(--z, 1)); }
+    .wall .box { position: relative; width: 100%; height: calc(var(--h) * 1px * var(--z, 1)); }
+    .wall .dev figcaption { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font: 600 13px/18px var(--bmq-font); }
+    .wall .dev figcaption span { color: #9a9c99; font-weight: 400; }
+    .wall .screen { position: absolute; top: 0; left: 0; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
+      background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.35);
+      transform: scale(var(--z, 1)); transform-origin: top left; }
+    .wall .screen iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .wall .blocked { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 24px; text-align: center;
+      background: #e8ebe6; color: #454745; font: 400 14px/20px var(--bmq-font); }
+    /* display:grid beats the browser's own [hidden], so say it here. */
+    .wall .blocked[hidden] { display: none; }
+    .btn-w { width: 100%; margin-top: 6px; background: #99ff5d; color: #0e0f0c; border: 0; border-radius: 12px; padding: 9px 12px; font: 600 13px/18px var(--bmq-font); }
+    .btn-w:hover { background: #b6ff87; }
+    @media (prefers-reduced-motion: reduce) { .wall { animation: none; } }
+
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
     .sizes { position: fixed; z-index: 2147483004; width: 288px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px); overflow: auto; padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
       box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
@@ -827,16 +858,23 @@
   // glance and "iPhone 14" does.
   // The sizes Chrome's own device list uses, so a review at "iPhone 14" here
   // means the same thing as a review at "iPhone 14" in DevTools.
+  // Devices worth reviewing on, in CSS pixels, portrait. Kept current: the
+  // phones people actually carry, the fold in both of its shapes, and the two
+  // tablets a layout usually breaks on.
   const MOBILE_SIZES = [
-    { w: 360, h: 740, name: "Small Android", note: "Galaxy S, Pixel a" },
+    { w: 344, h: 882, name: "Galaxy Z Fold, closed", note: "the narrowest screen there is" },
+    { w: 360, h: 780, name: "Galaxy S24", note: "and S23, S25" },
     { w: 375, h: 667, name: "iPhone SE", note: "and iPhone 8" },
-    { w: 390, h: 844, name: "iPhone 14", note: "and 13, 12" },
-    { w: 393, h: 852, name: "Pixel 8", note: "and Pixel 7" },
-    { w: 430, h: 932, name: "iPhone 15 Pro Max", note: "the widest phone" },
-    { w: 768, h: 1024, name: "iPad mini", note: "portrait tablet" },
+    { w: 393, h: 852, name: "iPhone 15", note: "and 14, 16" },
+    { w: 402, h: 874, name: "iPhone 16 Pro", note: "" },
+    { w: 412, h: 923, name: "Pixel 9", note: "and Pixel 8" },
+    { w: 440, h: 956, name: "iPhone 16 Pro Max", note: "the widest phone" },
+    { w: 673, h: 841, name: "Galaxy Z Fold, open", note: "a tablet in a pocket" },
+    { w: 744, h: 1133, name: "iPad mini", note: "" },
+    { w: 820, h: 1180, name: "iPad Air", note: "portrait tablet" },
   ];
+  const DEFAULT_MOBILE = 393;
   const sizeFor = (w) => MOBILE_SIZES.find((s) => s.w === w) || MOBILE_SIZES.find((s) => s.w === DEFAULT_MOBILE);
-  const DEFAULT_MOBILE = 390;
   let viewport = "desktop";
   let viewportStyle = null;
   const mobileWidth = () => MOBILE_SIZES.some((s) => s.w === prefs.viewport?.width) ? prefs.viewport.width : DEFAULT_MOBILE;
@@ -882,14 +920,16 @@
         <span class="nm">${esc(sz.name)}</span><span class="px">${sz.w} × ${sz.h}</span>
         <span class="note">${esc(sz.note)}</span>
       </button>`).join("")}
-      <p class="sizes-f">Chrome only lets an extension change the width, so the height is drawn on the page as the fold — everything above the line is the first screenful.</p>`);
+      <button type="button" class="btn-w" data-act="wall">See every screen at once ↗</button>
+      <p class="sizes-f">A width here narrows this page, and the height is drawn as the fold. “Every screen” opens each device in a frame of its own size, where the height applies and the page's own breakpoints answer it.</p>`);
     root.appendChild(sizes);
 
     const r = anchor.getBoundingClientRect();
     sizes.style.left = Math.max(12, Math.min(innerWidth - sizes.offsetWidth - 12, r.left + r.width / 2 - sizes.offsetWidth / 2)) + "px";
     sizes.style.bottom = innerHeight - r.top + 14 + "px";
 
-    $$("[data-w]", sizes).forEach((b) => b.onclick = async () => {
+    $('[data-act="wall"]', sizes).onclick = openWall;
+    $$(".size[data-w]", sizes).forEach((b) => b.onclick = async () => {
       const width = Number(b.dataset.w);
       closeSizes();
       await savePrefs({ viewport: { width } });
@@ -897,6 +937,78 @@
     });
     sizes.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeSizes(); });
     setTimeout(() => $(".size[aria-pressed='true']", sizes)?.focus({ preventScroll: true }), 0);
+  }
+
+  /**
+   * Every device at once, each in a frame of its own real size.
+   *
+   * Narrowing the document can only ever change its width, and the page's own
+   * media queries go on answering the window. A frame is a viewport: the
+   * height applies, the breakpoints fire, and what is on screen is what the
+   * phone would show. The frames load this same page, so a site that refuses
+   * to be framed says so in its own cell rather than failing quietly.
+   */
+  let wall = null;
+
+  function closeWall() {
+    wall?.remove();
+    wall = null;
+    document.documentElement.classList.remove("bmq-walled");
+  }
+
+  function openWall() {
+    closeSizes();
+    if (wall) return closeWall();
+    setViewport("desktop"); // the wall is the mobile view; the column is not
+    const url = location.href;
+    wall = el("div", "wall", `
+      <div class="wall-top">
+        <b>Every screen</b>
+        <span class="fine">${esc(routeOf(url))} · live, in a frame each. Notes are still taken on the page behind this.</span>
+        <label class="zoom">Zoom
+          <select id="wallZoom">
+            <option value="fit" selected>Fit</option>
+            <option value="1">100%</option>
+            <option value="0.75">75%</option>
+            <option value="0.5">50%</option>
+          </select>
+        </label>
+        <button class="btn-t" type="button" data-act="wall-reload">Reload all</button>
+        <button class="x" type="button" data-act="wall-close" aria-label="Close">✕</button>
+      </div>
+      <div class="wall-scroll">${MOBILE_SIZES.map((d) => `
+        <figure class="dev" data-w="${d.w}" style="--w:${d.w};--h:${d.h}">
+          <figcaption><b>${esc(d.name)}</b><span>${d.w} × ${d.h}</span></figcaption>
+          <div class="box"><div class="screen">
+            <iframe title="${esc(d.name)}" src="${esc(url)}" loading="lazy"></iframe>
+            <p class="blocked" hidden>This page will not be shown inside a frame, so it cannot be previewed here. Use the phone widths on the bar instead.</p>
+          </div></div>
+        </figure>`).join("")}</div>`);
+    root.appendChild(wall);
+    document.documentElement.classList.add("bmq-walled");
+
+    const zoomTo = (value) => {
+      const tallest = Math.max(...MOBILE_SIZES.map((d) => d.h));
+      const room = innerHeight - 150;
+      const z = value === "fit" ? Math.min(1, room / tallest) : Number(value);
+      wall.style.setProperty("--z", String(z));
+    };
+    zoomTo("fit");
+    $("#wallZoom", wall).addEventListener("change", (e) => zoomTo(e.target.value));
+
+    // A site that refuses to be framed leaves an empty box; say so in it.
+    $$("iframe", wall).forEach((f) => {
+      f.addEventListener("load", () => {
+        let ok = false;
+        try { ok = !!f.contentDocument?.body; } catch { ok = false; }
+        if (!ok) { f.hidden = true; $(".blocked", f.parentElement).hidden = false; }
+      });
+    });
+
+    $('[data-act="wall-close"]', wall).onclick = closeWall;
+    $('[data-act="wall-reload"]', wall).onclick = () => $$("iframe", wall).forEach((f) => { f.src = url; });
+    wall.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeWall(); });
+    setTimeout(() => $('[data-act="wall-close"]', wall)?.focus({ preventScroll: true }), 0);
   }
 
   function setViewport(next, { force = false } = {}) {
@@ -1134,6 +1246,7 @@
     frameWatch?.disconnect();
     // Leave the page exactly as it was found.
     closeSizes();
+    closeWall();
     document.documentElement.classList.remove("bmq-mobile");
     viewportStyle?.remove();
     viewport = "desktop";
@@ -1691,6 +1804,7 @@
   function onKey(e) {
     if (e.key !== "Escape") return;
     if (sizes) { e.stopPropagation(); return closeSizes(); }
+    if (wall) { e.stopPropagation(); return closeWall(); }
     if (card?.stopMic?.()) { e.stopPropagation(); return; }
     // A composer decides for itself what Escape means; a detail card just closes.
     if (card?.leave) { e.stopPropagation(); card.leave(); return; }

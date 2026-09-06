@@ -325,10 +325,10 @@ test("desktop and mobile switch the page width, and hover lifts the icons", asyn
   await expect(mobile).toHaveAttribute("aria-pressed", "true");
   await expect(desktop).toHaveAttribute("aria-pressed", "false");
   const narrow = await page.evaluate(() => document.documentElement.getBoundingClientRect().width);
-  expect(Math.round(narrow)).toBe(390);
+  expect(Math.round(narrow)).toBe(393);
   // The page really reflowed, not just got a frame drawn round it.
   const heroWidth = await page.locator("#hero-copy").evaluate((el) => el.getBoundingClientRect().width);
-  expect(heroWidth).toBeLessThan(390);
+  expect(heroWidth).toBeLessThan(393);
 
   await desktop.click();
   expect(await page.evaluate(() => document.documentElement.getBoundingClientRect().width)).toBe(full);
@@ -587,11 +587,11 @@ test("mobile asks which phone, and remembers the answer", async ({ demo, seed, w
 
   await page.locator('#bmq-host .bar [data-act="mobile"]').click();
   // It narrows the page straight away, and offers the widths over the bar.
-  expect(Math.round(await width())).toBe(390);
+  expect(Math.round(await width())).toBe(393);
   const picker = page.locator("#bmq-host .sizes");
   await expect(picker).toBeVisible();
-  await expect(picker.locator(".size")).toHaveCount(6);
-  await expect(picker.locator('.size[aria-pressed="true"] .nm')).toHaveText("iPhone 14");
+  await expect(picker.locator(".size")).toHaveCount(10);
+  await expect(picker.locator('.size[aria-pressed="true"] .nm')).toHaveText("iPhone 15");
 
   await picker.locator('.size[data-w="360"]').click();
   await expect(picker).toHaveCount(0);
@@ -606,14 +606,14 @@ test("mobile asks which phone, and remembers the answer", async ({ demo, seed, w
   // And the answer is remembered for the next time.
   await page.locator('#bmq-host .bar [data-act="mobile"]').click();
   expect(Math.round(await width())).toBe(360);
-  await expect(page.locator('#bmq-host .sizes .size[aria-pressed="true"] .nm')).toHaveText("Small Android");
+  await expect(page.locator('#bmq-host .sizes .size[aria-pressed="true"] .nm')).toHaveText("Galaxy S24");
 });
 
 test("a note says which width it was written at", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
   await page.locator('#bmq-host .bar [data-act="mobile"]').click();
-  await page.locator('#bmq-host .sizes .size[data-w="430"]').click();
+  await page.locator('#bmq-host .sizes .size[data-w="440"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
   await page.locator("#bmq-host .card #t").fill("At the widest phone");
@@ -621,8 +621,8 @@ test("a note says which width it was written at", async ({ demo, seed, worker })
   await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
-  expect(saved[0].meta.viewport).toContain("430x932");
-  expect(saved[0].meta.viewport).toContain("iPhone 15 Pro Max");
+  expect(saved[0].meta.viewport).toContain("440x956");
+  expect(saved[0].meta.viewport).toContain("iPhone 16 Pro Max");
   expect(saved[0].meta.viewport).toContain("mobile");
 });
 
@@ -662,7 +662,8 @@ test("the height an extension cannot apply is drawn as the fold", async ({ demo,
   // The list says both numbers, and why only one of them is applied.
   await page.locator('#bmq-host .bar [data-act="mobile"]').click();
   await expect(page.locator('#bmq-host .sizes .size[data-w="375"] .px')).toHaveText("375 × 667");
-  await expect(page.locator("#bmq-host .sizes-f")).toContainText("only lets an extension change the width");
+  await expect(page.locator("#bmq-host .sizes-f")).toContainText("the height is drawn as the fold");
+  await expect(page.locator('#bmq-host .sizes [data-act="wall"]')).toContainText("every screen");
 
   await page.locator('#bmq-host .bar [data-act="desktop"]').click();
   await expect(fold).toHaveCount(0);

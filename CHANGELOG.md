@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- "See every screen at once": every device in a frame of its own size, side by
+  side, live. A frame is a real viewport, so the height applies and the page's
+  own breakpoints answer it — which narrowing the document could never do.
+  Zoom to fit or to a fixed scale, reload them all, and a site that refuses to
+  be framed says so in its own cell.
+- The device list is current: a Galaxy Z Fold in both shapes, Galaxy S24,
+  iPhone SE, 15, 16 Pro and 16 Pro Max, Pixel 9, iPad mini and iPad Air.
 - The bar's mobile button asks which phone: six devices with Chrome's own
   numbers, from 360×740 to 768×1024, over the bar, with the choice kept in
   sync. A layout that holds at 430 can still break at 360, so one size was

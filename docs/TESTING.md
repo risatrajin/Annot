@@ -18,7 +18,7 @@ Run it before every commit.
 
 | File | What it is |
 | --- | --- |
-| `test/fake-asana.mjs` | Node HTTP server: the Asana REST endpoints `background.js` calls, the OAuth authorize/token endpoints, a static prototype page at `/demo/`, and a `/__test/*` control plane. Records every request. Rejects anything without a known `Authorization: Bearer` token. |
+| `test/fake-asana.mjs` | Node HTTP server: the Asana REST endpoints `background.js` calls, the OAuth authorize/token endpoints, a static prototype page at `/demo/`, and a `/__test/*` control plane, `?noframe=1` on the demo page for the X-Frame-Options case. Records every request. Rejects anything without a known `Authorization: Bearer` token. |
 | `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, an iframe of itself so embedded prototypes can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
@@ -118,6 +118,11 @@ In-process tests reach the same state directly through the `fake` fixture
   cover that follows its frame when the page resizes it — the cover over
   an iframe, its link, a note about the frame, and the cover stepping aside in
   Browse — and a marker whose element has gone being drawn as approximate.
+- `devices.spec.mjs` — the device wall: one frame per device at its exact
+  size, the frames being real viewports (the page inside reports the device's
+  own width), fit and fixed zoom scaling both the frame and the room it takes,
+  closing on Escape and on ✕, and a page served with X-Frame-Options saying so
+  in every cell.
 - `bar.spec.mjs` also covers the mobile widths — the picker over the bar, the
   page narrowing to the chosen one, the choice being remembered, a note
   recording the width it was written at — and two mounts at once making one bar — a start

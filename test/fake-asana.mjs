@@ -159,7 +159,11 @@ export function createFakeAsana() {
       try {
         const file = await readFile(join(HERE, "demo", rel));
         const type = rel.endsWith(".css") ? "text/css" : rel.endsWith(".js") ? "text/javascript" : "text/html";
-        res.writeHead(200, { "Content-Type": `${type}; charset=utf-8` });
+        // ?noframe=1 serves the page the way a site that refuses to be framed
+        // does, which is what the device wall has to notice and say.
+        const headers = { "Content-Type": `${type}; charset=utf-8` };
+        if (url.searchParams.has("noframe")) headers["X-Frame-Options"] = "DENY";
+        res.writeHead(200, headers);
         return res.end(file);
       } catch {
         res.writeHead(404, { "Content-Type": "text/html" });
