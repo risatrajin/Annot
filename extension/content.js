@@ -19,6 +19,14 @@
     unmount();
   });
 
+  /** Switches review off for this site, the same as pressing the toolbar icon. */
+  async function stopReview() {
+    if (card?.dirty?.()) return nudge(card);
+    const r = await send({ type: "stop-review" });
+    // If the message could not be delivered, at least stop being in the way.
+    if (!r?.ok) unmount();
+  }
+
   /** Reads (or mints) the token, then tells any older instance to stand down. */
   async function claim() {
     try {
@@ -338,6 +346,9 @@
        its 1px border onto these. */
     .bar .disc { width: 52px; justify-content: center; padding: 0; background: transparent; border: 0; }
     .bar .disc .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
+    .bar .disc.off { color: #858585; transition: color .12s ease; }
+    .bar .disc.off:hover { color: #f4f4f4; }
+    .bar .disc.off .glyph { width: 20px; height: 20px; }
     .bar .who { padding: 0 14px; }
     .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0; cursor: text; text-align: left; }
     .bar .who .nm:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
@@ -390,9 +401,11 @@
     .bar .count:hover { color: #c9ffab; }
     /* How many notes are on this site, on the chip itself. A badge rather than
        a second plate: the chip has to stay a circle for the union outline. */
-    .bar .count .n { position: absolute; top: 6px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px;
+    /* On the chip's shoulder, not over its face: the glyph has to stay
+       readable, and the count is what changes. */
+    .bar .count .n { position: absolute; top: -7px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px;
       border-radius: 999px; background: #99ff5d; color: #0e0f0c; border: 2px solid #353739;
-      font: 700 11px/14px var(--bmq-font); display: grid; place-items: center; box-sizing: content-box; }
+      font: 700 11px/13px var(--bmq-font); display: grid; place-items: center; box-sizing: content-box; }
     /* display:grid above beats the browser's own [hidden] rule, so say it here. */
     .bar .count .n[hidden] { display: none; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
@@ -1257,7 +1270,8 @@
         <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
         <span class="on" id="feedbackLabel">Feedback</span>
       </div>
-      <button class="plate disc count" data-act="panel" title="Notes" aria-label="Notes">${icon("comment")}<span class="n" id="barCount" hidden></span></button>`);
+      <button class="plate disc count" data-act="panel" title="Notes" aria-label="Notes">${icon("comment")}<span class="n" id="barCount" hidden></span></button>
+      <button class="plate disc off" data-act="off" title="Switch review off for this site" aria-label="Switch review off for this site">${icon("close")}</button>`);
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
@@ -1265,6 +1279,7 @@
       if (act === "mode") toggleMode();
       if (act === "panel") togglePanel();
       if (act === "settings") openSettings();
+      if (act === "off") stopReview();
       if (act === "desktop") setViewport("desktop");
       if (act === "mobile") setViewport("mobile");
     });

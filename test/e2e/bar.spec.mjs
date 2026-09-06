@@ -335,13 +335,13 @@ test("the bar is one union outline: round chips, r10 plates, necked joins", asyn
   const feedback = await read();
   // The end chips are circles and the middle plates are r10 rectangles — not
   // pills, which is what makes the silhouette read as the file's union.
-  expect(feedback.chips).toBe(4); // two discs, top and bottom
+  expect(feedback.chips).toBe(6); // three discs — avatar, notes, ✕ — top and bottom
   expect(feedback.corners).toBe(12); // three plates, four corners each
-  expect(feedback.necks).toBe(16); // four joins, a fillet each side, both edges
+  expect(feedback.necks).toBe(20); // five joins, a fillet each side, both edges
   for (const bg of feedback.backgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
   expect(feedback.width).toBe(feedback.right);
-  // Plate widths match the file: chip, name, tools, mode, chip.
-  expect(feedback.widths).toEqual([52, 69, 130, 238, 52]);
+  // Plate widths match the file: chip, name, tools, mode, chip — and the ✕.
+  expect(feedback.widths).toEqual([52, 69, 130, 238, 52, 52]);
 
   // The outline is measured, not fixed: a longer name stretches it.
   await host.locator("#barName").click();
@@ -350,15 +350,15 @@ test("the bar is one union outline: round chips, r10 plates, necked joins", asyn
   await expect(host.locator("#barName")).toHaveText("Margaret Hamilton");
   const wider = await read();
   expect(wider.width).toBeGreaterThan(feedback.width);
-  expect(wider.necks).toBe(16);
+  expect(wider.necks).toBe(20);
 
   // Browse drops the note chip, and a join goes with it.
   await host.locator('[data-act="mode"]').click();
   await expect(host.locator(".bar")).toHaveAttribute("data-mode", "browse");
   const browse = await read();
   expect(browse.width).toBeLessThan(wider.width);
-  expect(browse.chips).toBe(2); // one disc left
-  expect(browse.necks).toBe(12); // three joins
+  expect(browse.chips).toBe(4); // the avatar and the ✕
+  expect(browse.necks).toBe(16); // four joins
 });
 
 /** The token a real second instance reads out of storage before it claims. */
@@ -525,3 +525,56 @@ test("the notes chip carries the count", async ({ demo, seed }) => {
   await expect(chip).toBeHidden();
 });
 
+
+test("the bar's ✕ switches review off for the site", async ({ demo, seed, worker, fake }) => {
+  await seed();
+  const page = await demo();
+  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+
+  await page.locator('#bmq-host .bar [data-act="off"]').click();
+  await expect(page.locator("#bmq-host .bar")).toHaveCount(0);
+
+  // The same switch the toolbar icon throws: the site is no longer under review.
+  const active = await worker.evaluate(() => chrome.storage.local.get("activeOrigins").then((r) => r.activeOrigins));
+  expect(active).not.toContain(fake.url);
+
+  // And a reload leaves the page alone.
+  await page.reload();
+  await page.waitForTimeout(400);
+  await expect(page.locator("#bmq-host .bar")).toHaveCount(0);
+});
+
+test("the ✕ keeps a written note rather than taking it down with the bar", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  await page.locator("#bmq-host .card #t").fill("Half written");
+
+  await page.locator('#bmq-host .bar [data-act="off"]').click();
+  await expect(page.locator("#bmq-host .card #t")).toHaveValue("Half written");
+  await expect(page.locator("#bmq-host .toast")).toContainText("Add this note or cancel it first.");
+});
+
+test("the count sits beside the notes glyph, not over it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const add = async (target, title) => {
+    await page.locator(target).click();
+    await page.locator("#bmq-host .card #t").fill(title);
+    await page.locator('#bmq-host .card [data-act="add"]').click();
+  };
+  await add('[data-testid="hero-heading"]', "One");
+  await expect(page.locator("#bmq-host #barCount")).toHaveText("1");
+
+  // The badge is on the chip's shoulder: it used to sit over the glyph and
+  // hide it.
+  const clear = await page.evaluate(() => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const chip = r.querySelector('.bar [data-act="panel"]').getBoundingClientRect();
+    const glyph = r.querySelector('.bar [data-act="panel"] .glyph').getBoundingClientRect();
+    const badge = r.querySelector("#barCount").getBoundingClientRect();
+    const overlaps = !(badge.right < glyph.left || badge.left > glyph.right || badge.bottom < glyph.top || badge.top > glyph.bottom);
+    return { overlaps, aboveChip: badge.top < chip.top + 2, outsideRight: badge.right > chip.right - 2 };
+  });
+  expect(clear).toEqual({ overlaps: false, aboveChip: true, outsideRight: true });
+});

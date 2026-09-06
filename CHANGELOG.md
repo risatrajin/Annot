@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- The note count sits on the chip's shoulder instead of over its face, so the
+  glyph stays readable, and the bar ends with a ✕ that switches review off for
+  the site.
 - A note written on a device now keeps its marker on that device, where it was
   written, and the marks scroll with the frame. They were being drawn on the
   page behind the wall, which put a note's number over whichever device

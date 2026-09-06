@@ -570,6 +570,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await chrome.storage.sync.clear();
         return sendResponse({ ok: true });
       }
+      // The bar's own ✕: the same switch the toolbar icon throws.
+      case "stop-review": {
+        if (!sender.tab) return sendResponse({ ok: false, error: "no tab" });
+        await toggleReview(sender.tab);
+        return sendResponse({ ok: true });
+      }
       case "capture": {
         const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
         return sendResponse({ ok: true, dataUrl });
