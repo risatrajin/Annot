@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- Voice notes work on http prototypes, which is most of them. Recognition no
+  longer runs as the page — a content script on an http:// page has no secure
+  context, so Chrome would neither start speech recognition there nor let the
+  site be asked for a microphone, and the mic was greyed out on exactly the
+  pages it was wanted on. It runs in an offscreen document at BMQ's own origin
+  instead, which is always secure, and the composer only says start and stop.
+- The microphone is asked for once, on a page of BMQ's own, and never again on
+  any site: it is granted to the extension rather than to each prototype. An
+  offscreen document has no window to put a prompt over, so the first press
+  opens that page rather than failing quietly.
+- The mic is enabled on http and https alike. It is disabled with its reason in
+  the tooltip only where this browser has no speech recognition at all.
+- A blocked microphone now points at chrome://extensions → BMQ → Details →
+  Site settings → Microphone, which is where it can be given back. The old copy
+  pointed at the lock icon in the address bar, which is the site's microphone
+  and no longer the one BMQ uses.
 - Escape closes whatever is actually on top: a dialog over the device wall was
   leaving itself open and closing the wall behind it, and a dialog whose focus
   had wandered could not be closed with Escape at all.
@@ -19,9 +35,8 @@
   happened to be at those pixels.
 - A mic that cannot run says why when it is pressed, rather than only in a
   tooltip on a greyed-out button.
-- The mic is always in the composer's toolbar. Where dictation cannot run —
-  an http:// page, or a browser without speech recognition — it is disabled
-  and says which of the two it is, rather than not being there at all.
+- The mic is always in the composer's toolbar, rather than not being there at
+  all where dictation cannot run.
 - The composer is the Figma design: a 320px card with the grip and ✕ across
   the top, what has been picked in blue under them, one field, a hairline, and
   a row of tools — labels, priority, the mic — beside a compact "Add to list".
