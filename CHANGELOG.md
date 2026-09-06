@@ -5,22 +5,20 @@
   at the page coordinates under the wall, no longer calls itself approximate
   when the element is right there in the frame, and retakes its screenshot
   against that device.
-- Voice notes work on http prototypes, which is most of them. Recognition no
-  longer runs as the page — a content script on an http:// page has no secure
-  context, so Chrome would neither start speech recognition there nor let the
-  site be asked for a microphone, and the mic was greyed out on exactly the
-  pages it was wanted on. It runs in an offscreen document at BMQ's own origin
-  instead, which is always secure, and the composer only says start and stop.
-- The microphone is asked for once, on a page of BMQ's own, and never again on
-  any site: it is granted to the extension rather than to each prototype. An
-  offscreen document has no window to put a prompt over, so the first press
-  opens that page rather than failing quietly.
-- The mic is enabled on http and https alike. It is disabled with its reason in
-  the tooltip only where this browser has no speech recognition at all.
-- A blocked microphone now points at chrome://extensions → BMQ → Details →
-  Site settings → Microphone, which is where it can be given back. The old copy
-  pointed at the lock icon in the address bar, which is the site's microphone
-  and no longer the one BMQ uses.
+- Dictation is your computer's own, and BMQ asks for no microphone at all.
+  There is no speech recognition in the extension any more and no microphone
+  permission in its manifest: the mic under a note puts the cursor in the field
+  and tells you which keys start dictation here — fn twice on a Mac, Win + H on
+  Windows, and on anything else that your system's dictation will land in the
+  field. What it types is typing, so it goes into the note like anything you
+  wrote by hand, and Cmd/Ctrl+Enter still sends it.
+- The first note you write says how to dictate without being asked, once, so it
+  is possible to find out at all. After that the line only appears when the mic
+  is pressed, and goes as soon as you type or after six seconds.
+- Gone with it: the offscreen document Chrome's recogniser ran in, the page that
+  asked for the microphone, the grey interim words while it listened, and the
+  dictation language in Settings — the operating system already knows what
+  language you speak, and none of the audio was ever BMQ's to handle.
 - Escape closes whatever is actually on top: a dialog over the device wall was
   leaving itself open and closing the wall behind it, and a dialog whose focus
   had wandered could not be closed with Escape at all.
@@ -37,10 +35,7 @@
   written, and the marks scroll with the frame. They were being drawn on the
   page behind the wall, which put a note's number over whichever device
   happened to be at those pixels.
-- A mic that cannot run says why when it is pressed, rather than only in a
-  tooltip on a greyed-out button.
-- The mic is always in the composer's toolbar, rather than not being there at
-  all where dictation cannot run.
+- The mic is always in the composer's toolbar.
 - The composer is the Figma design: a 320px card with the grip and ✕ across
   the top, what has been picked in blue under them, one field, a hairline, and
   a row of tools — labels, priority, the mic — beside a compact "Add to list".
@@ -94,10 +89,6 @@
   is unavailable on the machines BMQ is used on, and a choice that only ever
   explains why it cannot work is worse than no choice. Anyone left on it lands
   back on off.
-- The mic asks the site for the microphone before it listens, which is what
-  makes Chrome's prompt appear — it was refusing silently and blaming itself.
-  A refusal now says the permission belongs to the site and where to change
-  it, and an insecure page shows no mic at all.
 - Chrome's built-in AI was being looked for in the service worker, where those
   APIs do not exist, so a Chrome that has it was told it had none. The overlay
   checks its own window and runs the model there. Settings now says what
@@ -200,13 +191,8 @@
   the report, and the report header says how many of how many are done.
 - Notes carry a priority — Must, Should or Nice, or none at all. The panel
   filters by it, and the report groups by it with what is wanted most first.
-- Voice to text in a note: a mic inside the description turns speech into
-  words. What the browser is still guessing at shows in grey and fades in word
-  by word; a settled phrase joins your text in ink, after whatever you typed,
-  never over it. An empty title is filled from the first sentence. Press again,
-  press Esc or stop talking for two seconds and it stops. Dictation language is
-  a setting; Bangla and English are in the list. No recording is kept, and a
-  browser without speech recognition simply shows no mic.
+- Voice to text in a note: a mic under the description, which hands off to the
+  dictation the machine already has.
 - Settings: one modal with Profile, Writing help, Destinations and Reports, all
   kept in sync storage. Upload a picture, change your name, choose default
   labels, page size, whether reports carry screenshots and your name.

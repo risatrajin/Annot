@@ -14,8 +14,7 @@
     "unlimitedStorage",
     "activeTab",
     "tabs",
-    "scripting",
-    "offscreen"
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"
