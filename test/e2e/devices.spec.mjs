@@ -323,3 +323,39 @@ test("the marks scroll with the frame they are in", async ({ demo, seed }) => {
   const after = await wall.locator('.dev[data-id="s24"] .marks .marker').evaluate((m) => parseFloat(m.style.top));
   expect(Math.round(top - after)).toBe(200);
 });
+
+test("a note on a device opens beside its marker, not across the wall", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await page.waitForTimeout(800);
+
+  const frame = page.frames().find((f) => f.parentFrame() === page.mainFrame() && !f.url().includes("embedded"));
+  await frame.evaluate(() => {
+    const n = document.querySelector("#pricing-copy");
+    const r = n.getBoundingClientRect();
+    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+  });
+  await host(page).locator(".card #t").fill("Cramped");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  const mark = wall.locator(".marks .marker").first();
+  const at = await mark.boundingBox();
+  await mark.click();
+  const card = host(page).locator(".card");
+  await expect(card).toBeVisible();
+  const box = await card.boundingBox();
+  // Next to the marker that was pressed — it used to open at the note's page
+  // coordinates, which is somewhere else entirely once the wall is up.
+  expect(Math.abs(box.x - at.x)).toBeLessThan(120);
+  expect(Math.abs(box.y - at.y)).toBeLessThan(120);
+
+  // And it is not "approximate": the element is right there in the frame.
+  expect(await card.innerText()).not.toContain("Approximate");
+
+  // Retaking works against the device, not the page behind it.
+  await card.locator('[data-act="retake"]').click();
+  await expect(host(page).locator(".card .shots")).toHaveClass(/two/, { timeout: 15_000 });
+  await expect(host(page).locator(".card #retakeNote")).not.toContainText("not on this page");
+});

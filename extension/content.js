@@ -2143,6 +2143,25 @@
    * to the coordinates it was written at — which is a guess, and says so.
    */
   function locate(it) {
+    // A note written on a device is placed against that device's frame while
+    // the wall is up: judging it against the page behind said "approximate"
+    // for an element that is right there in the frame.
+    if (wall && it.device) {
+      const figure = $$(".dev", wall).find((f) => {
+        const d = MOBILE_SIZES.find((x) => x.id === f.dataset.id);
+        return d && `${d.name} ${d.w}×${d.h}` === it.device;
+      });
+      let doc = null;
+      try { doc = $("iframe", figure)?.contentDocument; } catch { doc = null; }
+      if (doc) {
+        try {
+          const n = doc.querySelector(it.selector);
+          const r = n?.getBoundingClientRect();
+          if (r && (r.width || r.height)) return { x: it.abs_x, y: it.abs_y, exact: true };
+        } catch { /* a selector that no longer parses is just a miss */ }
+        return { x: it.abs_x, y: it.abs_y, exact: false };
+      }
+    }
     try {
       const n = document.querySelector(it.selector);
       if (n) {
@@ -2735,7 +2754,7 @@
   /** The stored version of a note this tab is holding a copy of. */
   const current = (it) => items.find((n) => n.id === it.id) || it;
 
-  function openDetail(it) {
+  function openDetail(it, { at = null } = {}) {
     if (card?.dirty?.()) return nudge(card);
     closeCard();
     it = current(it);
@@ -2756,7 +2775,10 @@
       <div class="row2"><button class="btn-t" type="button" data-act="copyref">Copy reference</button><span class="fine" id="refOut"></span></div>
       <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="edit">Edit</button><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
     c.note = it; // so a change from another tab knows what is on screen
-    place(c, x, y);
+    // `at` is a point on screen: a note on a device frame opens beside the
+    // marker that was pressed, not at the page coordinates underneath the wall.
+    if (at) place(c, at.x, at.y, { fixed: true });
+    else place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
     $('[data-act="del"]', c).onclick = async () => {
@@ -2790,7 +2812,21 @@
    * a report that shows what it looked like and what it looks like is worth
    * more than one that only shows the newer of the two.
    */
+  /** The device frame a note was written in, if it is on the wall right now. */
+  function frameFor(it) {
+    if (!wall || !it.device) return null;
+    const figure = $$(".dev", wall).find((f) => {
+      const d = MOBILE_SIZES.find((x) => x.id === f.dataset.id);
+      return d && `${d.name} ${d.w}×${d.h}` === it.device && !f.hidden;
+    });
+    const frame = figure ? $("iframe", figure) : null;
+    try { return frame?.contentDocument?.body ? frame : null; } catch { return null; }
+  }
+
   async function retake(it, button, note) {
+    const frame = frameFor(it);
+    if (frame) return retakeInFrame(it, button, note, frame);
+
     let n = null;
     try { n = document.querySelector(it.selector); } catch { n = null; }
     if (!n || !(n.getBoundingClientRect().width || n.getBoundingClientRect().height)) {
@@ -2826,6 +2862,51 @@
     closeCard();
     render();
     openDetail(current(it));
+  }
+
+  /**
+   * A note taken on a device is retaken there: the frame is on screen, so the
+   * picture is the element as that device draws it today.
+   */
+  async function retakeInFrame(it, button, note, frame) {
+    const doc = frame.contentDocument;
+    let n = null;
+    try { n = doc.querySelector(it.selector); } catch { n = null; }
+    if (!n || !(n.getBoundingClientRect().width || n.getBoundingClientRect().height)) {
+      note.className = "fine warn";
+      note.textContent = `That element is not on ${it.device} any more.`;
+      return;
+    }
+
+    button.disabled = true;
+    note.className = "fine";
+    note.textContent = "Taking it…";
+    const view = doc.defaultView;
+    const keep = { x: view.scrollX, y: view.scrollY };
+    n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+
+    const zoom = Number(getComputedStyle(wall).getPropertyValue("--z")) || 1;
+    const box = frame.getBoundingClientRect();
+    const r = n.getBoundingClientRect();
+    const rect = { x: box.left + r.left * zoom, y: box.top + r.top * zoom, w: r.width * zoom, h: r.height * zoom };
+    const shot = await withOverlayHidden(() => screenshot({
+      rect,
+      client: { x: rect.x + rect.w * it.rel_x, y: rect.y + rect.h * it.rel_y },
+    })).catch(() => null);
+
+    view.scrollTo(keep.x, keep.y);
+    button.disabled = false;
+    if (!shot) {
+      note.className = "fine warn";
+      note.textContent = "Chrome would not give a picture of this tab. Try again.";
+      return;
+    }
+    it.after = shot;
+    it.afterAt = Date.now();
+    await commit(editing(it.id, (n2) => ({ ...n2, after: it.after, afterAt: it.afterAt })));
+    closeCard();
+    render();
+    openDetail(current(it), { at: { x: rect.x + rect.w, y: rect.y } });
   }
 
   /** Runs `fn` with BMQ's own furniture out of the picture. */
@@ -3014,7 +3095,11 @@
         m.title = it.title;
         m.style.left = it.abs_x - sx + "px";
         m.style.top = it.abs_y - sy + "px";
-        m.onclick = (e) => { e.stopPropagation(); openDetail(it); };
+        m.onclick = (e) => {
+          e.stopPropagation();
+          const box = m.getBoundingClientRect();
+          openDetail(it, { at: { x: box.right, y: box.top } });
+        };
         marks.appendChild(m);
       });
     }

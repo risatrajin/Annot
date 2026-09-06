@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- A note opened from a device frame appears beside its own marker instead of
+  at the page coordinates under the wall, no longer calls itself approximate
+  when the element is right there in the frame, and retakes its screenshot
+  against that device.
 - Voice notes work on http prototypes, which is most of them. Recognition no
   longer runs as the page — a content script on an http:// page has no secure
   context, so Chrome would neither start speech recognition there nor let the
