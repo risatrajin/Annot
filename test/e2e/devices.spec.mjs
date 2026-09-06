@@ -359,3 +359,161 @@ test("a note on a device opens beside its marker, not across the wall", async ({
   await expect(host(page).locator(".card .shots")).toHaveClass(/two/, { timeout: 15_000 });
   await expect(host(page).locator(".card #retakeNote")).not.toContainText("not on this page");
 });
+
+/** The Playwright frame for one device on the wall. All five load one URL. */
+async function deviceFrame(frames, id) {
+  for (const f of frames) {
+    const handle = await f.frameElement();
+    if (await handle.evaluate((n) => n.closest(".dev").dataset.id) === id) return f;
+  }
+  throw new Error(`no frame for ${id}`);
+}
+
+test("a note written in the fourth frame is marked in the fourth frame", async ({ demo, seed, worker }) => {
+  // The wall is five copies of one page. A selector that answers in every
+  // frame, or a marker placed by device order rather than by the device that
+  // was clicked, sends the note to the phone at the front of the wall.
+  await seed({ sync: { prefs: { viewport: { devices: ["s24", "se", "s24u", "ip15", "ip16p"] } } } });
+  const page = await demo();
+  const wall = await openWall(page);
+  await expect(wall.locator(".dev:not([hidden])")).toHaveCount(5);
+  await page.waitForTimeout(1000);
+
+  const frames = page.frames().filter((f) => f.parentFrame() === page.mainFrame() && !f.url().includes("embedded"));
+  const ip15 = await deviceFrame(frames, "ip15");
+  await ip15.evaluate(() => {
+    const n = document.querySelector("#pricing-copy");
+    const r = n.getBoundingClientRect();
+    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+  });
+  await host(page).locator(".card #t").fill("Cramped on the iPhone 15");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  const marks = await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
+    .map((f) => ({ id: f.dataset.id, n: f.querySelectorAll(".marks .marker").length }))
+    .filter((x) => x.n));
+  expect(marks).toEqual([{ id: "ip15", n: 1 }]);
+
+  const [it] = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
+  expect(it.device).toBe("iPhone 15 393×852");
+});
+
+/** Where a marker sits inside a frame: which device, and which copy in it. */
+async function frameMarks(page) {
+  return host(page).locator(".wall").evaluate((w) => {
+    const zoom = Number(getComputedStyle(w).getPropertyValue("--z")) || 1;
+    const out = [];
+    for (const dev of w.querySelectorAll(".dev")) {
+      const screen = dev.querySelector(".screen").getBoundingClientRect();
+      let doc = null;
+      try { doc = dev.querySelector("iframe").contentDocument; } catch { doc = null; }
+      for (const m of dev.querySelectorAll(".marks .marker")) {
+        const box = m.getBoundingClientRect();
+        // Back out of the wall's zoom into the frame document's own pixels.
+        const x = (box.x + box.width / 2 - screen.x) / zoom + (doc?.defaultView?.scrollX || 0);
+        const y = (box.y + box.height / 2 - screen.y) / zoom + (doc?.defaultView?.scrollY || 0);
+        const copy = doc ? [...doc.querySelectorAll(".phone")].findIndex((p) => {
+          const r = p.getBoundingClientRect();
+          return x >= r.left + doc.defaultView.scrollX && x <= r.right + doc.defaultView.scrollX
+            && y >= r.top + doc.defaultView.scrollY && y <= r.bottom + doc.defaultView.scrollY;
+        }) + 1 : 0;
+        out.push({ dev: dev.dataset.id, copy, approx: m.classList.contains("approx") });
+      }
+    }
+    return out;
+  });
+}
+
+/** The wall, over a page that itself shows the same screen five times. */
+async function wallOverRepeats(seed, demo, fake) {
+  await seed({ sync: { prefs: { viewport: { devices: ["s24", "se", "s24u", "ip15", "ip16p"] } } } });
+  const page = await demo();
+  await page.goto(`${fake.url}/demo/repeats.html`);
+  await host(page).locator(".bar").waitFor();
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await expect(host(page).locator(".wall")).toBeVisible();
+  await expect(host(page).locator(".wall .dev:not([hidden])")).toHaveCount(5);
+  await page.waitForTimeout(1200);
+  return { page, wall: host(page).locator(".wall") };
+}
+
+test("a note written on the fourth copy inside a frame stays there, and survives a reload of the frames", async ({ demo, seed, fake, worker }) => {
+  const { page, wall } = await wallOverRepeats(seed, demo, fake);
+
+  // The wall holds five copies of a page that itself holds five phones. The
+  // note belongs to one card in one of them.
+  const inner = wall.locator('.dev[data-id="ip15"] iframe').contentFrame();
+  const target = inner.locator(".phone:nth-child(4) .card").first();
+  await target.scrollIntoViewIfNeeded();
+  await target.click();
+  await host(page).locator(".card #t").fill("Fourth copy, in the iPhone 15 frame");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  expect(await frameMarks(page)).toEqual([{ dev: "ip15", copy: 4, approx: false }]);
+  const [it] = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
+  expect(it.device).toBe("iPhone 15 393×852");
+  expect(it.abs_w).toBeGreaterThan(0);
+  // One element in that frame answers to the selector, and it is in the
+  // fourth phone.
+  expect(await inner.locator(it.selector).count()).toBe(1);
+  expect(await inner.locator(it.selector).evaluate((n) => [...n.ownerDocument.querySelectorAll(".phone")].indexOf(n.closest(".phone")) + 1)).toBe(4);
+
+  // Reload all: the element that was clicked is gone with the old document,
+  // so this is the selector and the recorded box doing the work. (The panel
+  // opened over the wall's header when the note was written.)
+  await host(page).locator('.panel [data-act="close"]').click();
+  await wall.locator('[data-act="wall-reload"]').click();
+  await page.waitForTimeout(1200);
+  expect(await frameMarks(page)).toEqual([{ dev: "ip15", copy: 4, approx: false }]);
+
+  // And when the page inside the frame moves — a banner the prototype grew
+  // since — the marker goes with the card, not with the coordinates.
+  await inner.locator("body").evaluate((b) => {
+    const banner = b.ownerDocument.createElement("div");
+    banner.style.height = "160px";
+    banner.style.background = "#ffe";
+    b.prepend(banner);
+    b.ownerDocument.defaultView.dispatchEvent(new Event("scroll"));
+  });
+  const off = await wall.evaluate((w, sel) => {
+    const dev = w.querySelector('.dev[data-id="ip15"]');
+    const zoom = Number(getComputedStyle(w).getPropertyValue("--z")) || 1;
+    const screen = dev.querySelector(".screen").getBoundingClientRect();
+    const mark = dev.querySelector(".marks .marker").getBoundingClientRect();
+    const target = dev.querySelector("iframe").contentDocument.querySelector(sel).getBoundingClientRect();
+    return {
+      x: (mark.x + mark.width / 2 - screen.x) / zoom - (target.x + target.width / 2),
+      y: (mark.y + mark.height / 2 - screen.y) / zoom - (target.y + target.height / 2),
+    };
+  }, it.selector);
+  expect(Math.abs(off.x)).toBeLessThan(40);
+  expect(Math.abs(off.y)).toBeLessThan(40);
+});
+
+test("a note in a frame whose element has gone says it is a guess", async ({ demo, seed, fake }) => {
+  const { page, wall } = await wallOverRepeats(seed, demo, fake);
+
+  const inner = wall.locator('.dev[data-id="ip15"] iframe').contentFrame();
+  const target = inner.locator(".phone:nth-child(4) .card").first();
+  await target.scrollIntoViewIfNeeded();
+  await target.click();
+  await host(page).locator(".card #t").fill("Gone by the next build");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  // The next build of the prototype does not have that phone any more. The
+  // element itself goes, so the note has only its selector to go on.
+  await inner.locator(".wall").evaluate((n) => {
+    n.remove();
+    n.ownerDocument.defaultView.dispatchEvent(new Event("scroll"));
+  });
+  await expect(host(page).locator(".wall .marks .marker")).toHaveClass(/approx/);
+
+  // Still on its own device, at the coordinates it was written at, and saying
+  // so rather than pretending.
+  const marks = await frameMarks(page);
+  expect(marks.map((m) => m.dev)).toEqual(["ip15"]);
+  expect(marks[0].approx).toBe(true);
+});

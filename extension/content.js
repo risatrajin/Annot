@@ -3013,10 +3013,16 @@
 
       items.forEach((it, i) => {
         if (it.device !== label) return;
-        const m = el("button", "marker" + (it.sent ? " sent" : ""), String(i + 1));
-        m.title = it.title;
-        m.style.left = it.abs_x - sx + "px";
-        m.style.top = it.abs_y - sy + "px";
+        // On the element it was written on, the same as on the page: this
+        // frame holds the whole page, repeated components and all, and the
+        // coordinates alone cannot tell one copy of a card from another once
+        // anything above them has moved.
+        const { node, sure } = nodeFor(it, doc);
+        const r = node && sure ? node.getBoundingClientRect() : null;
+        const m = el("button", "marker" + (it.sent ? " sent" : "") + (r ? "" : " approx"), String(i + 1));
+        m.title = r ? it.title : `${it.title} — approximate: this element is not on ${label} any more`;
+        m.style.left = (r ? r.left + r.width * it.rel_x : it.abs_x - sx) + "px";
+        m.style.top = (r ? r.top + r.height * it.rel_y : it.abs_y - sy) + "px";
         m.onclick = (e) => {
           e.stopPropagation();
           const box = m.getBoundingClientRect();

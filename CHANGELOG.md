@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- A marker on the device wall is drawn on the element the note was written on,
+  the same as on the page: it was drawn at the coordinates the note recorded,
+  which is right until the prototype grows a banner or the frame is reloaded
+  onto a page that has moved on. A note whose element is not on that device any
+  more now falls back to those coordinates and says it is a guess, instead of
+  quietly pointing at whatever is there now.
 - A note stays on the thing you clicked on pages that show the same screen more
   than once — a device preview with five phones side by side, a component in
   three states. The marker was going to the first copy in the page, because the
