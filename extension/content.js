@@ -144,7 +144,8 @@
   let version = "";
   // Where notes go. Filled from background.js so the copy names the reviewer's
   // actual destination instead of hard-coding one.
-  let dest = { name: "your destination", words: { container: "project", item: "note" } };
+  const NO_DEST = { name: "your tool", words: { container: "project", item: "note" } };
+  let dest = { ...NO_DEST };
   // Per-note send state that only matters while a batch is in flight.
   // Anything worth keeping (sent, lastError) lives on the note itself.
   let sending = false;
@@ -616,16 +617,7 @@
   async function build() {
     await claim();
     await readVersion();
-    const s = await send({ type: "settings" });
-    me = s.me || null;
-    linked = !!s.linked;
-    connected = !!s.connected;
-    destContainer = s.container?.name || "";
-    if (s.prefs) prefs = s.prefs;
-    if (s.providers) providers = s.providers;
-    connected = !!s.connected;
-    destContainer = s.container?.name || "";
-    if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
+    takeSettings(await send({ type: "settings" }), { first: true });
     const host = el("div"); host.id = "bmq-host"; host.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
     // Closed in production so the page cannot reach into the overlay. The
@@ -1272,7 +1264,7 @@
           <button class="btn-t" type="button" data-act="connect">${connected ? "Change" : "Connect a tool"}</button>
           ${connected ? `<button class="btn-t del" type="button" data-act="disconnect">Disconnect</button>` : ""}
         </div>
-        ${switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend, { off: !linked })}
+        ${linked ? switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend) : ""}
       </section>
 
       <section class="sec">
@@ -1496,7 +1488,7 @@
         note.className = "fine warn";
         // The step stays put; only the explanation changes.
         note.textContent = r.code === "cancelled" ? "No problem, connect whenever you're ready."
-          : r.code === "app_approval" ? "Your admin needs to approve BMQ first. Asana has sent them the request."
+          : r.code === "app_approval" ? `Your admin needs to approve BMQ first. ${state.name} has sent them the request.`
           : r.error;
       };
       $('[data-act="oauth"]', body)?.addEventListener("click", (e) => attempt(e.target, "Waiting…", { type: "connect", method: "oauth" }));
@@ -1559,16 +1551,24 @@
     paint();
   }
 
-  /** Re-reads what background.js knows and repaints. */
-  async function refreshSettings() {
-    const s = await send({ type: "settings" });
-    me = s.me || me;
+  /**
+   * What background.js knows, taken whole. The destination is reset rather
+   * than kept when there is none: BMQ works with more than one tool, and after
+   * disconnecting one the copy went on naming it.
+   */
+  function takeSettings(s, { first = false } = {}) {
+    me = first ? s.me || null : s.me || me;
     linked = !!s.linked;
     connected = !!s.connected;
     destContainer = s.container?.name || "";
     if (s.prefs) prefs = s.prefs;
     if (s.providers) providers = s.providers;
-    if (s.name) dest = { name: s.name, words: { ...dest.words, ...(s.words || {}) } };
+    dest = s.name ? { name: s.name, words: { ...NO_DEST.words, ...(s.words || {}) } } : { ...NO_DEST };
+  }
+
+  /** Re-reads what background.js knows and repaints. */
+  async function refreshSettings() {
+    takeSettings(await send({ type: "settings" }));
     render();
   }
 

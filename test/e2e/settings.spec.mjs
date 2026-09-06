@@ -289,15 +289,38 @@ test("every on/off in Settings is the same switch", async ({ demo, seed, worker 
   expect(prefs.reports.screenshots).toBe(false);
 });
 
-test("auto-send is off and unusable until something is connected", async ({ context, fake, seed }) => {
+test("nothing is offered to send to until something is connected", async ({ context, fake, seed }) => {
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(fake.demoUrl);
   await page.locator("#bmq-host .bar").waitFor();
 
   await page.locator('#bmq-host .bar [data-act="settings"]').click();
-  const sw = page.locator("#bmq-host #setAuto");
-  await expect(sw).toBeDisabled();
-  await expect(sw).toHaveAttribute("aria-checked", "false");
-  await expect(page.locator("#bmq-host .switchrow.off")).toHaveCount(1);
+  await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+  // No switch for sending automatically when there is nowhere to send.
+  await expect(page.locator("#bmq-host #setAuto")).toHaveCount(0);
+});
+
+test("disconnecting stops the copy naming the tool that has gone", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+  await expect(modal.locator("#setAuto")).toHaveCount(1);
+  await expect(modal.locator(".switchrow b").nth(1)).toHaveText("Send to Asana automatically");
+
+  await modal.locator('[data-act="disconnect"]').click();
+  await modal.locator('.discard [data-act="drop"]').click();
+  await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+
+  // BMQ works with more than one tool: with none connected, none is named.
+  await expect(page.locator("#bmq-host #setAuto")).toHaveCount(0);
+  expect(await page.locator("#bmq-host .modal").innerText()).not.toContain("Asana");
+
+  // The panel is the same story: a report, and no mention of a tool.
+  await page.locator('#bmq-host .modal [data-act="close"]').click();
+  await page.locator('#bmq-host .bar [data-act="panel"]').click();
+  const foot = page.locator("#bmq-host .panel .foot");
+  await expect(foot).toBeVisible();
+  await expect(foot).not.toContainText("Asana");
+  await expect(foot.locator(".btn-p")).toHaveText("Report with screenshots (PDF)");
 });

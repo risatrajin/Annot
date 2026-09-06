@@ -45,6 +45,8 @@ No popup. Clicking the toolbar icon switches review on for the site in the activ
 
 First run: no page of its own, nothing opens on install. The first time review is switched on, the overlay puts one modal over the page asking who is reviewing; a name in `sync.me` is what "already set up" means, and it is never asked again. Connecting a tool is a separate modal, never part of the first run.
 
+One place takes what `settings()` returns (`takeSettings`), and the destination is reset when there is none rather than kept: BMQ is not an Asana client, and after disconnecting one tool the copy went on naming it. Nothing that names a tool — the auto-send switch, the panel's Send, the footer copy — exists unless `settings().linked`.
+
 Product rule: reports first. Nothing has to be connected to use BMQ. The panel's primary action is the report until a tool is connected and a place chosen (`settings().linked`); only then does Send appear. Copy never assumes Asana unless linked.
 
 Note shape (do not break; older notes in storage must keep loading):

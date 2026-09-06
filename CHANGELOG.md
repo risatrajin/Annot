@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- With nothing connected, nothing names a tool: the "Send to … automatically"
+  switch is not there at all, and disconnecting one tool stops the copy
+  referring to it. BMQ works with more than one destination, and the core no
+  longer says "Asana" anywhere.
 - Settings reads as one form again: air under the card's title, a rhythm
   between a label and the control above it, footnotes left-aligned inside a
   section, and every on/off is the same switch — the native checkboxes are
