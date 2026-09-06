@@ -255,3 +255,71 @@ test("a device arriving on the wall is animated, and so is one leaving", async (
   expect(await seen()).toContain("coming");
   expect(await wall.locator('.dev[data-id="se"]').evaluate((n) => getComputedStyle(n).animationName)).toBe("bmq-pop");
 });
+
+test("a note's marker stays on the device it was written on", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await page.waitForTimeout(800);
+
+  const frame = page.frames().find((f) => f.parentFrame() === page.mainFrame() && !f.url().includes("embedded"));
+  await frame.evaluate(() => {
+    const n = document.querySelector("#pricing-copy");
+    const r = n.getBoundingClientRect();
+    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+  });
+  await host(page).locator(".card #t").fill("Cramped here");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  // On its own device, and on no other — it used to be drawn on the page
+  // behind the wall, which put it over whichever frame was at those pixels.
+  const marks = await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
+    .map((f) => ({ id: f.dataset.id, n: f.querySelectorAll(".marks .marker").length }))
+    .filter((x) => x.n));
+  expect(marks).toEqual([{ id: "s24", n: 1 }]);
+
+  // And it sits where the click was, inside that frame's own coordinates.
+  const where = await wall.evaluate(async (w) => {
+    const dev = w.querySelector('.dev[data-id="s24"]');
+    const mark = dev.querySelector(".marks .marker").getBoundingClientRect();
+    const target = dev.querySelector("iframe").contentDocument.querySelector("#pricing-copy").getBoundingClientRect();
+    const screen = dev.querySelector(".screen").getBoundingClientRect();
+    const zoom = Number(getComputedStyle(w).getPropertyValue("--z")) || 1;
+    return {
+      markX: mark.x + mark.width / 2 - screen.x,
+      markY: mark.y + mark.height / 2 - screen.y,
+      targetX: target.x * zoom,
+      targetY: target.y * zoom,
+    };
+  });
+  expect(Math.abs(where.markX - where.targetX)).toBeLessThan(40);
+  expect(Math.abs(where.markY - where.targetY)).toBeLessThan(40);
+
+  // Closing the wall gives the page its own marker back.
+  await host(page).locator('.bar [data-act="desktop"]').click();
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+});
+
+test("the marks scroll with the frame they are in", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await page.waitForTimeout(800);
+
+  const frame = page.frames().find((f) => f.parentFrame() === page.mainFrame() && !f.url().includes("embedded"));
+  await frame.evaluate(() => {
+    const n = document.querySelector("#pricing-copy");
+    const r = n.getBoundingClientRect();
+    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+  });
+  await host(page).locator(".card #t").fill("Scrolls with it");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  const top = await wall.locator('.dev[data-id="s24"] .marks .marker').evaluate((m) => parseFloat(m.style.top));
+  await frame.evaluate(() => scrollTo(0, 200));
+  await page.waitForTimeout(300);
+  const after = await wall.locator('.dev[data-id="s24"] .marks .marker').evaluate((m) => parseFloat(m.style.top));
+  expect(Math.round(top - after)).toBe(200);
+});

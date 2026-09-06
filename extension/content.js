@@ -246,8 +246,8 @@
     .card.compose .note-tools { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-top: 1px solid #ececec; border-radius: 0 0 10px 10px; background: #fff; }
     .card.compose .note-icons { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
     .card.compose .tool { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 40px; background: transparent; }
-    .card.compose .tool:disabled { opacity: .35; cursor: default; }
-    .card.compose .tool:disabled:hover { background: transparent; }
+    .card.compose .tool:disabled, .card.compose .tool.off { opacity: .35; }
+    .card.compose .tool.off:hover { background: transparent; }
     .card.compose .tool .glyph { width: 20px; height: 20px; display: block; background: #0e0f0c;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #fff; }
@@ -480,6 +480,10 @@
       background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.35);
       transform: scale(var(--z, 1)); transform-origin: top left; }
     .wall .screen iframe { width: 100%; height: 100%; border: 0; display: block; }
+    /* Inside the screen, so a marker sits where the note was written and is
+       scaled with the frame it belongs to. */
+    .wall .marks { position: absolute; inset: 0; pointer-events: none; }
+    .wall .marks .marker { pointer-events: auto; }
     .wall .blocked { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 24px; text-align: center;
       background: #e8ebe6; color: #454745; font: 400 14px/20px var(--bmq-font); }
     /* display:grid beats the browser's own [hidden], so say it here. */
@@ -1053,11 +1057,13 @@
 
   function closeWall() {
     closePicks();
+    const had = !!wall;
     wall?.remove();
     wall = null;
     ui.hover?.classList.remove("fixed");
     if (ui.hover) ui.hover.hidden = true;
     document.documentElement.classList.remove("bmq-walled");
+    if (had) render(); // the page's own markers come back with the page
   }
 
   function openWall() {
@@ -1105,7 +1111,11 @@
         let ok = false;
         try { ok = !!f.contentDocument?.body; } catch { ok = false; }
         if (!ok) { f.hidden = true; $(".blocked", f.parentElement).hidden = false; return; }
-        wireFrame(f, MOBILE_SIZES.find((d) => d.id === f.closest(".dev").dataset.id));
+        const device = MOBILE_SIZES.find((d) => d.id === f.closest(".dev").dataset.id);
+        wireFrame(f, device);
+        renderFrameMarks();
+        // The frame scrolls on its own, and the marks scroll with it.
+        try { f.contentDocument.defaultView.addEventListener("scroll", renderFrameMarks, { passive: true }); } catch { /* gone */ }
       });
     });
 
@@ -2436,9 +2446,18 @@
         : "This browser has no speech recognition, so BMQ cannot dictate here.";
       const off = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
       off.type = "button";
-      off.disabled = true;
+      off.className = "mic tool off";
+      off.setAttribute("aria-disabled", "true");
       off.title = why;
       off.setAttribute("aria-label", why);
+      // Not disabled: a control that cannot be pressed cannot explain itself
+      // either, and "the mic is grey" is not something a reviewer can act on.
+      off.onclick = () => {
+        const note = $("#micNote", c);
+        if (!note) return;
+        note.className = "fine warn";
+        note.textContent = why;
+      };
       ($(".note-icons", c) || tools).appendChild(off);
       return;
     }
@@ -2874,7 +2893,7 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  function render() { renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
    * pointer never reaches BMQ while it is over an iframe: no highlight, no
@@ -2895,6 +2914,46 @@
   const frameWatch = typeof ResizeObserver === "function"
     ? new ResizeObserver(() => { if (frameShapes() !== framesAt) renderFrames(); })
     : null;
+
+  /**
+   * Notes taken on a device belong to that device's frame. Their positions are
+   * in the frame document's own coordinates, so the markers live inside the
+   * scaled screen and move with what it is scrolled to — drawing them on the
+   * page behind the wall, which is what used to happen, put a note's number
+   * over whichever frame happened to be at those coordinates.
+   */
+  function renderFrameMarks() {
+    if (!wall) return;
+    for (const figure of $$(".dev", wall)) {
+      const device = MOBILE_SIZES.find((d) => d.id === figure.dataset.id);
+      const screen = $(".screen", figure);
+      const frame = $("iframe", figure);
+      let marks = $(".marks", figure);
+      if (!marks) {
+        marks = el("div", "marks");
+        screen.appendChild(marks);
+      }
+      marks.textContent = "";
+      if (figure.hidden || !device) continue;
+
+      let doc = null;
+      try { doc = frame.contentDocument; } catch { doc = null; }
+      if (!doc) continue;
+      const label = `${device.name} ${device.w}×${device.h}`;
+      const sx = doc.defaultView?.scrollX || 0;
+      const sy = doc.defaultView?.scrollY || 0;
+
+      items.forEach((it, i) => {
+        if (it.device !== label) return;
+        const m = el("button", "marker" + (it.sent ? " sent" : ""), String(i + 1));
+        m.title = it.title;
+        m.style.left = it.abs_x - sx + "px";
+        m.style.top = it.abs_y - sy + "px";
+        m.onclick = (e) => { e.stopPropagation(); openDetail(it); };
+        marks.appendChild(m);
+      });
+    }
+  }
 
   function renderFrames() {
     $$(".frame", ui.layer).forEach((n) => n.remove());
@@ -2936,6 +2995,10 @@
 
   function renderMarkers() {
     if (!root) return;
+    // While the wall is up, a note's marker belongs on the device it was
+    // written on, not on the page underneath it.
+    if (wall) { $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove()); return; }
+    if (wall) { $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove()); return; }
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
     items.forEach((it, i) => {
       if (!onThisRoute(it)) return;

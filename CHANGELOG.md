@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- A note written on a device now keeps its marker on that device, where it was
+  written, and the marks scroll with the frame. They were being drawn on the
+  page behind the wall, which put a note's number over whichever device
+  happened to be at those pixels.
+- A mic that cannot run says why when it is pressed, rather than only in a
+  tooltip on a greyed-out button.
 - The mic is always in the composer's toolbar. Where dictation cannot run —
   an http:// page, or a browser without speech recognition — it is disabled
   and says which of the two it is, rather than not being there at all.

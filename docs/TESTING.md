@@ -123,7 +123,8 @@ In-process tests reach the same state directly through the `fake` fixture
   own width), fit and fixed zoom scaling both the frame and the room it takes,
   closing on Escape and on ✕, a page served with X-Frame-Options saying so in
   every cell, the bar staying in front of the wall, a note written inside a
-  frame carrying its device, the header's dropdown choosing which devices are
+  frame carrying its device and keeping its marker on that device (scrolling
+  with the frame, and handed back to the page when the wall closes), the header's dropdown choosing which devices are
   shown (and remembering it), the dropdown staying open across several
   switches and closing on its ✕ or a click outside, a device being animated on
   and off the wall, and desktop/mobile closing and opening the wall.

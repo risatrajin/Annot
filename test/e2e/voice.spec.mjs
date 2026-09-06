@@ -233,3 +233,16 @@ test("the mic is one of the composer's tools, not a corner of the field", async 
   await expect(mic).toHaveClass(/on/);
   await expect(card.locator("#t")).toHaveValue(/header/);
 });
+
+test("a mic that cannot run explains itself when it is pressed", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=none");
+  const card = await compose(page);
+
+  const mic = card.locator(".mic");
+  await expect(mic).toHaveAttribute("aria-disabled", "true");
+  // aria-disabled, not disabled: Playwright treats that as unclickable too,
+  // but a real pointer reaches it — which is the point of not disabling it.
+  await mic.click({ force: true });
+  await expect(card.locator("#micNote")).toContainText("no speech recognition");
+});
