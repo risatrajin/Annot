@@ -595,7 +595,8 @@ test("mobile asks which phone, and remembers the answer", async ({ demo, seed, w
 
   await picker.locator('.size[data-w="360"]').click();
   await expect(picker).toHaveCount(0);
-  expect(Math.round(await width())).toBe(360);
+  // The width follows a preference write, so let it land.
+  await expect.poll(async () => Math.round(await width())).toBe(360);
   expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.viewport.width).toBe(360);
 
   // Desktop puts the page back and takes the picker with it.
@@ -605,7 +606,7 @@ test("mobile asks which phone, and remembers the answer", async ({ demo, seed, w
 
   // And the answer is remembered for the next time.
   await page.locator('#bmq-host .bar [data-act="mobile"]').click();
-  expect(Math.round(await width())).toBe(360);
+  await expect.poll(async () => Math.round(await width())).toBe(360);
   await expect(page.locator('#bmq-host .sizes .size[aria-pressed="true"] .nm')).toHaveText("Galaxy S24");
 });
 
@@ -614,6 +615,7 @@ test("a note says which width it was written at", async ({ demo, seed, worker })
   const page = await demo();
   await page.locator('#bmq-host .bar [data-act="mobile"]').click();
   await page.locator('#bmq-host .sizes .size[data-w="440"]').click();
+  await expect(page.locator("#bmq-host .fold .lab")).toContainText("iPhone 16 Pro Max");
 
   await page.locator('[data-testid="hero-heading"]').click();
   await page.locator("#bmq-host .card #t").fill("At the widest phone");

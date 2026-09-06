@@ -121,8 +121,9 @@ In-process tests reach the same state directly through the `fake` fixture
 - `devices.spec.mjs` — the device wall: one frame per device at its exact
   size, the frames being real viewports (the page inside reports the device's
   own width), fit and fixed zoom scaling both the frame and the room it takes,
-  closing on Escape and on ✕, and a page served with X-Frame-Options saying so
-  in every cell.
+  closing on Escape and on ✕, a page served with X-Frame-Options saying so in
+  every cell, the bar staying in front of the wall, a note written inside a
+  frame carrying its device, and the device list scrolling inside its card.
 - `bar.spec.mjs` also covers the mobile widths — the picker over the bar, the
   page narrowing to the chosen one, the choice being remembered, a note
   recording the width it was written at — and two mounts at once making one bar — a start

@@ -196,6 +196,7 @@
     /* The highlight travels between elements rather than teleporting — but
        not on the way in, or it would fly across the page from wherever it was
        last. */
+    .hover.fixed { position: fixed; }
     .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000;
       transition: left .12s ease-out, top .12s ease-out, width .12s ease-out, height .12s ease-out; }
     .hover.jump { transition: none; }
@@ -214,6 +215,7 @@
       box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); z-index: 2147483001; }
     .marker.sent { background: #9fe870; color: #0e0f0c; }
     .marker:hover, .marker.active { transform: scale(1.12); }
+    .card.fixed { position: fixed; }
     .card { animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
     .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--bmq-font); padding-right: 28px; }
     .ctx { font: 400 12px/16px var(--bmq-font); color: #868685; margin-bottom: 12px; }
@@ -392,7 +394,7 @@
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own
        breakpoints answer it — which a narrowed column can never do. */
-    .wall { position: fixed; inset: 0; z-index: 2147483004; background: #22241f; color: #f4f4f4; display: flex; flex-direction: column;
+    .wall { position: fixed; inset: 0; z-index: 2147482900; background: #22241f; color: #f4f4f4; display: flex; flex-direction: column;
       animation: bmq-fade .18s ease-out both; }
     .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
     .wall-top b { font: 600 16px/24px var(--bmq-font); }
@@ -401,7 +403,8 @@
     .wall-top select { background: #353739; color: #f4f4f4; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 6px 8px; font: 600 12px/16px var(--bmq-font); }
     .wall-top .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
     .wall-top .x { position: static; background: rgba(255,255,255,.12); color: #f4f4f4; }
-    .wall-scroll { flex: 1 1 auto; overflow: auto; display: flex; align-items: flex-start; gap: 22px; padding: 22px; }
+    /* Room at the bottom for the bar, which stays in front of all of this. */
+    .wall-scroll { flex: 1 1 auto; overflow: auto; display: flex; align-items: flex-start; gap: 22px; padding: 22px 22px 96px; }
     /* The frame is its real size and then scaled, so the room it takes is the
        scaled size — otherwise every device would leave a gap the width of a
        phone next to it. */
@@ -422,9 +425,13 @@
     @media (prefers-reduced-motion: reduce) { .wall { animation: none; } }
 
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
-    .sizes { position: fixed; z-index: 2147483004; width: 288px; max-width: calc(100vw - 24px); max-height: calc(100vh - 120px); overflow: auto; padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
+    .sizes { position: fixed; z-index: 2147483004; width: 288px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 120px)); display: flex; flex-direction: column; padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
       box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
-    .sizes-t { font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
+    .sizes-t { flex: none; font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
+    /* Ten devices is more than fits over a bar: the list scrolls, the way out
+       of it does not. */
+    .sizes-list { flex: 1 1 auto; overflow: auto; min-height: 0; }
+    .sizes .btn-w, .sizes-f { flex: none; }
     .sizes .size { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; }
     .sizes .size:hover { background: rgba(255,255,255,.08); }
     .sizes .size .nm { font: 600 14px/20px var(--bmq-font); }
@@ -915,11 +922,11 @@
     if (sizes) return closeSizes();
     clearBubble(); // a hint has nothing to say over the widths
     const chosen = mobileWidth();
-    sizes = el("div", "sizes", `<div class="sizes-t">Review at</div>${MOBILE_SIZES.map((sz) => `
+    sizes = el("div", "sizes", `<div class="sizes-t">Review at</div><div class="sizes-list">${MOBILE_SIZES.map((sz) => `
       <button type="button" class="size" data-w="${sz.w}" aria-pressed="${sz.w === chosen}">
         <span class="nm">${esc(sz.name)}</span><span class="px">${sz.w} × ${sz.h}</span>
         <span class="note">${esc(sz.note)}</span>
-      </button>`).join("")}
+      </button>`).join("")}</div>
       <button type="button" class="btn-w" data-act="wall">See every screen at once ↗</button>
       <p class="sizes-f">A width here narrows this page, and the height is drawn as the fold. “Every screen” opens each device in a frame of its own size, where the height applies and the page's own breakpoints answer it.</p>`);
     root.appendChild(sizes);
@@ -953,6 +960,8 @@
   function closeWall() {
     wall?.remove();
     wall = null;
+    ui.hover?.classList.remove("fixed");
+    if (ui.hover) ui.hover.hidden = true;
     document.documentElement.classList.remove("bmq-walled");
   }
 
@@ -1001,7 +1010,8 @@
       f.addEventListener("load", () => {
         let ok = false;
         try { ok = !!f.contentDocument?.body; } catch { ok = false; }
-        if (!ok) { f.hidden = true; $(".blocked", f.parentElement).hidden = false; }
+        if (!ok) { f.hidden = true; $(".blocked", f.parentElement).hidden = false; return; }
+        wireFrame(f, MOBILE_SIZES.find((d) => String(d.w) === f.closest(".dev").dataset.w));
       });
     });
 
@@ -1009,6 +1019,77 @@
     $('[data-act="wall-reload"]', wall).onclick = () => $$("iframe", wall).forEach((f) => { f.src = url; });
     wall.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeWall(); });
     setTimeout(() => $('[data-act="wall-close"]', wall)?.focus({ preventScroll: true }), 0);
+  }
+
+  /**
+   * The wall is for reviewing, not only for looking. The frames are the same
+   * origin as the page, so BMQ can listen inside them: hover highlights, a
+   * click writes a note, and the note remembers which device it was taken on.
+   *
+   * Everything is worked out in screen coordinates — the frame's box plus the
+   * element's box inside it, times the wall's zoom — because that is where the
+   * highlight, the card and the screenshot crop all live.
+   */
+  function wireFrame(f, device) {
+    let doc = null;
+    try { doc = f.contentDocument; } catch { doc = null; }
+    if (!doc?.body) return;
+
+    const zoom = () => Number(getComputedStyle(wall).getPropertyValue("--z")) || 1;
+    const onScreen = (rect) => {
+      const box = f.getBoundingClientRect();
+      const z = zoom();
+      return { x: box.left + rect.left * z, y: box.top + rect.top * z, w: rect.width * z, h: rect.height * z };
+    };
+    const under = (e) => {
+      const n = doc.elementFromPoint(e.clientX, e.clientY);
+      return n && n !== doc.documentElement && n !== doc.body ? n : null;
+    };
+
+    doc.addEventListener("mousemove", (e) => {
+      if (!review || !wall || card) { ui.hover.hidden = true; return; }
+      const n = under(e);
+      if (!n) { ui.hover.hidden = true; return; }
+      const s = onScreen(n.getBoundingClientRect());
+      ui.hover.hidden = false;
+      ui.hover.classList.add("fixed");
+      ui.hover.style.left = s.x - 2 + "px";
+      ui.hover.style.top = s.y - 2 + "px";
+      ui.hover.style.width = s.w + 4 + "px";
+      ui.hover.style.height = s.h + 4 + "px";
+      ui.hover.classList.toggle("low", s.y < 30);
+      $(".tag", ui.hover).textContent = `${describe(n)} · ${device.name}`;
+    }, true);
+
+    doc.addEventListener("click", (e) => {
+      if (!review || !wall) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (card?.dirty?.()) return nudge(card);
+      const n = under(e);
+      if (!n) return;
+      if (!me) return askWhoIsReviewing();
+      ui.hover.hidden = true;
+
+      const rect = n.getBoundingClientRect();
+      const s = onScreen(rect);
+      const point = onScreen({ left: e.clientX, top: e.clientY, width: 0, height: 0 });
+      let element = "Section", selector = "";
+      try { element = describe(n); selector = selectorFor(n, doc); } catch { /* keep the fallbacks */ }
+
+      openComposer({
+        element, selector, embedded: null,
+        rel_x: (e.clientX - rect.left) / (rect.width || 1), rel_y: (e.clientY - rect.top) / (rect.height || 1),
+        // Where it is in the page itself, so the marker finds it outside the wall too.
+        abs_x: e.clientX + (doc.defaultView?.scrollX || 0), abs_y: e.clientY + (doc.defaultView?.scrollY || 0),
+        client: { x: point.x, y: point.y },
+        rect: { x: s.x, y: s.y, w: s.w, h: s.h },
+        page_url: doc.location.href, page_title: doc.title,
+        device: `${device.name} ${device.w}×${device.h}`,
+        meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${device.w}x${device.h} ${device.name} (device frame)` },
+        fixed: true,
+      });
+    }, true);
   }
 
   function setViewport(next, { force = false } = {}) {
@@ -1876,12 +1957,12 @@
    * <html>, whose parentElement is null, and reading its parent's children is
    * what used to throw and swallow the click with it.
    */
-  function selectorFor(n) {
-    if (n.id && document.querySelectorAll("#" + CSS.escape(n.id)).length === 1) return "#" + CSS.escape(n.id);
+  function selectorFor(n, doc = document) {
+    if (n.id && doc.querySelectorAll("#" + CSS.escape(n.id)).length === 1) return "#" + CSS.escape(n.id);
     const parts = [];
     let node = n;
-    while (node && node.parentElement && node !== document.body && node !== document.documentElement && parts.length < 6) {
-      if (node.id && document.querySelectorAll("#" + CSS.escape(node.id)).length === 1) { parts.unshift("#" + CSS.escape(node.id)); break; }
+    while (node && node.parentElement && node !== doc.body && node !== doc.documentElement && parts.length < 6) {
+      if (node.id && doc.querySelectorAll("#" + CSS.escape(node.id)).length === 1) { parts.unshift("#" + CSS.escape(node.id)); break; }
       let part = node.tagName.toLowerCase();
       const sibs = [...node.parentElement.children].filter((c) => c.tagName === node.tagName);
       if (sibs.length > 1) part += `:nth-of-type(${sibs.indexOf(node) + 1})`;
@@ -1909,9 +1990,17 @@
   }
 
   // ---------- cards ----------
-  function place(c, x, y) {
+  function place(c, x, y, { fixed = false } = {}) {
     clearBubble(); // a hint has nothing to say once a card is open over it
     root.appendChild(c); card = c;
+    if (fixed) {
+      // Over a device frame: the point is on screen, not in the page.
+      c.classList.add("fixed");
+      const w = 340, h = c.offsetHeight || 320;
+      c.style.left = Math.max(12, Math.min(innerWidth - w - 12, x + 18)) + "px";
+      c.style.top = Math.max(12, Math.min(innerHeight - h - 12, y + 18)) + "px";
+      return;
+    }
     const w = 340, h = c.offsetHeight || 320, right = panelOpen ? 380 : 0;
     let left = x + 18, top = y + 18;
     if (left - scrollX + w > innerWidth - right - 12) left = x - w - 18;
@@ -1991,7 +2080,11 @@
 
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
-    ghost = el("div", "marker active", String(items.length + 1)); ghost.style.left = d.abs_x + "px"; ghost.style.top = d.abs_y + "px"; ui.layer.appendChild(ghost);
+    ghost = el("div", "marker active", String(items.length + 1));
+    ghost.style.left = d.abs_x + "px";
+    ghost.style.top = d.abs_y + "px";
+    if (d.fixed) ghost.hidden = true; // its page position is behind the wall
+    ui.layer.appendChild(ghost);
     const mine = ghost;
     const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
       <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
@@ -2003,7 +2096,7 @@
     c.dirty = () => !!($("#t", c).value.trim() || $("#d", c).value.trim() || chosenLabels(c).length || chosenPriority(c));
     wireTidy(c);
     wireMic(c);
-    place(c, d.abs_x, d.abs_y);
+    place(c, d.fixed ? d.client.x : d.abs_x, d.fixed ? d.client.y : d.abs_y, { fixed: !!d.fixed });
     // preventScroll: the page must not jump because a card took the focus.
     setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
     wireChips(c);
@@ -2043,7 +2136,7 @@
       const note = { id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: chosenLabels(c),
         priority: chosenPriority(c), resolved: false, resolvedBy: null, resolvedAt: null,
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
-        page_url: d.page_url || location.href, page_title: d.page_title || document.title, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
+        page_url: d.page_url || location.href, page_title: d.page_title || document.title, device: d.device || null, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
       hint = null;
       const first = !items.length;
       await commit((list) => [...list, note]); closeCard(c); togglePanel(true); render();
@@ -2323,7 +2416,7 @@
         <figure><img src="${esc(safeShot(it.screenshot))}" alt="">${safeShot(it.after) ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
         ${safeShot(it.after) ? `<figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After · ${esc(when(it.afterAt || Date.now()))}</figcaption></figure>` : ""}
       </div>` : ""}
-      <div class="row">On <b>${esc(it.element)}</b> · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
+      <div class="row">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
       <p class="fine" id="retakeNote"></p>
       <div class="row2"><button class="btn-t" type="button" data-act="copyref">Copy reference</button><span class="fine" id="refOut"></span></div>
       <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="edit">Edit</button><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
@@ -2634,7 +2727,7 @@
       ${items.length ? `<div class="filters">${filters().map((f) => `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${filter === f.id}">${esc(f.name)}${f.count === null ? "" : ` ${f.count}`}</button>`).join("")}</div>` : ""}
       <div class="list">${items.length ? (shown.length ? shown.map(({ it, n }) => `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}" data-id="${it.id}">
         <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
+        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${it.device ? `<span class="pill where">${esc(it.device)}</span>` : ""}${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
         ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button>
         <button class="tick" data-tick="${it.id}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`).join("")
         : `<div class="empty"><b>Nothing here</b>Nothing matches that filter. Pick another one, or All.</div>`)
@@ -2800,7 +2893,7 @@
   function reportNote(it, n) {
     return `<section class="note${isDone(it) ? " done" : ""}"><h2><span>${n}</span>${esc(it.title)}${isDone(it) ? `<i class="tick" title="Resolved by ${esc(it.resolvedBy || "someone")}">✓</i>` : ""}</h2>
       <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
-      <div class="meta">On ${esc(it.element)} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
+      <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
       ${prefs.reports.screenshots && safeShot(it.screenshot) ? (safeShot(it.after)
         ? `<div class="shots"><figure><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`

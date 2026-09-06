@@ -86,3 +86,78 @@ test("a page that refuses to be framed says so in every cell", async ({ context,
   await expect(blocked.first()).toContainText("will not be shown inside a frame", { timeout: 15_000 });
   await expect(blocked.first()).toContainText("Use the phone widths on the bar instead");
 });
+
+test("the bar stays in front of the wall, and the panel still opens", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await openWall(page);
+
+  // The wall is a view, not a takeover: BMQ's own furniture stays on top.
+  await expect(host(page).locator(".bar")).toBeVisible();
+  const onBar = await page.evaluate(() => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const c = r.querySelector('.bar [data-act="panel"]').getBoundingClientRect();
+    const top = r.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
+    return top?.closest('[data-act="panel"]') ? "the chip" : "covered by " + (top?.className || top?.tagName);
+  });
+  expect(onBar).toBe("the chip");
+
+  await host(page).locator('.bar [data-act="panel"]').click();
+  await expect(host(page).locator(".panel")).toBeVisible();
+});
+
+test("a note can be written inside a device frame", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await openWall(page);
+  await page.waitForTimeout(800);
+
+  // The demo page has an embed of its own, so a device frame is one whose
+  // parent is the page itself.
+  const frame = page.frames().find((f) => f.parentFrame() === page.mainFrame() && !f.url().includes("embedded"));
+  // Dispatched rather than pointed: Playwright hit-tests a frame that lives
+  // inside a shadow root as if the host covered it. A real pointer does reach
+  // it, which is what the listeners below are for.
+  const at = (type) => frame.evaluate((t) => {
+    const n = document.querySelector('[data-testid="hero-heading"]');
+    const r = n.getBoundingClientRect();
+    n.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+  }, type);
+
+  await at("mousemove");
+  // The highlight follows into the frame, and says which device it is over.
+  await expect(host(page).locator(".hover .tag")).toContainText("Galaxy Z Fold, closed");
+  await expect(host(page).locator(".hover")).toHaveClass(/fixed/);
+
+  await at("click");
+  const card = host(page).locator(".card");
+  await expect(card).toBeVisible();
+  await expect(card.locator(".ctx")).toContainText("Heading");
+  await card.locator("#t").fill("Cramped on the fold");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  // The note remembers the screen it was written on.
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].device).toBe("Galaxy Z Fold, closed 344×882");
+  expect(saved[0].meta.viewport).toBe("344x882 Galaxy Z Fold, closed (device frame)");
+  expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
+  await expect(host(page).locator(".panel .item .pill.where").first()).toHaveText("Galaxy Z Fold, closed 344×882");
+});
+
+test("the device list scrolls inside its card", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await host(page).locator('.bar [data-act="mobile"]').click();
+  const picker = host(page).locator(".sizes");
+
+  const fits = await picker.evaluate((n) => {
+    const list = n.querySelector(".sizes-list");
+    return {
+      scrolls: list.scrollHeight > list.clientHeight + 1,
+      cardInWindow: n.getBoundingClientRect().height <= innerHeight,
+      buttonVisible: n.querySelector('[data-act="wall"]').getBoundingClientRect().bottom <= n.getBoundingClientRect().bottom + 1,
+    };
+  });
+  expect(fits).toEqual({ scrolls: true, cardInWindow: true, buttonVisible: true });
+});

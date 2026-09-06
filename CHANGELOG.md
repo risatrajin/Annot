@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- The device wall is for reviewing, not only looking: hover and click work
+  inside every frame, and a note written there records which device it was
+  written on — shown on the row, the note and the report. The bar and the
+  panel stay in front of the wall rather than being covered by it.
+- The device list scrolls inside its card, so "See every screen at once" is
+  always reachable.
 - "See every screen at once": every device in a frame of its own size, side by
   side, live. A frame is a real viewport, so the height applies and the page's
   own breakpoints answer it — which narrowing the document could never do.
