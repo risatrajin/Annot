@@ -12,14 +12,15 @@ test("a label is text, never markup", async ({ demo, seed }) => {
 
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
-  await expect(card.locator(".chip[data-l]")).toHaveCount(2);
+  await card.locator('[data-act="labels"]').click();
+  await expect(card.locator(".note-menu [data-l]")).toHaveCount(2);
   // Nothing was smuggled in as an element, and nothing ran.
   await expect(card.locator("img")).toHaveCount(0);
   expect(await page.title()).not.toBe("PWNED");
-  await expect(card.locator(".chip[data-l]").nth(1)).toHaveText(NASTY);
+  await expect(card.locator(".note-menu [data-l]").nth(1)).toHaveText(new RegExp(NASTY.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 
   // The same label on a note, in the panel and on its detail card.
-  await card.locator(".chip[data-l]").nth(1).click();
+  await card.locator(".note-menu [data-l]").nth(1).click();
   await card.locator("#t").fill("A note with an awkward label");
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
@@ -37,7 +38,8 @@ test("a label does not borrow another pill's colour", async ({ demo, seed }) => 
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
   await card.locator("#t").fill("One");
-  for (const l of ["sent", "Copy edit"]) await card.locator(`.chip[data-l="${l}"]`).click();
+  await card.locator('[data-act="labels"]').click();
+  for (const l of ["sent", "Copy edit"]) await card.locator(`.note-menu [data-l="${l}"]`).click();
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
 

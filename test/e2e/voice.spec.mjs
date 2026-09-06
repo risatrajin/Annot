@@ -8,7 +8,7 @@ const host = (p) => p.locator("#bmq-host");
 /** Opens a composer on the demo page's heading. */
 async function compose(page) {
   await page.locator('[data-testid="hero-heading"]').click();
-  await expect(host(page).locator(".card #d")).toBeVisible();
+  await expect(host(page).locator(".card #t")).toBeVisible();
   return host(page).locator(".card");
 }
 
@@ -25,7 +25,7 @@ test("words being guessed at show in grey, and are not in the field yet", async 
   // in on its own without moving the ones already there.
   await expect(card.locator(".mirror i")).toHaveCount(5);
   await expect(card.locator(".mirror")).toContainText("the header is too big");
-  expect(await card.locator("#d").inputValue()).toBe("");
+  expect(await card.locator("#t").inputValue()).toBe("");
 
   // Grey, and from the design system's mute — not the ink the field uses.
   const grey = await card.locator(".mirror i").first().evaluate((n) => getComputedStyle(n).color);
@@ -37,41 +37,40 @@ test("a settled phrase turns to ink in the field, after what was typed", async (
   const page = await demo("?speech=basic");
   const card = await compose(page);
 
-  await card.locator("#d").fill("Noticed on mobile.");
+  await card.locator("#t").fill("Noticed on mobile.");
   await card.locator(".mic").click();
 
   // Speech is appended, never a replacement for what the reviewer wrote.
-  await expect(card.locator("#d")).toHaveValue("Noticed on mobile. The header is too big. And the button is hidden.");
+  await expect(card.locator("#t")).toHaveValue("Noticed on mobile. The header is too big. And the button is hidden.");
   // And once a phrase is final it leaves the grey layer entirely.
   await expect(card.locator(".mirror i")).toHaveCount(0);
 });
 
-test("an empty title is filled from the first sentence spoken", async ({ demo, seed }) => {
+test("what is dictated becomes the note, first line and all", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo("?speech=basic");
   const card = await compose(page);
 
   await card.locator(".mic").click();
-  await expect(card.locator("#d")).toHaveValue(/button is hidden/);
-
+  await expect(card.locator("#t")).toHaveValue(/button is hidden/);
   await card.locator(".mic").click(); // stop
-  await expect(card.locator("#t")).toHaveValue("The header is too big.");
-  // Filled in, not locked down.
-  await card.locator("#t").fill("Header is oversized");
-  await expect(card.locator("#t")).toHaveValue("Header is oversized");
+
+  // The whole dictation is the note; its first line is what the team reads.
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].title).toBe("The header is too big. And the button is hidden.");
 });
 
-test("a title that was written is left alone", async ({ demo, seed }) => {
+test("speech is added to what was already written, never over it", async ({ demo, seed }) => {
   await seed();
   const page = await demo("?speech=basic");
   const card = await compose(page);
 
   await card.locator("#t").fill("Mine");
   await card.locator(".mic").click();
-  await expect(card.locator("#d")).toHaveValue(/button is hidden/);
-  await card.locator(".mic").click();
-
-  await expect(card.locator("#t")).toHaveValue("Mine");
+  await expect(card.locator("#t")).toHaveValue(/^Mine /);
+  await expect(card.locator("#t")).toHaveValue(/button is hidden/);
 });
 
 test("pressing the mic again stops it; so does Esc, without closing the note", async ({ demo, seed }) => {
@@ -89,11 +88,11 @@ test("pressing the mic again stops it; so does Esc, without closing the note", a
   // once it is idle closes the composer, as it always did.
   await card.locator(".mic").click();
   await expect(card.locator(".mic")).toHaveClass(/on/);
-  await card.locator("#d").press("Escape");
+  await card.locator("#t").press("Escape");
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
   await expect(host(page).locator(".card")).toHaveCount(1);
 
-  await card.locator("#d").press("Escape");
+  await card.locator("#t").press("Escape");
   await expect(host(page).locator(".card")).toHaveCount(0);
 });
 
@@ -109,7 +108,7 @@ test("two seconds of quiet stops it on its own", async ({ demo, seed }) => {
   await expect(card.locator(".mic")).not.toHaveClass(/on/, { timeout: 4000 });
   await expect(card.locator("#micLive")).toHaveText("");
   // Nothing was ever settled, so nothing was written down.
-  await expect(card.locator("#d")).toHaveValue("");
+  await expect(card.locator("#t")).toHaveValue("");
   await expect(card.locator(".mirror i")).toHaveCount(0);
 });
 
@@ -123,7 +122,7 @@ test("a blocked microphone says so in one line, in plain words", async ({ demo, 
   await expect(card.locator("#micNote")).toContainText("dictation runs as the site");
   // It stopped, it did not throw, and the note can still be written by hand.
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
-  await card.locator("#d").fill("Typed instead.");
+  await card.locator("#t").fill("Typed instead.");
   await card.locator("#t").fill("Still works");
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
@@ -148,7 +147,7 @@ test("without SpeechRecognition there is no mic at all", async ({ demo, seed }) 
   const page = await demo("?speech=none");
   const card = await compose(page);
 
-  await expect(card.locator("#d")).toBeVisible();
+  await expect(card.locator("#t")).toBeVisible();
   await expect(card.locator(".mic")).toHaveCount(0);
   await expect(card.locator("#micLive")).toHaveText("");
 
@@ -197,7 +196,7 @@ test("a page that is not secure gets no mic at all", async ({ demo, seed }) => {
   // http:// pages have neither speech recognition nor a microphone to ask for.
   const page = await demo("?speech=insecure");
   await page.locator("#pricing-copy").click();
-  await expect(host(page).locator(".card #d")).toBeVisible();
+  await expect(host(page).locator(".card #t")).toBeVisible();
   await expect(host(page).locator(".card .mic")).toHaveCount(0);
 
   await host(page).locator('.card [data-act="cancel"]').first().click();

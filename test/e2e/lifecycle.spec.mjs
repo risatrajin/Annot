@@ -12,7 +12,10 @@ async function addNote(page, { target, title, priority }) {
   const card = host(page).locator(".card");
   await expect(card).toBeVisible();
   await card.locator("#t").fill(title);
-  if (priority) await card.locator(`.chip[data-p="${priority}"]`).click();
+  if (priority) {
+    await card.locator('[data-act="priority"]').click();
+    await card.locator(`.note-menu [data-p="${priority}"]`).click();
+  }
   await card.locator('[data-act="add"]').click();
   // The composer hides itself while the screenshot is taken, so the note is
   // only really in the list once the panel has grown.
@@ -138,13 +141,17 @@ test("only one priority sticks, and pressing it again clears it", async ({ demo,
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
 
-  await card.locator('.chip[data-p="must"]').click();
-  await card.locator('.chip[data-p="should"]').click();
-  await expect(card.locator('.chip[data-p="must"]')).toHaveAttribute("aria-pressed", "false");
-  await expect(card.locator('.chip[data-p="should"]')).toHaveAttribute("aria-pressed", "true");
+  await card.locator('[data-act="priority"]').click();
+  await card.locator('.note-menu [data-p="must"]').click();
+  await card.locator('.note-menu [data-p="should"]').click();
+  await expect(card.locator('.note-menu [data-p="must"]')).toHaveAttribute("aria-checked", "false");
+  await expect(card.locator('.note-menu [data-p="should"]')).toHaveAttribute("aria-checked", "true");
+  // What is chosen reads back at the top of the note.
+  await expect(card.locator("#noteTags")).toHaveText("⚑ Should");
 
-  await card.locator('.chip[data-p="should"]').click();
-  await expect(card.locator('.chip[data-p="should"]')).toHaveAttribute("aria-pressed", "false");
+  await card.locator('.note-menu [data-p="should"]').click();
+  await expect(card.locator('.note-menu [data-p="should"]')).toHaveAttribute("aria-checked", "false");
+  await expect(card.locator("#noteTags")).toBeHidden();
 
   await card.locator("#t").fill("No priority after all");
   await card.locator('[data-act="add"]').click();

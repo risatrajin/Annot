@@ -150,7 +150,7 @@ test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake
   await page.locator('[data-testid="hero-heading"]').click();
   const card = page.locator("#bmq-host .card");
   await card.locator("#t").fill("Headline");
-  await card.locator("#d").fill("the button is to small");
+  await card.locator("#t").fill("the button is to small");
 
   // Nothing has been asked of anyone yet.
   expect(fake.state.calls.filter((c) => c.ai)).toHaveLength(0);
@@ -158,15 +158,15 @@ test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake
   await card.locator('[data-act="tidy"]').click();
   await expect(card.locator(".offer .was")).toHaveText("Tidied: the button is to small");
   // The reviewer's own words are still there until they say otherwise.
-  await expect(card.locator("#d")).toHaveValue("the button is to small");
+  await expect(card.locator("#t")).toHaveValue("the button is to small");
 
   await card.locator('.offer [data-act="keep"]').click();
   await expect(card.locator(".offer")).toHaveCount(0);
-  await expect(card.locator("#d")).toHaveValue("the button is to small");
+  await expect(card.locator("#t")).toHaveValue("the button is to small");
 
   await card.locator('[data-act="tidy"]').click();
   await card.locator('.offer [data-act="take"]').click();
-  await expect(card.locator("#d")).toHaveValue("Tidied: the button is to small");
+  await expect(card.locator("#t")).toHaveValue("Tidied: the button is to small");
 });
 
 test("with writing help off there is no Tidy and no summarize", async ({ demo, seed }) => {
@@ -238,7 +238,9 @@ test("report preferences change the report", async ({ demo, seed }) => {
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
-  await expect(page.locator('#bmq-host .card .chip[data-l="Perf"]')).toBeVisible();
+  await page.locator('#bmq-host .card [data-act="labels"]').click();
+  await expect(page.locator('#bmq-host .note-menu [data-l="Perf"]')).toBeVisible();
+  await page.locator('#bmq-host .card [data-act="labels"]').click();
   await page.locator("#bmq-host .card #t").fill("A note");
   await page.locator('#bmq-host .card [data-act="add"]').click();
   await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);

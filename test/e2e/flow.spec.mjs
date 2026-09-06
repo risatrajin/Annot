@@ -11,9 +11,11 @@ async function addNote(page, { target, title, desc, label }) {
 
   const card = host.locator(".card");
   await expect(card).toBeVisible();
-  await card.locator("#t").fill(title);
-  if (desc) await card.locator("#d").fill(desc);
-  if (label) await card.locator(`.chip[data-l="${label}"]`).click();
+  await card.locator("#t").fill(desc ? `${title}\n${desc}` : title);
+  if (label) {
+    await card.locator('[data-act="labels"]').click();
+    await card.locator(`.note-menu [data-l="${label}"]`).click();
+  }
   await card.locator('[data-act="add"]').click();
   await expect(card).toBeHidden();
 }
@@ -84,14 +86,14 @@ test("the composer and the detail card both close from their ✕", async ({ demo
   // ✕ on the composer.
   await page.locator('[data-testid="hero-heading"]').click();
   await expect(host.locator(".card")).toBeVisible();
-  await host.locator('.card .x').click();
+  await host.locator('.card .note-x').click();
   await expect(host.locator(".card")).toHaveCount(0);
   // The pending marker goes with it, rather than being left on the page.
   await expect(host.locator(".marker")).toHaveCount(0);
 
-  // Cancel does the same.
+  // Escape does the same — the design has one way out, not two.
   await page.locator("#hero-copy").click();
-  await host.locator('.card [data-act="cancel"].btn-s').click();
+  await host.locator(".card #t").press("Escape");
   await expect(host.locator(".card")).toHaveCount(0);
   await expect(host.locator(".marker")).toHaveCount(0);
 

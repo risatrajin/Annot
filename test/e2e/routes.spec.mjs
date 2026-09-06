@@ -108,7 +108,7 @@ test("an embedded prototype says what can and cannot be done with it", async ({ 
 
   await cover.click({ position: { x: 40, y: 90 } });
   const card = host(page).locator(".card");
-  await expect(card.locator(".ctx.warn")).toContainText("BMQ cannot see inside an embedded page");
+  await expect(card.locator(".note-embed")).toContainText("BMQ cannot see inside an embedded page");
 
   // A note about the frame itself is a perfectly good note.
   await card.locator("#t").fill("This embed is too short");

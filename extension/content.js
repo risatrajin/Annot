@@ -216,6 +216,58 @@
     .marker.sent { background: #9fe870; color: #0e0f0c; }
     .marker:hover, .marker.active { transform: scale(1.12); }
     .card.fixed { position: fixed; }
+
+    /* The composer, to the design: one field, a toolbar under it, one button.
+       320 wide, 10px corners, and the toolbar floating on the card's own
+       translucent white. */
+    .card.compose { width: 320px; padding: 0; background: transparent; box-shadow: none; }
+    .card.compose .note-body { background: #fff; border-radius: 10px; padding: 14px 0 9px; overflow: hidden; position: relative;
+      box-shadow: 0 16px 48px rgba(14,15,12,.22); }
+    .card.compose .note-tags { padding: 3px 16px 0; min-height: 22px; font: 500 13px/19px var(--bmq-font); color: #008cff; white-space: pre-wrap; }
+    /* Over the field, which is a positioned layer of its own. */
+    .card.compose .note-x { position: absolute; right: 6px; top: 6px; z-index: 4; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
+    .card.compose .note-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .card.compose .note-x:hover .glyph { opacity: 1; }
+    .card.compose .note-field { position: relative; padding: 3px 16px 0; min-height: 80px; }
+    .card.compose .note-field textarea { width: 100%; min-height: 74px; border: 0; padding: 0; background: transparent; resize: none;
+      font: 400 16px/23px var(--bmq-font); color: #0e0f0c; position: relative; z-index: 1; }
+    .card.compose .note-field textarea::placeholder { color: rgba(0,0,0,.5); }
+    .card.compose .note-field textarea:focus-visible { outline: none; box-shadow: none; }
+    .card.compose .note-field .mirror { padding: 0 16px; border: 0; font: 400 16px/23px var(--bmq-font); }
+    .card.compose .note-grip { width: 36px; height: 3px; margin: 6px auto 0; border-radius: 40px; background: #d9d9d9; }
+    .card.compose .microw { padding: 0 16px; }
+    .card.compose .err { padding: 0 16px; }
+    .card.compose .note-embed { margin: 6px 0 0; padding: 0 16px; font: 400 12px/16px var(--bmq-font); color: #a72027; }
+    .card.compose .note-embed a { color: #0e0f0c; }
+    .card.compose .note-tools { display: flex; align-items: center; gap: 6px; margin: -9px 11px 0; padding: 10px 12px 8px;
+      background: rgba(255,255,255,.6); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+      border-radius: 0 0 10px 10px; box-shadow: 0 16px 40px rgba(14,15,12,.18); }
+    .card.compose .tool { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 40px; background: transparent; }
+    .card.compose .tool .glyph { width: 20px; height: 20px; display: block; background: #0e0f0c;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #fff; }
+    .card.compose .tool[aria-pressed="true"] { background: #fff; }
+    .card.compose .tool[aria-pressed="true"] .glyph { background: #008cff; }
+    .card.compose .mic.tool.on { background: #9fe870; }
+    .card.compose .mic.tool.on::after { inset: -4px; }
+    .card.compose .add { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 40px; background: #0e0f0c; color: #fff;
+      padding: 12px 10px; font: 600 15px/1 var(--bmq-font); }
+    .card.compose .add:hover { background: #2a2c28; }
+    .card.compose .add:disabled { opacity: .6; }
+    .card.compose .tidy { margin: 0; }
+    .card.compose .tidy .btn-t { padding: 6px 12px; font: 600 13px/18px var(--bmq-font); }
+    .card.compose .discard { margin: 10px 16px 0; }
+    /* The little lists the toolbar opens. */
+    .note-menu { position: absolute; left: 12px; right: 12px; bottom: 62px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
+      box-shadow: 0 12px 32px rgba(14,15,12,.24); border: 1px solid #e8ebe6; animation: bmq-pop .16s ease-out both; }
+    .note-menu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
+      background: transparent; font: 500 14px/20px var(--bmq-font); color: #0e0f0c; }
+    .note-menu .opt:hover { background: #e8ebe6; }
+    .note-menu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1px solid #c9ccc6; display: grid; place-items: center;
+      font: 700 11px/1 var(--bmq-font); color: transparent; }
+    .note-menu .opt[aria-checked="true"] .box { background: #008cff; border-color: #008cff; color: #fff; }
+    @media (prefers-reduced-motion: reduce) { .note-menu { animation: none; } }
     .card { animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
     .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--bmq-font); padding-right: 28px; }
     .ctx { font: 400 12px/16px var(--bmq-font); color: #868685; margin-bottom: 12px; }
@@ -1908,6 +1960,7 @@
     if (picks) { e.stopPropagation(); return closePicks(); }
     if (wall) { e.stopPropagation(); setViewport("desktop"); return; }
     if (card?.stopMic?.()) { e.stopPropagation(); return; }
+    if (card && closeNoteMenu(card)) { e.stopPropagation(); return; }
     // A composer decides for itself what Escape means; a detail card just closes.
     if (card?.leave) { e.stopPropagation(); card.leave(); return; }
     closeCard();
@@ -2103,6 +2156,72 @@
     return row;
   }
 
+  /**
+   * Labels and priority are icons in the toolbar now, each opening a small
+   * list over the card. What is chosen shows as a line at the top of the note,
+   * the way the design has it.
+   */
+  /** Shuts whichever little list is open. True if there was one. */
+  function closeNoteMenu(c) {
+    const menu = $(".note-menu", c);
+    if (!menu) return false;
+    menu.remove();
+    $$("[aria-expanded]", c).forEach((b) => b.setAttribute("aria-expanded", "false"));
+    return true;
+  }
+
+  function wireNoteMenus(c) {
+    const tags = $("#noteTags", c);
+
+    const paint = () => {
+      const bits = [
+        ...(c.picked.priority ? [`⚑ ${priorityName(c.picked.priority)}`] : []),
+        ...c.picked.labels.map((l) => `# ${l}`),
+      ];
+      tags.hidden = !bits.length;
+      tags.textContent = bits.join("   ");
+      $('[data-act="labels"]', c).setAttribute("aria-pressed", String(!!c.picked.labels.length));
+      $('[data-act="priority"]', c).setAttribute("aria-pressed", String(!!c.picked.priority));
+    };
+    paint();
+
+    const open = (anchor, kind) => {
+      const already = $(".note-menu", c);
+      already?.remove();
+      if (already?.dataset.kind === kind) return anchor.setAttribute("aria-expanded", "false");
+
+      const rows = kind === "labels"
+        ? labels().map((l) => ({ value: l, name: l, on: c.picked.labels.includes(l) }))
+        : PRIORITIES.map((p) => ({ value: p.id, name: p.name, on: c.picked.priority === p.id }));
+      const menu = el("div", "note-menu", rows.map((r) => `<button type="button" class="opt" ${kind === "labels" ? "data-l" : "data-p"}="${esc(r.value)}" role="checkbox" aria-checked="${r.on}">
+        <span class="box" aria-hidden="true">✓</span><span>${esc(r.name)}</span></button>`).join(""));
+      menu.dataset.kind = kind;
+      c.appendChild(menu); // over the card, not clipped inside its white body
+      anchor.setAttribute("aria-expanded", "true");
+
+      $$("[data-l],[data-p]", menu).forEach((b) => b.onclick = () => {
+        if (kind === "labels") {
+          const l = b.dataset.l;
+          c.picked.labels = c.picked.labels.includes(l) ? c.picked.labels.filter((x) => x !== l) : [...c.picked.labels, l];
+        } else {
+          const p = b.dataset.p;
+          c.picked.priority = c.picked.priority === p ? null : p;
+          $$("[data-p]", menu).forEach((other) => other.setAttribute("aria-checked", "false"));
+        }
+        b.setAttribute("aria-checked", String(kind === "labels" ? c.picked.labels.includes(b.dataset.l) : c.picked.priority === b.dataset.p));
+        paint();
+      });
+    };
+
+    $('[data-act="labels"]', c).onclick = (e) => open(e.currentTarget, "labels");
+    $('[data-act="priority"]', c).onclick = (e) => open(e.currentTarget, "priority");
+    // Anywhere else in the card closes whichever is open.
+    c.addEventListener("click", (e) => {
+      if (e.target.closest(".note-menu, [data-act='labels'], [data-act='priority']")) return;
+      closeNoteMenu(c);
+    });
+  }
+
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1));
@@ -2111,23 +2230,43 @@
     if (d.fixed) ghost.hidden = true; // its page position is behind the wall
     ui.layer.appendChild(ghost);
     const mine = ghost;
-    const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
-      <h4>New note</h4><div class="ctx">On <b>${esc(d.element)}</b> · a cropped screenshot attaches on its own</div>
-      ${d.embedded === null || d.embedded === undefined ? "" : `<div class="ctx warn">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(d.embedded) ? ` <a href="${esc(safeUrl(d.embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a> to review what is inside.` : ""}</div>`}
-      ${noteFields()}
-      <div class="actions"><button class="btn-p" data-act="add">Add to list</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
+    const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
+    const c = el("div", "card compose", `<div class="note-body">
+        <div class="note-tags" id="noteTags" hidden></div>
+        <button class="note-x" data-act="cancel" aria-label="Close">${icon("close")}</button>
+        <div class="note-field" id="tField">
+          <div class="mirror" id="tMirror" aria-hidden="true"></div>
+          <textarea id="t" placeholder="What should change" maxlength="600"></textarea>
+        </div>
+        <div class="microw"><span class="fine live" id="micLive"></span><span class="fine" id="micNote"></span></div>
+        <p class="err" id="cardErr"></p>
+        ${d.embedded === null || d.embedded === undefined ? "" : `<p class="note-embed">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(d.embedded) ? ` <a href="${esc(safeUrl(d.embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
+        <div class="note-grip" title="On ${esc(d.element)}"></div>
+      </div>
+      <div class="note-tools">
+        <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
+        <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
+        <div class="tidy" id="tidyRow"></div>
+        <button class="add" type="button" data-act="add">Add to list</button>
+      </div>`);
     c.marker = mine;
     // Anything typed or picked counts as work worth keeping.
-    c.dirty = () => !!($("#t", c).value.trim() || $("#d", c).value.trim() || chosenLabels(c).length || chosenPriority(c));
-    wireTidy(c);
-    wireMic(c);
+    // What was written, what was picked: all of it is work worth keeping.
+    c.picked = { labels: [], priority: null };
+    c.dirty = () => !!($("#t", c).value.trim() || c.picked.labels.length || c.picked.priority);
+    wireTidy(c, "t");
+    wireMic(c, "t");
+    wireNoteMenus(c);
     place(c, d.fixed ? d.client.x : d.abs_x, d.fixed ? d.client.y : d.abs_y, { fixed: !!d.fixed });
     // preventScroll: the page must not jump because a card took the focus.
     setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
-    wireChips(c);
     // Esc belongs to the mic while it is listening; it closes the card only
     // once nothing is being dictated.
-    c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape" && !c.stopMic?.()) leave(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
+    c.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape" && !c.stopMic?.() && !closeNoteMenu(c)) leave();
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit();
+    });
     $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => leave());
     // Escape and ✕ on an empty composer close it. On a written one they ask,
     // because a note takes a minute to write and a keystroke to lose.
@@ -2136,16 +2275,21 @@
       if (!c.dirty()) return closeCard();
       askFirst(c, {
         question: "Discard this note?", yes: "Discard", no: "Keep writing",
-        before: $(".actions", c), onYes: () => closeCard(),
+        before: $(".note-tools", c), onYes: () => closeCard(),
       });
     }
     $('[data-act="add"]', c).onclick = submit;
     async function submit() {
       c.stopMic?.();
-      const title = $("#t", c).value.trim();
+      // One field, the way the design has it: the first line is the line the
+      // team reads, and anything under it is the detail.
+      const written = $("#t", c).value.trim();
+      const [headline, ...rest] = written.split("\n");
+      const title = (headline || "").trim().slice(0, 120);
+      const desc = rest.join("\n").trim();
       if (!title) {
         // Silence here read as a broken button. Say what is missing.
-        $("#cardErr", c).textContent = "A title is the line the team reads first. Add one.";
+        $("#cardErr", c).textContent = "Say what should change, and this is a note.";
         $("#t", c).focus();
         return;
       }
@@ -2158,8 +2302,8 @@
       c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.bar.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
       const shot = await screenshot(d).catch(() => null);
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
-      const note = { id: "n-" + Date.now().toString(36), title, desc: $("#d", c).value.trim(), labels: chosenLabels(c),
-        priority: chosenPriority(c), resolved: false, resolvedBy: null, resolvedAt: null,
+      const note = { id: "n-" + Date.now().toString(36), title, desc, labels: c.picked.labels.slice(),
+        priority: c.picked.priority, resolved: false, resolvedBy: null, resolvedAt: null,
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y, screenshot: shot, meta: d.meta,
         page_url: d.page_url || location.href, page_title: d.page_title || document.title, device: d.device || null, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
       hint = null;
@@ -2176,14 +2320,14 @@
    * runs on a click, and never replaces what was written without being asked:
    * the rewrite is offered next to the original, take it or leave it.
    */
-  function wireTidy(c) {
+  function wireTidy(c, fieldId = "d") {
     const row = $("#tidyRow", c);
     // No button for something that cannot run: a Tidy that only ever explains
     // itself is worse than no Tidy.
     if (!row || !writingWorks()) return;
     row.innerHTML = `<button class="btn-t" type="button" data-act="tidy">Tidy</button><span class="fine" id="tidyNote"></span>`;
     const note = $("#tidyNote", c);
-    const field = $("#d", c);
+    const field = $("#" + fieldId, c);
 
     const button = $('[data-act="tidy"]', c);
     button.onclick = async () => {
@@ -2220,23 +2364,25 @@
    * grey; what the browser has settled on is appended to the field in ink,
    * after whatever was typed, never over it.
    */
-  function wireMic(c) {
+  function wireMic(c, fieldId = "d") {
     const Rec = SpeechAPI();
     if (!Rec) return; // No recognition in this browser: no button, no promise.
 
-    const field = $("#d", c);
-    const wrap = $("#dField", c);
-    const mirror = $("#dMirror", c);
+    const field = $("#" + fieldId, c);
+    const wrap = $("#" + fieldId + "Field", c);
+    const mirror = $("#" + fieldId + "Mirror", c);
     const live = $("#micLive", c);
     const note = $("#micNote", c);
 
-    const mic = el("button", "mic", MIC_SVG);
+    // The composer's mic is a tool in its toolbar; the editor's sits in its
+    // description. Either way there is one, and it behaves the same.
+    const mic = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
     mic.type = "button";
     mic.setAttribute("data-act", "mic");
     mic.setAttribute("aria-pressed", "false");
-    mic.setAttribute("aria-label", "Dictate the description");
+    mic.setAttribute("aria-label", "Dictate");
     mic.title = "Dictate";
-    wrap.appendChild(mic);
+    ($(".note-tools", c) || wrap).insertBefore(mic, $(".note-tools", c) ? $("#tidyRow", c) : null);
 
     // The mirror repeats the typed text in transparent ink so the grey words
     // land exactly where the browser will put them once they are final.
@@ -2281,7 +2427,9 @@
     // the first thing said.
     const titleFromSpeech = () => {
       const t = $("#t", c);
-      if (t.value.trim() || !spoken.trim()) return;
+      // Only where the title is its own field: in the composer the dictated
+      // words are the note, and its first line is the title already.
+      if (!t || t === field || t.value.trim() || !spoken.trim()) return;
       const first = (spoken.trim().split(/(?<=[.!?])\s+/)[0] || "").slice(0, 80).trim();
       if (first) t.value = first;
     };

@@ -133,7 +133,7 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
   await at("click");
   const card = host(page).locator(".card");
   await expect(card).toBeVisible();
-  await expect(card.locator(".ctx")).toContainText("Heading");
+  await expect(card.locator(".note-grip")).toHaveAttribute("title", /Heading/);
   await card.locator("#t").fill("Cramped on the fold");
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);

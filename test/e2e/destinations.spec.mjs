@@ -17,7 +17,10 @@ async function addNote(page, target, title, count, label) {
   const card = host(page).locator(".card");
   await expect(card).toBeVisible();
   await card.locator("#t").fill(title);
-  if (label) await card.locator(`.chip[data-l="${label}"]`).click();
+  if (label) {
+    await card.locator('[data-act="labels"]').click();
+    await card.locator(`.note-menu [data-l="${label}"]`).click();
+  }
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(count);
 }

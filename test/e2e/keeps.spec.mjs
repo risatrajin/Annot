@@ -20,20 +20,18 @@ test("a click on the page keeps a written note, and says so", async ({ demo, see
 
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
-  await card.locator("#t").fill("A long note I would hate to lose");
-  await card.locator("#d").fill("With a description under it.");
+  await card.locator("#t").fill("A long note I would hate to lose\nWith a description under it.");
 
   await page.locator("#pricing-copy").click();
   await expect(card).toHaveCount(1);
-  await expect(card.locator("#t")).toHaveValue("A long note I would hate to lose");
-  await expect(card.locator("#d")).toHaveValue("With a description under it.");
+  await expect(card.locator("#t")).toHaveValue("A long note I would hate to lose\nWith a description under it.");
   await expect(host(page).locator(".toast")).toContainText("Add this note or cancel it first.");
 
   // An empty one is not work, so it steps aside as it always did.
   await card.locator("#t").fill("");
-  await card.locator("#d").fill("");
   await page.locator("#pricing-copy").click();
-  await expect(card.locator(".ctx")).toContainText("Paragraph");
+  // An empty composer steps aside, and the new one is on what was clicked.
+  await expect(card.locator(".note-grip")).toHaveAttribute("title", /Paragraph/);
 });
 
 test("Escape on a written note asks before throwing it away", async ({ demo, seed }) => {
@@ -52,7 +50,7 @@ test("Escape on a written note asks before throwing it away", async ({ demo, see
   await expect(card).toHaveCount(1);
 
   // ✕ asks the same question, and Discard means discard.
-  await card.locator('.x[data-act="cancel"]').click();
+  await card.locator(".note-x").click();
   await expect(card.locator(".discard")).toBeVisible();
   await card.locator('[data-act="drop"]').click();
   await expect(host(page).locator(".card")).toHaveCount(0);
@@ -73,10 +71,11 @@ test("a label or a priority counts as work too", async ({ demo, seed }) => {
   const page = await demo();
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
-  await card.locator('.chip[data-p="must"]').click();
+  await card.locator('[data-act="priority"]').click();
+  await card.locator('.note-menu [data-p="must"]').click();
 
   await page.locator("#pricing-copy").click();
-  await expect(card.locator('.chip[data-p="must"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(card.locator("#noteTags")).toHaveText("⚑ Must");
 });
 
 test("Add to list with no title says what is missing", async ({ demo, seed }) => {
@@ -86,7 +85,7 @@ test("Add to list with no title says what is missing", async ({ demo, seed }) =>
   const card = host(page).locator(".card");
 
   await card.locator('[data-act="add"]').click();
-  await expect(card.locator("#cardErr")).toHaveText("A title is the line the team reads first. Add one.");
+  await expect(card.locator("#cardErr")).toHaveText("Say what should change, and this is a note.");
   await expect(card).toHaveCount(1);
 
   await card.locator("#t").fill("Now it has one");

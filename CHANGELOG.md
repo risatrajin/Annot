@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- The composer is the Figma design: one 320px card, one field, a grip, and a
+  floating toolbar with labels, priority, the mic and "Add to list". What is
+  picked reads back at the top of the note. The first line written is the
+  note's title, everything under it the description — so a note is one thing
+  to write rather than a form to fill in.
 - The wall's device dropdown is a checkbox list: white names, a lime tick for
   what is shown, and a name that stays readable when it is not. It stays open
   while several are switched, has a close button of its own, and closes on a
