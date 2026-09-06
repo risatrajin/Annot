@@ -24,8 +24,6 @@ Run it before every commit.
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, an iframe of itself so embedded prototypes can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
 | The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
 | `test/fault-shim.js` | A test-only content script that makes a `chrome.*` call fail the way Chrome does, chosen by query string (`?fail=notes` refuses to write notes). It is how the overlay's own error paths are driven. |
-| `test/speech-shim.js` | A scripted stand-in for Chrome's `SpeechRecognition`, loaded ahead of `offscreen.js` in the offscreen document — which is where dictation runs — in test builds only. Scenarios: `?speech=basic` (interim words, then final phrases), `interim` (grey words, held still), `none` (no recognition at all), `ask` (the microphone has never been asked for), `err-mic` / `err-none` / `err-net`. It also scripts `navigator.permissions.query` and `getUserMedia`, since headless has no microphone. |
-| `test/speech-scenario.js` | The page half of the same thing, injected ahead of `content.js`. An offscreen document gets `chrome.runtime` and nothing else — no `chrome.storage` — so the page announces its `?speech=` over messaging, on a loop, because the document does not exist until the overlay first asks whether dictation works. |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
 
@@ -103,16 +101,15 @@ In-process tests reach the same state directly through the `fake` fixture
   subtask whose answer never reached the tab not being created twice, a note
   counted as sent when only its screenshot upload failed, and attachments
   arriving paced apart.
-- `voice.spec.mjs` — dictation: interim words grey and not yet in the field,
-  final phrases appended in ink after what was typed, an empty title filled
-  from the first sentence (and a written one left alone), stop on a second
-  press, on Esc without closing the composer, and on two seconds of quiet,
-  each error in its own plain line, no mic at all when the browser has no
-  recognition, the language preference reaching the recogniser, the
-  microphone being opened before listening starts, the first press opening
-  BMQ's own permission tab, and — the point of the offscreen document — an
-  http prototype on a hostname Chrome does not trust dictating like any
-  other.
+- `voice.spec.mjs` — dictation, which is now the machine's own: the first
+  composer of all saying how to dictate unprompted and never saying it again,
+  the mic putting the caret in the field and writing the line for this
+  platform (all three checked by feeding the chooser each one), the line
+  going on typing and after six seconds, dictated text — simulated as the
+  input event the OS actually fires — reaching the draft inside the shadow
+  root and saving as the note, Cmd/Ctrl+Enter still submitting it, the editor
+  having the same mic without the first-time line, and the manifest carrying
+  no microphone permission of any kind.
 - `routes.spec.mjs` — single-page prototypes: a pushState change taking the
   old screen's markers away and bringing them back on the way back, hash and
   query routes counting as screens of their own, a note keeping the screen it
