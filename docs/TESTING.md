@@ -24,7 +24,8 @@ Run it before every commit.
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, an iframe of itself so embedded prototypes can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
 | The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
 | `test/fault-shim.js` | A test-only content script that makes a `chrome.*` call fail the way Chrome does, chosen by query string (`?fail=notes` refuses to write notes). It is how the overlay's own error paths are driven. |
-| `test/speech-shim.js` | A scripted stand-in for Chrome's `SpeechRecognition`, injected ahead of `content.js` in test builds only. Inert until a page asks for a scenario by query string: `?speech=basic` (interim words, then final phrases), `interim` (grey words, held still), `none` (no recognition at all), `err-mic` / `err-none` / `err-net`. It writes the language it was started with to `<html data-bmq-lang>`, which is the one thing both worlds can read. |
+| `test/speech-shim.js` | A scripted stand-in for Chrome's `SpeechRecognition`, loaded ahead of `offscreen.js` in the offscreen document — which is where dictation runs — in test builds only. Scenarios: `?speech=basic` (interim words, then final phrases), `interim` (grey words, held still), `none` (no recognition at all), `ask` (the microphone has never been asked for), `err-mic` / `err-none` / `err-net`. It also scripts `navigator.permissions.query` and `getUserMedia`, since headless has no microphone. |
+| `test/speech-scenario.js` | The page half of the same thing, injected ahead of `content.js`. An offscreen document gets `chrome.runtime` and nothing else — no `chrome.storage` — so the page announces its `?speech=` over messaging, on a loop, because the document does not exist until the overlay first asks whether dictation works. |
 | `test/shim/shim.js` | A second destination adapter that exists only in test builds. It speaks a deliberately un-Asana-like protocol, so the contract suite can prove `background.js` holds nothing Asana-specific. |
 | `test/e2e/*.spec.mjs` | The specs. |
 
@@ -108,8 +109,10 @@ In-process tests reach the same state directly through the `fake` fixture
   press, on Esc without closing the composer, and on two seconds of quiet,
   each error in its own plain line, no mic at all when the browser has no
   recognition, the language preference reaching the recogniser, the
-  microphone being asked for before listening starts, and an insecure page
-  getting no mic at all.
+  microphone being opened before listening starts, the first press opening
+  BMQ's own permission tab, and — the point of the offscreen document — an
+  http prototype on a hostname Chrome does not trust dictating like any
+  other.
 - `routes.spec.mjs` — single-page prototypes: a pushState change taking the
   old screen's markers away and bringing them back on the way back, hash and
   query routes counting as screens of their own, a note keeping the screen it
@@ -162,7 +165,9 @@ In-process tests reach the same state directly through the `fake` fixture
   surface's arrival animation (and a repaint not replaying the panel's), the
   hover highlight travelling but not flying in, and reduced motion turning all
   of it off.
-- `dialogs.spec.mjs` — Escape and the backdrop closing a modal with nothing in
+- `dialogs.spec.mjs` — the gear opening Settings over the device wall and
+  Escape closing the dialog rather than the wall under it, Escape and the
+  backdrop closing a modal with nothing in
   it focused, focus taken on open, trapped by Tab and given back on close,
   dialog semantics, and the first-run modal being a dialog that cannot be
   dismissed.

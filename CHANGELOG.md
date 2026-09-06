@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Escape closes whatever is actually on top: a dialog over the device wall was
+  leaving itself open and closing the wall behind it, and a dialog whose focus
+  had wandered could not be closed with Escape at all.
+- A button on the bar that fails now says what went wrong, rather than looking
+  like it did nothing.
 - The bar's icons are outlines at rest and fill in — the design's own filled
   drawings, cross-faded with a small lift — on hover and while what they stand
   for is on.

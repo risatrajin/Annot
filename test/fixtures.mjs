@@ -14,6 +14,7 @@ export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
 const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
 const SPEECH_SOURCE = fileURLToPath(new URL("./speech-shim.js", import.meta.url));
+const SCENARIO_SOURCE = fileURLToPath(new URL("./speech-scenario.js", import.meta.url));
 const FAULT_SOURCE = fileURLToPath(new URL("./fault-shim.js", import.meta.url));
 
 export const test = base.extend({
@@ -56,9 +57,14 @@ export const test = base.extend({
           },
         },
         // The second adapter exists only in the test build. It is what proves
-        // background.js is destination-neutral. The speech stand-in is inert
-        // until a page asks for it by query string.
-        { adapters: [{ id: "shim", source: SHIM_SOURCE }], shims: [SPEECH_SOURCE, FAULT_SOURCE] },
+        // background.js is destination-neutral. Dictation runs in the offscreen
+        // document, so its stand-in goes there; the page only records which
+        // scenario the test asked for by query string.
+        {
+          adapters: [{ id: "shim", source: SHIM_SOURCE }],
+          shims: [SCENARIO_SOURCE, FAULT_SOURCE],
+          offscreen: [SPEECH_SOURCE],
+        },
       );
       await use(built.dir);
       await built.cleanup();
@@ -86,7 +92,14 @@ export const test = base.extend({
       // Retina, like the machines this is actually used on. Rendering faults
       // that only show at 2x — soft edges, seams — are invisible at 1x.
       deviceScaleFactor: 2,
-      args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`],
+      args: [
+        `--disable-extensions-except=${build}`,
+        `--load-extension=${build}`,
+        // Chrome trusts 127.0.0.1 whatever the scheme, so the loopback demo is
+        // a secure context. A name that is not loopback is how a test gets the
+        // plain-http kind of page a real prototype is served over.
+        "--host-resolver-rules=MAP proto.test 127.0.0.1",
+      ],
     });
     await use(context);
     await context.close();

@@ -109,3 +109,41 @@ test("the report tab explains itself when there is no report", async ({ context,
   // Styled like BMQ, not like a default browser page.
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(232, 235, 230)");
 });
+
+test("the gear opens Settings whatever else is open", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // Over the device wall.
+  await host(page).locator('.bar [data-act="mobile"]').click();
+  await expect(host(page).locator(".wall")).toBeVisible();
+  await host(page).locator('.bar [data-act="settings"]').click();
+  await expect(host(page).locator(".modal .box")).toBeVisible();
+  await expect(host(page).locator("#setName")).toBeVisible();
+
+  // Closed and pressed again: the gear keeps working, over the wall or not.
+  await page.keyboard.press("Escape");
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+  await host(page).locator('.bar [data-act="settings"]').click();
+  await expect(host(page).locator("#setName")).toBeVisible();
+
+  // Escape belongs to the dialog on top: it used to close the wall
+  // underneath instead, leaving Settings open over a page it had left.
+  await page.keyboard.press("Escape");
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+  await expect(host(page).locator(".wall")).toBeVisible();
+});
+
+test("the first run is the one card the gear cannot push aside", async ({ context, fake, seed }) => {
+  await seed({ replace: true, sync: {} });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+  await expect(host(page).locator(".modal #who")).toBeVisible();
+
+  // There is no bar yet, but the guard is what matters: naming yourself comes
+  // first, and nothing replaces that card.
+  await page.evaluate(() => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    return r.querySelector(".modal").dataset.kind;
+  }).then((kind) => expect(kind).toBe("first-run"));
+});

@@ -773,6 +773,9 @@
     await claim();
     await readVersion();
     takeSettings(await send({ type: "settings" }), { first: true });
+    // A property of this Chrome, not of this page: background.js asks the
+    // offscreen document once and every later overlay reads the answer.
+    speechAvail = !!(await send({ type: "speech-available" }))?.available;
     const host = el("div"); host.id = "bmq-host"; host.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
     // Closed in production so the page cannot reach into the overlay. The
@@ -1295,13 +1298,19 @@
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
-      if (act === "rename") startRename();
-      if (act === "mode") toggleMode();
-      if (act === "panel") togglePanel();
-      if (act === "settings") openSettings();
-      if (act === "off") stopReview();
-      if (act === "desktop") setViewport("desktop");
-      if (act === "mobile") setViewport("mobile");
+      if (!act) return;
+      try {
+        if (act === "rename") startRename();
+        if (act === "mode") toggleMode();
+        if (act === "panel") togglePanel();
+        if (act === "settings") openSettings();
+        if (act === "off") stopReview();
+        if (act === "desktop") setViewport("desktop");
+        if (act === "mobile") setViewport("mobile");
+      } catch (err) {
+        // A button that does nothing tells nobody why. This one does.
+        warn(`That did not open: ${err?.message || err}`);
+      }
     });
     ui.chain = $(".chain", bar);
     return bar;
@@ -1444,6 +1453,10 @@
 
   function unmount() {
     if (!root) return;
+    // A mic still listening has nowhere to put its words once the overlay is
+    // gone, and would go on holding the microphone open.
+    card?.stopMic?.();
+    micSink = null;
     // Everything that only made sense while this mount was up.
     drawn.clear();
     liveStatus.clear();
@@ -1507,6 +1520,7 @@
     });
 
     if (dismissable) m.addEventListener("mousedown", (e) => { if (e.target === m) leave(); });
+    if (dismissable) m.dismiss = leave; // so Escape reaches it from anywhere
     return leave;
   }
 
@@ -1525,6 +1539,7 @@
       <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
       <p class="fine">Notes stay in this browser until you make a report.</p>
     </form>`);
+    m.dataset.kind = "first-run"; // the one card that has to be answered
     root.appendChild(m);
 
     const input = $("#who", m);
@@ -1618,7 +1633,11 @@
   }
 
   function openSettings() {
-    if ($(".modal")) return;
+    const already = $(".modal");
+    // Only the first run has to be answered before anything else; any other
+    // card left open must not be able to jam the gear shut.
+    if (already?.dataset.kind === "first-run") return;
+    already?.remove();
     const w = prefs.writing;
     const rp = prefs.reports;
     const sp = prefs.speech || { lang: "" };
@@ -1656,7 +1675,7 @@
         </div>
       </section>
 
-      ${SpeechAPI() ? `<section class="sec">
+      ${speechAvail ? `<section class="sec">
         <h3>Voice</h3>
         <label for="setLang">Dictation language</label>
         <select id="setLang">
@@ -1664,7 +1683,7 @@
           <option value="en-US"${sp.lang === "en-US" ? " selected" : ""}>English</option>
           <option value="bn-BD"${sp.lang === "bn-BD" ? " selected" : ""}>বাংলা</option>
         </select>
-        <p class="fine">The mic in a note turns speech into text. BMQ keeps no recording — Chrome does the listening and hands back words. On most desktop builds Chrome sends that audio to Google's speech service to do it.</p>
+        <p class="fine">The mic in a note turns speech into text. BMQ keeps no recording — Chrome does the listening and hands back words. On most desktop builds Chrome sends that audio to Google's speech service to do it. The microphone is granted to BMQ once, so it works on http prototypes too.</p>
       </section>` : ""}
 
       <section class="sec">
@@ -1842,7 +1861,9 @@
    * closable at any of them without losing what was already saved.
    */
   async function openConnect() {
-    if ($(".modal")) return;
+    const already = $(".modal");
+    if (already?.dataset.kind === "first-run") return;
+    already?.remove();
     const m = el("div", "modal", `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button><div id="cBody"></div></div>`);
     root.appendChild(m);
     const close = () => { m.remove(); refreshSettings().then(openSettings); };
@@ -2011,6 +2032,16 @@
   // takes it before the composer does, and keeps it from travelling on.
   function onKey(e) {
     if (e.key !== "Escape") return;
+    // Whatever is on top answers first. A dialog handles its own Escape while
+    // the focus is inside it; when it is not — the focus can be anywhere after
+    // a click — this closes it rather than reaching past it to the wall.
+    const modal = $(".modal");
+    if (modal) {
+      if (root.activeElement && modal.contains(root.activeElement)) return;
+      e.stopPropagation();
+      modal.dismiss?.();
+      return;
+    }
     if (picks) { e.stopPropagation(); return closePicks(); }
     if (wall) { e.stopPropagation(); setViewport("desktop"); return; }
     if (card?.stopMic?.()) { e.stopPropagation(); return; }
@@ -3234,6 +3265,10 @@
     if (msg.type === "start") mount().then(() => reply({ ok: true }));
     else if (msg.type === "stop") { unmount(); reply({ ok: true }); }
     else if (msg.type === "note-status") { onNoteStatus(msg).then(() => reply({ ok: true })); }
+    // Words from the offscreen recogniser, on their way to whichever composer
+    // pressed the mic. A stale one — the card was closed mid-phrase — has
+    // nowhere to go, and is dropped rather than reopening anything.
+    else if (msg.type === "speech-event") { micSink?.(msg); reply({ ok: true }); }
     return true;
   });
 

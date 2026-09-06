@@ -1,5 +1,7 @@
-// Dictation in the note composer. The browser's SpeechRecognition is replaced
-// by a scripted stand-in (test/speech-shim.js), picked per test with ?speech=.
+// Dictation in the note composer. Recognition runs in BMQ's own offscreen
+// document, so the scripted stand-in (test/speech-shim.js) lives there too;
+// a test picks its scenario with ?speech= on the page, which
+// test/speech-scenario.js writes to storage for the offscreen side to read.
 
 import { test, expect } from "../fixtures.mjs";
 
@@ -118,8 +120,10 @@ test("a blocked microphone says so in one line, in plain words", async ({ demo, 
   const card = await compose(page);
 
   await card.locator(".mic").click();
-  await expect(card.locator("#micNote")).toContainText("This site does not have the microphone");
-  await expect(card.locator("#micNote")).toContainText("dictation runs as the site");
+  // The microphone belongs to BMQ now, not to the site, so the way back is
+  // BMQ's own entry in chrome://extensions — not the page's lock icon.
+  await expect(card.locator("#micNote")).toContainText("BMQ does not have the microphone");
+  await expect(card.locator("#micNote")).toContainText("chrome://extensions");
   // It stopped, it did not throw, and the note can still be written by hand.
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
   await card.locator("#t").fill("Typed instead.");
@@ -170,40 +174,79 @@ test("the dictation language is a preference, and it reaches the recogniser", as
   const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
   expect(saved.prefs.speech.lang).toBe("bn-BD");
 
-  // And it is what the recogniser is started with. The stand-in writes the
-  // language it was handed onto the document, which both worlds can see.
+  // And it is what the recogniser is started with. The offscreen document is
+  // not a page the suite can reach into, so the seam is the message that
+  // starts it — read in the service worker it passes through.
+  await worker.evaluate(() => {
+    chrome.runtime.onMessage.addListener((m) => {
+      if (m?.type === "speech-start") chrome.storage.session.set({ startedWith: m.lang });
+      return false;
+    });
+  });
+
   const card = await compose(page);
   await card.locator(".mic").click();
   await expect(card.locator(".mic")).toHaveClass(/on/);
-  await expect(page.locator("html")).toHaveAttribute("data-bmq-lang", "bn-BD");
+  await expect
+    .poll(() => worker.evaluate(() => chrome.storage.session.get("startedWith").then((s) => s.startedWith)))
+    .toBe("bn-BD");
 });
 
-test("BMQ asks the site for the microphone before it listens", async ({ demo, seed }) => {
+test("BMQ opens the microphone before it listens", async ({ demo, seed }) => {
   await seed();
   const page = await demo("?speech=basic");
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
 
-  // Chrome will not start recognition until the site has the microphone, and
-  // refuses silently when it does not: the ask is what makes the prompt
-  // appear. The stand-in grants it, and recognition starts.
+  // Chrome will not start recognition until the origin has the microphone, and
+  // refuses silently when it does not. It is BMQ's own origin now, so opening
+  // it is a check rather than a prompt — and words come back, which is what
+  // says the check passed.
   await card.locator(".mic").click();
   await expect(card.locator(".mic")).toHaveClass(/on/);
-  await expect(page.locator("html")).toHaveAttribute("data-bmq-lang", /.*/);
+  await expect(card.locator("#t")).toHaveValue(/header/);
 });
 
-test("on an insecure page the mic says that, and Settings offers no language", async ({ demo, seed }) => {
-  await seed();
-  // http:// pages have neither speech recognition nor a microphone to ask for.
-  const page = await demo("?speech=insecure");
-  await page.locator("#pricing-copy").click();
-  await expect(host(page).locator(".card #t")).toBeVisible();
-  await expect(host(page).locator(".card .mic")).toBeDisabled();
-  await expect(host(page).locator(".card .mic")).toHaveAttribute("title", /secure page/);
+test("an http prototype dictates like any other, because BMQ is the secure one", async ({ context, fake, seed }) => {
+  // A hostname, not the loopback address: Chrome trusts 127.0.0.1 whatever the
+  // scheme, and this has to be the untrusted kind of http a real prototype is
+  // served over (harmony…sslip.io). A content script there has no secure
+  // context, so it had no recognition and no microphone to ask for; the
+  // offscreen document has both, whatever the page is.
+  const origin = `http://proto.test:${new URL(fake.url).port}`;
+  await seed({ local: { activeOrigins: [origin] } });
 
-  await host(page).locator('.card [data-act="cancel"]').first().click();
-  await host(page).locator('.bar [data-act="settings"]').click();
-  await expect(host(page).locator("#setLang")).toHaveCount(0);
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(`${origin}/demo/index.html?speech=basic`);
+  await page.locator("#bmq-host .bar").waitFor();
+  expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+
+  const card = await compose(page);
+  await expect(card.locator(".mic")).toBeEnabled();
+  await card.locator(".mic").click();
+  await expect(card.locator("#t")).toHaveValue("The header is too big. And the button is hidden.");
+  await card.locator(".mic").click();
+
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+});
+
+test("the first press asks for the microphone in a tab of BMQ's own", async ({ demo, seed, context, extensionId }) => {
+  await seed();
+  const page = await demo("?speech=ask");
+  const card = await compose(page);
+
+  // Nobody has been asked yet, and an offscreen document has no window to ask
+  // in — so the ask happens on a page of BMQ's own, once, for every site.
+  const opened = context.waitForEvent("page");
+  await card.locator(".mic").click();
+  const tab = await opened;
+  expect(tab.url()).toBe(`chrome-extension://${extensionId}/permission.html`);
+  await expect(tab.locator("h1")).toContainText("BMQ needs your microphone for voice notes");
+
+  await expect(card.locator("#micNote")).toContainText("opened a tab to ask for the microphone");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await tab.close();
 });
 
 test("the mic is one of the composer's tools, not a corner of the field", async ({ demo, seed }) => {
