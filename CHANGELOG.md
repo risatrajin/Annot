@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- The mic is always in the composer's toolbar. Where dictation cannot run —
+  an http:// page, or a browser without speech recognition — it is disabled
+  and says which of the two it is, rather than not being there at all.
 - The composer is the Figma design: one 320px card, one field, a grip, and a
   floating toolbar with labels, priority, the mic and "Add to list". Tidy is
   not on it — a note is written here and tidied where it is edited. What is

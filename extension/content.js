@@ -244,6 +244,8 @@
       background: rgba(255,255,255,.6); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
       border-radius: 0 0 10px 10px; box-shadow: 0 16px 40px rgba(14,15,12,.18); }
     .card.compose .tool { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 40px; background: transparent; }
+    .card.compose .tool:disabled { opacity: .35; cursor: default; }
+    .card.compose .tool:disabled:hover { background: transparent; }
     .card.compose .tool .glyph { width: 20px; height: 20px; display: block; background: #0e0f0c;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #fff; }
@@ -2369,7 +2371,23 @@
    */
   function wireMic(c, fieldId = "d") {
     const Rec = SpeechAPI();
-    if (!Rec) return; // No recognition in this browser: no button, no promise.
+    const tools = $(".note-tools", c);
+    if (!Rec) {
+      // A missing control is a mystery; a disabled one with a reason is not.
+      // Only the composer has somewhere to put it — the editor's mic lives in
+      // its field, where an empty corner would say nothing.
+      if (!tools) return;
+      const why = !window.isSecureContext
+        ? "Dictation needs a secure page. Open the prototype over https to use the mic."
+        : "This browser has no speech recognition, so BMQ cannot dictate here.";
+      const off = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
+      off.type = "button";
+      off.disabled = true;
+      off.title = why;
+      off.setAttribute("aria-label", why);
+      tools.insertBefore(off, $(".add", tools));
+      return;
+    }
 
     const field = $("#" + fieldId, c);
     const wrap = $("#" + fieldId + "Field", c);
@@ -2385,7 +2403,6 @@
     mic.setAttribute("aria-pressed", "false");
     mic.setAttribute("aria-label", "Dictate");
     mic.title = "Dictate";
-    const tools = $(".note-tools", c);
     if (tools) tools.insertBefore(mic, $(".add", tools));
     else wrap.appendChild(mic);
 

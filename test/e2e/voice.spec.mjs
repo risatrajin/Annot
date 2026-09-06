@@ -142,14 +142,15 @@ test("silence and network trouble each get their own line", async ({ demo, seed 
   }
 });
 
-test("without SpeechRecognition there is no mic at all", async ({ demo, seed }) => {
+test("without SpeechRecognition the mic says why, rather than going missing", async ({ demo, seed }) => {
   await seed();
   const page = await demo("?speech=none");
   const card = await compose(page);
 
   await expect(card.locator("#t")).toBeVisible();
-  await expect(card.locator(".mic")).toHaveCount(0);
-  await expect(card.locator("#micLive")).toHaveText("");
+  const mic = card.locator(".mic");
+  await expect(mic).toBeDisabled();
+  await expect(mic).toHaveAttribute("title", /no speech recognition/);
 
   // And Settings does not offer a language for something this browser cannot do.
   await card.locator('[data-act="cancel"]').first().click();
@@ -191,13 +192,14 @@ test("BMQ asks the site for the microphone before it listens", async ({ demo, se
   await expect(page.locator("html")).toHaveAttribute("data-bmq-lang", /.*/);
 });
 
-test("a page that is not secure gets no mic at all", async ({ demo, seed }) => {
+test("on an insecure page the mic says that, and Settings offers no language", async ({ demo, seed }) => {
   await seed();
   // http:// pages have neither speech recognition nor a microphone to ask for.
   const page = await demo("?speech=insecure");
   await page.locator("#pricing-copy").click();
   await expect(host(page).locator(".card #t")).toBeVisible();
-  await expect(host(page).locator(".card .mic")).toHaveCount(0);
+  await expect(host(page).locator(".card .mic")).toBeDisabled();
+  await expect(host(page).locator(".card .mic")).toHaveAttribute("title", /secure page/);
 
   await host(page).locator('.card [data-act="cancel"]').first().click();
   await host(page).locator('.bar [data-act="settings"]').click();
