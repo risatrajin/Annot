@@ -517,3 +517,54 @@ test("a note in a frame whose element has gone says it is a guess", async ({ dem
   expect(marks.map((m) => m.dev)).toEqual(["ip15"]);
   expect(marks[0].approx).toBe(true);
 });
+
+/** A note on the page itself, written the way a reviewer writes one. */
+async function noteOn(page, target, title) {
+  await page.locator(target).click();
+  await host(page).locator(".card #t").fill(title);
+  await host(page).locator('.card [data-act="add"]').click();
+}
+
+test("the page's own markers are not left over the wall", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // Two notes on the page itself, so the page layer has markers in it.
+  await noteOn(page, '[data-testid="hero-heading"]', "Headline is too long");
+  await noteOn(page, "#pricing-copy", "Three tiers, one wrong");
+  await expect(host(page).locator(".layer .marker")).toHaveCount(2);
+
+  // Opening the wall covers the page. Its markers are of a page nobody can
+  // see any more, and their coordinates land on whichever device happens to
+  // be at those pixels — which is what a reviewer reads as the marker being
+  // on the wrong phone.
+  // The embed cover is drawn in page coordinates too.
+  await expect(host(page).locator(".layer .frame")).toHaveCount(1);
+
+  await openWall(page);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(0);
+  await expect(host(page).locator(".layer .frame")).toHaveCount(0);
+  await expect(host(page).locator(".wall .marks .marker")).toHaveCount(0);
+
+  // A note written on a device from here is the only marker on the wall, and
+  // it is on its own device — the desktop notes stay off it.
+  await page.waitForTimeout(1000);
+  const inner = host(page).locator('.dev[data-id="ip15"] iframe').contentFrame();
+  await inner.locator("#pricing-copy").click();
+  await host(page).locator(".card #t").fill("Cramped on the iPhone 15");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(3);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(0);
+  expect(await host(page).locator(".wall").evaluate((w) => [...w.querySelectorAll(".dev")]
+    .map((d) => ({ id: d.dataset.id, n: d.querySelectorAll(".marks .marker").length })).filter((x) => x.n)))
+    .toEqual([{ id: "ip15", n: 1 }]);
+
+  // Closing it gives the page back, markers and all.
+  await host(page).locator('.bar [data-act="desktop"]').click();
+  await expect(host(page).locator(".wall")).toHaveCount(0);
+  // All three: the note written on a device is about an element of this page
+  // too, and out here it is placed on that element rather than at the
+  // coordinates it had inside the frame.
+  await expect(host(page).locator(".layer .marker")).toHaveCount(3);
+  await expect(host(page).locator(".layer .frame")).toHaveCount(1);
+});

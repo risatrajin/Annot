@@ -1116,6 +1116,12 @@
       });
     });
 
+    // The page is behind the wall now. Its markers and its embed covers are
+    // positioned in page coordinates, so leaving them up puts a note's number
+    // over whichever device happens to be at those pixels — or in the gap
+    // between two of them. closeWall() has always repainted; opening did not.
+    render();
+
     paintPicks();
     $('[data-act="picks"]', wall).onclick = (e) => togglePicks(e.currentTarget);
     $('[data-act="wall-close"]', wall).onclick = () => setViewport("desktop");
@@ -3037,6 +3043,7 @@
     $$(".frame", ui.layer).forEach((n) => n.remove());
     framesAt = frameShapes();
     if (!review) return; // Browse is for using the page, embeds included
+    if (wall) return; // the page, embeds and all, is behind the wall
     for (const f of document.querySelectorAll("iframe")) {
       frameWatch?.observe(f); // observing the same element twice is a no-op
       if (!f.dataset.bmqWatched) { f.dataset.bmqWatched = "1"; f.addEventListener("load", () => renderFrames()); }
@@ -3056,8 +3063,10 @@
         openComposer({
           element: describe(f), selector: selectorFor(f),
           embedded: f.src || "",
+          node: f,
           rel_x: (e.clientX - box.left) / (box.width || 1), rel_y: (e.clientY - box.top) / (box.height || 1),
           abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
+          abs_w: box.width, abs_h: box.height,
           rect: { x: box.left, y: box.top, w: box.width, h: box.height },
           page_url: location.href, page_title: document.title,
           meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: viewportLabel() },

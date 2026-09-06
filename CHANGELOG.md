@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Opening the device wall puts the page's own markers away. They were left up,
+  drawn in page coordinates, so a note written on the desktop page floated over
+  whichever phone happened to be at those pixels — or in the gap between two of
+  them — and a note taken on a device could appear twice, once on its device
+  and once as a leftover. Closing the wall has always repainted; opening it now
+  does the same. The covers over embedded pages go with them.
 - A marker on the device wall is drawn on the element the note was written on,
   the same as on the page: it was drawn at the coordinates the note recorded,
   which is right until the prototype grows a banner or the frame is reloaded
