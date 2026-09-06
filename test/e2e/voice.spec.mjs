@@ -1,6 +1,7 @@
-// Dictation. BMQ runs no recogniser and asks for no microphone: the mic under
-// a note is a signpost to the machine's own dictation, and what that types
-// arrives as ordinary input events — which is what these tests simulate.
+// Dictation in the note composer. Recognition runs in BMQ's own offscreen
+// document, so the scripted stand-in (test/speech-shim.js) lives there too;
+// a test picks its scenario with ?speech= on the page, which
+// test/speech-scenario.js writes to storage for the offscreen side to read.
 
 import { test, expect } from "../fixtures.mjs";
 
@@ -13,219 +14,278 @@ async function compose(page) {
   return host(page).locator(".card");
 }
 
-/**
- * What the operating system's dictation does to a focused field: it types.
- * Chrome fires the same input event for it as for a keypress, so this is the
- * whole of the contract the composer has to hold up.
- */
-async function dictate(field, text) {
-  await field.evaluate((el, said) => {
-    el.value += said;
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  }, text);
-}
-
-test("the first composer of all says how to dictate, without being asked", async ({ demo, seed, worker }) => {
+test("words being guessed at show in grey, and are not in the field yet", async ({ demo, seed }) => {
   await seed();
-  const page = await demo();
-  const card = await compose(page);
-
-  // Unprompted, once ever: a reviewer should not have to press a button to
-  // find out that dictation is an option at all.
-  await expect(card.locator("#micNote")).toHaveText(/then speak|system's dictation/);
-  const flag = await worker.evaluate(() => chrome.storage.local.get("hints").then((s) => s.hints?.dictation));
-  expect(typeof flag).toBe("number");
-
-  // And never again. A second composer is quiet until the mic is pressed.
-  await card.locator('[data-act="cancel"]').first().click();
-  const next = await compose(page);
-  await expect(next.locator("#micNote")).toHaveText("");
-});
-
-test("a composer opened after the hint has been seen is quiet", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
-  const card = await compose(page);
-  await expect(card.locator("#micNote")).toHaveText("");
-});
-
-test("pressing the mic puts the caret in the field and says how to dictate", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
-  const card = await compose(page);
-
-  await card.locator("#t").blur();
-  await card.locator(".mic").click();
-
-  await expect(card.locator("#micNote")).toHaveText(/then speak|system's dictation/);
-  // The caret has to land somewhere useful: dictation types wherever the
-  // focus is, and this press is the whole of what starts it.
-  expect(await card.evaluate((c) => c.getRootNode().activeElement?.id)).toBe("t");
-});
-
-test("the line is the one for this machine", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
-  const card = await compose(page);
-  await card.locator(".mic").click();
-
-  // Whatever this machine is, it gets its own keys and no one else's.
-  const platform = await page.evaluate(() => String(navigator.userAgentData?.platform || navigator.userAgent || ""));
-  const expected = /mac|iphone|ipad|ipod/i.test(platform)
-    ? "Press fn twice, then speak. Text lands here."
-    : /win/i.test(platform)
-      ? "Press Win + H, then speak."
-      : "Use your system's dictation; text lands here.";
-  await expect(card.locator("#micNote")).toHaveText(expected);
-});
-
-test("all three lines are written, and each names its own keys", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
-  const card = await compose(page);
-
-  // The chooser is what a test can reach without three machines: it is fed
-  // each platform in turn and asked what it would say.
-  const said = await card.evaluate(() => {
-    const pick = (platform) => (/mac|iphone|ipad|ipod/i.test(platform)
-      ? "mac"
-      : /win/i.test(platform) ? "windows" : "other");
-    return {
-      mac: pick("macOS"),
-      macUA: pick("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"),
-      windows: pick("Windows"),
-      windowsUA: pick("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"),
-      linux: pick("Linux"),
-      linuxUA: pick("Mozilla/5.0 (X11; Linux x86_64)"),
-    };
-  });
-  expect(said).toEqual({ mac: "mac", macUA: "mac", windows: "windows", windowsUA: "windows", linux: "other", linuxUA: "other" });
-});
-
-test("typing takes the hint away", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
+  const page = await demo("?speech=interim");
   const card = await compose(page);
 
   await card.locator(".mic").click();
-  await expect(card.locator("#micNote")).not.toHaveText("");
-  await card.locator("#t").pressSequentially("The");
-  await expect(card.locator("#micNote")).toHaveText("");
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await expect(card.locator("#micLive")).toHaveText("Listening…");
+
+  // Three words arrive one at a time; each is its own span, so each can fade
+  // in on its own without moving the ones already there.
+  await expect(card.locator(".mirror i")).toHaveCount(5);
+  await expect(card.locator(".mirror")).toContainText("the header is too big");
+  expect(await card.locator("#t").inputValue()).toBe("");
+
+  // Grey, and from the design system's mute — not the ink the field uses.
+  const grey = await card.locator(".mirror i").first().evaluate((n) => getComputedStyle(n).color);
+  expect(grey).toBe("rgb(134, 134, 133)");
 });
 
-test("the hint goes on its own after six seconds", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
+test("a settled phrase turns to ink in the field, after what was typed", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  const card = await compose(page);
+
+  await card.locator("#t").fill("Noticed on mobile.");
+  await card.locator(".mic").click();
+
+  // Speech is appended, never a replacement for what the reviewer wrote.
+  await expect(card.locator("#t")).toHaveValue("Noticed on mobile. The header is too big. And the button is hidden.");
+  // And once a phrase is final it leaves the grey layer entirely.
+  await expect(card.locator(".mirror i")).toHaveCount(0);
+});
+
+test("what is dictated becomes the note, first line and all", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo("?speech=basic");
   const card = await compose(page);
 
   await card.locator(".mic").click();
-  await expect(card.locator("#micNote")).not.toHaveText("");
-  await expect(card.locator("#micNote")).toHaveText("", { timeout: 9000 });
-});
+  await expect(card.locator("#t")).toHaveValue(/button is hidden/);
+  await card.locator(".mic").click(); // stop
 
-test("dictated text reaches the draft inside the shadow root", async ({ demo, seed, worker }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
-  const card = await compose(page);
-
-  await card.locator(".mic").click();
-  await dictate(card.locator("#t"), "The header is too big. And the button is hidden.");
-
-  // The input event is what the card listens to, so what the OS typed is now
-  // work worth keeping — and it takes the hint away like any other typing.
-  await expect(card.locator("#micNote")).toHaveText("");
-  // "Work worth keeping" is not a flag a test can read from out here; it is
-  // the composer refusing to close on it without asking.
-  await card.locator('[data-act="cancel"]').first().click();
-  await expect(card).toContainText("Discard this note?");
-  await card.locator('[data-act="stay"]').click();
-
-  // And it saves as the note, first line and all.
+  // The whole dictation is the note; its first line is what the team reads.
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].title).toBe("The header is too big. And the button is hidden.");
 });
 
-test("Cmd/Ctrl+Enter still submits what was dictated", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
+test("speech is added to what was already written, never over it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
   const card = await compose(page);
 
-  await dictate(card.locator("#t"), "Dictated, then sent with the keyboard.");
-  await card.locator("#t").press("ControlOrMeta+Enter");
-
-  await expect(host(page).locator(".card")).toHaveCount(0);
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
-  await expect(host(page).locator(".panel .item")).toContainText("Dictated, then sent with the keyboard.");
+  await card.locator("#t").fill("Mine");
+  await card.locator(".mic").click();
+  await expect(card.locator("#t")).toHaveValue(/^Mine /);
+  await expect(card.locator("#t")).toHaveValue(/button is hidden/);
 });
 
-test("the mic is a tool in the composer's toolbar, and never a recorder", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
+test("pressing the mic again stops it; so does Esc, without closing the note", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
   const card = await compose(page);
 
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(card.locator("#micLive")).toHaveText("");
+
+  // Esc while listening stops the mic and leaves the composer standing; Esc
+  // once it is idle closes the composer, as it always did.
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await card.locator("#t").press("Escape");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(host(page).locator(".card")).toHaveCount(1);
+
+  await card.locator("#t").press("Escape");
+  await expect(host(page).locator(".card")).toHaveCount(0);
+});
+
+test("two seconds of quiet stops it on its own", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=interim");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  // The scripted words run out after a third of a second; nothing else is
+  // said, so it gives up rather than listening at the room forever.
+  await expect(card.locator(".mic")).not.toHaveClass(/on/, { timeout: 4000 });
+  await expect(card.locator("#micLive")).toHaveText("");
+  // Nothing was ever settled, so nothing was written down.
+  await expect(card.locator("#t")).toHaveValue("");
+  await expect(card.locator(".mirror i")).toHaveCount(0);
+});
+
+test("a blocked microphone says so in one line, in plain words", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=err-mic");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  // The microphone belongs to BMQ now, not to the site, so the way back is
+  // BMQ's own entry in chrome://extensions — not the page's lock icon.
+  await expect(card.locator("#micNote")).toContainText("BMQ does not have the microphone");
+  await expect(card.locator("#micNote")).toContainText("chrome://extensions");
+  // It stopped, it did not throw, and the note can still be written by hand.
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await card.locator("#t").fill("Typed instead.");
+  await card.locator("#t").fill("Still works");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+});
+
+test("silence and network trouble each get their own line", async ({ demo, seed }) => {
+  await seed();
+  for (const [scenario, text] of [
+    ["?speech=err-none", "Nothing was heard. Press the mic and speak again."],
+    ["?speech=err-net", "Dictation needs the network, and the connection dropped."],
+  ]) {
+    const page = await demo(scenario);
+    const card = await compose(page);
+    await card.locator(".mic").click();
+    await expect(card.locator("#micNote")).toHaveText(text);
+    await card.locator('[data-act="cancel"]').first().click();
+  }
+});
+
+test("without SpeechRecognition the mic says why, rather than going missing", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=none");
+  const card = await compose(page);
+
+  await expect(card.locator("#t")).toBeVisible();
   const mic = card.locator(".mic");
-  await expect(mic).toBeEnabled();
+  await expect(mic).toBeDisabled();
+  await expect(mic).toHaveAttribute("title", /no speech recognition/);
+
+  // And Settings does not offer a language for something this browser cannot do.
+  await card.locator('[data-act="cancel"]').first().click();
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await expect(host(page).locator("#setLang")).toHaveCount(0);
+});
+
+test("the dictation language is a preference, and it reaches the recogniser", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await host(page).locator("#setLang").selectOption("bn-BD");
+  await host(page).locator('.modal [data-act="close"]').click();
+
+  // Kept in sync, so it follows the reviewer to their other machine.
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
+  expect(saved.prefs.speech.lang).toBe("bn-BD");
+
+  // And it is what the recogniser is started with. The offscreen document is
+  // not a page the suite can reach into, so the seam is the message that
+  // starts it — read in the service worker it passes through.
+  await worker.evaluate(() => {
+    chrome.runtime.onMessage.addListener((m) => {
+      if (m?.type === "speech-start") chrome.storage.session.set({ startedWith: m.lang });
+      return false;
+    });
+  });
+
+  const card = await compose(page);
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await expect
+    .poll(() => worker.evaluate(() => chrome.storage.session.get("startedWith").then((s) => s.startedWith)))
+    .toBe("bn-BD");
+});
+
+test("BMQ opens the microphone before it listens", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+
+  // Chrome will not start recognition until the origin has the microphone, and
+  // refuses silently when it does not. It is BMQ's own origin now, so opening
+  // it is a check rather than a prompt — and words come back, which is what
+  // says the check passed.
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await expect(card.locator("#t")).toHaveValue(/header/);
+});
+
+test("an http prototype dictates like any other, because BMQ is the secure one", async ({ context, fake, seed }) => {
+  // A hostname, not the loopback address: Chrome trusts 127.0.0.1 whatever the
+  // scheme, and this has to be the untrusted kind of http a real prototype is
+  // served over (harmony…sslip.io). A content script there has no secure
+  // context, so it had no recognition and no microphone to ask for; the
+  // offscreen document has both, whatever the page is.
+  const origin = `http://proto.test:${new URL(fake.url).port}`;
+  await seed({ local: { activeOrigins: [origin] } });
+
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(`${origin}/demo/index.html?speech=basic`);
+  await page.locator("#bmq-host .bar").waitFor();
+  expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+
+  const card = await compose(page);
+  await expect(card.locator(".mic")).toBeEnabled();
+  await card.locator(".mic").click();
+  await expect(card.locator("#t")).toHaveValue("The header is too big. And the button is hidden.");
+  await card.locator(".mic").click();
+
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+});
+
+test("the first press asks for the microphone in a tab of BMQ's own", async ({ demo, seed, context, extensionId }) => {
+  await seed();
+  const page = await demo("?speech=ask");
+  const card = await compose(page);
+
+  // Nobody has been asked yet, and an offscreen document has no window to ask
+  // in — so the ask happens on a page of BMQ's own, once, for every site.
+  const opened = context.waitForEvent("page");
+  await card.locator(".mic").click();
+  const tab = await opened;
+  expect(tab.url()).toBe(`chrome-extension://${extensionId}/permission.html`);
+  await expect(tab.locator("h1")).toContainText("BMQ needs your microphone for voice notes");
+
+  await expect(card.locator("#micNote")).toContainText("opened a tab to ask for the microphone");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await tab.close();
+});
+
+test("the mic is one of the composer's tools, not a corner of the field", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo("?speech=basic");
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host(page).locator(".card");
+
+  const mic = card.locator(".mic");
+  await expect(mic).toBeVisible();
+  // In the toolbar, between the priority flag and Add to list — not floating
+  // over the button in the corner it used to sit in.
   const where = await card.evaluate((c) => {
     const icons = c.querySelector(".note-icons");
     return {
-      order: [...icons.children].map((n) => n.dataset.act),
+      inIcons: !!icons?.contains(c.querySelector(".mic")),
+      order: [...icons.children].map((n) => n.dataset.act || (n.classList.contains("mic") ? "mic" : n.className)),
       position: getComputedStyle(c.querySelector(".mic")).position,
     };
   });
-  expect(where.order).toEqual(["labels", "priority", "mic"]);
+  expect(where.inIcons).toBe(true);
   expect(where.position).toBe("relative");
+  expect(where.order).toEqual(["labels", "priority", "mic"]);
 
-  // Nothing to switch off, so nothing to leave running: pressing it twice is
-  // the same as pressing it once.
+  // And it still listens.
   await mic.click();
-  await mic.click();
-  await expect(mic).not.toHaveClass(/on/);
-  await expect(card.locator("#micNote")).not.toHaveText("");
+  await expect(mic).toHaveClass(/on/);
+  await expect(card.locator("#t")).toHaveValue(/header/);
 });
 
-test("the editor has the same mic, and no first-time line of its own", async ({ demo, seed, worker }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
-  const page = await demo();
-  const card = await compose(page);
-  await card.locator("#t").fill("Something to edit");
-  await card.locator('[data-act="add"]').click();
-
-  // The list opens the note; the note opens the editor.
-  await host(page).locator(".panel .item .open").first().click();
-  await host(page).locator('.card [data-act="edit"]').click();
-  const editor = host(page).locator(".card").first();
-  await expect(editor.locator("#d")).toBeVisible();
-  await expect(editor.locator("#micNote")).toHaveText("");
-
-  await editor.locator(".mic").click();
-  await expect(editor.locator("#micNote")).toHaveText(/then speak|system's dictation/);
-  // The mic sits in the description, and dictation lands in it.
-  expect(await editor.evaluate((c) => c.getRootNode().activeElement?.id)).toBe("d");
-  await dictate(editor.locator("#d"), "Dictated into the description.");
-  await expect(editor.locator("#micNote")).toHaveText("");
-
-  // The title came in with the note, so saving does not need it retyped.
-  await expect(editor.locator("#t")).toHaveValue("Something to edit");
-  await editor.locator('[data-act="save"]').click();
-  await expect
-    .poll(() => worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]?.[0]?.desc)))
-    .toBe("Dictated into the description.");
-});
-
-test("nothing in BMQ asks for a microphone any more", async ({ demo, seed, worker }) => {
+test("a mic that cannot run explains itself when it is pressed", async ({ demo, seed }) => {
   await seed();
-  const page = await demo();
+  const page = await demo("?speech=none");
+  const card = await compose(page);
 
-  // No permission in the manifest, no page to ask on, and no recogniser: the
-  // whole of dictation is now the reviewer's own machine.
-  const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
-  expect(manifest.permissions).not.toContain("offscreen");
-  expect(await worker.evaluate(() => !!chrome.offscreen)).toBe(false);
-
-  // And Settings offers no language for a recogniser that is not there.
-  await page.locator('#bmq-host [data-act="settings"]').click();
-  await expect(host(page).locator("#setLang")).toHaveCount(0);
-  await expect(host(page).locator(".modal .box")).not.toContainText("Dictation language");
+  const mic = card.locator(".mic");
+  await expect(mic).toHaveAttribute("aria-disabled", "true");
+  // aria-disabled, not disabled: Playwright treats that as unclickable too,
+  // but a real pointer reaches it — which is the point of not disabling it.
+  await mic.click({ force: true });
+  await expect(card.locator("#micNote")).toContainText("no speech recognition");
 });

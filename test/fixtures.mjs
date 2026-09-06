@@ -13,6 +13,8 @@ import { buildExtension } from "./build.mjs";
 export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
 const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
+const SPEECH_SOURCE = fileURLToPath(new URL("./speech-shim.js", import.meta.url));
+const SCENARIO_SOURCE = fileURLToPath(new URL("./speech-scenario.js", import.meta.url));
 const FAULT_SOURCE = fileURLToPath(new URL("./fault-shim.js", import.meta.url));
 
 export const test = base.extend({
@@ -55,8 +57,14 @@ export const test = base.extend({
           },
         },
         // The second adapter exists only in the test build. It is what proves
-        // background.js is destination-neutral.
-        { adapters: [{ id: "shim", source: SHIM_SOURCE }], shims: [FAULT_SOURCE] },
+        // background.js is destination-neutral. Dictation runs in the offscreen
+        // document, so its stand-in goes there; the page only records which
+        // scenario the test asked for by query string.
+        {
+          adapters: [{ id: "shim", source: SHIM_SOURCE }],
+          shims: [SCENARIO_SOURCE, FAULT_SOURCE],
+          offscreen: [SPEECH_SOURCE],
+        },
       );
       await use(built.dir);
       await built.cleanup();
@@ -87,6 +95,10 @@ export const test = base.extend({
       args: [
         `--disable-extensions-except=${build}`,
         `--load-extension=${build}`,
+        // Chrome trusts 127.0.0.1 whatever the scheme, so the loopback demo is
+        // a secure context. A name that is not loopback is how a test gets the
+        // plain-http kind of page a real prototype is served over.
+        "--host-resolver-rules=MAP proto.test 127.0.0.1",
       ],
     });
     await use(context);
@@ -146,7 +158,7 @@ export const test = base.extend({
   },
 
   // The prototype under review, with the overlay mounted. A query string is
-  // passed through, for the specs that need one.
+  // passed through, which is how the speech tests pick their scenario.
   demo: async ({ context, fake }, use) => {
     await use(async (search = "") => {
       const page = context.pages()[0] ?? (await context.newPage());
