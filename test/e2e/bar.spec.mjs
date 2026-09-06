@@ -335,13 +335,14 @@ test("the bar is one union outline: round chips, r10 plates, necked joins", asyn
   const feedback = await read();
   // The end chips are circles and the middle plates are r10 rectangles — not
   // pills, which is what makes the silhouette read as the file's union.
-  expect(feedback.chips).toBe(6); // three discs — avatar, notes, ✕ — top and bottom
+  expect(feedback.chips).toBe(4); // two discs — the avatar and the ✕
   expect(feedback.corners).toBe(12); // three plates, four corners each
-  expect(feedback.necks).toBe(20); // five joins, a fillet each side, both edges
+  expect(feedback.necks).toBe(16); // four joins, a fillet each side, both edges
   for (const bg of feedback.backgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
   expect(feedback.width).toBe(feedback.right);
-  // Plate widths match the file: chip, name, tools, mode, chip — and the ✕.
-  expect(feedback.widths).toEqual([52, 69, 130, 238, 52, 52]);
+  // Plate widths match the file: chip, name, tools, the mode plate that now
+  // carries the notes too, and the ✕.
+  expect(feedback.widths).toEqual([52, 69, 130, 301, 52]);
 
   // The outline is measured, not fixed: a longer name stretches it.
   await host.locator("#barName").click();
@@ -350,15 +351,15 @@ test("the bar is one union outline: round chips, r10 plates, necked joins", asyn
   await expect(host.locator("#barName")).toHaveText("Margaret Hamilton");
   const wider = await read();
   expect(wider.width).toBeGreaterThan(feedback.width);
-  expect(wider.necks).toBe(20);
+  expect(wider.necks).toBe(16);
 
   // Browse drops the note chip, and a join goes with it.
   await host.locator('[data-act="mode"]').click();
   await expect(host.locator(".bar")).toHaveAttribute("data-mode", "browse");
   const browse = await read();
   expect(browse.width).toBeLessThan(wider.width);
-  expect(browse.chips).toBe(4); // the avatar and the ✕
-  expect(browse.necks).toBe(16); // four joins
+  expect(browse.chips).toBe(4); // the avatar and the ✕ are still there
+  expect(browse.necks).toBe(16); // and so are the four joins
 });
 
 /** The token a real second instance reads out of storage before it claims. */
@@ -555,7 +556,7 @@ test("the ✕ keeps a written note rather than taking it down with the bar", asy
   await expect(page.locator("#bmq-host .toast")).toContainText("Add this note or cancel it first.");
 });
 
-test("the count sits beside the notes glyph, not over it", async ({ demo, seed }) => {
+test("the count reads beside the notes glyph, not over it", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   const add = async (target, title) => {
@@ -566,15 +567,53 @@ test("the count sits beside the notes glyph, not over it", async ({ demo, seed }
   await add('[data-testid="hero-heading"]', "One");
   await expect(page.locator("#bmq-host #barCount")).toHaveText("1");
 
-  // The badge is on the chip's shoulder: it used to sit over the glyph and
-  // hide it.
+  // A number next to the icon, the way the design has it — it used to be a
+  // badge sitting on top of the glyph.
   const clear = await page.evaluate(() => {
     const r = document.getElementById("bmq-host").shadowRoot;
-    const chip = r.querySelector('.bar [data-act="panel"]').getBoundingClientRect();
-    const glyph = r.querySelector('.bar [data-act="panel"] .glyph').getBoundingClientRect();
-    const badge = r.querySelector("#barCount").getBoundingClientRect();
-    const overlaps = !(badge.right < glyph.left || badge.left > glyph.right || badge.bottom < glyph.top || badge.top > glyph.bottom);
-    return { overlaps, aboveChip: badge.top < chip.top + 2, outsideRight: badge.right > chip.right - 2 };
+    const glyph = r.querySelector('.bar [data-act="panel"] .ico2').getBoundingClientRect();
+    const number = r.querySelector("#barCount").getBoundingClientRect();
+    return {
+      overlaps: !(number.left >= glyph.right || number.right <= glyph.left),
+      afterGlyph: number.left >= glyph.right,
+      insideMode: !!r.querySelector('.bar .mode [data-act="panel"]'),
+    };
   });
-  expect(clear).toEqual({ overlaps: false, aboveChip: true, outsideRight: true });
+  expect(clear).toEqual({ overlaps: false, afterGlyph: true, insideMode: true });
+});
+
+test("the bar's icons are outlines that fill in when they are on", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const layers = (act) => page.evaluate((a) => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const b = r.querySelector(`.bar [data-act="${a}"]`);
+    const line = getComputedStyle(b.querySelector(".line"));
+    const solid = getComputedStyle(b.querySelector(".solid"));
+    return { line: Number(line.opacity), solid: Number(solid.opacity), fill: solid.backgroundColor, moves: solid.transitionDuration };
+  }, act);
+
+  // Desktop is the one that is on: filled and lime. Mobile rests as an outline.
+  const desktop = await layers("desktop");
+  expect(desktop.solid).toBe(1);
+  expect(desktop.line).toBe(0);
+  expect(desktop.fill).toBe("rgb(153, 255, 93)");
+  expect(desktop.moves).toContain("0.16s");
+
+  const mobile = await layers("mobile");
+  expect(mobile.solid).toBe(0);
+  expect(mobile.line).toBe(1);
+
+  // Switching over swaps which one is filled.
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await expect(page.locator("#bmq-host .wall")).toBeVisible();
+  expect((await layers("mobile")).solid).toBe(1);
+  expect((await layers("desktop")).solid).toBe(0);
+
+  // And the notes icon fills with Feedback, empties in Browse.
+  expect((await layers("panel")).solid).toBe(1);
+  await page.locator('#bmq-host .bar [data-act="mode"]').click();
+  await expect(page.locator("#bmq-host .bar")).toHaveAttribute("data-mode", "browse");
+  await page.locator('#bmq-host .bar [data-act="mode"]').click();
+  expect((await layers("panel")).solid).toBe(1);
 });

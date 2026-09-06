@@ -103,33 +103,28 @@
 
     // ---- dictation ------------------------------------------------------------
   // Chrome's Web Speech API. It hands back words, not audio: no recording is
-  // started, kept or uploaded by BMQ. Feature-detected on every use, so a
-  // browser without it simply never shows a mic.
-  // Dictation runs in the page's own origin, not BMQ's: Chrome asks the site
-  // for the microphone, and remembers the answer per site. On an insecure page
-  // it cannot ask at all.
-  const SpeechAPI = () => (window.isSecureContext ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null);
-
-  /**
-   * Chrome will not start recognition until the site has the microphone, and
-   * refuses silently with "not-allowed" when it does not. Asking for it first
-   * is what makes the prompt appear — and what makes a refusal explainable.
-   */
-  async function askForMic() {
-    if (!navigator.mediaDevices?.getUserMedia) return { ok: true }; // let recognition try
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, name: err?.name || "NotAllowedError" };
-    }
-  }
+  // started, kept or uploaded by BMQ.
+  //
+  // None of it happens here. A content script inherits the prototype's origin,
+  // and most prototypes are served over http — no secure context, so no
+  // recognition and no microphone to ask for, which is why the mic used to be
+  // grey on exactly the pages it was wanted on. background.js runs it in an
+  // offscreen document at the extension's own origin instead. The overlay says
+  // start and stop, and the words arrive as speech-event messages.
+  //
+  // Whether this Chrome has recognition at all is asked once at mount, because
+  // a mic that cannot work should say so before it is pressed.
+  let speechAvail = false;
   const SILENCE_MS = 2000;
-  const BLOCKED = "This site does not have the microphone. Click the icon at the left of the address bar, set Microphone to Allow, then press the mic again — Chrome asks per site, and dictation runs as the site.";
+  const NO_SPEECH = "This browser has no speech recognition, so BMQ cannot dictate here.";
+  const BLOCKED = "BMQ does not have the microphone. Open chrome://extensions → BMQ → Details → Site settings → Microphone, set it to Allow, then press the mic again.";
+  const ASKING = "BMQ opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.";
+  const START_ERRORS = {
+    "need-permission": ASKING,
+    denied: BLOCKED,
+    unavailable: NO_SPEECH,
+  };
   const MIC_ERRORS = {
-    NotAllowedError: BLOCKED,
-    SecurityError: BLOCKED,
     NotFoundError: "No microphone found. Connect one, then press the mic again.",
     DevicesNotFoundError: "No microphone found. Connect one, then press the mic again.",
     NotReadableError: "Something else is using the microphone. Close it, then press the mic again.",
@@ -137,11 +132,14 @@
   };
   const SPEECH_ERRORS = {
     "not-allowed": BLOCKED,
-    "service-not-allowed": "Chrome would not run its speech service on this page. This is usually a page that blocks it, or a Chrome without speech support.",
+    "service-not-allowed": "Chrome would not run its speech service. This is usually a Chrome without speech support.",
     "no-speech": "Nothing was heard. Press the mic and speak again.",
     "audio-capture": "No microphone found. Connect one, then press the mic again.",
     network: "Dictation needs the network, and the connection dropped.",
   };
+  // Only one composer listens at a time, so one place is enough to put the
+  // words the offscreen document sends back.
+  let micSink = null;
   const MIC_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a2.6 2.6 0 0 1 2.6 2.6v6a2.6 2.6 0 0 1-5.2 0v-6A2.6 2.6 0 0 1 12 3.2z" fill="currentColor"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.8v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
@@ -366,6 +364,20 @@
     .bar .ico { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: block; flex: none; color: #858585; transition: color .12s ease; }
     .bar .ico:hover { color: #f4f4f4; }
     .bar .ico[aria-pressed="true"] { color: #99ff5d; }
+    /* Outline at rest, filled on hover and while it is on. Two layers rather
+       than one recoloured shape, because the filled icon is a different
+       drawing — and a cross-fade with a little lift is what makes the change
+       read as one thing rather than a swap. */
+    .bar .ico2 { position: relative; display: block; width: 24px; height: 24px; }
+    .bar .ico2 .glyph { position: absolute; inset: 0; transition: opacity .16s ease, transform .22s cubic-bezier(.34,1.5,.64,1); }
+    .bar .ico2 .line { opacity: 1; }
+    .bar .ico2 .solid { opacity: 0; transform: scale(.72); background: #99ff5d; }
+    .bar .ico:hover .ico2 .line, .bar .ico[aria-pressed="true"] .ico2 .line { opacity: 0; }
+    .bar .ico:hover .ico2 .solid, .bar .ico[aria-pressed="true"] .ico2 .solid { opacity: 1; transform: none; }
+    .bar .ico:hover .ico2 .solid { background: #c9ffab; }
+    .bar .ico[aria-pressed="true"] .ico2 .solid { background: #99ff5d; }
+    .bar .ico:active .ico2 .solid { transform: scale(.9); }
+    @media (prefers-reduced-motion: reduce) { .bar .ico2 .glyph { transition: none; } }
     .bar button:focus-visible { outline: 2px solid #99ff5d; outline-offset: 4px; border-radius: 6px; }
 
     .bar .mode span { font: 400 15px/1 var(--bmq-font); white-space: nowrap; }
@@ -373,7 +385,7 @@
     .bar .mode .on { color: #fff; }
 
     /* Browse hides the note chip: it belongs to Feedback. */
-    .bar[data-mode="browse"] .count { display: none; }
+    .bar[data-mode="browse"] .count, .bar[data-mode="browse"] .rule { display: none; }
     .bar[data-mode="browse"] .mode { padding-right: 22px; }
 
     /* The switch, from the file's two frames. The knob is wider than the track
@@ -397,16 +409,17 @@
     .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
       transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
     .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
-    .bar .count { position: relative; border: 0; padding: 0; background: transparent; color: #99ff5d; cursor: pointer; transition: color .12s ease; }
-    .bar .count:hover { color: #c9ffab; }
+    .bar .count { display: flex; align-items: center; gap: 6px; border: 0; padding: 0; background: transparent; color: #858585; cursor: pointer; }
+    .bar .count .n { font: 600 13px/1 var(--bmq-font); color: #99ff5d; }
+    .bar .count .ico2 .line { opacity: 1; }
+    .bar .count .ico2 .solid { opacity: 0; transform: scale(.72); background: #99ff5d; }
+    .bar .count:hover .ico2 .line, .bar[data-mode="feedback"] .count .ico2 .line { opacity: 0; }
+    .bar .count:hover .ico2 .solid, .bar[data-mode="feedback"] .count .ico2 .solid { opacity: 1; transform: none; }
+    .bar .count:hover .ico2 .solid { background: #c9ffab; }
+    /* The notes sit inside the mode plate now, behind a hairline. */
+    .bar .mode .rule { width: 1px; height: 20px; margin: 0 9px; background: rgba(255,255,255,.18); flex: none; }
     /* How many notes are on this site, on the chip itself. A badge rather than
        a second plate: the chip has to stay a circle for the union outline. */
-    /* On the chip's shoulder, not over its face: the glyph has to stay
-       readable, and the count is what changes. */
-    .bar .count .n { position: absolute; top: -7px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px;
-      border-radius: 999px; background: #99ff5d; color: #0e0f0c; border: 2px solid #353739;
-      font: 700 11px/13px var(--bmq-font); display: grid; place-items: center; box-sizing: content-box; }
-    /* display:grid above beats the browser's own [hidden] rule, so say it here. */
     .bar .count .n[hidden] { display: none; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
@@ -1256,21 +1269,28 @@
    */
   function buildBar() {
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
+    // Two layers, cross-faded: the outline is the resting state and the filled
+    // one arrives on hover or when the thing it stands for is on.
+    const duo = (name) => `<span class="ico2">
+      <i class="glyph line" style="--glyph:url(${iconUrl(name)})"></i>
+      <i class="glyph solid" style="--glyph:url(${iconUrl(name + "-fill")})"></i>
+    </span>`;
     const bar = el("div", "bar", `
       <svg class="chain" aria-hidden="true" shape-rendering="geometricPrecision"><path fill="#353739"></path></svg>
       <div class="plate disc"><span class="av" id="barAv"></span></div>
       <div class="plate who"><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
       <div class="plate tools">
-        <button class="ico" data-act="desktop" title="Desktop width" aria-label="Desktop width" aria-pressed="true">${icon("monitor")}</button>
-        <button class="ico" data-act="mobile" title="Mobile width" aria-label="Mobile width" aria-pressed="false">${icon("smart-phone")}</button>
+        <button class="ico" data-act="desktop" title="Desktop width" aria-label="Desktop width" aria-pressed="true">${duo("monitor")}</button>
+        <button class="ico" data-act="mobile" title="Mobile width" aria-label="Mobile width" aria-pressed="false">${duo("smart-phone")}</button>
         <button class="ico" data-act="settings" title="Settings" aria-label="Settings">${icon("setting")}</button>
       </div>
       <div class="plate mode">
         <span class="off" id="browseLabel">Browse</span>
         <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
         <span class="on" id="feedbackLabel">Feedback</span>
+        <span class="rule" aria-hidden="true"></span>
+        <button class="count" data-act="panel" title="Notes" aria-label="Notes">${duo("comment")}<span class="n" id="barCount" hidden></span></button>
       </div>
-      <button class="plate disc count" data-act="panel" title="Notes" aria-label="Notes">${icon("comment")}<span class="n" id="barCount" hidden></span></button>
       <button class="plate disc off" data-act="off" title="Switch review off for this site" aria-label="Switch review off for this site">${icon("close")}</button>`);
 
     bar.addEventListener("click", (e) => {
@@ -2449,16 +2469,15 @@
    * after whatever was typed, never over it.
    */
   function wireMic(c, fieldId = "d") {
-    const Rec = SpeechAPI();
     const tools = $(".note-tools", c);
-    if (!Rec) {
+    if (!speechAvail) {
       // A missing control is a mystery; a disabled one with a reason is not.
       // Only the composer has somewhere to put it — the editor's mic lives in
       // its field, where an empty corner would say nothing.
+      // http is no longer one of the reasons: recognition runs at BMQ's own
+      // origin now, so only a Chrome without the API can land here.
       if (!tools) return;
-      const why = !window.isSecureContext
-        ? "Dictation needs a secure page. Open the prototype over https to use the mic."
-        : "This browser has no speech recognition, so BMQ cannot dictate here.";
+      const why = NO_SPEECH;
       const off = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
       off.type = "button";
       off.className = "mic tool off";
@@ -2502,7 +2521,7 @@
     const guess = document.createElement("span");
     mirror.append(base, guess);
 
-    let rec = null, silence = null, spoken = "", shown = [];
+    let listening = false, silence = null, spoken = "", shown = [];
 
     const syncBase = () => { base.textContent = field.value + (field.value && !/\s$/.test(field.value) ? " " : ""); };
     field.addEventListener("input", syncBase);
@@ -2561,52 +2580,52 @@
     };
 
     const hush = () => { clearTimeout(silence); silence = null; };
-    const nudge = () => { hush(); silence = setTimeout(() => rec?.stop(), SILENCE_MS); };
+    const nudge = () => { hush(); silence = setTimeout(stop, SILENCE_MS); };
 
-    const stop = () => { if (!rec) return false; try { rec.stop(); } catch { /* already ending */ } return true; };
+    /** Ends dictation. Painting idle is the end event's job, not this one's. */
+    function stop() {
+      if (!listening) return false;
+      listening = false;
+      send({ type: "speech-stop" });
+      return true;
+    }
     c.stopMic = stop;
 
-    function listen() {
-      note.textContent = "";
-      note.className = "fine";
-      spoken = "";
-      // Nothing here may throw: a mic that fails says so in one line and the
-      // note is written by hand, as before.
-      try {
-        const r = new Rec();
-        r.continuous = true;
-        r.interimResults = true;
-        r.lang = prefs.speech?.lang || navigator.language || "en-US";
-        r.onstart = () => { paint(true); nudge(); };
-        r.onresult = (e) => {
-          let guessing = "";
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const result = e.results[i];
-            if (result.isFinal) commit(result[0].transcript);
-            else guessing += result[0].transcript;
-          }
-          setGuess(guessing);
-          nudge();
-        };
-        // "aborted" is what a stop of our own looks like; it is not a fault.
-        r.onerror = (e) => { if (e.error !== "aborted") fail(e.error); };
-        r.onend = () => { rec = null; hush(); setGuess(""); paint(false); titleFromSpeech(); };
-        r.start();
-        rec = r;
-      } catch (err) {
-        rec = null;
+    /** One message back from the offscreen recogniser, for this composer. */
+    function heard(msg) {
+      if (msg.event === "start") { paint(true); nudge(); return; }
+      if (msg.event === "result") {
+        (msg.finals || []).forEach(commit);
+        setGuess(msg.interim || "");
+        nudge();
+        return;
+      }
+      if (msg.event === "error") { fail(msg.error); return; }
+      if (msg.event === "end") {
+        listening = false;
+        if (micSink === heard) micSink = null;
+        hush();
+        setGuess("");
         paint(false);
-        fail(err?.error || err?.name);
+        titleFromSpeech();
       }
     }
+
+    const settle = (text) => { listening = false; micSink = null; paint(false); fail(null, text); };
 
     mic.onclick = async () => {
       if (stop()) return;
       note.textContent = "";
       note.className = "fine";
-      const allowed = await askForMic();
-      if (!allowed.ok) { fail(null, MIC_ERRORS[allowed.name] || `Chrome would not open the microphone (${allowed.name}).`); return; }
-      listen();
+      spoken = "";
+      listening = true;
+      micSink = heard;
+      // Nothing here may throw: a mic that fails says so in one line and the
+      // note is written by hand, as before.
+      const r = await send({ type: "speech-start", lang: prefs.speech?.lang || navigator.language || "en-US" });
+      if (r?.ok) return; // the start event paints it live
+      if (r?.code === "mic") return settle(MIC_ERRORS[r.name] || `Chrome would not open the microphone (${r.name}).`);
+      settle(START_ERRORS[r?.code] || r?.error || "Dictation could not start. Press the mic to try again.");
     };
   }
 

@@ -453,6 +453,94 @@ async function pickContainer(container) {
   await writeDestination({ ...destination, container });
 }
 
+// ---- dictation ------------------------------------------------------------
+// Recognition does not run in the page. A content script inherits the
+// prototype's origin, and most prototypes are served over http: no secure
+// context, so no SpeechRecognition and no microphone to ask for. It runs in an
+// offscreen document at the extension's own origin instead, which is always
+// secure, and which is granted the microphone once by permission.html.
+//
+// The core owns the document's life: one at a time, made on demand, closed
+// after a minute of quiet. The overlay only ever says start and stop.
+
+const OFFSCREEN_PAGE = "offscreen.html";
+const OFFSCREEN_IDLE_MS = 60000;
+
+let opening = null;      // in-flight createDocument, so two starts make one document
+let idleTimer = null;
+let speechTab = null;    // the tab whose composer is listening
+let speechCan = null;    // whether this Chrome has SpeechRecognition at all
+
+async function hasOffscreen() {
+  const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+  return contexts.length > 0;
+}
+
+async function openOffscreen() {
+  if (opening) return opening;
+  opening = (async () => {
+    if (await hasOffscreen()) return;
+    try {
+      await chrome.offscreen.createDocument({
+        url: OFFSCREEN_PAGE,
+        reasons: ["USER_MEDIA"],
+        justification: "voice notes",
+      });
+    } catch (err) {
+      // Two service worker wake-ups can race past hasOffscreen(); the loser is
+      // told one already exists, which is the state it wanted anyway.
+      if (!/single offscreen|already/i.test(err.message || "")) throw err;
+    }
+  })().finally(() => { opening = null; });
+  return opening;
+}
+
+async function closeOffscreen() {
+  clearTimeout(idleTimer);
+  idleTimer = null;
+  if (!(await hasOffscreen())) return;
+  try { await chrome.offscreen.closeDocument(); } catch { /* already gone */ }
+}
+
+/** A minute after the last word, the document goes. */
+function keepOffscreen() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { closeOffscreen(); }, OFFSCREEN_IDLE_MS);
+}
+
+async function toOffscreen(message) {
+  await openOffscreen();
+  keepOffscreen();
+  return chrome.runtime.sendMessage({ to: "offscreen", ...message });
+}
+
+/**
+ * Whether the mic can work here at all. It is a property of the Chrome build,
+ * not of the page, so it is asked once and remembered: every later overlay on
+ * every later tab reads the answer without waking the document.
+ */
+async function speechAvailable() {
+  if (speechCan !== null) return speechCan;
+  const { speechAvailable: cached } = await chrome.storage.session.get("speechAvailable");
+  if (typeof cached === "boolean") return (speechCan = cached);
+  let available = false;
+  try {
+    available = !!(await toOffscreen({ type: "speech-available" }))?.available;
+  } catch { /* the document would not open; treat that as no dictation */ }
+  speechCan = available;
+  await chrome.storage.session.set({ speechAvailable: available });
+  return available;
+}
+
+/** The one-time ask, in a tab of its own — an offscreen document has no window. */
+async function askForMic() {
+  await chrome.tabs.create({ url: chrome.runtime.getURL("permission.html") });
+}
+
+// A service worker that woke for something else may find a document left over
+// from a dictation whose timer died with the previous one.
+hasOffscreen().then((yes) => { if (yes) keepOffscreen(); }).catch(() => {});
+
 // ---- sending a batch ------------------------------------------------------
 const dataUrlToBlob = async (dataUrl) => (await fetch(dataUrl)).blob();
 
@@ -574,6 +662,25 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "stop-review": {
         if (!sender.tab) return sendResponse({ ok: false, error: "no tab" });
         await toggleReview(sender.tab);
+        return sendResponse({ ok: true });
+      }
+      case "speech-available": return sendResponse({ ok: true, available: await speechAvailable() });
+      case "speech-start": {
+        if (!(await speechAvailable())) return sendResponse({ ok: false, code: "unavailable" });
+        speechTab = sender.tab?.id ?? null;
+        const started = await toOffscreen({ type: "speech-start", lang: msg.lang });
+        if (started?.code === "need-permission") await askForMic();
+        return sendResponse(started);
+      }
+      case "speech-stop": {
+        if (!(await hasOffscreen())) return sendResponse({ ok: true });
+        return sendResponse(await toOffscreen({ type: "speech-stop" }));
+      }
+      // Words on their way back. The offscreen document knows nothing about
+      // tabs, so the core is what puts them in front of the composer that asked.
+      case "speech-event": {
+        keepOffscreen();
+        if (speechTab !== null) chrome.tabs.sendMessage(speechTab, { type: "speech-event", event: msg.event, finals: msg.finals, interim: msg.interim, error: msg.error }).catch(() => {});
         return sendResponse({ ok: true });
       }
       case "capture": {

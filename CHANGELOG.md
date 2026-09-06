@@ -1,9 +1,13 @@
 # Changelog
 
 ## Unreleased
-- The note count sits on the chip's shoulder instead of over its face, so the
-  glyph stays readable, and the bar ends with a ✕ that switches review off for
-  the site.
+- The bar's icons are outlines at rest and fill in — the design's own filled
+  drawings, cross-faded with a small lift — on hover and while what they stand
+  for is on.
+- The notes icon and its count moved inside the Browse/Feedback plate, behind
+  a hairline, and the count is a number beside the icon rather than a badge
+  over it. The icon fills with Feedback and empties in Browse.
+- The bar ends with a ✕ that switches review off for the site.
 - A note written on a device now keeps its marker on that device, where it was
   written, and the marks scroll with the frame. They were being drawn on the
   page behind the wall, which put a note's number over whichever device

@@ -129,7 +129,8 @@ In-process tests reach the same state directly through the `fake` fixture
   switches and closing on its ✕ or a click outside, a device being animated on
   and off the wall, and desktop/mobile closing and opening the wall.
 - `bar.spec.mjs` also covers the bar's ✕ switching review off (and refusing to
-  while a note is half-written), the count clearing the notes glyph, and the mobile widths — the picker over the bar, the
+  while a note is half-written), the count reading beside the notes glyph inside the mode plate, the icons
+  filling in when they are on, and the mobile widths — the picker over the bar, the
   page narrowing to the chosen one, the choice being remembered, a note
   recording the width it was written at — and two mounts at once making one bar — a start
   message arriving while the content script is still mounting itself.
