@@ -166,6 +166,8 @@ const DEFAULT_PREFS = {
   writing: { mode: "off" /* or "key" */, provider: "anthropic", key: "" },
   // Dictation language. Empty means the browser's own, whatever that is.
   speech: { lang: "" },
+  // Which phone width the bar's mobile button reviews at.
+  viewport: { width: 390 },
   reports: { labels: ["Bug", "Design", "Copy", "Question", "Idea"], pageSize: "A4", screenshots: true, reporter: true },
   destinations: { autoSend: false },
 };

@@ -156,7 +156,7 @@
   let connected = false;
   let destContainer = "";
   // Preferences from background.js. The API key is never among them.
-  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { lang: "" }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
+  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { lang: "" }, viewport: { width: 390 }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
   let providers = [];
   const liveStatus = new Map();
 
@@ -390,6 +390,17 @@
     .foot .hint a { color: #0e0f0c; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
+    /* The widths, over the bar: the same dark plate the bar is drawn in. */
+    .sizes { position: fixed; z-index: 2147483004; min-width: 230px; max-height: calc(100vh - 120px); overflow: auto; padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
+      box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
+    .sizes-t { font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
+    .sizes .size { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; }
+    .sizes .size:hover { background: rgba(255,255,255,.08); }
+    .sizes .size .nm { font: 600 14px/20px var(--bmq-font); }
+    .sizes .size .px { font: 600 13px/20px var(--bmq-font); color: #9a9c99; }
+    .sizes .size .note { grid-column: 1 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
+    .sizes .size[aria-pressed="true"] .nm, .sizes .size[aria-pressed="true"] .px { color: #99ff5d; }
+    @media (prefers-reduced-motion: reduce) { .sizes { animation: none; } }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a { pointer-events: auto; }
     .coach b { display: block; font: 600 15px/22px var(--bmq-font); color: #9fe870; margin-bottom: 2px; }
@@ -808,18 +819,68 @@
   // to a phone width and dims what is left. The page reflows and can be
   // reviewed at that width; what it cannot do is re-evaluate the page's own
   // media queries, which follow the real viewport.
-  const MOBILE_WIDTH = 390;
+  // The widths worth reviewing at. Names, because "390" means nothing at a
+  // glance and "iPhone 14" does.
+  const MOBILE_SIZES = [
+    { w: 360, name: "Small Android", note: "Galaxy S, Pixel a" },
+    { w: 375, name: "iPhone SE", note: "and iPhone 8" },
+    { w: 390, name: "iPhone 14", note: "and 13, 12" },
+    { w: 393, name: "Pixel 8", note: "and Pixel 7" },
+    { w: 430, name: "iPhone 15 Pro Max", note: "the widest phone" },
+    { w: 768, name: "iPad mini", note: "portrait tablet" },
+  ];
+  const DEFAULT_MOBILE = 390;
   let viewport = "desktop";
   let viewportStyle = null;
+  const mobileWidth = () => MOBILE_SIZES.some((s) => s.w === prefs.viewport?.width) ? prefs.viewport.width : DEFAULT_MOBILE;
 
-  function setViewport(next) {
-    if (viewport === next) return;
+  /** What a note records it was written at. */
+  const viewportLabel = () => (viewport === "mobile"
+    ? `${mobileWidth()}x${innerHeight} (mobile)`
+    : `${innerWidth}x${innerHeight}`);
+
+  /**
+   * The widths, over the bar. Mobile is not one size — a layout that holds at
+   * 430 can still break at 360 — so the button that switches to a phone width
+   * is also the one that says which phone.
+   */
+  let sizes = null;
+
+  function closeSizes() { sizes?.remove(); sizes = null; }
+
+  function toggleSizes(anchor) {
+    if (sizes) return closeSizes();
+    clearBubble(); // a hint has nothing to say over the widths
+    const chosen = mobileWidth();
+    sizes = el("div", "sizes", `<div class="sizes-t">Review at</div>${MOBILE_SIZES.map((sz) => `
+      <button type="button" class="size" data-w="${sz.w}" aria-pressed="${sz.w === chosen}">
+        <span class="nm">${esc(sz.name)}</span><span class="px">${sz.w}px</span>
+        <span class="note">${esc(sz.note)}</span>
+      </button>`).join("")}`);
+    root.appendChild(sizes);
+
+    const r = anchor.getBoundingClientRect();
+    sizes.style.left = Math.max(12, Math.min(innerWidth - sizes.offsetWidth - 12, r.left + r.width / 2 - sizes.offsetWidth / 2)) + "px";
+    sizes.style.bottom = innerHeight - r.top + 14 + "px";
+
+    $$("[data-w]", sizes).forEach((b) => b.onclick = async () => {
+      const width = Number(b.dataset.w);
+      closeSizes();
+      await savePrefs({ viewport: { width } });
+      setViewport("mobile", { force: true });
+    });
+    sizes.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeSizes(); });
+    setTimeout(() => $(".size[aria-pressed='true']", sizes)?.focus({ preventScroll: true }), 0);
+  }
+
+  function setViewport(next, { force = false } = {}) {
+    if (viewport === next && !force) return;
     viewport = next;
 
     if (next === "mobile") {
       viewportStyle = viewportStyle || document.createElement("style");
       viewportStyle.id = "bmq-viewport";
-      viewportStyle.textContent = `html.bmq-mobile{width:${MOBILE_WIDTH}px!important;min-width:0!important;margin:0 auto!important;overflow-x:hidden!important;` +
+      viewportStyle.textContent = `html.bmq-mobile{width:${mobileWidth()}px!important;min-width:0!important;margin:0 auto!important;overflow-x:hidden!important;` +
         `box-shadow:0 0 0 100vmax rgba(14,15,12,.55)!important;clip-path:inset(0 -100vmax)!important}`;
       document.documentElement.appendChild(viewportStyle);
       document.documentElement.classList.add("bmq-mobile");
@@ -889,8 +950,8 @@
       if (act === "mode") toggleMode();
       if (act === "panel") togglePanel();
       if (act === "settings") openSettings();
-      if (act === "desktop") setViewport("desktop");
-      if (act === "mobile") setViewport("mobile");
+      if (act === "desktop") { closeSizes(); setViewport("desktop"); }
+      if (act === "mobile") { setViewport("mobile"); toggleSizes(e.target.closest("[data-act]")); }
     });
     ui.chain = $(".chain", bar);
     return bar;
@@ -1045,6 +1106,7 @@
     stopWatchingRoutes();
     frameWatch?.disconnect();
     // Leave the page exactly as it was found.
+    closeSizes();
     document.documentElement.classList.remove("bmq-mobile");
     viewportStyle?.remove();
     viewport = "desktop";
@@ -1601,6 +1663,7 @@
   // takes it before the composer does, and keeps it from travelling on.
   function onKey(e) {
     if (e.key !== "Escape") return;
+    if (sizes) { e.stopPropagation(); return closeSizes(); }
     if (card?.stopMic?.()) { e.stopPropagation(); return; }
     // A composer decides for itself what Escape means; a detail card just closes.
     if (card?.leave) { e.stopPropagation(); card.leave(); return; }
@@ -1638,6 +1701,7 @@
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
   }
   function onClick(e) {
+    if (sizes && !sizes.contains(e.target)) closeSizes();
     if (!root || !review || inHost(e.target)) return;
     e.preventDefault(); e.stopPropagation();
     // A written composer keeps the click: closing it here is how a note that
@@ -1661,7 +1725,7 @@
       // Where this was written. A prototype can route away mid-sentence.
       page_url: location.href, page_title: document.title,
       rect: { x: r.left, y: r.top, w: r.width, h: r.height },
-      meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${innerWidth}x${innerHeight}` },
+      meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: viewportLabel() },
     });
   }
   /**
@@ -2374,7 +2438,7 @@
           abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
           rect: { x: box.left, y: box.top, w: box.width, h: box.height },
           page_url: location.href, page_title: document.title,
-          meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${innerWidth}x${innerHeight}` },
+          meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: viewportLabel() },
         });
       };
       ui.layer.appendChild(cover);

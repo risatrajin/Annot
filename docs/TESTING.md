@@ -118,7 +118,9 @@ In-process tests reach the same state directly through the `fake` fixture
   cover that follows its frame when the page resizes it — the cover over
   an iframe, its link, a note about the frame, and the cover stepping aside in
   Browse — and a marker whose element has gone being drawn as approximate.
-- `bar.spec.mjs` also covers two mounts at once making one bar — a start
+- `bar.spec.mjs` also covers the mobile widths — the picker over the bar, the
+  page narrowing to the chosen one, the choice being remembered, a note
+  recording the width it was written at — and two mounts at once making one bar — a start
   message arriving while the content script is still mounting itself.
 - `tabs.spec.mjs` — two tabs on the same prototype: a note written in one
   appears in the other, neither saves over the other, resolving/editing/

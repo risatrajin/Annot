@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- The bar's mobile button asks which phone: six named widths from a small
+  Android at 360 to an iPad mini at 768, over the bar, with the choice kept in
+  sync. A layout that holds at 430 can still break at 360, so one width was
+  never enough — and a note written at a phone width records which one.
 - With nothing connected, nothing names a tool: the "Send to … automatically"
   switch is not there at all, and disconnecting one tool stops the copy
   referring to it. BMQ works with more than one destination, and the core no

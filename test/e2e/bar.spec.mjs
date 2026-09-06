@@ -579,3 +579,66 @@ test("the notes chip carries the count", async ({ demo, seed }) => {
   await page.locator('#bmq-host .bar [data-act="mode"]').click();
   await expect(chip).toBeHidden();
 });
+
+test("mobile asks which phone, and remembers the answer", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const width = () => page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  // It narrows the page straight away, and offers the widths over the bar.
+  expect(Math.round(await width())).toBe(390);
+  const picker = page.locator("#bmq-host .sizes");
+  await expect(picker).toBeVisible();
+  await expect(picker.locator(".size")).toHaveCount(6);
+  await expect(picker.locator('.size[aria-pressed="true"] .nm')).toHaveText("iPhone 14");
+
+  await picker.locator('.size[data-w="360"]').click();
+  await expect(picker).toHaveCount(0);
+  expect(Math.round(await width())).toBe(360);
+  expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.viewport.width).toBe(360);
+
+  // Desktop puts the page back and takes the picker with it.
+  await page.locator('#bmq-host .bar [data-act="desktop"]').click();
+  expect(Math.round(await width())).toBe(1280);
+  await expect(page.locator("#bmq-host .sizes")).toHaveCount(0);
+
+  // And the answer is remembered for the next time.
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  expect(Math.round(await width())).toBe(360);
+  await expect(page.locator('#bmq-host .sizes .size[aria-pressed="true"] .nm')).toHaveText("Small Android");
+});
+
+test("a note says which width it was written at", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await page.locator('#bmq-host .sizes .size[data-w="430"]').click();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await page.locator("#bmq-host .card #t").fill("At the widest phone");
+  await page.locator('#bmq-host .card [data-act="add"]').click();
+  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].meta.viewport).toContain("430x");
+  expect(saved[0].meta.viewport).toContain("(mobile)");
+});
+
+test("the picker closes on Escape and on a click elsewhere", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const picker = page.locator("#bmq-host .sizes");
+
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await expect(picker).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+
+  // Pressing mobile again while already there reopens it, rather than doing
+  // nothing: it is where the widths live.
+  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await expect(picker).toBeVisible();
+  await page.locator('[data-testid="hero-heading"]').click();
+  await expect(picker).toHaveCount(0);
+});
