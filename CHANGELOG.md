@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The wall's device dropdown is a checkbox list: white names, a lime tick for
+  what is shown, and a name that stays readable when it is not.
 - The mobile button opens every screen at once; desktop closes it. The picker
   over the bar is gone, and so is narrowing this page to a phone width — which
   could only ever apply a width, and left the page's own breakpoints answering

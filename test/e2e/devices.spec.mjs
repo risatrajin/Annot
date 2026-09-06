@@ -164,7 +164,13 @@ test("the devices are chosen from the wall's own dropdown", async ({ demo, seed,
 
   // Turning one off takes its frame off the wall, and is remembered.
   await picks.locator('.size[data-w="744"]').click();
-  await expect(picks.locator('.size[data-w="744"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(picks.locator('.size[data-w="744"]')).toHaveAttribute("aria-checked", "false");
+  // A row is a checkbox, and its name stays readable whether it is on or off.
+  const ink = await picks.locator('.size[data-w="744"] .nm').evaluate((n) => getComputedStyle(n).color);
+  const lit = await picks.locator('.size[data-w="360"] .nm').evaluate((n) => getComputedStyle(n).color);
+  expect(lit).toBe("rgb(244, 244, 244)");
+  expect(ink).not.toBe(lit);
+  await expect(picks.locator('.size[data-w="360"] .box')).toBeVisible();
   await expect(wall.locator('[data-act="picks"]')).toContainText("9 of 10 devices");
   await expect(wall.locator('.dev[data-w="744"]')).toBeHidden();
   await expect(wall.locator(".dev:visible")).toHaveCount(9);

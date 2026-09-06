@@ -431,12 +431,17 @@
     .picks-f .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
     .picks-f .fine { margin: 0; font: 400 11px/15px var(--bmq-font); color: #9a9c99; }
     .picks-t { flex: none; font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
-    .picks .size { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; }
+    .picks .size { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: #f4f4f4; }
     .picks .size:hover { background: rgba(255,255,255,.08); }
+    .picks .size .box { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(255,255,255,.4); display: grid; place-items: center;
+      font: 700 12px/1 var(--bmq-font); color: transparent; transition: background .12s ease, border-color .12s ease; }
+    .picks .size[aria-checked="true"] .box { background: #99ff5d; border-color: #99ff5d; color: #0e0f0c; }
     .picks .size .nm { font: 600 14px/20px var(--bmq-font); }
     .picks .size .px { font: 600 13px/20px var(--bmq-font); color: #9a9c99; }
-    .picks .size .note { grid-column: 1 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
-    .picks .size[aria-pressed="true"] .nm, .picks .size[aria-pressed="true"] .px { color: #99ff5d; }
+    .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
+    /* Off is dimmed, not recoloured: the name stays readable either way. */
+    .picks .size[aria-checked="false"] .nm { color: #9a9c99; }
+    @media (prefers-reduced-motion: reduce) { .picks .size .box { transition: none; } }
     @media (prefers-reduced-motion: reduce) { .picks { animation: none; } }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a { pointer-events: auto; }
@@ -922,7 +927,8 @@
     clearBubble();
     const on = shownDevices();
     picks = el("div", "picks", `<div class="picks-t">Show</div><div class="picks-list">${MOBILE_SIZES.map((d) => `
-      <button type="button" class="size" data-w="${d.w}" aria-pressed="${on.includes(d)}">
+      <button type="button" class="size" data-w="${d.w}" role="checkbox" aria-checked="${on.includes(d)}">
+        <span class="box" aria-hidden="true">✓</span>
         <span class="nm">${esc(d.name)}</span><span class="px">${d.w} × ${d.h}</span>
         ${d.note ? `<span class="note">${esc(d.note)}</span>` : ""}
       </button>`).join("")}</div>
@@ -936,7 +942,7 @@
     const save = async (widths) => {
       await savePrefs({ viewport: { devices: widths } });
       paintPicks();
-      $$("[data-w]", picks).forEach((b) => b.setAttribute("aria-pressed", String(widths.includes(Number(b.dataset.w)))));
+      $$("[data-w]", picks).forEach((b) => b.setAttribute("aria-checked", String(widths.includes(Number(b.dataset.w)))));
     };
     $$(".size[data-w]", picks).forEach((b) => b.onclick = () => {
       const w = Number(b.dataset.w);
