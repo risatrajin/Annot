@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harmony — device preview</title>
+<style>
+  body { margin: 0; font: 14px/20px system-ui, sans-serif; color: #111; background: #f2f2f2; }
+  h1 { font-size: 18px; margin: 0; padding: 16px; }
+  .wall { display: flex; gap: 8px; padding: 0 8px 24px; }
+  .phone { width: 220px; margin: 0; border: 2px solid #111; border-radius: 18px; background: #fff; overflow: hidden; }
+  .screen { padding: 12px; }
+  .list, .group, .row, .slot { display: block; }
+  .label { font-size: 11px; color: #666; padding: 6px 12px 0; }
+  .card { border-radius: 10px; padding: 14px; margin-bottom: 10px; color: #fff; background: #555; }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .card p { margin: 0; font-size: 12px; }
+  /* The markup of every copy is identical — only an ancestor says which one
+     this is, which is exactly what a selector has to reach for. */
+  .phone:nth-child(1) .card { background: rgb(200, 30, 30); }
+  .phone:nth-child(2) .card { background: rgb(200, 140, 20); }
+  .phone:nth-child(3) .card { background: rgb(30, 150, 60); }
+  .phone:nth-child(4) .card { background: rgb(0, 90, 220); }
+  .phone:nth-child(5) .card { background: rgb(130, 40, 190); }
+</style>
+</head>
+<body>
+  <h1>Harmony — device preview</h1>
+  <div class="wall">
+    <figure class="phone"><figcaption class="label">Galaxy S24</figcaption><div class="screen"><div class="list"><div class="group"><div class="row"><div class="slot"><div class="card"><h3>Chase</h3><p>Ending 4417</p></div></div></div><div class="row"><div class="slot"><div class="card"><h3>Amex</h3><p>Ending 1002</p></div></div></div></div></div></div></figure>
+    <figure class="phone"><figcaption class="label">iPhone SE</figcaption><div class="screen"><div class="list"><div class="group"><div class="row"><div class="slot"><div class="card"><h3>Chase</h3><p>Ending 4417</p></div></div></div><div class="row"><div class="slot"><div class="card"><h3>Amex</h3><p>Ending 1002</p></div></div></div></div></div></div></figure>
+    <figure class="phone"><figcaption class="label">Galaxy S24 Ultra</figcaption><div class="screen"><div class="list"><div class="group"><div class="row"><div class="slot"><div class="card"><h3>Chase</h3><p>Ending 4417</p></div></div></div><div class="row"><div class="slot"><div class="card"><h3>Amex</h3><p>Ending 1002</p></div></div></div></div></div></div></figure>
+    <figure class="phone"><figcaption class="label">iPhone 15</figcaption><div class="screen"><div class="list"><div class="group"><div class="row"><div class="slot"><div class="card"><h3>Chase</h3><p>Ending 4417</p></div></div></div><div class="row"><div class="slot"><div class="card"><h3>Amex</h3><p>Ending 1002</p></div></div></div></div></div></div></figure>
+    <figure class="phone"><figcaption class="label">iPhone 16 Pro</figcaption><div class="screen"><div class="list"><div class="group"><div class="row"><div class="slot"><div class="card"><h3>Chase</h3><p>Ending 4417</p></div></div></div><div class="row"><div class="slot"><div class="card"><h3>Amex</h3><p>Ending 1002</p></div></div></div></div></div></div></figure>
+  </div>
+</body>
+</html>

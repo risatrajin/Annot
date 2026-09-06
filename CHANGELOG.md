@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- A note stays on the thing you clicked on pages that show the same screen more
+  than once — a device preview with five phones side by side, a component in
+  three states. The marker was going to the first copy in the page, because the
+  selector it was found by matched all of them. A selector now goes on walking
+  up the page until exactly one element answers to it, a note records the box
+  it was written on so the next load can tell the copies apart, and while you
+  are still on the page it was written on nothing is looked up at all: the
+  element itself is kept. A note too old to have a box, on a page where several
+  copies still answer, goes back to the coordinates it was written at and says
+  it is a guess rather than picking one.
 - Edit opens on the note as it stands. The title field was coming up empty, so
   every edit began by deleting the title, Save refused until it was retyped,
   and Cancel always asked about changes no one had made.
