@@ -210,17 +210,20 @@
     if ($(".modal")) return;
     const kind = platformKind();
     const options = PLATFORM_SHORTCUTS[kind];
+    // Where the shortcut actually lives. Choosing one here changes nothing on
+    // the machine — a reviewer who reads this picker as a setting will pick
+    // the keys they want, press them, and get nothing.
     const where = kind === "mac"
-      ? "Not sure which it is? System Settings → Keyboard → Dictation, next to Shortcut. It is also where dictation is switched on."
+      ? "Picking here does not change your Mac — it only tells BMQ what to remind you of. The real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on in the first place."
       : kind === "windows"
-        ? "Not sure? Settings → Accessibility → Speech is where Windows keeps it."
-        : "Your system's keyboard settings are where this lives.";
+        ? "Picking here does not change Windows — it only tells BMQ what to remind you of. The real switch is Settings → Accessibility → Speech."
+        : "Picking here does not change your system — it only tells BMQ what to remind you of. The real switch is in your keyboard settings.";
 
     const m = el("div", "modal", `<div class="box">
       <button class="x" data-act="close" aria-label="Close">✕</button>
       <h2>Dictate into this note</h2>
-      <p class="lede">BMQ records nothing and asks for no microphone. Your computer does the listening and types into the note — the same as if you had typed it.</p>
-      ${options.length > 1 ? `<label for="dictShortcut">How you start dictation</label>
+      <p class="lede">BMQ records nothing and asks for no microphone, and this button does not start anything. Your computer listens, and you start it with the keys below — what it types lands in the note as if you had typed it.</p>
+      ${options.length > 1 ? `<label for="dictShortcut">Which keys you press</label>
       <select id="dictShortcut">${options.map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>` : ""}
       <div id="dictKeysBox" class="${shortcutId() === "custom" ? "" : "hide"}">
         <label for="dictKeys">Which keys?</label>
@@ -228,7 +231,7 @@
       </div>
       <p class="outcome keys" id="dictLine"></p>
       <p class="fine">${esc(where)}</p>
-      <button class="btn-p" type="button" data-act="dictate">Got it</button>
+      <button class="btn-p" type="button" data-act="dictate">Got it — now press those keys</button>
     </div>`);
     root.appendChild(m);
 
@@ -1395,6 +1398,18 @@
       openComposer({
         element, selector, embedded: null,
         node: n,
+        rectNow: () => {
+          const b = onScreen(n.getBoundingClientRect());
+          return { rect: { x: b.x, y: b.y, w: b.w, h: b.h } };
+        },
+        // A frame scrolls on its own, so what is out of view scrolls inside it.
+        ensureVisible: () => {
+          const view = doc.defaultView;
+          const keep = { x: view.scrollX, y: view.scrollY };
+          const b = n.getBoundingClientRect();
+          if (b.top < 0 || b.bottom > view.innerHeight || b.left < 0 || b.right > view.innerWidth) n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          return () => view.scrollTo(keep.x, keep.y);
+        },
         rel_x: (e.clientX - rect.left) / (rect.width || 1), rel_y: (e.clientY - rect.top) / (rect.height || 1),
         // Where it is in the page itself, so the marker finds it outside the wall too.
         abs_x: e.clientX + (doc.defaultView?.scrollX || 0), abs_y: e.clientY + (doc.defaultView?.scrollY || 0),
@@ -1854,13 +1869,13 @@
 
       <section class="sec">
         <h3>Voice</h3>
-        <label for="setShortcut">How you start dictation</label>
+        <label for="setShortcut">Which keys you press</label>
         <select id="setShortcut">${PLATFORM_SHORTCUTS[platformKind()].map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>
         <div id="setKeysBox" class="${shortcutId() === "custom" ? "" : "hide"}">
           <label for="setKeys">Which keys?</label>
           <input type="text" id="setKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
         </div>
-        <p class="fine">The mic in a note does not record: your computer does the listening, and BMQ never sees the audio. It only reminds you which keys start it — and only you can know which those are, so if the reminder is wrong, correct it here. ${platformKind() === "mac" ? "The real answer is in System Settings → Keyboard → Dictation, next to Shortcut." : "The real answer is in your system's keyboard settings."}</p>
+        <p class="fine">The mic in a note does not record and does not start anything: your computer does the listening, you start it with your own keys, and BMQ never sees the audio. This is the reminder it shows you, so correct it when it is wrong — but it is only a reminder. ${platformKind() === "mac" ? "Choosing here does not change your Mac: the real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on." : "Choosing here does not change your system: the real switch is in your keyboard settings."}</p>
       </section>
 
       <section class="sec">
@@ -2292,6 +2307,16 @@
       // embedded page can be hovered, clicked or photographed from here.
       embedded: n.tagName === "IFRAME" ? n.src || "" : null,
       node: n,
+      rectNow: () => {
+        const b = n.getBoundingClientRect();
+        return { rect: { x: b.left, y: b.top, w: b.width, h: b.height } };
+      },
+      ensureVisible: () => {
+        const keep = { x: scrollX, y: scrollY };
+        const b = n.getBoundingClientRect();
+        if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth) n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        return () => scrollTo(keep.x, keep.y);
+      },
       rel_x: (e.clientX - r.left) / (r.width || 1), rel_y: (e.clientY - r.top) / (r.height || 1),
       abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
       // The box it had, so a reload can tell this copy from the other four.
@@ -2855,11 +2880,21 @@
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.
   async function screenshot(d) {
+    // Chrome photographs what is on screen, so what is being photographed has
+    // to be on it. The page is put back the moment the picture is taken.
+    const restore = d.ensureVisible?.();
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)));
-    const r = await send({ type: "capture" }); if (!r?.ok) return null;
+    const r = await send({ type: "capture" }); if (!r?.ok) { restore?.(); return null; }
+    const shot = d.rectNow?.()?.rect;
+    restore?.();
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = r.dataUrl; });
+    // Where the element was when the picture was taken, not where it was when the note was started:
+    // a page that scrolled or reflowed in between — and something always does,
+    // a lazy image, a sticky header, a click that scrolled a button into view —
+    // left the crop framing whatever had moved into those coordinates.
+    const rect = shot || d.rect;
     const s = img.width / innerWidth, pad = 48;
-    const x0 = Math.max(0, d.rect.x - pad), y0 = Math.max(0, d.rect.y - pad), x1 = Math.min(innerWidth, d.rect.x + d.rect.w + pad), y1 = Math.min(innerHeight, d.rect.y + d.rect.h + pad);
+    const x0 = Math.max(0, rect.x - pad), y0 = Math.max(0, rect.y - pad), x1 = Math.min(innerWidth, rect.x + rect.w + pad), y1 = Math.min(innerHeight, rect.y + rect.h + pad);
     const w = Math.max(x1 - x0, Math.min(innerWidth, 520)), h = Math.max(y1 - y0, Math.min(innerHeight, 280));
     const cx = Math.max(0, Math.min(x0 - (w - (x1 - x0)) / 2, innerWidth - w)), cy = Math.max(0, Math.min(y0 - (h - (y1 - y0)) / 2, innerHeight - h));
     const canvas = document.createElement("canvas"); canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
@@ -2870,7 +2905,7 @@
     // A spotlight, not a marking: everything but the element is dimmed and the
     // element is left as it was. A dashed box and a dot had to be looked for;
     // this one is read at a glance, and survives being made small in a report.
-    const box = { x: (d.rect.x - cx) * s, y: (d.rect.y - cy) * s, w: d.rect.w * s, h: d.rect.h * s };
+    const box = { x: (rect.x - cx) * s, y: (rect.y - cy) * s, w: rect.w * s, h: rect.h * s };
     const round = Math.min(6 * s, box.w / 2, box.h / 2);
     const cut = () => {
       ctx.beginPath();
@@ -3356,6 +3391,10 @@
           element: describe(f), selector: selectorFor(f),
           embedded: f.src || "",
           node: f,
+          rectNow: () => {
+            const b = f.getBoundingClientRect();
+            return { rect: { x: b.left, y: b.top, w: b.width, h: b.height } };
+          },
           rel_x: (e.clientX - box.left) / (box.width || 1), rel_y: (e.clientY - box.top) / (box.height || 1),
           abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
           abs_w: box.width, abs_h: box.height,

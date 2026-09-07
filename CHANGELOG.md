@@ -64,6 +64,12 @@
   does and asks which shortcut is yours, with the line changing as you pick.
   After that the mic goes straight to the field, and "Not these keys?" under it
   opens the card again. Settings → Voice holds the same choice.
+- The dictation card says plainly that neither it nor the mic starts anything,
+  and that picking a shortcut in BMQ does not change the shortcut on your
+  machine — it only tells BMQ what to remind you of. Both were readable the
+  other way round, which meant picking the keys you wanted, pressing them, and
+  getting nothing. macOS ships with dictation switched off, and the card now
+  says where that switch is too.
 - The shortcut is shown as keys, not just described: fn, ⌃, ⌘ and the rest
   appear as key caps beside the words, one cap per press, and the keys you type
   yourself become caps the same way. The words stay — a screen reader would

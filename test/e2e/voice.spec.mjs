@@ -59,7 +59,11 @@ test("the first press opens a card that explains itself and asks which keys", as
   const box = host(page).locator(".modal .box");
   await expect(box).toBeVisible();
   await expect(box.locator("h2")).toHaveText("Dictate into this note");
-  await expect(box).toContainText("records nothing and asks for no microphone");
+  // The card has one job beyond asking: saying that neither it nor the button
+  // starts anything, because a mic that looks like a recorder will be pressed
+  // like one.
+  await expect(box).toContainText("this button does not start anything");
+  await expect(box).toContainText("Picking here does not change your Mac");
   await expect(box.locator("#dictLine")).toContainText("Press fn twice, then speak.");
 
   // The correction lives beside the claim, and the claim follows it.
