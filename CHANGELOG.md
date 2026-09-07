@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- A note's picture is a spotlight: the element as it really is, the rest of the
+  page dimmed around it. The dashed box and the green dot had to be looked for,
+  and were lost when a report shrank them.
+- The picture is framed on where the element is when the shutter goes, not
+  where it was when the note was started, and an element off the bottom of the
+  screen is scrolled to first and the page put back after. A page that moved in
+  between — a lazy image, a sticky header, a click that scrolled a button into
+  view — was leaving the crop around whatever had moved into those coordinates.
 - Pressing a marker again opens the note in its own design: 372 wide with 10px
   corners, the note's number and its labels over the title, the picture it was
   written with, and one row of actions — remove, edit, copy the reference, mark
