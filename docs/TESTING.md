@@ -109,7 +109,14 @@ In-process tests reach the same state directly through the `fake` fixture
   where to give it back, Escape throwing a recording away rather than spending
   a transcription on it, every provider being offered with the ones that can
   hear marked, Groq recording the same way OpenAI does, and Kimi tidying
-  without listening. Without one, dictation is the machine's own: the first
+  without listening. Then the ways a reviewer could speak and get nothing:
+  Add pressed mid-sentence writing the words down first, a recording counting
+  as unsaved work against a close and a route change, Escape not closing the
+  card while words are in flight (`?voice=slow` holds that window open), a
+  second note being refused the microphone rather than handed the first one's
+  audio, the mic's state being announced and not only shown, dictation
+  stopping at the field's own limit, and a key added in another tab reaching
+  this one. Without one, dictation is the machine's own: the first
   composer of all saying how to dictate unprompted and never saying it again,
   the mic putting the caret in the field and writing the line for this
   platform (all three checked by feeding the chooser each one), the first press

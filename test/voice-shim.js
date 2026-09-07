@@ -34,7 +34,10 @@
       const said = want === "silence" ? "" : SAID;
       setTimeout(() => this.ondataavailable?.({ data: new Blob([said], { type: this.mimeType }) }), 10);
     }
-    stop() { this.state = "inactive"; setTimeout(() => this.onstop?.(), 20); }
+    // "slow" holds the stop open long enough for a test to land a keystroke
+    // while the words are on their way back, which is a window too narrow to
+    // hit reliably otherwise.
+    stop() { this.state = "inactive"; setTimeout(() => this.onstop?.(), want === "slow" ? 1200 : 20); }
   }
 
   function install() {

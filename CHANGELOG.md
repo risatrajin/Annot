@@ -71,6 +71,25 @@
   at the page coordinates under the wall, no longer calls itself approximate
   when the element is right there in the frame, and retakes its screenshot
   against that device.
+- A recording longer than a minute is no longer thrown away. The hidden page
+  that holds the microphone was closed after sixty seconds of quiet, and a
+  recording is quiet — so anything said past the minute mark vanished with it,
+  without a word on screen. It now asks whether anyone is still speaking before
+  it closes, and the two-minute ceiling closes the recording off and keeps it
+  instead of only sending a message about it.
+- Speaking into a note counts as work worth keeping. Pressing "Add to list"
+  mid-sentence writes down what you said and puts it in the note instead of
+  discarding it; a page that changes screens leaves the card standing; and
+  closing one asks first. Escape stops a recording, and will not close the card
+  while words are still on their way back from the provider.
+- Two notes cannot fight over one microphone. A second note pressing record
+  used to be handed the first one's audio; it is now told to finish that one.
+- What the mic is doing is announced to a screen reader, not only shown —
+  "Listening…", "Writing down what you said…" and every error.
+- Dictation stops at the same length limit typing does, and says when it had to.
+- A key added in another tab or on another machine reaches this one: the mic
+  becomes a recorder there and then, and says so, instead of staying a signpost
+  until the page is reloaded.
 - The mic records again, and this time it works in every browser. BMQ captures
   the audio itself and the provider you already gave a key to writes it down —
   press to start, press to stop, and the words land in the note. It never goes

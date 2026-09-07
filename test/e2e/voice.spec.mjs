@@ -644,12 +644,18 @@ test("a recording counts as unsaved work, so nothing closes over it", async ({ d
 
 test("Escape does not close the card out from under words on their way back", async ({ demo, seed }) => {
   await seed(WITH_KEY);
-  const page = await demo();
+  // The window between "stop" and the words arriving is milliseconds wide in
+  // the ordinary scenario; this one holds it open so the keystroke lands
+  // inside it every time rather than once in a while.
+  const page = await demo("?voice=slow");
   const card = await compose(page);
 
   await card.locator(".mic").click();
-  await card.locator(".mic").click(); // stop: the words are now in flight
-  // Whatever Escape does here, the words must land in a card that still exists.
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await card.locator(".mic").click();
+  await expect(card.locator("#micNote")).toContainText("Writing down what you said…");
+
+  // Escape here is consumed: the card stands until the words are in it.
   await card.locator("#t").press("Escape");
   await expect(card.locator("#t")).toHaveValue("The header is too big.");
   await expect(host(page).locator(".card")).toHaveCount(1);
