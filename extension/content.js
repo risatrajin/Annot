@@ -100,6 +100,14 @@
 
   /** Whether writing help can actually do anything here. */
   const writingWorks = () => prefs.writing.mode === "key";
+  /**
+   * Whether the mic can record. One key buys everything: the provider that
+   * tidies a note is the one that listens to it. Not every provider takes
+   * audio — Claude does not — so the answer comes from the provider list
+   * rather than from the switch alone.
+   */
+  const micRecords = () => writingWorks() && !!providers.find((p) => p.id === prefs.writing.provider)?.hears;
+  const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || "your provider";
 
     // ---- dictation ------------------------------------------------------------
   // BMQ has no recogniser of its own, and asks for no microphone. Every
@@ -806,6 +814,13 @@
     .field textarea { padding-right: 40px; position: relative; z-index: 1; }
     .field .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
     .mic .glyph, .mic svg { width: 15px; height: 15px; display: block; }
+    /* Recording. The ring is the one thing on the card that moves, and it is
+       off entirely under prefers-reduced-motion like everything else. */
+    .mic.on { background: #9fe870; border-color: #9fe870; }
+    .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #9fe870; animation: bmq-pulse 1.2s ease-out infinite; }
+    @keyframes bmq-pulse { from { opacity: .7; transform: scale(.86) } to { opacity: 0; transform: scale(1.3) } }
+    .mic.busy { opacity: .55; cursor: progress; }
+    .microw .live { color: #0e0f0c; font-weight: 600; }
     .cap { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; border: 1px solid #0e0f0c; border-radius: 6px; background: #fff; font: 600 12px/1 var(--bmq-font); font-style: normal; vertical-align: -3px; }
     .keys .cap:last-of-type { margin-right: 8px; }
     .microw .link.inline { background: none; border: 0; padding: 0; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
@@ -814,6 +829,7 @@
     .microw .fine:empty { display: none; }
     @media (prefers-reduced-motion: reduce) {
       /* Everything arrives, nothing travels. */
+      .mic.on::after { display: none; }
       .bar, .card, .panel.enter, .panel.leaving, .modal, .modal .box, .toast, .toast.out,
       .marker.new, .discard, .offer, .coach, .frame { animation: none !important; }
       .bar.placed, .hover, .sw2, .sw2 .knob { transition: none !important; }
@@ -1650,6 +1666,9 @@
 
   function unmount() {
     if (!root) return;
+    // A recording has nowhere to put its words once the overlay is gone, and
+    // would go on holding the microphone open.
+    card?.stopVoice?.();
     // Everything that only made sense while this mount was up.
     drawn.clear();
     liveStatus.clear();
@@ -1856,14 +1875,14 @@
 
       <section class="sec">
         <h3>Writing help</h3>
-        ${switchRow("setAiOn", "Use my own API key", "Adds Tidy under a note's description, and Summarize for changelog in the panel. Nothing is sent until you press one of them.", w.mode === "key")}
+        ${switchRow("setAiOn", "Use my own API key", "One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them.", w.mode === "key")}
         <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
           <label for="setProvider">Provider</label>
           <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
           <label for="setKey">API key</label>
           <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
           <div class="row2"><button class="btn-t" type="button" data-act="test">Test</button><span class="fine" id="testOut"></span></div>
-          <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy or Summarize.</p>
+          <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy, Summarize or the mic. ${providers.find((p) => p.id === w.provider)?.hears === false ? `${esc(providerName())} takes no audio, so the mic falls back to your system's own dictation — pick another provider to record into a note.` : "A recording goes the same way, once, and is kept by nobody here."}</p>
         </div>
       </section>
 
@@ -2243,6 +2262,8 @@
       modal.dismiss?.();
       return;
     }
+    // A recording in progress is the thing Escape ends, not the card holding it.
+    if (card?.stopVoice?.()) { e.stopPropagation(); return; }
     if (picks) { e.stopPropagation(); return closePicks(); }
     if (wall) { e.stopPropagation(); setViewport("desktop"); return; }
     if (card && closeNoteMenu(card)) { e.stopPropagation(); return; }
@@ -2493,7 +2514,8 @@
   function closeCard(which) {
     // Guarded because these are wired to click handlers: a stray event object
     // must close whatever is open, not be treated as the card to remove.
-    if (which instanceof Element && which !== card) { which.remove(); which.marker?.remove(); return; }
+    if (which instanceof Element && which !== card) { which.stopVoice?.(); which.remove(); which.marker?.remove(); return; }
+    card?.stopVoice?.();
     card?.remove(); card = null;
     ghost?.remove(); ghost = null;
   }
@@ -2810,10 +2832,18 @@
   }
 
   /**
-   * The mic under a note. It records nothing: it puts the caret in the field
-   * and says, in one line, which keys start this machine's own dictation.
-   * Whatever the OS types then arrives as ordinary keystrokes — the field
-   * fires its own input events, and the card is none the wiser.
+   * The mic under a note, which is two different things depending on what the
+   * reviewer has given BMQ.
+   *
+   * With an API key that can hear, it is a recorder: press to start, press to
+   * stop, and the provider they already chose for Tidy turns the recording
+   * into words. This is the path that works everywhere, because it never asks
+   * the browser to recognise anything — Brave ships Chrome's speech API with
+   * Google's backend switched off, and nothing here goes near it.
+   *
+   * Without one it is a signpost: it puts the caret in the field and says
+   * which keys start the machine's own dictation, since that costs nothing
+   * and needs no key at all.
    *
    * `first` marks the composer, which is the one place the line shows itself
    * unprompted, once ever, so a reviewer finds out dictation is an option
@@ -2851,25 +2881,110 @@
     const mic = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
     mic.type = "button";
     mic.setAttribute("data-act", "mic");
-    mic.setAttribute("aria-label", "How to dictate");
-    mic.title = "Dictate with your system's own dictation";
+    const paintMic = (state) => {
+      mic.classList.toggle("on", state === "on");
+      mic.classList.toggle("busy", state === "busy");
+      mic.disabled = state === "busy";
+      const label = state === "on" ? "Stop and write it down" : state === "busy" ? "Writing down what you said" : micRecords() ? "Dictate" : "How to dictate";
+      mic.setAttribute("aria-label", label);
+      mic.title = label;
+      mic.setAttribute("aria-pressed", state === "on" ? "true" : "false");
+    };
+    paintMic("off");
     const icons = $(".note-icons", c);
     if (icons) icons.appendChild(mic);
     else if (tools) tools.insertBefore(mic, $(".add", tools));
     else wrap?.appendChild(mic);
 
+    // ---- recording -----------------------------------------------------
+    // Starting and stopping are both round trips, and a second press can
+    // arrive while the first is still in the air. `turn` is what a press
+    // holds on to: anything that comes back holding an old one has been
+    // superseded and says nothing.
+    let listening = false, turn = 0, inFlight = null;
+
+    const trouble = (text) => {
+      note.className = "fine warn";
+      note.textContent = text;
+      clearTimeout(timer);
+      timer = setTimeout(hide, 9000);
+    };
+    /** What the reviewer said, added after whatever they had already written. */
+    const write = (said) => {
+      const gap = field.value && !/\s$/.test(field.value) ? " " : "";
+      field.value += gap + said;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.focus({ preventScroll: true });
+    };
+
+    async function record() {
+      const mine = ++turn;
+      hide();
+      note.className = "fine";
+      note.textContent = "";
+      listening = true;
+      paintMic("on");
+      const r = await send({ type: "voice-start" });
+      // Stopped or thrown away while the start was still travelling.
+      if (mine !== turn) { if (r?.ok) send({ type: "voice-cancel" }); return; }
+      if (r?.ok) { note.className = "fine live"; note.textContent = "Listening… press the mic again to stop."; return; }
+      listening = false;
+      paintMic("off");
+      if (r?.code === "need-permission") return trouble("BMQ opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.");
+      if (r?.code === "denied") return trouble("BMQ does not have the microphone. Open brave://extensions or chrome://extensions → BMQ → Details → Site settings → Microphone, set it to Allow, then press the mic again.");
+      trouble(r?.error || `Could not open the microphone${r?.name ? ` (${r.name})` : ""}.`);
+    }
+
+    async function transcribeIt() {
+      const mine = ++turn;
+      listening = false;
+      paintMic("busy");
+      note.className = "fine live";
+      note.textContent = "Writing down what you said…";
+      const r = await send({ type: "voice-stop" });
+      if (mine !== turn) return; // thrown away while it was being written down
+      paintMic("off");
+      if (r?.ok) { note.textContent = ""; note.className = "fine"; return write(r.text); }
+      if (r?.code === "silence") return trouble("Nothing was recorded. Press the mic and speak again.");
+      if (r?.code === "idle") { note.textContent = ""; return; }
+      trouble(r?.error || `${providerName()} could not write that down.`);
+    }
+
+    // The recorder has its own ceiling; when it hits it, this stops looking
+    // like it is still listening and writes down what it got.
+    c.voiceCapped = () => { if (listening) press(); };
+    c.stopVoice = () => {
+      if (!listening) return false;
+      turn++;
+      listening = false;
+      paintMic("off");
+      hide();
+      note.textContent = "";
+      send({ type: "voice-cancel" });
+      return true;
+    };
+
+    /** One press, after whatever the last one is still doing. */
+    function press() {
+      const next = () => (listening ? transcribeIt() : record());
+      inFlight = (inFlight ? inFlight.then(next, next) : next()).finally(() => { inFlight = null; });
+      return inFlight;
+    }
+
     mic.onclick = () => {
-      // The first press explains itself, and asks which keys are the right
-      // ones — a guess that cannot be corrected where it is made is worse
-      // than no guess. Every press after that is the quick path: the caret
-      // in the field, the line under it.
+      if (micRecords()) return press();
+      // No key that can hear, so the mic is a signpost instead. The first
+      // press explains itself and asks which keys are the right ones — a guess
+      // that cannot be corrected where it is made is worse than no guess.
       if (!shortcutKnown()) return openDictation(field, { onDone: say });
       field.focus({ preventScroll: true });
       say();
     };
 
     if (!first) return;
-    // Once ever, on the same flag the other one-time hints use.
+    // Once ever, on the same flag the other one-time hints use. A mic that
+    // records needs no instructions, so it says nothing.
+    if (micRecords()) return;
     chrome.storage.local.get("hints").then(({ hints = {} }) => {
       if (hints.dictation || !c.isConnected) return;
       chrome.storage.local.set({ hints: { ...hints, dictation: Date.now() } });
@@ -3620,6 +3735,9 @@
     if (msg.type === "start") mount().then(() => reply({ ok: true }));
     else if (msg.type === "stop") { unmount(); reply({ ok: true }); }
     else if (msg.type === "note-status") { onNoteStatus(msg).then(() => reply({ ok: true })); }
+    // The recording hit its ceiling: write down what it got rather than
+    // leaving a mic pulsing at a microphone nobody is speaking into.
+    else if (msg.type === "voice-capped") { card?.voiceCapped?.(); reply({ ok: true }); }
     return true;
   });
 

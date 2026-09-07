@@ -34,8 +34,11 @@ function mergeSource(overrides) {
  *   shims    paths to test-only content scripts, injected ahead of content.js.
  *            Each only takes over when the page asks for it by query string,
  *            so a build carrying them still behaves like a plain one.
+ *   offscreen paths to test-only scripts for the offscreen document, loaded
+ *            ahead of offscreen.js. The microphone lives there, so its
+ *            stand-in has to go there too — a content script never reaches it.
  */
-export async function buildExtension(config, { adapters = [], shims = [] } = {}) {
+export async function buildExtension(config, { adapters = [], shims = [], offscreen = [] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "bmq-build-"));
   await cp(join(ROOT, "extension"), dir, { recursive: true });
 
@@ -74,6 +77,17 @@ function deepMerge(target, patch) {
       (await readFile(file, "utf8")).replace('files: ["loops.js"', `files: [${names.map((n) => JSON.stringify(n)).join(", ")}, "loops.js"`),
       "utf8",
     );
+  }
+
+  if (offscreen.length) {
+    const page = join(dir, "offscreen.html");
+    let html = await readFile(page, "utf8");
+    for (const shim of offscreen) {
+      const name = basename(shim);
+      await cp(shim, join(dir, name));
+      html = html.replace('<script src="offscreen.js">', `<script src="${name}"></script>\n<script src="offscreen.js">`);
+    }
+    await writeFile(page, html, "utf8");
   }
 
   for (const adapter of adapters) {

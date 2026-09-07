@@ -19,10 +19,19 @@ const PROMPTS = {
     "Plain and specific, no marketing, no bullet points, in the language the notes are written in. Reply with the paragraph and nothing else.",
 };
 
+// What to ask for when audio is sent instead of text. Only the providers that
+// take audio at all have one.
+const HEARD =
+  "Transcribe this recording of a design review note. Reply with the words spoken and nothing else — " +
+  "no preamble, no description of the audio, no quotation marks. Keep the speaker's own language.";
+
 export const PROVIDERS = {
   anthropic: {
     name: "Anthropic",
     placeholder: "sk-ant-…",
+    // Claude takes no audio, so a key here buys Tidy and Summarize but not
+    // the mic. Said plainly in the UI rather than discovered on a press.
+    hears: false,
     request(config, key, prompt, text) {
       return {
         url: `${config.apiBase}/messages`,
@@ -37,6 +46,19 @@ export const PROVIDERS = {
   openai: {
     name: "OpenAI",
     placeholder: "sk-…",
+    hears: true,
+    listen(config, key, { base64, mime }) {
+      const form = new FormData();
+      form.append("file", blobOf(base64, mime), `note.${mime.split("/")[1] || "webm"}`);
+      form.append("model", config.hearModel || "whisper-1");
+      return {
+        url: `${config.apiBase}/audio/transcriptions`,
+        // No content-type: fetch sets it, with the multipart boundary.
+        headers: { authorization: `Bearer ${key}` },
+        form,
+      };
+    },
+    heard: (json) => (json?.text || "").trim(),
     request(config, key, prompt, text) {
       return {
         url: `${config.apiBase}/chat/completions`,
@@ -51,6 +73,15 @@ export const PROVIDERS = {
   google: {
     name: "Google",
     placeholder: "AIza…",
+    hears: true,
+    listen(config, key, { base64, mime }) {
+      return {
+        url: `${config.apiBase}/models/${config.model}:generateContent`,
+        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: { contents: [{ role: "user", parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: HEARD }] }] },
+      };
+    },
+    heard: (json) => (json?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join("") || "").trim(),
     request(config, key, prompt, text) {
       return {
         // The key goes in a header, never in the query string.
@@ -64,7 +95,15 @@ export const PROVIDERS = {
   },
 };
 
-export const providerList = () => Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder }));
+export const providerList = () => Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder, hears: !!p.hears }));
+
+/** base64 back to something multipart can carry. */
+function blobOf(base64, mime) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
 
 async function runProvider(provider, config, key, kind, text) {
   const spec = PROVIDERS[provider];
@@ -86,6 +125,37 @@ async function runProvider(provider, config, key, kind, text) {
   }
   const out = spec.read(json);
   if (!out) throw new Error(`${spec.name} sent nothing back.`);
+  return out;
+}
+
+/**
+ * Turns a recording into words. Same key, same provider, same rules as the
+ * rewriting above: opt-in, on a press, and the key is read here and nowhere
+ * else. The audio is sent once and kept by nobody on this side.
+ */
+export async function transcribe(writing, config, audio) {
+  if (writing.mode !== "key") throw new Error("Add your API key in Settings to dictate.");
+  const spec = PROVIDERS[writing.provider];
+  if (!spec) throw new Error("Pick a provider first.");
+  if (!spec.hears) throw new Error(`${spec.name} cannot listen. Pick a provider that does in Settings → Writing help.`);
+  if (!writing.key) throw new Error("Add your API key first.");
+  if (!audio?.base64) throw new Error("Nothing was recorded.");
+
+  const req = spec.listen(config[writing.provider] || {}, writing.key, audio);
+  let res;
+  try {
+    res = await fetch(req.url, { method: "POST", headers: req.headers, body: req.form || JSON.stringify(req.body) });
+  } catch {
+    throw new Error(`Could not reach ${spec.name}. Check your connection.`);
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = spec.error(json);
+    if (res.status === 401 || res.status === 403) throw new Error(`${spec.name} did not accept that key.`);
+    throw new Error(detail ? `${spec.name} said: ${detail}` : `${spec.name} returned ${res.status}.`);
+  }
+  const out = spec.heard(json);
+  if (!out) throw new Error("Nothing was heard. Press the mic and speak again.");
   return out;
 }
 

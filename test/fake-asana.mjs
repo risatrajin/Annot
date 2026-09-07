@@ -238,6 +238,21 @@ export function createFakeAsana() {
       return json(res, 200, { content: [{ type: "text", text: `Tidied: ${said}` }] });
     }
 
+    // OpenAI's transcription endpoint. Multipart, like the real one, and it
+    // answers with whatever the recording "said" — the shim in the offscreen
+    // document encodes that into the audio it hands over.
+    if (path === "/ai/v1/audio/transcriptions" && method === "POST") {
+      const raw = await readBody(req);
+      const key = (req.headers.authorization || "").replace(/^Bearer /, "");
+      const parts = parseMultipart(raw, req.headers["content-type"] || "");
+      state.calls.push({ method, path, ai: true, key, bytes: raw.length, at: Date.now() });
+      if (key !== AI_KEY) return json(res, 401, { error: { message: "invalid api key" } });
+      const file = parts.find((p) => p.name === "file");
+      // The stand-in records the words as the audio's own bytes, so the round
+      // trip is checkable without a microphone or a speech model.
+      return json(res, 200, { text: (file?.text || "").trim() });
+    }
+
     // ---- generic destination shim ----------------------------------------
     // A second, deliberately un-Asana-like API. The shim adapter in test/shim/
     // speaks it, which is how the adapter contract is tested without shipping a

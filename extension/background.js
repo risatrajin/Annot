@@ -6,7 +6,7 @@
 // adapter interface. Adding a destination should not need a line in this file.
 
 import { ADAPTERS, CATALOG, adapterFor } from "./destinations/index.js";
-import { rewrite, providerList } from "./writing.js";
+import { rewrite, transcribe, providerList } from "./writing.js";
 
 // --- bmq:config --- (test builds merge an override in here; see test/build.mjs)
 const CONFIG = {
@@ -456,6 +456,76 @@ async function pickContainer(container) {
   await writeDestination({ ...destination, container });
 }
 
+// ---- the microphone -------------------------------------------------------
+// BMQ has no recogniser of its own and no server to send audio to. What it has
+// is the reviewer's own API key, already there for Writing help — so the mic
+// records, and the provider they picked turns it into words. That is why it
+// works in browsers where Chrome's own speech API does not: Brave ships that
+// API with Google's backend switched off, and nothing here touches it.
+//
+// The recording happens in an offscreen document, because a content script on
+// an http prototype has no secure context and so no getUserMedia to call. The
+// core owns that document's life: one at a time, made on demand, closed after
+// a minute of quiet.
+
+const OFFSCREEN_PAGE = "offscreen.html";
+const OFFSCREEN_IDLE_MS = 60000;
+
+let opening = null;   // in-flight createDocument, so two presses make one document
+let idleTimer = null;
+
+async function hasOffscreen() {
+  const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+  return contexts.length > 0;
+}
+
+async function openOffscreen() {
+  if (opening) return opening;
+  opening = (async () => {
+    if (await hasOffscreen()) return;
+    try {
+      await chrome.offscreen.createDocument({
+        url: OFFSCREEN_PAGE,
+        reasons: ["USER_MEDIA"],
+        justification: "voice notes",
+      });
+    } catch (err) {
+      // Two service worker wake-ups can race past hasOffscreen(); the loser is
+      // told one already exists, which is the state it wanted anyway.
+      if (!/single offscreen|already/i.test(err.message || "")) throw err;
+    }
+  })().finally(() => { opening = null; });
+  return opening;
+}
+
+async function closeOffscreen() {
+  clearTimeout(idleTimer);
+  idleTimer = null;
+  if (!(await hasOffscreen())) return;
+  try { await chrome.offscreen.closeDocument(); } catch { /* already gone */ }
+}
+
+/** A minute after the last word, the document goes — and the mic with it. */
+function keepOffscreen() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { closeOffscreen(); }, OFFSCREEN_IDLE_MS);
+}
+
+async function toOffscreen(message) {
+  await openOffscreen();
+  keepOffscreen();
+  return chrome.runtime.sendMessage({ to: "offscreen", ...message });
+}
+
+/** The one-time ask, in a tab of its own — an offscreen document has no window. */
+async function askForMic() {
+  await chrome.tabs.create({ url: chrome.runtime.getURL("permission.html") });
+}
+
+// A service worker that woke for something else may find a document left over
+// from a recording whose timer died with the previous one.
+hasOffscreen().then((yes) => { if (yes) keepOffscreen(); }).catch(() => {});
+
 // ---- sending a batch ------------------------------------------------------
 const dataUrlToBlob = async (dataUrl) => (await fetch(dataUrl)).blob();
 
@@ -577,6 +647,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "stop-review": {
         if (!sender.tab) return sendResponse({ ok: false, error: "no tab" });
         await toggleReview(sender.tab);
+        return sendResponse({ ok: true });
+      }
+      // The mic records only where a key can turn the recording into words.
+      case "voice-start": {
+        const started = await toOffscreen({ type: "voice-start" });
+        if (started?.code === "need-permission") await askForMic();
+        return sendResponse(started);
+      }
+      case "voice-stop": {
+        if (!(await hasOffscreen())) return sendResponse({ ok: false, code: "idle" });
+        const said = await toOffscreen({ type: "voice-stop" });
+        if (!said?.ok) return sendResponse(said);
+        const prefs = await readPrefs();
+        // The audio goes straight from here to the provider and is not kept:
+        // the overlay never sees it, and neither does storage.
+        return sendResponse({ ok: true, text: await transcribe(prefs.writing, CONFIG.writing, said) });
+      }
+      case "voice-cancel": {
+        if (await hasOffscreen()) await toOffscreen({ type: "voice-cancel" });
+        return sendResponse({ ok: true });
+      }
+      // The recorder hit its own ceiling; whichever tab is listening should
+      // stop looking like it still is.
+      case "voice-capped": {
+        if (sender.tab) return sendResponse({ ok: true });
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (tab) chrome.tabs.sendMessage(tab.id, { type: "voice-capped" }).catch(() => {});
         return sendResponse({ ok: true });
       }
       case "capture": {

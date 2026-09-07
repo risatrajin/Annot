@@ -2,7 +2,7 @@
 // a note is a signpost to the machine's own dictation, and what that types
 // arrives as ordinary input events — which is what these tests simulate.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, AI_KEY } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -23,6 +23,12 @@ async function compose(page) {
  * so the mic goes straight to the field instead of opening its card.
  */
 const SETTLED = { sync: { prefs: { speech: { shortcut: "fn" } } }, local: { hints: { dictation: 1 } } };
+
+/**
+ * A reviewer who has given BMQ a key that can hear. One key buys Tidy,
+ * Summarize and the mic — so with this the mic is a recorder, not a signpost.
+ */
+const WITH_KEY = { sync: { prefs: { writing: { mode: "key", provider: "openai", key: AI_KEY } } } };
 
 async function dictate(field, text) {
   await field.evaluate((el, said) => {
@@ -400,18 +406,134 @@ test("the editor has the same mic, and no first-time line of its own", async ({ 
     .toBe("Dictated into the description.");
 });
 
-test("nothing in BMQ asks for a microphone any more", async ({ demo, seed, worker }) => {
+test("the microphone is asked for only where a key can turn it into words", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
 
-  // No permission in the manifest, no page to ask on, and no recogniser: the
-  // whole of dictation is now the reviewer's own machine.
+  // The permission exists again, because BMQ records again — but without a key
+  // there is nothing to record for, so nothing is ever opened.
   const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
-  expect(manifest.permissions).not.toContain("offscreen");
-  expect(await worker.evaluate(() => !!chrome.offscreen)).toBe(false);
+  expect(manifest.permissions).toContain("offscreen");
 
-  // And Settings offers no language for a recogniser that is not there.
+  const card = await compose(page);
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  expect(await worker.evaluate(() => chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] }).then((c) => c.length))).toBe(0);
+});
+
+
+// ---- with a key, the mic records ------------------------------------------
+// The path that works in every browser, because it never asks the browser to
+// recognise anything: BMQ records, and the provider the reviewer already
+// chose for Tidy turns the recording into words.
+
+test("with a key that can hear, the mic records and writes down what was said", async ({ demo, seed, fake }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  // No card asking about shortcuts: a mic that records needs no instructions.
+  await card.locator(".mic").click();
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await expect(card.locator("#micNote")).toContainText("Listening…");
+
+  // Pressing again stops it, and what was said lands in the field.
+  await card.locator(".mic").click();
+  await expect(card.locator("#t")).toHaveValue("The header is too big.");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(card.locator("#micNote")).toHaveText("");
+
+  // The audio went to the provider's own transcription endpoint, with the key.
+  const call = fake.state.calls.find((c) => c.path === "/ai/v1/audio/transcriptions");
+  expect(call).toBeTruthy();
+  expect(call.key).toBe(AI_KEY);
+});
+
+test("what is recorded is added after what was already written", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator("#t").fill("Noticed on mobile.");
+  await card.locator(".mic").click();
+  await card.locator(".mic").click();
+  await expect(card.locator("#t")).toHaveValue("Noticed on mobile. The header is too big.");
+
+  // And it counts as work worth keeping, like anything typed.
+  await card.locator('[data-act="cancel"]').first().click();
+  await expect(card).toContainText("Discard this note?");
+});
+
+test("a recording nobody spoke into says so, and loses nothing", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo("?voice=silence");
+  const card = await compose(page);
+
+  await card.locator("#t").fill("Typed by hand.");
+  await card.locator(".mic").click();
+  await card.locator(".mic").click();
+  await expect(card.locator("#micNote")).toContainText("Nothing was recorded");
+  await expect(card.locator("#t")).toHaveValue("Typed by hand.");
+});
+
+test("the first press asks for the microphone in a tab of BMQ's own", async ({ demo, seed, context, extensionId }) => {
+  await seed(WITH_KEY);
+  const page = await demo("?voice=ask");
+  const card = await compose(page);
+
+  // Nobody has been asked yet, and an offscreen document has no window to ask
+  // in — so the ask happens on a page of BMQ's own, once, for every site.
+  const opened = context.waitForEvent("page");
+  await card.locator(".mic").click();
+  const tab = await opened;
+  expect(tab.url()).toBe(`chrome-extension://${extensionId}/permission.html`);
+  await expect(card.locator("#micNote")).toContainText("opened a tab to ask for the microphone");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await tab.close();
+});
+
+test("a microphone that was taken away points at where to give it back", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo("?voice=denied");
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator("#micNote")).toContainText("BMQ does not have the microphone");
+  await expect(card.locator("#micNote")).toContainText("Site settings → Microphone");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+});
+
+test("Escape stops a recording without closing the note", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await card.locator("#t").press("Escape");
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(host(page).locator(".card")).toHaveCount(1);
+
+  // Nothing was written down: Escape throws the recording away rather than
+  // spending a transcription on it.
+  await expect(card.locator("#t")).toHaveValue("");
+  await card.locator("#t").press("Escape");
+  await expect(host(page).locator(".card")).toHaveCount(0);
+});
+
+test("a key that cannot hear leaves the mic as a signpost", async ({ demo, seed }) => {
+  // Claude takes no audio, so the same switch buys Tidy but not the mic.
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY }, speech: { shortcut: "fn" } } }, local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(card.locator("#micNote")).toContainText("Press fn twice");
+
+  // And Settings says why, rather than leaving it to be discovered.
+  await card.locator('[data-act="cancel"]').first().click();
   await page.locator('#bmq-host [data-act="settings"]').click();
-  await expect(host(page).locator("#setLang")).toHaveCount(0);
-  await expect(host(page).locator(".modal .box")).not.toContainText("Dictation language");
+  await expect(host(page).locator(".modal .box")).toContainText("takes no audio");
 });

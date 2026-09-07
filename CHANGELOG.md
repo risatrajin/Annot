@@ -58,10 +58,21 @@
   at the page coordinates under the wall, no longer calls itself approximate
   when the element is right there in the frame, and retakes its screenshot
   against that device.
-- Dictation is your computer's own, and BMQ asks for no microphone at all.
-  There is no speech recognition in the extension any more and no microphone
-  permission in its manifest: the mic under a note puts the cursor in the field
-  and tells you which keys start dictation here — fn twice on a Mac, Win + H on
+- The mic records again, and this time it works in every browser. BMQ captures
+  the audio itself and the provider you already gave a key to writes it down —
+  press to start, press to stop, and the words land in the note. It never goes
+  near the speech API Brave switches off, which is why it works there, and it
+  works on http prototypes too.
+- One key, three things. The switch in Settings → Writing help now buys Tidy,
+  Summarize and the mic together; there is no second switch to find. Claude
+  takes no audio, so an Anthropic key leaves the mic as a signpost and Settings
+  says so.
+- The microphone is asked for once, on a page of BMQ's own, and never again on
+  any site — and only ever when there is a key that can turn a recording into
+  words. Without one, nothing is opened and nothing is recorded.
+- Dictation without a key is still your computer's own.
+  There is no speech recognition in the extension: the mic under a note puts
+  the cursor in the field and tells you which keys start dictation here — fn twice on a Mac, Win + H on
   Windows, and on anything else that your system's dictation will land in the
   field. What it types is typing, so it goes into the note like anything you
   wrote by hand, and Cmd/Ctrl+Enter still sends it.

@@ -14,6 +14,8 @@ export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
 const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
 const FAULT_SOURCE = fileURLToPath(new URL("./fault-shim.js", import.meta.url));
+const VOICE_SOURCE = fileURLToPath(new URL("./voice-shim.js", import.meta.url));
+const VOICE_SCENARIO = fileURLToPath(new URL("./voice-scenario.js", import.meta.url));
 
 export const test = base.extend({
   // One server + one built copy of the extension per worker.
@@ -55,8 +57,14 @@ export const test = base.extend({
           },
         },
         // The second adapter exists only in the test build. It is what proves
-        // background.js is destination-neutral.
-        { adapters: [{ id: "shim", source: SHIM_SOURCE }], shims: [FAULT_SOURCE] },
+        // background.js is destination-neutral. The microphone lives in the
+        // offscreen document, so its stand-in goes there; the page only says
+        // which scenario the test asked for.
+        {
+          adapters: [{ id: "shim", source: SHIM_SOURCE }],
+          shims: [FAULT_SOURCE, VOICE_SCENARIO],
+          offscreen: [VOICE_SOURCE],
+        },
       );
       await use(built.dir);
       await built.cleanup();
