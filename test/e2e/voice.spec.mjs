@@ -79,6 +79,40 @@ test("the line is the one for this machine", async ({ demo, seed }) => {
   await expect(card.locator("#micNote")).toHaveText(expected);
 });
 
+test("a wrong guess can be corrected, and the line follows", async ({ demo, seed, worker }) => {
+  await seed({ local: { hints: { dictation: 1 } } });
+  const page = await demo();
+
+  // macOS lets the Globe key be rebound, so "press fn twice" can open the
+  // emoji picker instead. BMQ cannot read that setting; it can be told.
+  const mac = await page.evaluate(() => /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")));
+  test.skip(!mac, "the shortcut only has alternatives on macOS");
+
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await host(page).locator("#setShortcut").selectOption("control");
+  await host(page).locator('.modal [data-act="close"]').click();
+
+  // Kept in sync, so it follows the reviewer to their other machine.
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
+  expect(saved.prefs.speech.shortcut).toBe("control");
+
+  const card = await compose(page);
+  await card.locator(".mic").click();
+  await expect(card.locator("#micNote")).toHaveText("Press Control twice, then speak. Text lands here.");
+});
+
+test("a shortcut that means nothing on this machine falls back to its default", async ({ demo, seed }) => {
+  // prefs are synced, so a Mac shortcut can arrive on a Windows box and the
+  // other way round. Whatever this platform cannot offer, it does not say.
+  await seed({ sync: { prefs: { speech: { shortcut: "winH" } } }, local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+  await card.locator(".mic").click();
+
+  const mac = await page.evaluate(() => /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")));
+  await expect(card.locator("#micNote")).toHaveText(mac ? "Press fn twice, then speak. Text lands here." : /Win \+ H|system's dictation/);
+});
+
 test("all three lines are written, and each names its own keys", async ({ demo, seed }) => {
   await seed({ local: { hints: { dictation: 1 } } });
   const page = await demo();

@@ -110,22 +110,48 @@
   //
   // So the mic is a signpost, not a recorder. Pressing it puts the caret in
   // the field and says which keys start dictation on this machine.
-  const DICTATION = {
-    mac: "Press fn twice, then speak. Text lands here.",
-    windows: "Press Win + H, then speak.",
-    other: "Use your system's dictation; text lands here.",
+  //
+  // Which keys those are is a guess, and it has to be correctable: macOS lets
+  // dictation be any of four shortcuts, and lets the Globe key be rebound to
+  // something else entirely — so a reviewer can press fn twice and get the
+  // emoji picker. BMQ cannot read that setting, because no extension can read
+  // System Settings; what it can do is take the reviewer's word for it and
+  // say the right thing from then on. `prefs.speech.shortcut` is that word.
+  const SHORTCUTS = {
+    fn: { name: "Press fn (Globe) twice", line: "Press fn twice, then speak. Text lands here." },
+    control: { name: "Press Control twice", line: "Press Control twice, then speak. Text lands here." },
+    rightCommand: { name: "Press Right Command twice", line: "Press Right Command twice, then speak. Text lands here." },
+    bothCommands: { name: "Press both Command keys", line: "Press both Command keys, then speak. Text lands here." },
+    winH: { name: "Press Win + H", line: "Press Win + H, then speak. Text lands here." },
+    other: { name: "Something else — I start it myself", line: "Start your system's dictation, then speak. Text lands here." },
+  };
+  // What each platform can be asked. A choice made on one machine follows the
+  // reviewer to the other through sync, where it may make no sense — a Mac
+  // shortcut on a Windows box — so the list is also what makes a stored choice
+  // valid here.
+  const PLATFORM_SHORTCUTS = {
+    mac: ["fn", "control", "rightCommand", "bothCommands", "other"],
+    windows: ["winH", "other"],
+    other: ["other"],
   };
   const HINT_MS = 6000;
 
-  /** Which of the three lines this machine gets. */
-  function dictationHint() {
-    // userAgentData where Chrome has it, the string where it does not: the
-    // answer is a platform, and both carry one.
+  /** Mac, Windows or neither. userAgentData where there is one, the UA string where there is not. */
+  function platformKind() {
     const platform = String(navigator.userAgentData?.platform || navigator.userAgent || "");
-    if (/mac|iphone|ipad|ipod/i.test(platform)) return DICTATION.mac;
-    if (/win/i.test(platform)) return DICTATION.windows;
-    return DICTATION.other;
+    if (/mac|iphone|ipad|ipod/i.test(platform)) return "mac";
+    if (/win/i.test(platform)) return "windows";
+    return "other";
   }
+
+  /** The shortcut in force here: what the reviewer chose, or this platform's default. */
+  function shortcutId() {
+    const here = PLATFORM_SHORTCUTS[platformKind()];
+    const chosen = prefs.speech?.shortcut;
+    return here.includes(chosen) ? chosen : here[0];
+  }
+
+  const dictationHint = () => SHORTCUTS[shortcutId()].line;
 
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
@@ -148,7 +174,7 @@
   let connected = false;
   let destContainer = "";
   // Preferences from background.js. The API key is never among them.
-  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
+  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { shortcut: "" }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
   let providers = [];
   const liveStatus = new Map();
 
@@ -1654,6 +1680,13 @@
         </div>
       </section>
 
+      ${PLATFORM_SHORTCUTS[platformKind()].length > 1 ? `<section class="sec">
+        <h3>Voice</h3>
+        <label for="setShortcut">How you start dictation</label>
+        <select id="setShortcut">${PLATFORM_SHORTCUTS[platformKind()].map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>
+        <p class="fine">The mic in a note does not record: your computer does the listening, and BMQ never sees the audio. It only reminds you which keys start it — and only you can know which those are, so if the reminder is wrong, correct it here. ${platformKind() === "mac" ? "The real answer is in System Settings → Keyboard → Dictation, next to Shortcut." : "The real answer is in your system's keyboard settings."}</p>
+      </section>` : ""}
+
       <section class="sec">
         <h3>Destinations</h3>
         <p class="fine" id="destWhere"></p>
@@ -1794,6 +1827,7 @@
         openSettings();
       },
     }));
+    $("#setShortcut", m)?.addEventListener("change", (e) => savePrefs({ speech: { shortcut: e.target.value } }));
     wireSwitch(m, "setAuto", (on) => savePrefs({ destinations: { autoSend: on } }));
 
     // ---- reports ----

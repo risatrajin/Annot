@@ -51,6 +51,11 @@
   Windows, and on anything else that your system's dictation will land in the
   field. What it types is typing, so it goes into the note like anything you
   wrote by hand, and Cmd/Ctrl+Enter still sends it.
+- Which keys start dictation is a guess, and Settings → Voice is where you
+  correct it. macOS offers four dictation shortcuts and lets the Globe key be
+  rebound to something else, so "press fn twice" can open the emoji picker
+  instead. No extension can read that setting, so BMQ asks once and says the
+  right thing from then on.
 - The first note you write says how to dictate without being asked, once, so it
   is possible to find out at all. After that the line only appears when the mic
   is pressed, and goes as soon as you type or after six seconds.
