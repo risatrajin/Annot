@@ -50,11 +50,14 @@ export const test = base.extend({
           },
           // Writing help points at the fake too, so no test ever calls a real
           // provider or needs a real key.
-          writing: {
-            anthropic: { apiBase: `${fake.url}/ai/v1`, model: "test-model" },
-            openai: { apiBase: `${fake.url}/ai/v1`, model: "test-model" },
-            google: { apiBase: `${fake.url}/ai/v1`, model: "test-model" },
-          },
+          // Every provider, not only the ones a test names: an override that
+          // misses one would let that one reach the real API.
+          writing: Object.fromEntries(
+            ["anthropic", "openai", "google", "groq", "mistral", "kimi", "deepseek"].map((id) => [
+              id,
+              { apiBase: `${fake.url}/ai/v1`, model: "test-model", hearModel: "test-hear-model" },
+            ]),
+          ),
         },
         // The second adapter exists only in the test build. It is what proves
         // background.js is destination-neutral. The microphone lives in the

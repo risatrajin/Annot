@@ -21,10 +21,16 @@ const CONFIG = {
   storeUrl: "https://chrome.google.com/webstore/detail/REPLACE_WITH_STORE_ID",
   // Writing help only ever talks to the provider the reviewer picked, with
   // the key they supplied, after they pressed a button.
+  // `hearModel` is the one that turns a recording into words; a provider
+  // without one cannot, and says so rather than failing on a press.
   writing: {
     anthropic: { apiBase: "https://api.anthropic.com/v1", model: "claude-sonnet-5" },
-    openai: { apiBase: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+    openai: { apiBase: "https://api.openai.com/v1", model: "gpt-4o-mini", hearModel: "whisper-1" },
     google: { apiBase: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.0-flash" },
+    groq: { apiBase: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", hearModel: "whisper-large-v3-turbo" },
+    mistral: { apiBase: "https://api.mistral.ai/v1", model: "mistral-small-latest", hearModel: "voxtral-mini-latest" },
+    kimi: { apiBase: "https://api.moonshot.ai/v1", model: "kimi-k3" },
+    deepseek: { apiBase: "https://api.deepseek.com/v1", model: "deepseek-chat" },
   },
   destinations: {
     asana: {

@@ -25,6 +25,43 @@ const HEARD =
   "Transcribe this recording of a design review note. Reply with the words spoken and nothing else — " +
   "no preamble, no description of the audio, no quotation marks. Keep the speaker's own language.";
 
+/**
+ * Most providers speak OpenAI's shape: POST /chat/completions with a bearer
+ * token, and POST /audio/transcriptions as multipart. One description covers
+ * all of them, so adding another is a name, a base URL and a model — not a
+ * fourth copy of the same twenty lines.
+ */
+function openAiLike({ name, placeholder, hears = false }) {
+  return {
+    name,
+    placeholder,
+    hears,
+    request(config, key, prompt, text) {
+      return {
+        url: `${config.apiBase}/chat/completions`,
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        body: { model: config.model, messages: [{ role: "system", content: prompt }, { role: "user", content: text }] },
+      };
+    },
+    read: (json) => json?.choices?.[0]?.message?.content?.trim() || "",
+    error: (json) => json?.error?.message || json?.message,
+    ...(hears ? {
+      listen(config, key, { base64, mime }) {
+        const form = new FormData();
+        form.append("file", blobOf(base64, mime), `note.${mime.split("/")[1] || "webm"}`);
+        form.append("model", config.hearModel);
+        return {
+          url: `${config.apiBase}/audio/transcriptions`,
+          // No content-type: fetch sets it, with the multipart boundary.
+          headers: { authorization: `Bearer ${key}` },
+          form,
+        };
+      },
+      heard: (json) => (json?.text || "").trim(),
+    } : {}),
+  };
+}
+
 export const PROVIDERS = {
   anthropic: {
     name: "Anthropic",
@@ -43,35 +80,10 @@ export const PROVIDERS = {
     error: (json) => json?.error?.message,
   },
 
-  openai: {
-    name: "OpenAI",
-    placeholder: "sk-…",
-    hears: true,
-    listen(config, key, { base64, mime }) {
-      const form = new FormData();
-      form.append("file", blobOf(base64, mime), `note.${mime.split("/")[1] || "webm"}`);
-      form.append("model", config.hearModel || "whisper-1");
-      return {
-        url: `${config.apiBase}/audio/transcriptions`,
-        // No content-type: fetch sets it, with the multipart boundary.
-        headers: { authorization: `Bearer ${key}` },
-        form,
-      };
-    },
-    heard: (json) => (json?.text || "").trim(),
-    request(config, key, prompt, text) {
-      return {
-        url: `${config.apiBase}/chat/completions`,
-        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-        body: { model: config.model, messages: [{ role: "system", content: prompt }, { role: "user", content: text }] },
-      };
-    },
-    read: (json) => json?.choices?.[0]?.message?.content?.trim() || "",
-    error: (json) => json?.error?.message,
-  },
+  openai: openAiLike({ name: "OpenAI", placeholder: "sk-…", hears: true }),
 
   google: {
-    name: "Google",
+    name: "Google Gemini",
     placeholder: "AIza…",
     hears: true,
     listen(config, key, { base64, mime }) {
@@ -93,6 +105,19 @@ export const PROVIDERS = {
     read: (json) => json?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join("").trim() || "",
     error: (json) => json?.error?.message,
   },
+  // Whisper on Groq's own silicon: the cheapest and fastest way to turn a
+  // note into words, and the same key does the writing help.
+  groq: openAiLike({ name: "Groq", placeholder: "gsk_…", hears: true }),
+
+  // Voxtral, which transcribes more languages than Whisper does well.
+  mistral: openAiLike({ name: "Mistral", placeholder: "…", hears: true }),
+
+  // Kimi speaks OpenAI's shape for text and publishes no transcription
+  // endpoint, so a key here buys Tidy and Summarize and leaves the mic as a
+  // signpost — the same bargain as Anthropic's.
+  kimi: openAiLike({ name: "Kimi (Moonshot)", placeholder: "sk-…" }),
+
+  deepseek: openAiLike({ name: "DeepSeek", placeholder: "sk-…" }),
 };
 
 export const providerList = () => Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder, hears: !!p.hears }));

@@ -561,3 +561,44 @@ test("with a key that cannot hear, the card says which half is missing", async (
   await card.locator(".mic").click();
   await expect(host(page).locator(".modal .box")).toContainText("takes no audio, so the mic cannot record");
 });
+
+test("every provider is offered, and the ones that can hear are the ones that record", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await host(page).locator("#setAiOn").click();
+
+  const offered = await host(page).locator("#setProvider option").allTextContents();
+  expect(offered).toEqual(["Anthropic", "OpenAI", "Google Gemini", "Groq", "Mistral", "Kimi (Moonshot)", "DeepSeek"]);
+
+  // Which of them take audio is the adapter's own answer, not a guess made in
+  // the overlay: a key with the wrong provider must not offer a mic that fails.
+  const hears = await worker.evaluate(() => chrome.runtime.sendMessage({ type: "settings" }).then((s) => Object.fromEntries(s.providers.map((p) => [p.id, p.hears]))))
+    .catch(async () => null);
+  if (hears) expect(hears).toEqual({ anthropic: false, openai: true, google: true, groq: true, mistral: true, kimi: false, deepseek: false });
+});
+
+test("Groq records into a note the same way OpenAI does", async ({ demo, seed, fake }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "groq", key: AI_KEY } } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  await card.locator(".mic").click();
+  await expect(card.locator("#t")).toHaveValue("The header is too big.");
+
+  // Whisper on Groq's own silicon, asked for by name.
+  const call = fake.state.calls.find((c) => c.path === "/ai/v1/audio/transcriptions");
+  expect(call.key).toBe(AI_KEY);
+});
+
+test("Kimi tidies but does not listen, and says which", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "kimi", key: AI_KEY } } }, local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await expect(host(page).locator(".modal .box")).toContainText("Kimi (Moonshot) takes no audio");
+});

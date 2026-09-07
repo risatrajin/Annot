@@ -101,7 +101,15 @@ In-process tests reach the same state directly through the `fake` fixture
   subtask whose answer never reached the tab not being created twice, a note
   counted as sent when only its screenshot upload failed, and attachments
   arriving paced apart.
-- `voice.spec.mjs` — dictation, which is now the machine's own: the first
+- `voice.spec.mjs` — dictation. With a key that can hear: the mic recording on
+  a press and writing what was said into the note after whatever was typed, the
+  audio reaching the provider's own transcription endpoint with the key, a
+  recording nobody spoke into saying so without losing what was typed, the
+  first press opening BMQ's permission tab, a microphone taken away pointing at
+  where to give it back, Escape throwing a recording away rather than spending
+  a transcription on it, every provider being offered with the ones that can
+  hear marked, Groq recording the same way OpenAI does, and Kimi tidying
+  without listening. Without one, dictation is the machine's own: the first
   composer of all saying how to dictate unprompted and never saying it again,
   the mic putting the caret in the field and writing the line for this
   platform (all three checked by feeding the chooser each one), the first press

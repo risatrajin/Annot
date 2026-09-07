@@ -238,6 +238,16 @@ export function createFakeAsana() {
       return json(res, 200, { content: [{ type: "text", text: `Tidied: ${said}` }] });
     }
 
+    // The shape every provider but Anthropic and Gemini speaks.
+    if (path === "/ai/v1/chat/completions" && method === "POST") {
+      const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+      const key = (req.headers.authorization || "").replace(/^Bearer /, "");
+      state.calls.push({ method, path, ai: true, key, system: body.messages?.[0]?.content, at: Date.now() });
+      if (key !== AI_KEY) return json(res, 401, { error: { message: "invalid api key" } });
+      const said = body.messages?.[1]?.content || "";
+      return json(res, 200, { choices: [{ message: { role: "assistant", content: `Tidied: ${said}` } }] });
+    }
+
     // OpenAI's transcription endpoint. Multipart, like the real one, and it
     // answers with whatever the recording "said" — the shim in the offscreen
     // document encodes that into the audio it hands over.
