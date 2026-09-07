@@ -117,19 +117,25 @@
   // emoji picker. BMQ cannot read that setting, because no extension can read
   // System Settings; what it can do is take the reviewer's word for it and
   // say the right thing from then on. `prefs.speech.shortcut` is that word.
+  // `caps` are the keys as they are printed on the keyboard, `name` names them
+  // in words, and `line` is the whole instruction. All three are kept because
+  // each covers for the others: ⌘ alone reads as "place of interest sign" to a
+  // screen reader, and "Right Command" alone is a phrase you have to translate
+  // back into a key. The caps are monochrome by design — an emoji globe would
+  // put a second colour on a card that has none.
   const SHORTCUTS = {
-    fn: { name: "Press fn (Globe) twice", line: "Press fn twice, then speak. Text lands here." },
-    control: { name: "Press Control twice", line: "Press Control twice, then speak. Text lands here." },
-    rightCommand: { name: "Press Right Command twice", line: "Press Right Command twice, then speak. Text lands here." },
-    bothCommands: { name: "Press both Command keys", line: "Press both Command keys, then speak. Text lands here." },
-    winH: { name: "Press Win + H", line: "Press Win + H, then speak. Text lands here." },
+    fn: { caps: ["fn", "fn"], name: "fn twice (the Globe key)", line: "Press fn twice, then speak. Text lands here." },
+    control: { caps: ["⌃", "⌃"], name: "⌃ Control twice", line: "Press Control twice, then speak. Text lands here." },
+    rightCommand: { caps: ["⌘", "⌘"], name: "⌘ Right Command twice", line: "Press Right Command twice, then speak. Text lands here." },
+    bothCommands: { caps: ["⌘", "⌘"], name: "⌘ ⌘ Both Command keys", line: "Press both Command keys, then speak. Text lands here." },
+    winH: { caps: ["⊞", "H"], name: "⊞ Win + H", line: "Press Win + H, then speak. Text lands here." },
     // The presets are the ones a system offers out of the box. A shortcut can
     // be anything — fn + K, Ctrl + Alt + D, a key on a foot pedal — so the
     // last option is a field, not a dead end. Typing the keys is what is
     // asked for rather than pressing them: macOS's own default is fn, and the
     // fn key sends no keydown at all, so a recorder would fail on exactly the
     // most common answer.
-    custom: { name: "Some other keys — I'll type them", line: null },
+    custom: { caps: [], name: "Some other keys — I'll type them", line: null },
   };
   // What each platform can be asked. A choice made on one machine follows the
   // reviewer to the other through sync, where it may make no sense — a Mac
@@ -157,14 +163,35 @@
     return here.includes(chosen) ? chosen : here[0];
   }
 
-  /** The line under the field: a preset's own words, or the reviewer's. */
-  function dictationHint() {
+  /** The keys and the words for them: a preset's own, or the reviewer's. */
+  function dictationSteps() {
     const id = shortcutId();
-    if (id !== "custom") return SHORTCUTS[id].line;
+    if (id !== "custom") return { caps: SHORTCUTS[id].caps, line: SHORTCUTS[id].line };
     const keys = (prefs.speech?.keys || "").trim();
     // Nothing typed yet is not a shortcut anyone can follow, so it says the
     // only true thing left: start it however you start it.
-    return keys ? `Press ${keys}, then speak. Text lands here.` : "Start your system's dictation, then speak. Text lands here.";
+    if (!keys) return { caps: [], line: "Start your system's dictation, then speak. Text lands here." };
+    // "fn + K" is two keys to press, and reads as two caps.
+    return { caps: keys.split("+").map((k) => k.trim()).filter(Boolean), line: `Press ${keys}, then speak. Text lands here.` };
+  }
+
+  /**
+   * The instruction, drawn: the keys as caps, then the sentence that names
+   * them. The caps are hidden from screen readers — a row of symbols is not
+   * something to read aloud, and the sentence after them says the same thing
+   * in words.
+   */
+  function paintDictation(into) {
+    const { caps, line } = dictationSteps();
+    into.textContent = "";
+    for (const cap of caps) {
+      const k = el("kbd", "cap");
+      k.textContent = cap;
+      k.setAttribute("aria-hidden", "true");
+      into.append(k);
+    }
+    into.append(line);
+    return into;
   }
   /** Whether the reviewer has ever said which shortcut is theirs. */
   const shortcutKnown = () => PLATFORM_SHORTCUTS[platformKind()].includes(prefs.speech?.shortcut);
@@ -199,7 +226,7 @@
         <label for="dictKeys">Which keys?</label>
         <input type="text" id="dictKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
       </div>
-      <p class="outcome" id="dictLine">${esc(dictationHint())}</p>
+      <p class="outcome keys" id="dictLine"></p>
       <p class="fine">${esc(where)}</p>
       <button class="btn-p" type="button" data-act="dictate">Got it</button>
     </div>`);
@@ -216,7 +243,8 @@
 
     const keysBox = $("#dictKeysBox", m);
     const keys = $("#dictKeys", m);
-    const redraw = () => $("#dictLine", m).textContent = dictationHint();
+    const redraw = () => paintDictation($("#dictLine", m));
+    redraw();
 
     // The line under the picker is the answer to it, so it changes with it.
     $("#dictShortcut", m)?.addEventListener("change", async (e) => {
@@ -775,6 +803,8 @@
     .field textarea { padding-right: 40px; position: relative; z-index: 1; }
     .field .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
     .mic .glyph, .mic svg { width: 15px; height: 15px; display: block; }
+    .cap { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; border: 1px solid #0e0f0c; border-radius: 6px; background: #fff; font: 600 12px/1 var(--bmq-font); font-style: normal; vertical-align: -3px; }
+    .keys .cap:last-of-type { margin-right: 8px; }
     .microw .link.inline { background: none; border: 0; padding: 0; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
     .microw { display: flex; gap: 10px; align-items: baseline; }
     .microw .fine { margin: 6px 0 0; }
@@ -2778,9 +2808,9 @@
     /** One line, until something is typed or six seconds pass. */
     const say = () => {
       clearTimeout(timer);
-      note.className = "fine";
-      note.textContent = "";
-      note.append(dictationHint() + " ");
+      note.className = "fine keys";
+      paintDictation(note);
+      note.append(" ");
       // Keys change, and machines change hands: whatever said this is one
       // press away, rather than four clicks away in Settings.
       const change = el("button", "link inline", "Not these keys?");
@@ -2834,10 +2864,33 @@
     const cx = Math.max(0, Math.min(x0 - (w - (x1 - x0)) / 2, innerWidth - w)), cy = Math.max(0, Math.min(y0 - (h - (y1 - y0)) / 2, innerHeight - h));
     const canvas = document.createElement("canvas"); canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, cx * s, cy * s, w * s, h * s, 0, 0, canvas.width, canvas.height);
-    ctx.lineWidth = 3 * s; ctx.strokeStyle = "#0e0f0c"; ctx.setLineDash([6 * s, 4 * s]);
-    ctx.strokeRect((d.rect.x - cx) * s, (d.rect.y - cy) * s, d.rect.w * s, d.rect.h * s);
-    ctx.setLineDash([]); ctx.beginPath(); ctx.arc((d.client.x - cx) * s, (d.client.y - cy) * s, 16 * s, 0, Math.PI * 2); ctx.fillStyle = "rgba(159,232,112,.55)"; ctx.fill(); ctx.stroke();
+    const paint = () => ctx.drawImage(img, cx * s, cy * s, w * s, h * s, 0, 0, canvas.width, canvas.height);
+    paint();
+
+    // A spotlight, not a marking: everything but the element is dimmed and the
+    // element is left as it was. A dashed box and a dot had to be looked for;
+    // this one is read at a glance, and survives being made small in a report.
+    const box = { x: (d.rect.x - cx) * s, y: (d.rect.y - cy) * s, w: d.rect.w * s, h: d.rect.h * s };
+    const round = Math.min(6 * s, box.w / 2, box.h / 2);
+    const cut = () => {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(box.x, box.y, box.w, box.h, round);
+      else ctx.rect(box.x, box.y, box.w, box.h);
+    };
+    ctx.fillStyle = "rgba(14,15,12,.45)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    cut();
+    ctx.clip();
+    paint(); // the element again, out from under the dim
+    ctx.restore();
+    // A hairline so the cut-out reads as deliberate on a pale page.
+    ctx.save();
+    cut();
+    ctx.lineWidth = Math.max(1, 1.5 * s);
+    ctx.strokeStyle = "rgba(255,255,255,.9)";
+    ctx.stroke();
+    ctx.restore();
     return canvas.toDataURL("image/jpeg", 0.75);
   }
 

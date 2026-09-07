@@ -60,11 +60,11 @@ test("the first press opens a card that explains itself and asks which keys", as
   await expect(box).toBeVisible();
   await expect(box.locator("h2")).toHaveText("Dictate into this note");
   await expect(box).toContainText("records nothing and asks for no microphone");
-  await expect(box.locator("#dictLine")).toHaveText("Press fn twice, then speak. Text lands here.");
+  await expect(box.locator("#dictLine")).toContainText("Press fn twice, then speak.");
 
   // The correction lives beside the claim, and the claim follows it.
   await box.locator("#dictShortcut").selectOption("control");
-  await expect(box.locator("#dictLine")).toHaveText("Press Control twice, then speak. Text lands here.");
+  await expect(box.locator("#dictLine")).toContainText("Press Control twice, then speak.");
   const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
   expect(saved.prefs.speech.shortcut).toBe("control");
 
@@ -164,7 +164,7 @@ test("keys nobody offers can be typed in, and the line says them back", async ({
   await box.locator("#dictShortcut").selectOption("custom");
   await expect(box.locator("#dictKeysBox")).not.toHaveClass(/hide/);
   await box.locator("#dictKeys").fill("fn + K");
-  await expect(box.locator("#dictLine")).toHaveText("Press fn + K, then speak. Text lands here.");
+  await expect(box.locator("#dictLine")).toContainText("Press fn + K, then speak.");
 
   await box.locator('[data-act="dictate"]').click();
   await expect(card.locator("#micNote")).toContainText("Press fn + K, then speak.");
@@ -216,8 +216,49 @@ test("a shortcut that means nothing on this machine falls back to its default", 
   // A Windows shortcut on a Mac is not an answer this machine can act on, so
   // it counts as unanswered: the card opens, showing the Mac default.
   await card.locator(".mic").click();
-  await expect(host(page).locator(".modal #dictLine")).toHaveText("Press fn twice, then speak. Text lands here.");
+  await expect(host(page).locator(".modal #dictLine")).toContainText("Press fn twice, then speak.");
   await expect(host(page).locator("#dictShortcut")).toHaveValue("fn");
+});
+
+test("the keys are shown as keys, and the words are still there for a reader", async ({ demo, seed }) => {
+  await seed({ local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  const line = host(page).locator("#dictLine");
+
+  // Two caps, because it is pressed twice, and the sentence after them.
+  await expect(line.locator("kbd.cap")).toHaveCount(2);
+  await expect(line.locator("kbd.cap").first()).toHaveText("fn");
+  await expect(line).toContainText("Press fn twice, then speak.");
+
+  // A symbol read aloud is noise — "⌘" is "place of interest sign" to a screen
+  // reader — so the caps are hidden from one and the sentence carries it.
+  const hidden = await line.locator("kbd.cap").evaluateAll((ns) => ns.every((n) => n.getAttribute("aria-hidden") === "true"));
+  expect(hidden).toBe(true);
+
+  // The picker names the keys in words as well as symbols, for the same reason.
+  const options = await host(page).locator("#dictShortcut option").allTextContents();
+  expect(options).toContain("⌃ Control twice");
+  expect(options).toContain("⌘ ⌘ Both Command keys");
+
+  await host(page).locator("#dictShortcut").selectOption("rightCommand");
+  await expect(line.locator("kbd.cap")).toHaveCount(2);
+  await expect(line.locator("kbd.cap").first()).toHaveText("⌘");
+  await expect(line).toContainText("Press Right Command twice");
+});
+
+test("typed keys become caps too, one for each key", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { speech: { shortcut: "custom", keys: "fn + K" } } }, local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  // "fn + K" is two keys to press, and reads as two caps under the note.
+  await expect(card.locator("#micNote kbd.cap")).toHaveCount(2);
+  await expect(card.locator("#micNote kbd.cap").nth(1)).toHaveText("K");
+  await expect(card.locator("#micNote")).toContainText("Press fn + K, then speak.");
 });
 
 test("all three lines are written, and each names its own keys", async ({ demo, seed }) => {

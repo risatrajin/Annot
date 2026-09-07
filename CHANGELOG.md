@@ -64,6 +64,11 @@
   does and asks which shortcut is yours, with the line changing as you pick.
   After that the mic goes straight to the field, and "Not these keys?" under it
   opens the card again. Settings → Voice holds the same choice.
+- The shortcut is shown as keys, not just described: fn, ⌃, ⌘ and the rest
+  appear as key caps beside the words, one cap per press, and the keys you type
+  yourself become caps the same way. The words stay — a screen reader would
+  read ⌘ as "place of interest sign" — so the caps are hidden from it and the
+  sentence carries the meaning.
 - The presets are only what a system ships with, so the last one is a field:
   pick "Some other keys" and type what you actually press — fn + K, Ctrl + Alt
   + D, whatever it is — and that is what the line says back. Typed rather than
