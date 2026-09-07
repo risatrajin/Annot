@@ -70,6 +70,8 @@ test("the first press opens a card that explains itself and asks which keys", as
   // like one.
   await expect(box).toContainText("this button does not start anything");
   await expect(box).toContainText("Picking here does not change your Mac");
+  // And it says what the mic would be with a key, since nothing else does.
+  await expect(box).toContainText("With your own API key, this mic records instead");
   await expect(box.locator("#dictLine")).toContainText("Press fn twice, then speak.");
 
   // The correction lives beside the claim, and the claim follows it.
@@ -536,4 +538,26 @@ test("a key that cannot hear leaves the mic as a signpost", async ({ demo, seed 
   await card.locator('[data-act="cancel"]').first().click();
   await page.locator('#bmq-host [data-act="settings"]').click();
   await expect(host(page).locator(".modal .box")).toContainText("takes no audio");
+});
+
+test("the card without a key points at the mic that records", async ({ demo, seed }) => {
+  await seed({ local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await host(page).locator('.modal [data-act="key"]').click();
+
+  // Straight to the switch that turns the signpost into a recorder.
+  await expect(host(page).locator(".modal h2")).toHaveText("Settings");
+  await expect(host(page).locator("#setAiOn")).toBeVisible();
+});
+
+test("with a key that cannot hear, the card says which half is missing", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY } } }, local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(host(page).locator(".modal .box")).toContainText("takes no audio, so the mic cannot record");
 });

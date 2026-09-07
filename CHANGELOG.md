@@ -67,6 +67,10 @@
   Summarize and the mic together; there is no second switch to find. Claude
   takes no audio, so an Anthropic key leaves the mic as a signpost and Settings
   says so.
+- The card the mic opens without a key now says what the mic would be with one
+  — that it records and writes the note for you — and has a button straight to
+  the switch. There was no way to find out from the mic itself that the other
+  half existed.
 - The microphone is asked for once, on a page of BMQ's own, and never again on
   any site — and only ever when there is a key that can turn a recording into
   words. Without one, nothing is opened and nothing is recorded.

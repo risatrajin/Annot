@@ -239,7 +239,13 @@
       </div>
       <p class="outcome keys" id="dictLine"></p>
       <p class="fine">${esc(where)}</p>
-      <button class="btn-p" type="button" data-act="dictate">Got it — now press those keys</button>
+      <p class="fine">${writingWorks()
+        ? `${esc(providerName())} takes no audio, so the mic cannot record into a note. Pick a provider that does and it will.`
+        : "With your own API key, this mic records instead — press it, speak, press it again, and what you said is written into the note. The same key adds Tidy and Summarize."}</p>
+      <div class="row2">
+        <button class="btn-p" type="button" data-act="dictate">Got it — now press those keys</button>
+        <button class="btn-t" type="button" data-act="key">${writingWorks() ? "Change provider" : "Use an API key instead"}</button>
+      </div>
     </div>`);
     root.appendChild(m);
 
@@ -272,6 +278,9 @@
       typing = setTimeout(async () => { await savePrefs({ speech: { keys: keys.value.trim() } }); redraw(); }, 400);
     });
     $('[data-act="close"]', m).onclick = close;
+    // The other half of the answer: this card is what the mic does without a
+    // key, and the way to the one that records should not be a scavenger hunt.
+    $('[data-act="key"]', m).onclick = () => { m.remove(); openSettings(); };
     $('[data-act="dictate"]', m).onclick = async () => {
       clearTimeout(typing);
       // Whatever is on screen is the answer, including the one nobody touched:
@@ -282,7 +291,7 @@
   }
 
 
-  let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
+  let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false, light = null;
   // What the panel is showing: "all", or one priority.
   let filter = "all";
   // What the reviewer is looking at, in their own words ("v3", "sprint 12").
@@ -417,7 +426,32 @@
       font: 600 13px/normal var(--bmq-font); transition: opacity .15s ease-out; }
     .card.detail .d-retake:hover { opacity: .85; }
     .card.detail .d-retake:disabled { opacity: .45; }
+    .card.detail .d-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+    .card.detail .d-open:focus-visible { outline: 2px solid #0e0f0c; outline-offset: -2px; }
     .card.detail .d-status { padding: 0 24px; }
+
+    /* The picture, full window: over everything, including the wall and the
+       card it was opened from. */
+    .lightbox { position: fixed; inset: 0; z-index: 2147483020; display: grid; grid-template-rows: auto 1fr;
+      background: rgba(14,15,12,.88); animation: bmq-fade .16s ease-out both; }
+    .lightbox .lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #e8ebe6; }
+    .lightbox .lb-cap { flex: 1 0 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/18px var(--bmq-font); }
+    .lightbox .lb-tools { display: flex; align-items: center; gap: 8px; }
+    .lightbox .lb-b { height: 32px; min-width: 32px; padding: 0 12px; border: 0; border-radius: 40px; background: rgba(255,255,255,.14); color: #fff;
+      font: 600 13px/32px var(--bmq-font); transition: background .15s ease-out; }
+    .lightbox .lb-b:hover { background: rgba(255,255,255,.28); }
+    .lightbox .lb-b[hidden] { display: none; }
+    .lightbox .lb-x { display: grid; place-items: center; padding: 0; }
+    .lightbox .lb-x .glyph { width: 20px; height: 20px; background: #fff;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .lightbox .lb-stage { display: grid; place-items: center; overflow: hidden; padding: 0 16px 16px; }
+    .lightbox .lb-stage img { max-width: 100%; max-height: 100%; border-radius: 8px; background: #fff; cursor: zoom-in;
+      box-shadow: 0 24px 64px rgba(0,0,0,.5); }
+    /* Its own pixels, with room to move around a picture bigger than the window. */
+    .lightbox .lb-stage.actual { overflow: auto; place-items: start center; }
+    .lightbox .lb-stage.actual img { max-width: none; max-height: none; cursor: zoom-out; }
+    @media (prefers-reduced-motion: reduce) { .lightbox { animation: none; } .lightbox .lb-b { transition: none; } }
+
     .card.detail .d-status:empty { display: none; }
     @media (prefers-reduced-motion: reduce) {
       .card.detail .d-ico, .card.detail .d-ico .glyph, .card.detail .d-retake, .card.detail .d-x .glyph { transition: none; }
@@ -1683,7 +1717,7 @@
     // Leave the page exactly as it was found.
     closeWall();
     viewport = "desktop";
-    root?.host.remove(); root = null; ui = {}; card = null; ghost = null;
+    root?.host.remove(); root = null; ui = {}; card = null; ghost = null; light = null;
   }
 
   /**
@@ -2255,6 +2289,7 @@
     // Whatever is on top answers first. A dialog handles its own Escape while
     // the focus is inside it; when it is not — the focus can be anywhere after
     // a click — this closes it rather than reaching past it to the wall.
+    if (light) { e.stopPropagation(); return closeLightbox(); }
     const modal = $(".modal");
     if (modal) {
       if (root.activeElement && modal.contains(root.activeElement)) return;
@@ -2511,11 +2546,82 @@
   // A composer that is still capturing its screenshot must only ever close
   // itself: by the time the capture returns, the reviewer may have opened a
   // second composer, and that one is not ours to remove.
+  /**
+   * The picture, full window. A note's evidence is a screenshot, and a
+   * screenshot that can only be seen at 324 by 202 is evidence nobody reads:
+   * pressing it opens it over the page, fitted, and pressing it again shows it
+   * at its own pixels with room to scroll around.
+   *
+   * It is its own layer rather than part of the card: the card is 372 wide and
+   * anchored to a marker, and this belongs to the window.
+   */
+  function openLightbox(pictures, start = 0, title = "") {
+    if (!pictures.length) return;
+    closeLightbox();
+    let at = Math.max(0, start);
+    const box = el("div", "lightbox", `
+      <div class="lb-top">
+        <span class="lb-cap"></span>
+        <div class="lb-tools">
+          <button class="lb-b" type="button" data-act="prev" aria-label="The picture before this one">‹</button>
+          <button class="lb-b" type="button" data-act="next" aria-label="The next picture">›</button>
+          <button class="lb-b" type="button" data-act="zoom" aria-pressed="false">Actual size</button>
+          <button class="lb-b lb-x" type="button" data-act="close" aria-label="Close">${`<i class="glyph" style="--glyph:url(${iconUrl("close")})"></i>`}</button>
+        </div>
+      </div>
+      <div class="lb-stage"><img alt=""></div>`);
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", title || "Screenshot");
+
+    const img = $("img", box), stage = $(".lb-stage", box), cap = $(".lb-cap", box);
+    const many = pictures.length > 1;
+    $$('[data-act="prev"],[data-act="next"]', box).forEach((b) => { b.hidden = !many; });
+
+    const show = () => {
+      const p = pictures[at];
+      img.src = p.src;
+      cap.textContent = [title, many ? p.cap : "", p.at ? when(p.at) : ""].filter(Boolean).join(" · ");
+    };
+    const step = (n) => { at = (at + n + pictures.length) % pictures.length; show(); };
+    show();
+
+    const zoom = $('[data-act="zoom"]', box);
+    const setZoom = (on) => {
+      stage.classList.toggle("actual", on);
+      zoom.setAttribute("aria-pressed", String(on));
+      zoom.textContent = on ? "Fit" : "Actual size";
+    };
+    zoom.onclick = () => setZoom(!stage.classList.contains("actual"));
+    img.onclick = (e) => { e.stopPropagation(); setZoom(!stage.classList.contains("actual")); };
+    $('[data-act="close"]', box).onclick = closeLightbox;
+    $('[data-act="prev"]', box).onclick = () => step(-1);
+    $('[data-act="next"]', box).onclick = () => step(1);
+    // Anywhere off the picture closes it, the way a lightbox always has.
+    box.onclick = (e) => { if (!e.target.closest(".lb-tools")) closeLightbox(); };
+    box.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") closeLightbox();
+      if (many && e.key === "ArrowLeft") step(-1);
+      if (many && e.key === "ArrowRight") step(1);
+    });
+
+    root.appendChild(box);
+    light = box;
+    setTimeout(() => $('[data-act="close"]', box)?.focus({ preventScroll: true }), 0);
+  }
+
+  function closeLightbox() {
+    light?.remove();
+    light = null;
+  }
+
   function closeCard(which) {
     // Guarded because these are wired to click handlers: a stray event object
     // must close whatever is open, not be treated as the card to remove.
     if (which instanceof Element && which !== card) { which.stopVoice?.(); which.remove(); which.marker?.remove(); return; }
     card?.stopVoice?.();
+    closeLightbox();
     card?.remove(); card = null;
     ghost?.remove(); ghost = null;
   }
@@ -3041,7 +3147,16 @@
     ctx.strokeStyle = "rgba(255,255,255,.9)";
     ctx.stroke();
     ctx.restore();
-    return canvas.toDataURL("image/jpeg", 0.75);
+    // Kept at the screen's own pixel density, up to 2400 across. Notes live in
+    // local storage, which is unlimited, and this picture is the evidence —
+    // being able to read the type in it is the whole point of it.
+    if (canvas.width > 2400) {
+      const small = document.createElement("canvas");
+      small.width = 2400; small.height = Math.round(canvas.height * (2400 / canvas.width));
+      small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+      return small.toDataURL("image/jpeg", 0.9);
+    }
+    return canvas.toDataURL("image/jpeg", 0.9);
   }
 
   /**
@@ -3108,7 +3223,7 @@
     const where = locate(it), { x, y } = where, i = numberOf(it);
     const ico = (act, name, label, on = null) =>
       `<button class="d-ico${act === "del" ? " del" : ""}" type="button" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}"${on === null ? "" : ` aria-pressed="${on}"`}><i class="glyph" style="--glyph:url(${iconUrl(name)})"></i></button>`;
-    const shot = (src, cap) => `<figure><img src="${esc(src)}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
+    const shot = (src, cap) => `<figure><button class="d-open" type="button" data-shot="${esc(cap || "Screenshot")}" aria-label="Open this picture full size" title="Open full size"><img src="${esc(src)}" alt=""></button>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
     const before = safeShot(it.screenshot), after = safeShot(it.after);
     const c = el("div", "card detail", `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
       <div class="d-head">
@@ -3146,6 +3261,13 @@
     else place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
+    $$(".d-open", c).forEach((b) => b.onclick = () => {
+      const pictures = [
+        ...(before ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created }] : []),
+        ...(after ? [{ src: after, cap: "After", at: it.afterAt }] : []),
+      ];
+      openLightbox(pictures, pictures.findIndex((p) => p.cap === b.dataset.shot), `#${i} ${it.title}`);
+    });
     $('[data-act="del"]', c).onclick = async () => {
       closeCard();
       await removeWithUndo((n) => n.id === it.id, "Note removed.");
