@@ -136,3 +136,68 @@ test("a note sent onward links to it, and a note with nothing to show has no pic
   await expect(link).toHaveAttribute("href", "https://app.asana.com/0/1/9");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
+
+test("the picture opens full window, at its own pixels", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long");
+  const card = await open(page);
+
+  // A note's evidence is unreadable at 324 by 202. Pressing it opens it over
+  // the page.
+  await card.locator(".d-open").click();
+  const box = host(page).locator(".lightbox");
+  await expect(box).toBeVisible();
+  const view = page.viewportSize();
+  const on = await box.boundingBox();
+  expect(Math.round(on.width)).toBe(view.width);
+  expect(Math.round(on.height)).toBe(view.height);
+
+  // The picture is the same one, and it is worth opening: it is kept at the
+  // density of the screen it was taken on — 1x here, 2x on the machines this
+  // is used on — so it is far bigger than the 324px window in the card.
+  const shown = await box.locator("img").evaluate((n) => ({ w: n.naturalWidth, h: n.naturalHeight, src: n.src }));
+  expect(shown.w).toBeGreaterThan(700);
+  expect(shown.w).toBeGreaterThan((await card.locator(".d-shot").boundingBox()).width * 2);
+  const it = await worker.evaluate(() => chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))][0]));
+  expect(shown.src).toBe(it.screenshot);
+
+  // Fitted first, its own pixels on a press, fitted again on the next.
+  const zoom = box.locator('[data-act="zoom"]');
+  await expect(zoom).toHaveText("Actual size");
+  const fitted = await box.locator("img").boundingBox();
+  expect(fitted.width).toBeLessThanOrEqual(view.width);
+  await zoom.click();
+  await expect(zoom).toHaveText("Fit");
+  const actual = await box.locator("img").evaluate((n) => n.getBoundingClientRect().width);
+  expect(Math.round(actual)).toBe(shown.w);
+  await zoom.click();
+  await expect(zoom).toHaveText("Actual size");
+
+  // Escape closes the picture and leaves the note open behind it.
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await expect(host(page).locator(".card.detail")).toBeVisible();
+});
+
+test("before and after are two pictures in the same window", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, "#pricing-copy", "Middle tier is wrong");
+  let card = await open(page);
+  await card.locator('[data-act="retake"]').click();
+  await expect(card.locator(".d-shot .shots")).toHaveClass(/two/, { timeout: 15_000 });
+
+  // Opening the second one opens on it, and the arrows move between them.
+  await card.locator(".d-open").nth(1).click();
+  const box = host(page).locator(".lightbox");
+  await expect(box.locator(".lb-cap")).toContainText("After");
+  await box.locator('[data-act="prev"]').click();
+  await expect(box.locator(".lb-cap")).toContainText("Before");
+  await page.keyboard.press("ArrowRight");
+  await expect(box.locator(".lb-cap")).toContainText("After");
+
+  // A press anywhere off the picture and its tools closes it.
+  await box.click({ position: { x: 5, y: 300 } });
+  await expect(box).toHaveCount(0);
+});

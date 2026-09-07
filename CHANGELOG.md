@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- The picture in a note opens full window when you press it: fitted to the
+  screen, its own pixels on a second press, arrows between the before and the
+  after when there are two, and Escape or a press anywhere off it to close. A
+  screenshot that could only be seen at 324 by 202 was evidence nobody read.
+- Screenshots are kept at better quality and at the density of the screen they
+  were taken on, up to 2400 across — worth zooming into now that you can.
 - A note's picture is a spotlight: the element as it really is, the rest of the
   page dimmed around it. The dashed box and the green dot had to be looked for,
   and were lost when a report shrank them.
@@ -63,6 +69,12 @@
   press to start, press to stop, and the words land in the note. It never goes
   near the speech API Brave switches off, which is why it works there, and it
   works on http prototypes too.
+- Seven providers to choose from, not three: OpenAI, Google Gemini, Groq,
+  Mistral, Kimi (Moonshot), DeepSeek and Anthropic. Four of them can hear —
+  OpenAI, Gemini, Groq and Mistral — and Groq's Whisper is the cheapest and
+  fastest way to get a spoken note written down. The ones that take no audio
+  say so where you pick them, so the mic is never a button that fails.
+- "Google" is called Google Gemini now, which is what it always was.
 - One key, three things. The switch in Settings → Writing help now buys Tidy,
   Summarize and the mic together; there is no second switch to find. Claude
   takes no audio, so an Anthropic key leaves the mic as a signpost and Settings
