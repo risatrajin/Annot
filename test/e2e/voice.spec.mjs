@@ -18,6 +18,12 @@ async function compose(page) {
  * Chrome fires the same input event for it as for a keypress, so this is the
  * whole of the contract the composer has to hold up.
  */
+/**
+ * The state a reviewer is in after their first press: the shortcut is settled,
+ * so the mic goes straight to the field instead of opening its card.
+ */
+const SETTLED = { sync: { prefs: { speech: { shortcut: "fn" } } }, local: { hints: { dictation: 1 } } };
+
 async function dictate(field, text) {
   await field.evaluate((el, said) => {
     el.value += said;
@@ -32,7 +38,7 @@ test("the first composer of all says how to dictate, without being asked", async
 
   // Unprompted, once ever: a reviewer should not have to press a button to
   // find out that dictation is an option at all.
-  await expect(card.locator("#micNote")).toHaveText(/then speak|system's dictation/);
+  await expect(card.locator("#micNote")).toContainText(/then speak|system's dictation/);
   const flag = await worker.evaluate(() => chrome.storage.local.get("hints").then((s) => s.hints?.dictation));
   expect(typeof flag).toBe("number");
 
@@ -42,29 +48,71 @@ test("the first composer of all says how to dictate, without being asked", async
   await expect(next.locator("#micNote")).toHaveText("");
 });
 
-test("a composer opened after the hint has been seen is quiet", async ({ demo, seed }) => {
+test("the first press opens a card that explains itself and asks which keys", async ({ demo, seed, worker }) => {
   await seed({ local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  // Nobody has said which shortcut is theirs, so the guess is not yet a fact.
+  // A grey line is easy to miss and impossible to argue with; this is not.
+  await card.locator(".mic").click();
+  const box = host(page).locator(".modal .box");
+  await expect(box).toBeVisible();
+  await expect(box.locator("h2")).toHaveText("Dictate into this note");
+  await expect(box).toContainText("records nothing and asks for no microphone");
+  await expect(box.locator("#dictLine")).toHaveText("Press fn twice, then speak. Text lands here.");
+
+  // The correction lives beside the claim, and the claim follows it.
+  await box.locator("#dictShortcut").selectOption("control");
+  await expect(box.locator("#dictLine")).toHaveText("Press Control twice, then speak. Text lands here.");
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
+  expect(saved.prefs.speech.shortcut).toBe("control");
+
+  // "Got it" closes it, puts the caret where speech lands, and says the line.
+  await box.locator('[data-act="dictate"]').click();
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+  expect(await card.evaluate((c) => c.getRootNode().activeElement?.id)).toBe("t");
+  await expect(card.locator("#micNote")).toContainText("Press Control twice");
+});
+
+test("once the keys are settled the mic stops asking", async ({ demo, seed }) => {
+  await seed(SETTLED);
+  const page = await demo();
+  const card = await compose(page);
+
+  // A reviewer who already knows the keys wants the field, not a card.
+  await card.locator(".mic").click();
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+  await expect(card.locator("#micNote")).toContainText("Press fn twice");
+
+  // And the card is one press away when the keys change or the guess is wrong.
+  await card.locator('#micNote button').click();
+  await expect(host(page).locator(".modal .box")).toBeVisible();
+});
+
+test("a composer opened after the hint has been seen is quiet", async ({ demo, seed }) => {
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
   await expect(card.locator("#micNote")).toHaveText("");
 });
 
 test("pressing the mic puts the caret in the field and says how to dictate", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
 
   await card.locator("#t").blur();
   await card.locator(".mic").click();
 
-  await expect(card.locator("#micNote")).toHaveText(/then speak|system's dictation/);
+  await expect(card.locator("#micNote")).toContainText(/then speak|system's dictation/);
   // The caret has to land somewhere useful: dictation types wherever the
   // focus is, and this press is the whole of what starts it.
   expect(await card.evaluate((c) => c.getRootNode().activeElement?.id)).toBe("t");
 });
 
 test("the line is the one for this machine", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
   await card.locator(".mic").click();
@@ -76,11 +124,11 @@ test("the line is the one for this machine", async ({ demo, seed }) => {
     : /win/i.test(platform)
       ? "Press Win + H, then speak."
       : "Use your system's dictation; text lands here.";
-  await expect(card.locator("#micNote")).toHaveText(expected);
+  await expect(card.locator("#micNote")).toContainText(expected);
 });
 
 test("a wrong guess can be corrected, and the line follows", async ({ demo, seed, worker }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
 
   // macOS lets the Globe key be rebound, so "press fn twice" can open the
@@ -98,7 +146,7 @@ test("a wrong guess can be corrected, and the line follows", async ({ demo, seed
 
   const card = await compose(page);
   await card.locator(".mic").click();
-  await expect(card.locator("#micNote")).toHaveText("Press Control twice, then speak. Text lands here.");
+  await expect(card.locator("#micNote")).toContainText("Press Control twice, then speak.");
 });
 
 test("a shortcut that means nothing on this machine falls back to its default", async ({ demo, seed }) => {
@@ -107,14 +155,18 @@ test("a shortcut that means nothing on this machine falls back to its default", 
   await seed({ sync: { prefs: { speech: { shortcut: "winH" } } }, local: { hints: { dictation: 1 } } });
   const page = await demo();
   const card = await compose(page);
-  await card.locator(".mic").click();
-
   const mac = await page.evaluate(() => /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")));
-  await expect(card.locator("#micNote")).toHaveText(mac ? "Press fn twice, then speak. Text lands here." : /Win \+ H|system's dictation/);
+  test.skip(!mac, "Win + H is this platform's own answer, so nothing falls back");
+
+  // A Windows shortcut on a Mac is not an answer this machine can act on, so
+  // it counts as unanswered: the card opens, showing the Mac default.
+  await card.locator(".mic").click();
+  await expect(host(page).locator(".modal #dictLine")).toHaveText("Press fn twice, then speak. Text lands here.");
+  await expect(host(page).locator("#dictShortcut")).toHaveValue("fn");
 });
 
 test("all three lines are written, and each names its own keys", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
 
@@ -137,7 +189,7 @@ test("all three lines are written, and each names its own keys", async ({ demo, 
 });
 
 test("typing takes the hint away", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
 
@@ -148,7 +200,7 @@ test("typing takes the hint away", async ({ demo, seed }) => {
 });
 
 test("the hint goes on its own after six seconds", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
 
@@ -158,7 +210,7 @@ test("the hint goes on its own after six seconds", async ({ demo, seed }) => {
 });
 
 test("dictated text reaches the draft inside the shadow root", async ({ demo, seed, worker }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
 
@@ -182,7 +234,7 @@ test("dictated text reaches the draft inside the shadow root", async ({ demo, se
 });
 
 test("Cmd/Ctrl+Enter still submits what was dictated", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
 
@@ -195,7 +247,7 @@ test("Cmd/Ctrl+Enter still submits what was dictated", async ({ demo, seed }) =>
 });
 
 test("the mic is a tool in the composer's toolbar, and never a recorder", async ({ demo, seed }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
 
@@ -220,7 +272,7 @@ test("the mic is a tool in the composer's toolbar, and never a recorder", async 
 });
 
 test("the editor has the same mic, and no first-time line of its own", async ({ demo, seed, worker }) => {
-  await seed({ local: { hints: { dictation: 1 } } });
+  await seed(SETTLED);
   const page = await demo();
   const card = await compose(page);
   await card.locator("#t").fill("Something to edit");
@@ -234,7 +286,7 @@ test("the editor has the same mic, and no first-time line of its own", async ({ 
   await expect(editor.locator("#micNote")).toHaveText("");
 
   await editor.locator(".mic").click();
-  await expect(editor.locator("#micNote")).toHaveText(/then speak|system's dictation/);
+  await expect(editor.locator("#micNote")).toContainText(/then speak|system's dictation/);
   // The mic sits in the description, and dictation lands in it.
   expect(await editor.evaluate((c) => c.getRootNode().activeElement?.id)).toBe("d");
   await dictate(editor.locator("#d"), "Dictated into the description.");

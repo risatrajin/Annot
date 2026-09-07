@@ -104,9 +104,11 @@ In-process tests reach the same state directly through the `fake` fixture
 - `voice.spec.mjs` — dictation, which is now the machine's own: the first
   composer of all saying how to dictate unprompted and never saying it again,
   the mic putting the caret in the field and writing the line for this
-  platform (all three checked by feeding the chooser each one), the shortcut
-  being correctable in Settings and a synced choice this platform cannot offer
-  falling back to its default, the line
+  platform (all three checked by feeding the chooser each one), the first press
+  opening the card that asks which shortcut is the reviewer's and the mic going
+  straight to the field once it knows, the shortcut being correctable from that
+  card, from the line under the field and in Settings, a synced choice this
+  platform cannot offer counting as unanswered, the line
   going on typing and after six seconds, dictated text — simulated as the
   input event the OS actually fires — reaching the draft inside the shadow
   root and saving as the note, Cmd/Ctrl+Enter still submitting it, the editor

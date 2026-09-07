@@ -152,6 +152,58 @@
   }
 
   const dictationHint = () => SHORTCUTS[shortcutId()].line;
+  /** Whether the reviewer has ever said which shortcut is theirs. */
+  const shortcutKnown = () => PLATFORM_SHORTCUTS[platformKind()].includes(prefs.speech?.shortcut);
+
+  /**
+   * The card the mic opens the first time. A grey line under the field is easy
+   * to miss and impossible to argue with — and the guess in it is wrong for
+   * anyone who has rebound the Globe key. This says the same thing where it
+   * cannot be missed, and puts the correction in the same place as the claim.
+   *
+   * Once the shortcut is known the card stops appearing: the mic goes back to
+   * focusing the field and writing the line, which is all a reviewer who
+   * already knows the keys wants from it.
+   */
+  function openDictation(field, { onDone } = {}) {
+    if ($(".modal")) return;
+    const kind = platformKind();
+    const options = PLATFORM_SHORTCUTS[kind];
+    const where = kind === "mac"
+      ? "Not sure which it is? System Settings → Keyboard → Dictation, next to Shortcut. It is also where dictation is switched on."
+      : kind === "windows"
+        ? "Not sure? Settings → Accessibility → Speech is where Windows keeps it."
+        : "Your system's keyboard settings are where this lives.";
+
+    const m = el("div", "modal", `<div class="box">
+      <button class="x" data-act="close" aria-label="Close">✕</button>
+      <h2>Dictate into this note</h2>
+      <p class="lede">BMQ records nothing and asks for no microphone. Your computer does the listening and types into the note — the same as if you had typed it.</p>
+      ${options.length > 1 ? `<label for="dictShortcut">How you start dictation</label>
+      <select id="dictShortcut">${options.map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>` : ""}
+      <p class="outcome" id="dictLine">${esc(dictationHint())}</p>
+      <p class="fine">${esc(where)}</p>
+      <button class="btn-p" type="button" data-act="dictate">Got it</button>
+    </div>`);
+    root.appendChild(m);
+
+    const close = asDialog(m, () => {
+      m.remove();
+      // asDialog hands the focus back to whatever opened the dialog, which is
+      // the mic. Here the next thing to happen is speech, and speech goes
+      // wherever the caret is — so the field takes it back, a tick later.
+      setTimeout(() => field?.focus({ preventScroll: true }), 0);
+      onDone?.();
+    });
+
+    // The line under the picker is the answer to it, so it changes with it.
+    $("#dictShortcut", m)?.addEventListener("change", async (e) => {
+      await savePrefs({ speech: { shortcut: e.target.value } });
+      $("#dictLine", m).textContent = dictationHint();
+    });
+    $('[data-act="close"]', m).onclick = close;
+    $('[data-act="dictate"]', m).onclick = close;
+  }
 
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false;
@@ -634,6 +686,7 @@
     .field textarea { padding-right: 40px; position: relative; z-index: 1; }
     .field .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
     .mic .glyph, .mic svg { width: 15px; height: 15px; display: block; }
+    .microw .link.inline { background: none; border: 0; padding: 0; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
     .microw { display: flex; gap: 10px; align-items: baseline; }
     .microw .fine { margin: 6px 0 0; }
     .microw .fine:empty { display: none; }
@@ -2619,16 +2672,24 @@
     let timer = null;
 
     const hide = () => { clearTimeout(timer); timer = null; note.textContent = ""; };
+    const shown = () => !!timer;
     /** One line, until something is typed or six seconds pass. */
     const say = () => {
       clearTimeout(timer);
       note.className = "fine";
-      note.textContent = dictationHint();
+      note.textContent = "";
+      note.append(dictationHint() + " ");
+      // Keys change, and machines change hands: whatever said this is one
+      // press away, rather than four clicks away in Settings.
+      const change = el("button", "link inline", "Not these keys?");
+      change.type = "button";
+      change.onclick = () => { hide(); openDictation(field, { onDone: say }); };
+      note.append(change);
       timer = setTimeout(hide, HINT_MS);
     };
     // Typing is the answer to the hint, so it takes the hint away — dictated
     // text included, which is exactly the same kind of event.
-    field.addEventListener("input", () => { if (timer) hide(); });
+    field.addEventListener("input", () => { if (shown()) hide(); });
 
     const mic = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
     mic.type = "button";
@@ -2641,8 +2702,11 @@
     else wrap?.appendChild(mic);
 
     mic.onclick = () => {
-      // The caret first: dictation types wherever the focus is, so the press
-      // has to leave it somewhere useful.
+      // The first press explains itself, and asks which keys are the right
+      // ones — a guess that cannot be corrected where it is made is worse
+      // than no guess. Every press after that is the quick path: the caret
+      // in the field, the line under it.
+      if (!shortcutKnown()) return openDictation(field, { onDone: say });
       field.focus({ preventScroll: true });
       say();
     };
