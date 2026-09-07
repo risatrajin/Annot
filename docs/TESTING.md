@@ -107,8 +107,10 @@ In-process tests reach the same state directly through the `fake` fixture
   platform (all three checked by feeding the chooser each one), the first press
   opening the card that asks which shortcut is the reviewer's and the mic going
   straight to the field once it knows, the shortcut being correctable from that
-  card, from the line under the field and in Settings, a synced choice this
-  platform cannot offer counting as unanswered, the line
+  card, from the line under the field and in Settings, keys none of the presets
+  covers being typed in and read back, "Got it" settling the question even when
+  nothing was touched, a synced choice this platform cannot offer counting as
+  unanswered, the line
   going on typing and after six seconds, dictated text — simulated as the
   input event the OS actually fires — reaching the draft inside the shadow
   root and saving as the note, Cmd/Ctrl+Enter still submitting it, the editor

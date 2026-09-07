@@ -149,6 +149,61 @@ test("a wrong guess can be corrected, and the line follows", async ({ demo, seed
   await expect(card.locator("#micNote")).toContainText("Press Control twice, then speak.");
 });
 
+test("keys nobody offers can be typed in, and the line says them back", async ({ demo, seed, worker }) => {
+  await seed({ local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  // A shortcut can be anything — the presets are only what a system ships
+  // with. "Something else" that leads nowhere is not an option, it is a
+  // dead end.
+  await card.locator(".mic").click();
+  const box = host(page).locator(".modal .box");
+  await expect(box.locator("#dictKeysBox")).toHaveClass(/hide/);
+
+  await box.locator("#dictShortcut").selectOption("custom");
+  await expect(box.locator("#dictKeysBox")).not.toHaveClass(/hide/);
+  await box.locator("#dictKeys").fill("fn + K");
+  await expect(box.locator("#dictLine")).toHaveText("Press fn + K, then speak. Text lands here.");
+
+  await box.locator('[data-act="dictate"]').click();
+  await expect(card.locator("#micNote")).toContainText("Press fn + K, then speak.");
+
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
+  expect(saved.prefs.speech).toMatchObject({ shortcut: "custom", keys: "fn + K" });
+
+  // And it is the same choice Settings holds, filled in and ready to change.
+  await card.locator('[data-act="cancel"]').first().click();
+  await page.locator('#bmq-host [data-act="settings"]').click();
+  await expect(host(page).locator("#setShortcut")).toHaveValue("custom");
+  await expect(host(page).locator("#setKeys")).toHaveValue("fn + K");
+});
+
+test("custom with nothing typed says the only true thing left", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { speech: { shortcut: "custom", keys: "" } } }, local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+  await expect(card.locator("#micNote")).toContainText("Start your system's dictation, then speak.");
+});
+
+test("pressing Got it settles the question, whatever was on screen", async ({ demo, seed, worker }) => {
+  await seed({ local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  // Nothing touched: the card still counts as answered, so it stops asking.
+  await card.locator(".mic").click();
+  await host(page).locator('.modal [data-act="dictate"]').click();
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
+  expect(saved.prefs.speech.shortcut).toBeTruthy();
+
+  await card.locator(".mic").click();
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+});
+
 test("a shortcut that means nothing on this machine falls back to its default", async ({ demo, seed }) => {
   // prefs are synced, so a Mac shortcut can arrive on a Windows box and the
   // other way round. Whatever this platform cannot offer, it does not say.

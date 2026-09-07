@@ -58,6 +58,11 @@
   does and asks which shortcut is yours, with the line changing as you pick.
   After that the mic goes straight to the field, and "Not these keys?" under it
   opens the card again. Settings → Voice holds the same choice.
+- The presets are only what a system ships with, so the last one is a field:
+  pick "Some other keys" and type what you actually press — fn + K, Ctrl + Alt
+  + D, whatever it is — and that is what the line says back. Typed rather than
+  recorded, because the fn key sends no keystroke a browser can catch, and it
+  is the commonest answer of all.
 - The first note you write says how to dictate without being asked, once, so it
   is possible to find out at all. After that the line only appears when the mic
   is pressed, and goes as soon as you type or after six seconds.

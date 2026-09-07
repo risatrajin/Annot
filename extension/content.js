@@ -123,16 +123,22 @@
     rightCommand: { name: "Press Right Command twice", line: "Press Right Command twice, then speak. Text lands here." },
     bothCommands: { name: "Press both Command keys", line: "Press both Command keys, then speak. Text lands here." },
     winH: { name: "Press Win + H", line: "Press Win + H, then speak. Text lands here." },
-    other: { name: "Something else — I start it myself", line: "Start your system's dictation, then speak. Text lands here." },
+    // The presets are the ones a system offers out of the box. A shortcut can
+    // be anything — fn + K, Ctrl + Alt + D, a key on a foot pedal — so the
+    // last option is a field, not a dead end. Typing the keys is what is
+    // asked for rather than pressing them: macOS's own default is fn, and the
+    // fn key sends no keydown at all, so a recorder would fail on exactly the
+    // most common answer.
+    custom: { name: "Some other keys — I'll type them", line: null },
   };
   // What each platform can be asked. A choice made on one machine follows the
   // reviewer to the other through sync, where it may make no sense — a Mac
   // shortcut on a Windows box — so the list is also what makes a stored choice
   // valid here.
   const PLATFORM_SHORTCUTS = {
-    mac: ["fn", "control", "rightCommand", "bothCommands", "other"],
-    windows: ["winH", "other"],
-    other: ["other"],
+    mac: ["fn", "control", "rightCommand", "bothCommands", "custom"],
+    windows: ["winH", "custom"],
+    other: ["custom"],
   };
   const HINT_MS = 6000;
 
@@ -151,7 +157,15 @@
     return here.includes(chosen) ? chosen : here[0];
   }
 
-  const dictationHint = () => SHORTCUTS[shortcutId()].line;
+  /** The line under the field: a preset's own words, or the reviewer's. */
+  function dictationHint() {
+    const id = shortcutId();
+    if (id !== "custom") return SHORTCUTS[id].line;
+    const keys = (prefs.speech?.keys || "").trim();
+    // Nothing typed yet is not a shortcut anyone can follow, so it says the
+    // only true thing left: start it however you start it.
+    return keys ? `Press ${keys}, then speak. Text lands here.` : "Start your system's dictation, then speak. Text lands here.";
+  }
   /** Whether the reviewer has ever said which shortcut is theirs. */
   const shortcutKnown = () => PLATFORM_SHORTCUTS[platformKind()].includes(prefs.speech?.shortcut);
 
@@ -181,6 +195,10 @@
       <p class="lede">BMQ records nothing and asks for no microphone. Your computer does the listening and types into the note — the same as if you had typed it.</p>
       ${options.length > 1 ? `<label for="dictShortcut">How you start dictation</label>
       <select id="dictShortcut">${options.map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>` : ""}
+      <div id="dictKeysBox" class="${shortcutId() === "custom" ? "" : "hide"}">
+        <label for="dictKeys">Which keys?</label>
+        <input type="text" id="dictKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
+      </div>
       <p class="outcome" id="dictLine">${esc(dictationHint())}</p>
       <p class="fine">${esc(where)}</p>
       <button class="btn-p" type="button" data-act="dictate">Got it</button>
@@ -196,13 +214,32 @@
       onDone?.();
     });
 
+    const keysBox = $("#dictKeysBox", m);
+    const keys = $("#dictKeys", m);
+    const redraw = () => $("#dictLine", m).textContent = dictationHint();
+
     // The line under the picker is the answer to it, so it changes with it.
     $("#dictShortcut", m)?.addEventListener("change", async (e) => {
+      keysBox.classList.toggle("hide", e.target.value !== "custom");
       await savePrefs({ speech: { shortcut: e.target.value } });
-      $("#dictLine", m).textContent = dictationHint();
+      redraw();
+      if (e.target.value === "custom") keys.focus();
+    });
+    // Typed, not recorded: sync storage counts writes, so the keystrokes are
+    // let go of before one is spent.
+    let typing = null;
+    keys.addEventListener("input", () => {
+      clearTimeout(typing);
+      typing = setTimeout(async () => { await savePrefs({ speech: { keys: keys.value.trim() } }); redraw(); }, 400);
     });
     $('[data-act="close"]', m).onclick = close;
-    $('[data-act="dictate"]', m).onclick = close;
+    $('[data-act="dictate"]', m).onclick = async () => {
+      clearTimeout(typing);
+      // Whatever is on screen is the answer, including the one nobody touched:
+      // pressing this is what settles it, so the card stops asking.
+      await savePrefs({ speech: { shortcut: shortcutId(), keys: keys.value.trim() } });
+      close();
+    };
   }
 
 
@@ -226,7 +263,7 @@
   let connected = false;
   let destContainer = "";
   // Preferences from background.js. The API key is never among them.
-  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { shortcut: "" }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
+  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { shortcut: "", keys: "" }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
   let providers = [];
   const liveStatus = new Map();
 
@@ -1733,12 +1770,16 @@
         </div>
       </section>
 
-      ${PLATFORM_SHORTCUTS[platformKind()].length > 1 ? `<section class="sec">
+      <section class="sec">
         <h3>Voice</h3>
         <label for="setShortcut">How you start dictation</label>
         <select id="setShortcut">${PLATFORM_SHORTCUTS[platformKind()].map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>
+        <div id="setKeysBox" class="${shortcutId() === "custom" ? "" : "hide"}">
+          <label for="setKeys">Which keys?</label>
+          <input type="text" id="setKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
+        </div>
         <p class="fine">The mic in a note does not record: your computer does the listening, and BMQ never sees the audio. It only reminds you which keys start it — and only you can know which those are, so if the reminder is wrong, correct it here. ${platformKind() === "mac" ? "The real answer is in System Settings → Keyboard → Dictation, next to Shortcut." : "The real answer is in your system's keyboard settings."}</p>
-      </section>` : ""}
+      </section>
 
       <section class="sec">
         <h3>Destinations</h3>
@@ -1880,7 +1921,16 @@
         openSettings();
       },
     }));
-    $("#setShortcut", m)?.addEventListener("change", (e) => savePrefs({ speech: { shortcut: e.target.value } }));
+    $("#setShortcut", m)?.addEventListener("change", async (e) => {
+      $("#setKeysBox", m).classList.toggle("hide", e.target.value !== "custom");
+      await savePrefs({ speech: { shortcut: e.target.value } });
+      if (e.target.value === "custom") $("#setKeys", m).focus();
+    });
+    let typedKeys = null;
+    $("#setKeys", m)?.addEventListener("input", (e) => {
+      clearTimeout(typedKeys);
+      typedKeys = setTimeout(() => savePrefs({ speech: { keys: e.target.value.trim() } }), 400);
+    });
     wireSwitch(m, "setAuto", (on) => savePrefs({ destinations: { autoSend: on } }));
 
     // ---- reports ----
