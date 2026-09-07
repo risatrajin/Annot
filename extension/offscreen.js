@@ -20,6 +20,10 @@ let recorder = null;
 let stream = null;
 let chunks = [];
 let capped = null;
+// A recording that hit the ceiling, closed off and waiting to be collected.
+// The ceiling has to actually stop the microphone: a note nobody comes back
+// for would otherwise hold it open until the document itself is closed.
+let pending = null;
 
 /**
  * Whether this origin already has the microphone. "prompt" means nobody has
@@ -46,8 +50,35 @@ function tearDown() {
   recorder = null;
 }
 
+/** Everything the finished recording is, as something a message can carry. */
+async function packageUp(rec) {
+  const type = rec.mimeType || "audio/webm";
+  const blob = new Blob(chunks, { type });
+  chunks = [];
+  if (!blob.size) return { ok: false, code: "silence" };
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  // The mime type carries codec parameters the providers do not want.
+  return { ok: true, base64, mime: type.split(";")[0], bytes: blob.size };
+}
+
+/** Stops the recorder and waits for the last of the audio to arrive. */
+async function closeOff(rec) {
+  const done = new Promise((resolve) => { rec.onstop = resolve; });
+  try { rec.stop(); } catch { /* already stopping */ }
+  await done;
+  return packageUp(rec);
+}
+
 async function start() {
-  if (recorder) return { ok: true }; // already listening
+  // One microphone, one recording. A second note asking for it would
+  // otherwise be handed the first one's audio when it pressed stop.
+  if (recorder) return { ok: false, code: "busy" };
+  pending = null;
   const state = await micState();
   if (state === "prompt") return { ok: false, code: "need-permission" };
   if (state === "denied") return { ok: false, code: "denied" };
@@ -71,32 +102,26 @@ async function start() {
   }
   recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
   recorder.start();
-  // The page is told, so its mic can stop pulsing at the same moment.
-  capped = setTimeout(() => chrome.runtime.sendMessage({ from: "offscreen", type: "voice-capped" }).catch(() => {}), MAX_MS);
+  capped = setTimeout(async () => {
+    const rec = recorder;
+    if (!rec) return;
+    // Closed off, not thrown away: two minutes of a note is still the note.
+    pending = await closeOff(rec);
+    tearDown();
+    chrome.runtime.sendMessage({ from: "offscreen", type: "voice-capped" }).catch(() => {});
+  }, MAX_MS);
   return { ok: true };
 }
 
-/** Stops, and hands back what was said as base64 — a blob cannot cross a message. */
+/** Hands back what was said as base64 — a blob cannot cross a message. */
 async function stop() {
+  // A recording the ceiling already closed off is collected as it stands.
+  if (pending) { const out = pending; pending = null; return out; }
   if (!recorder) return { ok: false, code: "idle" };
   const rec = recorder;
-  const done = new Promise((resolve) => { rec.onstop = resolve; });
-  try { rec.stop(); } catch { /* already stopping */ }
-  await done;
-  const type = rec.mimeType || "audio/webm";
-  const blob = new Blob(chunks, { type });
-  chunks = [];
+  const out = await closeOff(rec);
   tearDown();
-  if (!blob.size) return { ok: false, code: "silence" };
-
-  const base64 = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-  // The mime type carries codec parameters the providers do not want.
-  return { ok: true, base64, mime: type.split(";")[0], bytes: blob.size };
+  return out;
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
@@ -105,7 +130,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     switch (msg.type) {
       case "voice-start": return reply(await start());
       case "voice-stop": return reply(await stop());
-      case "voice-cancel": { try { recorder?.stop(); } catch { /* fine */ } chunks = []; tearDown(); return reply({ ok: true }); }
+      case "voice-cancel": { try { recorder?.stop(); } catch { /* fine */ } chunks = []; pending = null; tearDown(); return reply({ ok: true }); }
+      // What the idle timer asks before it closes this document: a recording
+      // sends nothing while it runs, and quiet is not the same as finished.
+      case "voice-state": return reply({ ok: true, recording: !!recorder });
       default: return reply({ ok: false, error: "unknown message" });
     }
   })().catch((err) => { tearDown(); reply({ ok: false, code: "mic", name: err?.name || "AbortError" }); });

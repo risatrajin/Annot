@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Editing a note opens the card it was written in — one field, the labels and
+  priority in blue, the mic, and a black Save — rather than a form of its own
+  with a title box, a description box and rows of chips. Tidy is there, on the
+  one field.
+- On a note's card, who wrote it moved above the number, and resolving moved
+  out of it: that belongs to the list, where a reviewer works through notes one
+  after another. A note resolved there still says so on its card.
 - The picture in a note opens full window when you press it: fitted to the
   screen, its own pixels on a second press, arrows between the before and the
   after when there are two, and Escape or a press anywhere off it to close. A

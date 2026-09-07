@@ -38,7 +38,9 @@ test("the note opens on a second press, and reads as the design does", async ({ 
   await expect(card.locator(".d-meta .n")).toHaveText("#1");
   await expect(card.locator(".d-meta .tag.must")).toHaveText("# Must");
   await expect(card.locator(".d-meta .tag").last()).toHaveText("# Bug");
-  await expect(card.locator(".d-meta .who")).toContainText("Test Reviewer");
+  // Who wrote it sits above the number, not beside it.
+  await expect(card.locator(".d-who")).toContainText("Test Reviewer");
+  expect(await card.evaluate((c) => c.querySelector(".d-who").compareDocumentPosition(c.querySelector(".d-meta")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   await expect(card.locator("h4")).toHaveText("Headline is too long");
   await expect(card.locator(".d-desc")).toHaveText("Cut it to six words.");
   await expect(card.locator(".d-shot img")).toHaveCount(1);
@@ -63,7 +65,9 @@ test("the note opens on a second press, and reads as the design does", async ({ 
   expect(look.ico).toEqual([32, 32]);
   expect(look.pill).toEqual([102, 29]);
   expect(look.pillBg).toBe("rgb(0, 0, 0)");
-  expect(look.icons).toEqual(["del", "edit", "copyref", "resolve"]);
+  // Resolving a note belongs to the list, not to this card.
+  expect(look.icons).toEqual(["del", "edit", "copyref"]);
+  await expect(card.locator('[data-act="resolve"]')).toHaveCount(0);
 });
 
 test("every control on it does its job", async ({ demo, seed, worker, context, fake }) => {
@@ -72,11 +76,7 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "Headline is too long");
 
-  // Resolve, and it says who.
   let card = await open(page);
-  await card.locator('[data-act="resolve"]').click();
-  await expect(card.locator('[data-act="resolve"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(card.locator("#resWho")).toContainText("Resolved by Test Reviewer");
 
   // Copy reference.
   await card.locator('[data-act="copyref"]').click();
@@ -84,10 +84,9 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   // The reference is the note's number, what it is on, and where — not its title.
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("#1 · Heading");
 
-  // Edit opens the editor on this note.
+  // Edit opens the note back in the card it was written in.
   await card.locator('[data-act="edit"]').click();
-  const editor = host(page).locator(".card").first();
-  await expect(editor.locator("h4")).toHaveText("Edit #1");
+  const editor = host(page).locator(".card.compose").first();
   await expect(editor.locator("#t")).toHaveValue("Headline is too long");
   await editor.locator('[data-act="cancel"]').first().click();
 
@@ -111,7 +110,7 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
-  expect(saved[0].resolved).toBe(true);
+  expect(saved[0].title).toBe("Headline is too long");
 });
 
 test("a note sent onward links to it, and a note with nothing to show has no picture", async ({ demo, seed, worker }) => {

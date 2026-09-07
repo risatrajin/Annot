@@ -137,17 +137,16 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   await host(page).locator(".marker").first().click();
   await host(page).locator('.card [data-act="edit"]').click();
   const card = host(page).locator(".card");
-  await expect(card.locator("h4")).toHaveText("Edit #1");
-
-  // The editor opens on the note as it stands. An empty title here would be
-  // an edit that starts by deleting the work.
+  // Editing is writing again: the same card, in the same one field, with what
+  // was written already in it.
+  await expect(card).toHaveClass(/compose/);
   await expect(card.locator("#t")).toHaveValue("Headline is too long");
-  await expect(card.locator("#d")).toHaveValue("");
 
-  await card.locator("#t").fill("Headline is three words too long");
-  await card.locator("#d").fill("Cut it to six.");
-  await card.locator('.chip[data-p="must"]').click();
-  await card.locator('.chip[data-l="Copy"]').click();
+  await card.locator("#t").fill("Headline is three words too long\nCut it to six.");
+  await card.locator('[data-act="priority"]').click();
+  await card.locator('.note-menu [data-p="must"]').click();
+  await card.locator('[data-act="labels"]').click();
+  await card.locator('.note-menu [data-l="Copy"]').click();
   await card.locator('[data-act="save"]').click();
 
   // Back to the note, with the changes on it.
@@ -155,7 +154,7 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   await expect(card.locator(".d-meta .n")).toHaveText("#1");
   await expect(card.locator(".d-desc")).toHaveText("Cut it to six.");
   await expect(card.locator(".d-meta .tag.must")).toHaveText("# Must");
-  await expect(card.locator(".d-meta .who")).toContainText("edited");
+  await expect(card.locator(".d-who")).toContainText("edited");
   await expect(host(page).locator(".panel .item .t")).toHaveText("Headline is three words too long");
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
@@ -176,7 +175,7 @@ test("an editor that has been changed by no one closes without a question", asyn
   await host(page).locator(".marker").first().click();
   await host(page).locator('.card [data-act="edit"]').click();
   const card = host(page).locator(".card");
-  await expect(card.locator("h4")).toHaveText("Edit #1");
+  await expect(card.locator("#t")).toHaveValue("Headline is too long");
 
   // Nothing was touched, so there is nothing to throw away.
   await card.locator('[data-act="cancel"]').first().click();

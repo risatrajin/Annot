@@ -479,6 +479,7 @@ const OFFSCREEN_IDLE_MS = 60000;
 
 let opening = null;   // in-flight createDocument, so two presses make one document
 let idleTimer = null;
+let voiceTab = null;  // the tab whose note is being spoken into
 
 async function hasOffscreen() {
   const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
@@ -511,10 +512,23 @@ async function closeOffscreen() {
   try { await chrome.offscreen.closeDocument(); } catch { /* already gone */ }
 }
 
-/** A minute after the last word, the document goes — and the mic with it. */
+/**
+ * A minute after the last word, the document goes — and the mic with it. But
+ * a recording sends no messages while it runs, so the timer must not take
+ * "quiet" for "finished": it asks the document first. Asking rather than
+ * keeping a flag is what survives the service worker being shut down and
+ * woken by something else halfway through a recording.
+ */
+async function idleClose() {
+  if (!(await hasOffscreen())) return;
+  const state = await chrome.runtime.sendMessage({ to: "offscreen", type: "voice-state" }).catch(() => null);
+  if (state?.recording) return keepOffscreen(); // still being spoken into
+  await closeOffscreen();
+}
+
 function keepOffscreen() {
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { closeOffscreen(); }, OFFSCREEN_IDLE_MS);
+  idleTimer = setTimeout(idleClose, OFFSCREEN_IDLE_MS);
 }
 
 async function toOffscreen(message) {
@@ -659,11 +673,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "voice-start": {
         const started = await toOffscreen({ type: "voice-start" });
         if (started?.code === "need-permission") await askForMic();
+        // One microphone, one recording. The tab is remembered so the ceiling
+        // is reported to the note being spoken into rather than to whichever
+        // tab happens to be in front when it is reached.
+        if (started?.ok) voiceTab = sender.tab?.id ?? null;
         return sendResponse(started);
       }
       case "voice-stop": {
         if (!(await hasOffscreen())) return sendResponse({ ok: false, code: "idle" });
         const said = await toOffscreen({ type: "voice-stop" });
+        voiceTab = null;
         if (!said?.ok) return sendResponse(said);
         const prefs = await readPrefs();
         // The audio goes straight from here to the provider and is not kept:
@@ -671,15 +690,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return sendResponse({ ok: true, text: await transcribe(prefs.writing, CONFIG.writing, said) });
       }
       case "voice-cancel": {
+        voiceTab = null;
         if (await hasOffscreen()) await toOffscreen({ type: "voice-cancel" });
         return sendResponse({ ok: true });
       }
-      // The recorder hit its own ceiling; whichever tab is listening should
-      // stop looking like it still is.
+      // The recording hit its ceiling and was closed off. The note it belongs
+      // to is told, so it can ask for what was said rather than going on
+      // looking like it is still listening.
       case "voice-capped": {
-        if (sender.tab) return sendResponse({ ok: true });
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (tab) chrome.tabs.sendMessage(tab.id, { type: "voice-capped" }).catch(() => {});
+        keepOffscreen();
+        if (voiceTab !== null) chrome.tabs.sendMessage(voiceTab, { type: "voice-capped" }).catch(() => {});
         return sendResponse({ ok: true });
       }
       case "capture": {

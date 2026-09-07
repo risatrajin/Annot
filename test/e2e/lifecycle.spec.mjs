@@ -72,25 +72,23 @@ test("a note is resolved from the panel, and stays resolved", async ({ demo, see
   await expect(host(page).locator(".panel .sub")).not.toContainText("resolved");
 });
 
-test("the same check is on the note's detail, and says who resolved it", async ({ demo, seed }) => {
+test("a note resolved in the list says so on its own card", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
 
+  // Resolving is the list's job — a reviewer works through notes there, one
+  // after another — and the note's own card has no control for it.
   await host(page).locator(".marker").first().click();
-  const card = host(page).locator(".card");
-  // The check is the fourth of the round tools under the picture.
-  const check = card.locator('[data-act="resolve"]');
-  await expect(check).toHaveAttribute("aria-pressed", "false");
-  await expect(card.locator("#resWho")).toHaveText("");
+  await expect(host(page).locator(".card #resWho")).toHaveText("");
+  await expect(host(page).locator('.card [data-act="resolve"]')).toHaveCount(0);
+  await host(page).locator('.card [data-act="close"]').click();
 
-  await check.click();
-  await expect(check).toHaveAttribute("aria-pressed", "true");
-  await expect(card.locator("#resWho")).toContainText("Resolved by Test Reviewer");
-  await expect(check).toHaveAttribute("title", /reopen/);
-
-  // The panel behind it agrees.
+  await host(page).locator(".panel .item").first().locator(".tick").click();
   await expect(host(page).locator(".panel .item").first().locator(".tick")).toHaveAttribute("aria-pressed", "true");
+
+  await host(page).locator(".marker").first().click();
+  await expect(host(page).locator(".card #resWho")).toContainText("Resolved by Test Reviewer");
 });
 
 test("resolved notes carry a check into the report, and the header counts them", async ({ demo, seed }) => {

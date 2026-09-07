@@ -389,19 +389,17 @@ test("the editor has the same mic, and no first-time line of its own", async ({ 
   // The list opens the note; the note opens the editor.
   await host(page).locator(".panel .item .open").first().click();
   await host(page).locator('.card [data-act="edit"]').click();
-  const editor = host(page).locator(".card").first();
-  await expect(editor.locator("#d")).toBeVisible();
+  // The editor is the composer again, so it is the same one field.
+  const editor = host(page).locator(".card.compose").first();
+  await expect(editor.locator("#t")).toHaveValue("Something to edit");
   await expect(editor.locator("#micNote")).toHaveText("");
 
   await editor.locator(".mic").click();
   await expect(editor.locator("#micNote")).toContainText(/then speak|system's dictation/);
-  // The mic sits in the description, and dictation lands in it.
-  expect(await editor.evaluate((c) => c.getRootNode().activeElement?.id)).toBe("d");
-  await dictate(editor.locator("#d"), "Dictated into the description.");
+  expect(await editor.evaluate((c) => c.getRootNode().activeElement?.id)).toBe("t");
+  await dictate(editor.locator("#t"), "\nDictated into the description.");
   await expect(editor.locator("#micNote")).toHaveText("");
 
-  // The title came in with the note, so saving does not need it retyped.
-  await expect(editor.locator("#t")).toHaveValue("Something to edit");
   await editor.locator('[data-act="save"]').click();
   await expect
     .poll(() => worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]?.[0]?.desc)))
@@ -562,7 +560,7 @@ test("with a key that cannot hear, the card says which half is missing", async (
   await expect(host(page).locator(".modal .box")).toContainText("takes no audio, so the mic cannot record");
 });
 
-test("every provider is offered, and the ones that can hear are the ones that record", async ({ demo, seed, worker }) => {
+test("every provider is offered, and the ones that can hear are the ones that record", async ({ demo, seed, bg }) => {
   await seed();
   const page = await demo();
   await page.locator('#bmq-host [data-act="settings"]').click();
@@ -571,11 +569,14 @@ test("every provider is offered, and the ones that can hear are the ones that re
   const offered = await host(page).locator("#setProvider option").allTextContents();
   expect(offered).toEqual(["Anthropic", "OpenAI", "Google Gemini", "Groq", "Mistral", "Kimi (Moonshot)", "DeepSeek"]);
 
-  // Which of them take audio is the adapter's own answer, not a guess made in
+  // Which of them take audio is the provider's own answer, not a guess made in
   // the overlay: a key with the wrong provider must not offer a mic that fails.
-  const hears = await worker.evaluate(() => chrome.runtime.sendMessage({ type: "settings" }).then((s) => Object.fromEntries(s.providers.map((p) => [p.id, p.hears]))))
-    .catch(async () => null);
-  if (hears) expect(hears).toEqual({ anthropic: false, openai: true, google: true, groq: true, mistral: true, kimi: false, deepseek: false });
+  // Asked through an extension page, because a service worker's sendMessage
+  // does not reach its own listener — wrapping this in a catch is how the
+  // assertion silently stopped running.
+  const settings = await bg({ type: "settings" });
+  expect(Object.fromEntries(settings.providers.map((p) => [p.id, p.hears])))
+    .toEqual({ anthropic: false, openai: true, google: true, groq: true, mistral: true, kimi: false, deepseek: false });
 });
 
 test("Groq records into a note the same way OpenAI does", async ({ demo, seed, fake }) => {
@@ -601,4 +602,126 @@ test("Kimi tidies but does not listen, and says which", async ({ demo, seed }) =
   await card.locator(".mic").click();
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
   await expect(host(page).locator(".modal .box")).toContainText("Kimi (Moonshot) takes no audio");
+});
+
+
+// ---- what the audit found -------------------------------------------------
+// Every one of these was a way for a reviewer to speak and get nothing back.
+
+test("Add to list while still speaking writes down what was said first", async ({ demo, seed, worker }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+  // Pressing Add mid-sentence means "this is the note", not "throw it away".
+  await card.locator('[data-act="add"]').click();
+
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].title).toBe("The header is too big.");
+});
+
+test("a recording counts as unsaved work, so nothing closes over it", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+
+  // Nothing is typed, but something is being said: closing has to ask.
+  await card.locator('[data-act="cancel"]').first().click();
+  await expect(card).toContainText("Discard this note?");
+  await card.locator('[data-act="stay"]').click();
+
+  // And a route change leaves it standing rather than taking it away.
+  await page.evaluate(() => history.pushState({}, "", "/pricing"));
+  await expect(host(page).locator(".card")).toHaveCount(1);
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+});
+
+test("Escape does not close the card out from under words on their way back", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  await card.locator(".mic").click();
+  await card.locator(".mic").click(); // stop: the words are now in flight
+  // Whatever Escape does here, the words must land in a card that still exists.
+  await card.locator("#t").press("Escape");
+  await expect(card.locator("#t")).toHaveValue("The header is too big.");
+  await expect(host(page).locator(".card")).toHaveCount(1);
+});
+
+test("a second note cannot take the first one's microphone", async ({ demo, seed, context }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
+
+  // One microphone, one recording — a second tab is told so rather than being
+  // handed the first one's audio when it presses stop.
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.locator("#bmq-host .bar").waitFor();
+  await other.locator('[data-testid="hero-cta"]').click();
+  const second = other.locator("#bmq-host .card");
+  await second.locator(".mic").click();
+  await expect(second.locator("#micNote")).toContainText("Another note is already recording");
+  await expect(second.locator(".mic")).not.toHaveClass(/on/);
+  await other.close();
+});
+
+test("what the mic is doing is announced, not only shown", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  // A grey line nobody reads aloud is a grey line a screen reader user never
+  // learns about — the mic's whole state lives in this one element.
+  const live = card.locator("#micNote");
+  await expect(live).toHaveAttribute("role", "status");
+  await expect(live).toHaveAttribute("aria-live", "polite");
+  await card.locator(".mic").click();
+  await expect(live).toContainText("Listening…");
+});
+
+test("dictation stops at the same limit typing does", async ({ demo, seed }) => {
+  await seed(WITH_KEY);
+  const page = await demo();
+  const card = await compose(page);
+
+  // Right up against the field's own maximum, so the next words cannot fit.
+  await card.locator("#t").evaluate((el) => { el.value = "x".repeat(el.maxLength - 4); });
+  await card.locator(".mic").click();
+  await card.locator(".mic").click();
+
+  // The words arrive from the provider, so this waits for them rather than
+  // reading the field the instant the press returns.
+  await expect(card.locator("#micNote")).toContainText("as far as the note has room for");
+  const max = await card.locator("#t").evaluate((el) => el.maxLength);
+  expect(await card.locator("#t").inputValue()).toHaveLength(max);
+});
+
+test("a key added in another tab reaches this one", async ({ demo, seed, worker }) => {
+  await seed({ local: { hints: { dictation: 1 } } });
+  const page = await demo();
+  const card = await compose(page);
+
+  // Without a key the mic is a signpost.
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).not.toHaveClass(/on/);
+  await host(page).locator('.modal [data-act="close"]').click();
+
+  // The key arrives the way another tab's Settings would deliver it.
+  await worker.evaluate((key) => chrome.storage.sync.set({ prefs: { writing: { mode: "key", provider: "openai", key } } }), AI_KEY);
+
+  // The mic says what it has become before it is pressed: waiting on that is
+  // both the assertion and what makes this test deterministic.
+  await expect(card.locator(".mic")).toHaveAttribute("title", "Dictate");
+  await card.locator(".mic").click();
+  await expect(card.locator(".mic")).toHaveClass(/on/);
 });

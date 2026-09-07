@@ -395,8 +395,8 @@
     .card.detail .d-meta .tag { color: #666; }
     .card.detail .d-meta .tag.must { color: #a72027; } .card.detail .d-meta .tag.should { color: #454745; } .card.detail .d-meta .tag.nice { color: #2b7a3d; }
     .card.detail .d-meta .done { color: #2b7a3d; }
-    .card.detail .d-meta .who { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
-    .card.detail .d-meta .who .av, .card.detail .d-meta .who .av svg { width: 18px; height: 18px; border-radius: 50%; display: block; }
+    .card.detail .d-who { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
+    .card.detail .d-who .av, .card.detail .d-who .av svg { width: 18px; height: 18px; border-radius: 50%; display: block; }
     .card.detail .d-meta .out { font: 500 12px/16px var(--bmq-font); color: #0e0f0c; }
     .card.detail h4 { margin: 0; padding: 0; font: 600 18px/normal var(--bmq-font); color: #000; }
     .card.detail .d-desc { margin: 10px 0 0; white-space: pre-wrap; font: 400 13px/18px var(--bmq-font); color: rgba(0,0,0,.8); }
@@ -946,6 +946,10 @@
 
   // Another tab wrote. Take what it wrote rather than arguing with it.
   chrome.storage.onChanged.addListener((changes, area) => {
+    // Preferences are synced, so a key added in another tab — or on another
+    // machine — has to reach this one. Without it the mic goes on being a
+    // signpost here until the page is reloaded.
+    if (root && area === "sync" && changes.prefs) refreshSettings();
     if (!root || area !== "local" || !changes[KEY]) return;
     const next = Array.isArray(changes[KEY].newValue) ? changes[KEY].newValue : [];
     const json = canon(next);
@@ -2254,6 +2258,7 @@
   /** Re-reads what background.js knows and repaints. */
   async function refreshSettings() {
     takeSettings(await send({ type: "settings" }));
+    card?.repaintMic?.();
     render();
   }
 
@@ -2636,39 +2641,6 @@
   }
 
   /**
-   * The fields a note is written in — the same ones whether it is being
-   * written for the first time or edited afterwards.
-   */
-  function noteFields({ desc = false, priority = null, labels: chosen = [] } = {}) {
-    const list = [...new Set([...labels(), ...chosen])];
-    return `<label>Title</label><input type="text" id="t" placeholder="What should change?" maxlength="120">
-      <label>Description</label>
-      <div class="field" id="dField"><textarea id="d"${desc ? "" : ` placeholder="Why, and what you expected instead"`}></textarea></div>
-      <div class="microw"><span class="fine" id="micNote"></span></div>
-      <div class="tidy" id="tidyRow"></div>
-      <label>Priority</label><div class="chips">${PRIORITIES.map((p) => `<button type="button" class="chip" data-p="${p.id}" aria-pressed="${priority === p.id}">${p.name}</button>`).join("")}</div>
-      <label>Labels</label><div class="chips">${list.map((l) => `<button type="button" class="chip" data-l="${esc(l)}" aria-pressed="${chosen.includes(l)}">${esc(l)}</button>`).join("")}</div>
-      <p class="err" id="cardErr"></p>`;
-  }
-
-  /** Labels toggle freely; priority is one of three, or none. */
-  function wireChips(c) {
-    c.addEventListener("click", (e) => {
-      const label = e.target.closest("[data-l]");
-      if (label) label.setAttribute("aria-pressed", label.getAttribute("aria-pressed") !== "true");
-      const priority = e.target.closest("[data-p]");
-      if (priority) {
-        const on = priority.getAttribute("aria-pressed") !== "true";
-        $$("[data-p]", c).forEach((b) => b.setAttribute("aria-pressed", "false"));
-        priority.setAttribute("aria-pressed", on ? "true" : "false");
-      }
-    });
-  }
-
-  const chosenLabels = (c) => $$('[data-l][aria-pressed="true"]', c).map((b) => b.dataset.l);
-  const chosenPriority = (c) => $('[data-p][aria-pressed="true"]', c)?.dataset.p || null;
-
-  /**
    * The bargain every destructive step in the overlay makes: say what will be
    * lost, and offer both answers. Used by the composer, the editor, Disconnect
    * and "Remove everything".
@@ -2797,6 +2769,41 @@
     });
   }
 
+  /**
+   * The card a note is written in, and edited in: the Figma composer. One
+   * field — the first line is the title, the rest is the description — a
+   * toolbar of labels, priority and the mic, and one black button.
+   */
+  function noteCard({ element, embedded, action, tidy = false }) {
+    const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
+    return `
+      <div class="note-head">
+        <button class="note-grip" type="button" data-act="move" aria-label="Move this note card" title="Drag to move${element ? ` · on ${esc(element)}` : ""}"></button>
+        <button class="note-x" data-act="cancel" aria-label="Close">${icon("close")}</button>
+      </div>
+      <div class="note-tags" id="noteTags" hidden></div>
+      <div class="note-field" id="tField">
+        <textarea id="t" placeholder="What should change" maxlength="600"></textarea>
+      </div>
+      <div class="microw"><span class="fine" id="micNote" role="status" aria-live="polite"></span></div>
+      ${tidy ? `<div class="tidy" id="tidyRow"></div>` : ""}
+      <p class="err" id="cardErr"></p>
+      ${embedded === null || embedded === undefined ? "" : `<p class="note-embed">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(embedded) ? ` <a href="${esc(safeUrl(embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
+      <div class="note-tools">
+        <div class="note-icons">
+          <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
+          <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
+        </div>
+        <button class="add" type="button" data-act="${action.act}">${esc(action.label)}</button>
+      </div>`;
+  }
+
+  /** The one field, read the way the design means it: line one is the title. */
+  function splitNote(text) {
+    const [headline, ...rest] = String(text || "").split("\n");
+    return { title: (headline || "").trim().slice(0, 120), desc: rest.join("\n").trim() };
+  }
+
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1));
@@ -2805,31 +2812,15 @@
     if (d.fixed) ghost.hidden = true; // its page position is behind the wall
     ui.layer.appendChild(ghost);
     const mine = ghost;
-    const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
-    const c = el("div", "card compose", `
-      <div class="note-head">
-        <button class="note-grip" type="button" data-act="move" aria-label="Move this note card" title="Drag to move · on ${esc(d.element)}"></button>
-        <button class="note-x" data-act="cancel" aria-label="Close">${icon("close")}</button>
-      </div>
-      <div class="note-tags" id="noteTags" hidden></div>
-      <div class="note-field" id="tField">
-        <textarea id="t" placeholder="What should change" maxlength="600"></textarea>
-      </div>
-      <div class="microw"><span class="fine" id="micNote"></span></div>
-      <p class="err" id="cardErr"></p>
-      ${d.embedded === null || d.embedded === undefined ? "" : `<p class="note-embed">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(d.embedded) ? ` <a href="${esc(safeUrl(d.embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
-      <div class="note-tools">
-        <div class="note-icons">
-          <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
-          <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
-        </div>
-        <button class="add" type="button" data-act="add">Add to list</button>
-      </div>`);
+    const c = el("div", "card compose", noteCard({ element: d.element, embedded: d.embedded, action: { act: "add", label: "Add to list" } }));
     c.marker = mine;
     // Anything typed or picked counts as work worth keeping.
     // What was written, what was picked: all of it is work worth keeping.
     c.picked = { labels: [], priority: null };
-    c.dirty = () => !!($("#t", c).value.trim() || c.picked.labels.length || c.picked.priority);
+    // A recording in flight is work worth keeping too: without this, a route
+    // change closes the card and a click on Add saves the note without the
+    // words that were being spoken into it.
+    c.dirty = () => !!($("#t", c).value.trim() || c.picked.labels.length || c.picked.priority || c.voiceBusy?.());
     wireMic(c, "t", { first: true });
     wireNoteMenus(c);
     wireGrip(c);
@@ -2856,12 +2847,12 @@
     }
     $('[data-act="add"]', c).onclick = submit;
     async function submit() {
+      // Pressing Add while still speaking means "this is the note" — so what
+      // was said is written down first, rather than thrown away with the card.
+      await c.finishVoice?.();
       // One field, the way the design has it: the first line is the line the
       // team reads, and anything under it is the detail.
-      const written = $("#t", c).value.trim();
-      const [headline, ...rest] = written.split("\n");
-      const title = (headline || "").trim().slice(0, 120);
-      const desc = rest.join("\n").trim();
+      const { title, desc } = splitNote($("#t", c).value);
       if (!title) {
         // Silence here read as a broken button. Say what is missing.
         $("#cardErr", c).textContent = "Say what should change, and this is a note.";
@@ -3007,7 +2998,10 @@
     // arrive while the first is still in the air. `turn` is what a press
     // holds on to: anything that comes back holding an old one has been
     // superseded and says nothing.
-    let listening = false, turn = 0, inFlight = null;
+    // `writing` is the only state that must outlive a press: words already
+    // spoken and on their way back from the provider. A start still in the
+    // air is not that — cancelling it loses nothing.
+    let listening = false, writing = false, turn = 0, inFlight = null;
 
     const trouble = (text) => {
       note.className = "fine warn";
@@ -3017,10 +3011,18 @@
     };
     /** What the reviewer said, added after whatever they had already written. */
     const write = (said) => {
+      // The card can have gone while the words were still travelling. Nothing
+      // to write into, and nowhere to put them.
+      if (!field.isConnected) return false;
       const gap = field.value && !/\s$/.test(field.value) ? " " : "";
-      field.value += gap + said;
+      const room = field.maxLength > 0 ? field.maxLength - field.value.length - gap.length : Infinity;
+      // Typing stops at the limit, so speaking has to as well — a note that
+      // is quietly longer than the field allows is a note the field lied about.
+      const kept = room >= said.length ? said : said.slice(0, Math.max(0, room));
+      field.value += gap + kept;
       field.dispatchEvent(new Event("input", { bubbles: true }));
       field.focus({ preventScroll: true });
+      return kept.length === said.length;
     };
 
     async function record() {
@@ -3036,6 +3038,7 @@
       if (r?.ok) { note.className = "fine live"; note.textContent = "Listening… press the mic again to stop."; return; }
       listening = false;
       paintMic("off");
+      if (r?.code === "busy") return trouble("Another note is already recording. Finish that one first.");
       if (r?.code === "need-permission") return trouble("BMQ opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.");
       if (r?.code === "denied") return trouble("BMQ does not have the microphone. Open brave://extensions or chrome://extensions → BMQ → Details → Site settings → Microphone, set it to Allow, then press the mic again.");
       trouble(r?.error || `Could not open the microphone${r?.name ? ` (${r.name})` : ""}.`);
@@ -3044,23 +3047,47 @@
     async function transcribeIt() {
       const mine = ++turn;
       listening = false;
+      writing = true;
       paintMic("busy");
       note.className = "fine live";
       note.textContent = "Writing down what you said…";
-      const r = await send({ type: "voice-stop" });
-      if (mine !== turn) return; // thrown away while it was being written down
-      paintMic("off");
-      if (r?.ok) { note.textContent = ""; note.className = "fine"; return write(r.text); }
-      if (r?.code === "silence") return trouble("Nothing was recorded. Press the mic and speak again.");
-      if (r?.code === "idle") { note.textContent = ""; return; }
-      trouble(r?.error || `${providerName()} could not write that down.`);
+      // `writing` is held until the words are actually in the field, not until
+      // the reply arrives: the gap between the two was wide enough for an
+      // Escape to close the card a moment before they landed.
+      try {
+        const r = await send({ type: "voice-stop" });
+        if (mine !== turn) return; // thrown away while it was being written down
+        paintMic("off");
+        if (r?.ok) {
+          note.textContent = "";
+          note.className = "fine";
+          if (!write(r.text)) trouble("Written down as far as the note has room for.");
+          return;
+        }
+        if (r?.code === "silence") return trouble("Nothing was recorded. Press the mic and speak again.");
+        if (r?.code === "idle") return trouble("That recording is no longer there. Press the mic and speak again.");
+        trouble(r?.error || `${providerName()} could not write that down.`);
+      } finally {
+        writing = false;
+      }
     }
 
     // The recorder has its own ceiling; when it hits it, this stops looking
     // like it is still listening and writes down what it got.
+    // The ceiling closed the recording off; collect it rather than going on
+    // looking like the microphone is still open.
     c.voiceCapped = () => { if (listening) press(); };
+    /** Spoken but not yet written into the note. */
+    c.voiceBusy = () => listening || writing;
+    // A key arriving from another tab changes what this button is. Saying so
+    // is the difference between a mic that has quietly become a recorder and
+    // one the reviewer still believes is a signpost.
+    c.repaintMic = () => { if (!listening && !writing) paintMic("off"); };
+    /** Stops a recording. A transcription already in flight is left to land. */
     c.stopVoice = () => {
-      if (!listening) return false;
+      // Escape must not close the card out from under words that are on their
+      // way back: consumed, and the card stands until they arrive.
+      if (!listening) return writing;
       turn++;
       listening = false;
       paintMic("off");
@@ -3069,12 +3096,23 @@
       send({ type: "voice-cancel" });
       return true;
     };
+    /** Whatever is in flight, finished — so a note can be saved with it in. */
+    c.finishVoice = async () => {
+      if (listening) await press();
+      if (inFlight) await inFlight.catch(() => {});
+    };
 
     /** One press, after whatever the last one is still doing. */
     function press() {
       const next = () => (listening ? transcribeIt() : record());
-      inFlight = (inFlight ? inFlight.then(next, next) : next()).finally(() => { inFlight = null; });
-      return inFlight;
+      // Only the newest press may declare the queue empty. Clearing it
+      // unconditionally let an older one finish and report "nothing in
+      // flight" while a transcription was still on its way back — which is
+      // how Escape closed the card out from under the words.
+      const mine = (inFlight ? inFlight.then(next, next) : next())
+        .finally(() => { if (inFlight === mine) inFlight = null; });
+      inFlight = mine;
+      return mine;
     }
 
     mic.onclick = () => {
@@ -3227,13 +3265,13 @@
     const before = safeShot(it.screenshot), after = safeShot(it.after);
     const c = el("div", "card detail", `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
       <div class="d-head">
+        <div class="d-who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</div>
         <div class="d-meta">
           <span class="n">#${i}</span>
           ${it.priority ? `<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>` : ""}
           ${it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`).join("")}
           <span id="resWho" class="done">${it.resolved ? `✓ Resolved by ${esc(it.resolvedBy || "someone")}` : ""}</span>
           ${it.sent?.url ? `<a class="out" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">In ${esc(dest.name)} ↗</a>` : ""}
-          <span class="who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</span>
         </div>
         <h4>${esc(it.title)}</h4>
         ${it.desc ? `<p class="d-desc">${esc(it.desc)}</p>` : ""}
@@ -3248,7 +3286,6 @@
           ${ico("del", "delete-02", "Remove this note")}
           ${ico("edit", "pen-line", "Edit this note")}
           ${ico("copyref", "copy-01", "Copy reference")}
-          ${ico("resolve", "check", it.resolved ? "Resolved — press to reopen" : "Mark as resolved", !!it.resolved)}
         </div>
         <button class="d-retake" type="button" data-act="retake">${it.after ? "Retake again" : "Retake"}</button>
       </div>
@@ -3287,16 +3324,6 @@
         out.className = "fine";
         out.textContent = text;
       }
-    };
-    $('[data-act="resolve"]', c).onclick = async (e) => {
-      // Held before the await: currentTarget is only the button while the
-      // event is being dispatched, and null by the time the write comes back.
-      const btn = e.currentTarget;
-      const done = await toggleResolved(it);
-      btn.setAttribute("aria-pressed", String(done));
-      btn.title = done ? "Resolved — press to reopen" : "Mark as resolved";
-      btn.setAttribute("aria-label", btn.title);
-      $("#resWho", c).textContent = done ? `✓ Resolved by ${it.resolvedBy || "someone"}` : "";
     };
   }
 
@@ -3416,33 +3443,53 @@
    * the ones that describe where it was written: the element, the picture and
    * the position stay as they were, because they are a record of the moment.
    */
+  /**
+   * Editing is writing again: the same card the note was written in, with what
+   * was written already in it. It used to be a form — a title field, a
+   * description field, rows of chips — which is a second design for one thing.
+   */
   function openEditor(it) {
     closeCard();
-    const where = locate(it), i = numberOf(it);
-    const c = el("div", "card", `<button class="x" data-act="cancel" aria-label="Close">✕</button>
-      <h4>Edit #${i}</h4>
-      ${noteFields({ desc: true, priority: it.priority, labels: it.labels })}
-      ${it.sent ? `<p class="fine">Edited here only. The ${esc(dest.words.item || "note")} already in ${esc(dest.name)} keeps what was sent.</p>` : ""}
-      <div class="actions"><button class="btn-p" data-act="save">Save</button><button class="btn-s" data-act="cancel">Cancel</button></div>`);
+    const where = locate(it);
+    const c = el("div", "card compose", noteCard({
+      element: it.element, embedded: undefined,
+      action: { act: "save", label: "Save" }, tidy: true,
+    }));
 
-    // Filled rather than templated, so nothing has to be escaped twice — and
-    // so the editor opens on the note as it stands, which is what "edit" means.
-    $("#t", c).value = it.title || "";
-    $("#d", c).value = it.desc || "";
+    // Filled rather than templated, so nothing has to be escaped twice.
+    $("#t", c).value = [it.title || "", it.desc || ""].filter(Boolean).join("\n");
     c.note = it;
-    c.dirty = () => $("#t", c).value.trim() !== it.title
-      || $("#d", c).value.trim() !== (it.desc || "")
-      || chosenPriority(c) !== (it.priority || null)
-      || chosenLabels(c).join("|") !== it.labels.join("|");
-    wireTidy(c);
-    wireMic(c);
+    c.picked = { labels: [...(it.labels || [])], priority: it.priority || null };
+    const was = { title: it.title || "", desc: it.desc || "", labels: (it.labels || []).join("|"), priority: it.priority || null };
+    c.dirty = () => {
+      if (c.voiceBusy?.()) return true; // spoken, not written down yet
+      const { title, desc } = splitNote($("#t", c).value);
+      return title !== was.title || desc !== was.desc
+        || c.picked.labels.join("|") !== was.labels || (c.picked.priority || null) !== was.priority;
+    };
+    if (it.sent) {
+      const note = $("#micNote", c);
+      note.textContent = `Edited here only. The ${dest.words.item || "note"} already in ${dest.name} keeps what was sent.`;
+    }
+
+    wireMic(c, "t");
+    wireTidy(c, "t");
+    wireNoteMenus(c);
+    wireGrip(c);
     if (where.elsewhere) place(c, innerWidth / 2, innerHeight / 2, { fixed: true });
     else place(c, where.x, where.y);
     // preventScroll: the page must not jump because a card took the focus.
-    setTimeout(() => $("#t", c).focus({ preventScroll: true }), 0);
+    setTimeout(() => {
+      const f = $("#t", c);
+      f.focus({ preventScroll: true });
+      f.setSelectionRange(f.value.length, f.value.length);
+    }, 0);
 
-    wireChips(c);
-    c.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") leave(); if ((e.metaKey || e.ctrlKey) && e.key === "Enter") save(); });
+    c.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape" && !closeNoteMenu(c)) leave();
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") save();
+    });
     $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => leave());
     $('[data-act="save"]', c).onclick = save;
 
@@ -3452,26 +3499,27 @@
       if (!c.dirty()) return openDetail(it);
       askFirst(c, {
         question: "Throw away these changes?", yes: "Throw away", no: "Keep editing",
-        before: $(".actions", c),
+        before: $(".note-tools", c),
         onYes: () => { c.dirty = () => false; openDetail(it); },
       });
     }
 
     async function save() {
-      const title = $("#t", c).value.trim();
+      await c.finishVoice?.();
+      const { title, desc } = splitNote($("#t", c).value);
       if (!title) {
-        $("#cardErr", c).textContent = "A title is the line the team reads first. Add one.";
+        $("#cardErr", c).textContent = "Say what should change, and this is a note.";
         $("#t", c).focus();
         return;
       }
       it.title = title;
-      it.desc = $("#d", c).value.trim();
-      it.labels = chosenLabels(c);
-      it.priority = chosenPriority(c);
+      it.desc = desc;
+      it.labels = c.picked.labels.slice();
+      it.priority = c.picked.priority;
       it.edited = Date.now();
       c.dirty = () => false;
-      const { title: t, desc, labels: ls, priority, edited } = it;
-      await commit(editing(it.id, (n) => ({ ...n, title: t, desc, labels: ls, priority, edited })));
+      const { title: t, desc: dsc, labels: ls, priority, edited } = it;
+      await commit(editing(it.id, (n) => ({ ...n, title: t, desc: dsc, labels: ls, priority, edited })));
       render();
       openDetail(current(it));
       toast("Note updated.");
