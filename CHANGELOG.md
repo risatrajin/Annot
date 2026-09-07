@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Pressing a marker again opens the note in its own design: 372 wide with 10px
+  corners, the note's number and its labels over the title, the picture it was
+  written with, and one row of actions — remove, edit, copy the reference, mark
+  it resolved, and Retake as the black pill on the right. Everything the old
+  card could do it still does; the buttons became the icons from the design,
+  and resolved is now the check among them rather than a checkbox.
 - A marker that is not sure where it belongs is muted, not dashed. The dashed
   border read as a cog on a 30px circle, and as a broken one inside a device
   frame, where the wall scales it down.

@@ -79,9 +79,15 @@ test("the same check is on the note's detail, and says who resolved it", async (
 
   await host(page).locator(".marker").first().click();
   const card = host(page).locator(".card");
-  await expect(card.locator("#resWho")).toHaveText("Mark as resolved");
-  await card.locator("#res").check();
+  // The check is the fourth of the round tools under the picture.
+  const check = card.locator('[data-act="resolve"]');
+  await expect(check).toHaveAttribute("aria-pressed", "false");
+  await expect(card.locator("#resWho")).toHaveText("");
+
+  await check.click();
+  await expect(check).toHaveAttribute("aria-pressed", "true");
   await expect(card.locator("#resWho")).toContainText("Resolved by Test Reviewer");
+  await expect(check).toHaveAttribute("title", /reopen/);
 
   // The panel behind it agrees.
   await expect(host(page).locator(".panel .item").first().locator(".tick")).toHaveAttribute("aria-pressed", "true");

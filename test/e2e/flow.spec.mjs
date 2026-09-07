@@ -105,7 +105,7 @@ test("the composer and the detail card both close from their ✕", async ({ demo
 
   await host.locator(".marker").first().click();
   await expect(host.locator(".card")).toBeVisible();
-  await host.locator(".card .x").click();
+  await host.locator('.card [data-act="close"]').click();
   await expect(host.locator(".card")).toHaveCount(0);
   // Closing a detail card must not delete the note it was showing.
   await expect(host.locator(".panel .item")).toHaveCount(1);

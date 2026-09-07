@@ -1,0 +1,138 @@
+// A second press on a marker opens the note itself: the card from Figma
+// 65-1727. 372 wide with 10px corners, the number and labels over the title,
+// the picture it was written with, and one row — remove, edit, copy, resolve,
+// and Retake as the black pill.
+
+import { test, expect } from "../fixtures.mjs";
+
+const host = (p) => p.locator("#bmq-host");
+
+/** A note with everything on it: labels, a priority, a description. */
+async function write(page, target, title, { desc = "", label = "Bug", priority = "must" } = {}) {
+  await page.locator(target).click();
+  const card = host(page).locator(".card");
+  await card.locator("#t").fill(desc ? `${title}\n${desc}` : title);
+  await card.locator('[data-act="labels"]').click();
+  await card.locator(`.note-menu [data-l="${label}"]`).click();
+  await card.locator('[data-act="priority"]').click();
+  await card.locator(`.note-menu [data-p="${priority}"]`).click();
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+}
+
+/** The card a second press on the marker opens. */
+async function open(page) {
+  await host(page).locator(".marker").first().click();
+  const card = host(page).locator(".card.detail");
+  await expect(card).toBeVisible();
+  return card;
+}
+
+test("the note opens on a second press, and reads as the design does", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long", { desc: "Cut it to six words." });
+  const card = await open(page);
+
+  // The number and what it was tagged with sit over the title.
+  await expect(card.locator(".d-meta .n")).toHaveText("#1");
+  await expect(card.locator(".d-meta .tag.must")).toHaveText("# Must");
+  await expect(card.locator(".d-meta .tag").last()).toHaveText("# Bug");
+  await expect(card.locator(".d-meta .who")).toContainText("Test Reviewer");
+  await expect(card.locator("h4")).toHaveText("Headline is too long");
+  await expect(card.locator(".d-desc")).toHaveText("Cut it to six words.");
+  await expect(card.locator(".d-shot img")).toHaveCount(1);
+
+  // The measurements are the design's own.
+  const look = await card.evaluate((c) => {
+    const px = (n, p) => parseFloat(getComputedStyle(n)[p]);
+    const ico = c.querySelector('[data-act="del"]');
+    const pill = c.querySelector(".d-retake");
+    return {
+      width: px(c, "width"), radius: px(c, "borderTopLeftRadius"),
+      shot: px(c.querySelector(".d-shot"), "height"),
+      ico: [px(ico, "width"), px(ico, "height")],
+      pill: [px(pill, "minWidth"), px(pill, "height")],
+      pillBg: getComputedStyle(pill).backgroundColor,
+      icons: [...c.querySelectorAll(".d-icons .d-ico")].map((b) => b.dataset.act),
+    };
+  });
+  expect(look.width).toBe(372);
+  expect(look.radius).toBe(10);
+  expect(look.shot).toBe(202);
+  expect(look.ico).toEqual([32, 32]);
+  expect(look.pill).toEqual([102, 29]);
+  expect(look.pillBg).toBe("rgb(0, 0, 0)");
+  expect(look.icons).toEqual(["del", "edit", "copyref", "resolve"]);
+});
+
+test("every control on it does its job", async ({ demo, seed, worker, context, fake }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: fake.url });
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  // Resolve, and it says who.
+  let card = await open(page);
+  await card.locator('[data-act="resolve"]').click();
+  await expect(card.locator('[data-act="resolve"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(card.locator("#resWho")).toContainText("Resolved by Test Reviewer");
+
+  // Copy reference.
+  await card.locator('[data-act="copyref"]').click();
+  await expect(card.locator("#refOut")).toHaveText("Copied.");
+  // The reference is the note's number, what it is on, and where — not its title.
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("#1 · Heading");
+
+  // Edit opens the editor on this note.
+  await card.locator('[data-act="edit"]').click();
+  const editor = host(page).locator(".card").first();
+  await expect(editor.locator("h4")).toHaveText("Edit #1");
+  await expect(editor.locator("#t")).toHaveValue("Headline is too long");
+  await editor.locator('[data-act="cancel"]').first().click();
+
+  // Retake takes a second picture and shows both.
+  card = host(page).locator(".card.detail");
+  await card.locator('[data-act="retake"]').click();
+  await expect(card.locator(".d-shot .shots")).toHaveClass(/two/, { timeout: 15_000 });
+  await expect(card.locator(".d-shot figcaption")).toHaveText(["Before", "After"]);
+  await expect(card.locator('[data-act="retake"]')).toHaveText("Retake again");
+
+  // ✕ closes it and keeps the note.
+  await card.locator('[data-act="close"]').click();
+  await expect(host(page).locator(".card")).toHaveCount(0);
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  // Remove takes the note away, with the undo the panel has always offered.
+  card = await open(page);
+  await card.locator('[data-act="del"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  await expect(host(page).locator(".panel #hint")).toContainText("Note removed.");
+  await host(page).locator('.panel #hint [data-act="undo"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].resolved).toBe(true);
+});
+
+test("a note sent onward links to it, and a note with nothing to show has no picture", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  // As if it had been sent, and its picture had been refused.
+  await worker.evaluate(async () => {
+    const key = Object.keys(await chrome.storage.local.get(null)).find((k) => k.startsWith("notes:"));
+    const notes = (await chrome.storage.local.get(key))[key];
+    await chrome.storage.local.set({ [key]: notes.map((n) => ({ ...n, screenshot: null, sent: { gid: "9", url: "https://app.asana.com/0/1/9", at: Date.now() } })) });
+  });
+  await page.reload();
+  await host(page).locator(".bar").waitFor();
+
+  const card = await open(page);
+  await expect(card.locator(".d-shot")).toHaveCount(0);
+  await expect(card.locator(".d-head")).toContainText("No screenshot");
+  const link = card.locator(".d-meta a.out");
+  await expect(link).toHaveText(/In Asana/);
+  await expect(link).toHaveAttribute("href", "https://app.asana.com/0/1/9");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});

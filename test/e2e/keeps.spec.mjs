@@ -151,10 +151,11 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   await card.locator('[data-act="save"]').click();
 
   // Back to the note, with the changes on it.
-  await expect(card.locator("h4")).toHaveText("#1 Headline is three words too long");
-  await expect(card.locator(".msg")).toHaveText("Cut it to six.");
-  await expect(card.locator(".pill.must")).toHaveText("Must");
-  await expect(card.locator(".row").first()).toContainText("edited");
+  await expect(card.locator("h4")).toHaveText("Headline is three words too long");
+  await expect(card.locator(".d-meta .n")).toHaveText("#1");
+  await expect(card.locator(".d-desc")).toHaveText("Cut it to six.");
+  await expect(card.locator(".d-meta .tag.must")).toHaveText("# Must");
+  await expect(card.locator(".d-meta .who")).toContainText("edited");
   await expect(host(page).locator(".panel .item .t")).toHaveText("Headline is three words too long");
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
@@ -180,7 +181,7 @@ test("an editor that has been changed by no one closes without a question", asyn
   // Nothing was touched, so there is nothing to throw away.
   await card.locator('[data-act="cancel"]').first().click();
   await expect(card.locator(".discard")).toHaveCount(0);
-  await expect(card.locator("h4")).toHaveText("#1 Headline is too long");
+  await expect(card.locator("h4")).toHaveText("Headline is too long");
 });
 
 test("an edit in progress is not thrown away by a stray click", async ({ demo, seed }) => {
@@ -201,7 +202,7 @@ test("an edit in progress is not thrown away by a stray click", async ({ demo, s
   await card.locator('[data-act="drop"]').click();
 
   // Back to the note as it was.
-  await expect(host(page).locator(".card h4")).toHaveText("#1 Headline is too long");
+  await expect(host(page).locator(".card h4")).toHaveText("Headline is too long");
 });
 
 test("Clear sent takes only the sent ones, and is undoable too", async ({ demo, seed }) => {

@@ -49,7 +49,7 @@ test("a note can be opened from the list with a keyboard", async ({ demo, seed }
   await expect(open).toHaveJSProperty("tagName", "BUTTON");
   await open.focus();
   await page.keyboard.press("Enter");
-  await expect(host(page).locator(".card h4")).toHaveText("#1 Headline is too long");
+  await expect(host(page).locator(".card h4")).toHaveText("Headline is too long");
 });
 
 test("focus is BMQ's, not Chrome's", async ({ demo, seed }) => {

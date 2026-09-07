@@ -332,6 +332,58 @@
     .marker:hover, .marker.active { transform: scale(1.12); }
     .card.fixed { position: fixed; }
 
+    /* The note itself, to its own Figma: what a second press on a marker
+       opens. 372 wide, 10px corners, the note's number and labels over the
+       title, the picture it was written with, and one row of actions — three
+       round icons, a check for resolved, and Retake as the black pill. */
+    .card.detail { width: 372px; padding: 24px 0 10px; border-radius: 10px; font: 400 13px/18px var(--bmq-font); }
+    .card.detail .d-x { position: absolute; right: 10px; top: 9px; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
+    .card.detail .d-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity .15s ease-out; }
+    .card.detail .d-x:hover .glyph { opacity: 1; }
+    .card.detail .d-head { padding: 0 24px 6px; }
+    .card.detail .d-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; font: 500 14px/normal var(--bmq-font); }
+    .card.detail .d-meta .n { color: rgba(0,0,0,.6); }
+    .card.detail .d-meta .tag { color: #666; }
+    .card.detail .d-meta .tag.must { color: #a72027; } .card.detail .d-meta .tag.should { color: #454745; } .card.detail .d-meta .tag.nice { color: #2b7a3d; }
+    .card.detail .d-meta .done { color: #2b7a3d; }
+    .card.detail .d-meta .who { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
+    .card.detail .d-meta .who .av, .card.detail .d-meta .who .av svg { width: 18px; height: 18px; border-radius: 50%; display: block; }
+    .card.detail .d-meta .out { font: 500 12px/16px var(--bmq-font); color: #0e0f0c; }
+    .card.detail h4 { margin: 0; padding: 0; font: 600 18px/normal var(--bmq-font); color: #000; }
+    .card.detail .d-desc { margin: 10px 0 0; white-space: pre-wrap; font: 400 13px/18px var(--bmq-font); color: rgba(0,0,0,.8); }
+    .card.detail .fine { display: block; margin: 8px 0 0; font: 400 12px/16px var(--bmq-font); color: #666; }
+    .card.detail .fine.warn { color: #a72027; }
+    .card.detail .fine.ok { color: #2b7a3d; }
+    .card.detail .d-shot { margin: 10px 24px 0; height: 202px; border-radius: 8px; overflow: hidden; background: #f2f3f1; }
+    .card.detail .d-shot .shots { display: grid; grid-template-columns: 1fr; height: 100%; gap: 2px; }
+    .card.detail .d-shot .shots.two { grid-template-columns: 1fr 1fr; }
+    .card.detail .d-shot figure { position: relative; margin: 0; height: 100%; overflow: hidden; }
+    /* The crop is already framed around the element, so show all of it rather
+       than filling the window with the middle of it. */
+    .card.detail .d-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+    .card.detail .d-shot figcaption { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(14,15,12,.72); color: #fff; font: 600 11px/15px var(--bmq-font); }
+    .card.detail .d-acts { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; }
+    .card.detail .d-icons { display: flex; align-items: center; gap: 10px; flex: 1 0 0; min-width: 0; }
+    .card.detail .d-ico { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 40px; background: #fff; transition: background .15s ease-out; }
+    .card.detail .d-ico .glyph { width: 24px; height: 24px; background: #0e0f0c; opacity: .75;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity .15s ease-out, background .15s ease-out; }
+    .card.detail .d-ico:hover { background: #f2f3f1; }
+    .card.detail .d-ico:hover .glyph { opacity: 1; }
+    .card.detail .d-ico.del:hover .glyph { background: #a72027; opacity: 1; }
+    .card.detail .d-ico[aria-pressed="true"] { background: #9fe870; }
+    .card.detail .d-ico[aria-pressed="true"] .glyph { opacity: 1; }
+    .card.detail .d-retake { height: 29px; min-width: 102px; padding: 0 14px; border: 0; border-radius: 40px; background: #000; color: #fff;
+      font: 600 13px/normal var(--bmq-font); transition: opacity .15s ease-out; }
+    .card.detail .d-retake:hover { opacity: .85; }
+    .card.detail .d-retake:disabled { opacity: .45; }
+    .card.detail .d-status { padding: 0 24px; }
+    .card.detail .d-status:empty { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .card.detail .d-ico, .card.detail .d-ico .glyph, .card.detail .d-retake, .card.detail .d-x .glyph { transition: none; }
+    }
+
     /* The composer, to the design: one field, a toolbar under it, one button.
        320 wide, 10px corners, and the toolbar floating on the card's own
        translucent white. */
@@ -2851,22 +2903,38 @@
     closeCard();
     it = current(it);
     const where = locate(it), { x, y } = where, i = numberOf(it);
-    const c = el("div", "card", `<button class="x" data-act="close" aria-label="Close">✕</button>
-      <h4>#${i} ${esc(it.title)}</h4>
-      <div class="row"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""} ${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : ""}</div>
-      <label class="check"><input type="checkbox" id="res"${it.resolved ? " checked" : ""}><span id="resWho">${it.resolved ? `Resolved by ${esc(it.resolvedBy || "someone")} · ${when(it.resolvedAt || it.created)}` : "Mark as resolved"}</span></label>
-      ${it.desc ? `<p class="msg">${esc(it.desc)}</p>` : ""}
-      ${where.elsewhere ? `<p class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</p>`
-        : where.exact ? "" : `<p class="fine">Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.</p>`}
-      ${!it.screenshot ? `<p class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</p>` : ""}
-      ${safeShot(it.screenshot) ? `<div class="shots${safeShot(it.after) ? " two" : ""}">
-        <figure><img src="${esc(safeShot(it.screenshot))}" alt="">${safeShot(it.after) ? `<figcaption>Before · ${esc(when(it.created))}</figcaption>` : ""}</figure>
-        ${safeShot(it.after) ? `<figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After · ${esc(when(it.afterAt || Date.now()))}</figcaption></figure>` : ""}
-      </div>` : ""}
-      <div class="row">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
-      <p class="fine" id="retakeNote"></p>
-      <div class="row2"><button class="btn-t" type="button" data-act="copyref">Copy reference</button><span class="fine" id="refOut"></span></div>
-      <div class="actions" style="justify-content:flex-end"><button class="btn-t" data-act="edit">Edit</button><button class="btn-t" data-act="retake">${it.after ? "Retake again" : "Retake screenshot"}</button>${it.sent?.url ? `<a class="btn-t" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">Open in ${esc(dest.name)} ↗</a>` : ""}<button class="btn-t del" data-act="del">Remove</button></div>`);
+    const ico = (act, name, label, on = null) =>
+      `<button class="d-ico${act === "del" ? " del" : ""}" type="button" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}"${on === null ? "" : ` aria-pressed="${on}"`}><i class="glyph" style="--glyph:url(${iconUrl(name)})"></i></button>`;
+    const shot = (src, cap) => `<figure><img src="${esc(src)}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
+    const before = safeShot(it.screenshot), after = safeShot(it.after);
+    const c = el("div", "card detail", `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
+      <div class="d-head">
+        <div class="d-meta">
+          <span class="n">#${i}</span>
+          ${it.priority ? `<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>` : ""}
+          ${it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`).join("")}
+          <span id="resWho" class="done">${it.resolved ? `✓ Resolved by ${esc(it.resolvedBy || "someone")}` : ""}</span>
+          ${it.sent?.url ? `<a class="out" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">In ${esc(dest.name)} ↗</a>` : ""}
+          <span class="who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</span>
+        </div>
+        <h4>${esc(it.title)}</h4>
+        ${it.desc ? `<p class="d-desc">${esc(it.desc)}</p>` : ""}
+        ${where.elsewhere ? `<span class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
+          : where.exact ? "" : `<span class="fine">Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.</span>`}
+        ${it.screenshot ? "" : `<span class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</span>`}
+        <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
+      </div>
+      ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? "Before" : "")}${after ? shot(after, "After") : ""}</div></div>` : ""}
+      <div class="d-acts">
+        <div class="d-icons">
+          ${ico("del", "delete-02", "Remove this note")}
+          ${ico("edit", "pen-line", "Edit this note")}
+          ${ico("copyref", "copy-01", "Copy reference")}
+          ${ico("resolve", "check", it.resolved ? "Resolved — press to reopen" : "Mark as resolved", !!it.resolved)}
+        </div>
+        <button class="d-retake" type="button" data-act="retake">${it.after ? "Retake again" : "Retake"}</button>
+      </div>
+      <div class="d-status"><span class="fine" id="retakeNote"></span><span class="fine" id="refOut"></span></div>`);
     c.note = it; // so a change from another tab knows what is on screen
     // `at` is a point on screen: a note on a device frame opens beside the
     // marker that was pressed, not at the page coordinates underneath the wall.
@@ -2880,7 +2948,7 @@
       await removeWithUndo((n) => n.id === it.id, "Note removed.");
     };
     $('[data-act="edit"]', c).onclick = () => openEditor(it);
-    $('[data-act="retake"]', c).onclick = (e) => retake(it, e.target, $("#retakeNote", c));
+    $('[data-act="retake"]', c).onclick = (e) => retake(it, e.currentTarget, $("#retakeNote", c));
     $('[data-act="copyref"]', c).onclick = async () => {
       const out = $("#refOut", c);
       const text = referenceTo(it, i);
@@ -2895,10 +2963,16 @@
         out.textContent = text;
       }
     };
-    $("#res", c).addEventListener("change", async () => {
+    $('[data-act="resolve"]', c).onclick = async (e) => {
+      // Held before the await: currentTarget is only the button while the
+      // event is being dispatched, and null by the time the write comes back.
+      const btn = e.currentTarget;
       const done = await toggleResolved(it);
-      $("#resWho", c).textContent = done ? `Resolved by ${it.resolvedBy || "someone"} · just now` : "Mark as resolved";
-    });
+      btn.setAttribute("aria-pressed", String(done));
+      btn.title = done ? "Resolved — press to reopen" : "Mark as resolved";
+      btn.setAttribute("aria-label", btn.title);
+      $("#resWho", c).textContent = done ? `✓ Resolved by ${it.resolvedBy || "someone"}` : "";
+    };
   }
 
   /**

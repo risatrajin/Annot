@@ -23,7 +23,7 @@ test("a refused screenshot is said out loud, and the note says it too", async ({
 
   // The note is kept — it just says what is missing, and offers the retake.
   await host(page).locator(".panel .item").first().click();
-  await expect(host(page).locator(".card .fine").first()).toContainText("No screenshot");
+  await expect(host(page).locator(".card .d-head")).toContainText("No screenshot");
   await expect(host(page).locator('.card [data-act="retake"]')).toBeVisible();
 
   await worker.evaluate(() => { chrome.tabs.captureVisibleTab = globalThis.__realCapture; });

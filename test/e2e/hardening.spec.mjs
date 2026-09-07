@@ -27,7 +27,7 @@ test("a label is text, never markup", async ({ demo, seed }) => {
   await expect(host(page).locator(".panel .item img")).toHaveCount(0);
 
   await host(page).locator(".marker").first().click();
-  await expect(host(page).locator(".card .pill").last()).toHaveText(NASTY);
+  await expect(host(page).locator(".card .d-meta .tag").last()).toHaveText(`# ${NASTY}`);
   await expect(host(page).locator(".card .shots img")).toHaveCount(1); // the screenshot, and nothing else
   expect(await page.title()).not.toBe("PWNED");
 });
