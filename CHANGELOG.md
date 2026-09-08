@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- A note whose selector no longer matches anything is found by what its
+  element said when the note was written, rather than dropping straight to the
+  coordinates it was written at — which, after a rebuild, are usually a
+  different part of the page. Only ever when one element says it: two saying
+  the same thing is not a way to tell them apart. The marker is still marked as
+  a guess, and now says which of the two kinds it is.
+- A note that has lost its element can be pointed at one again. "Point at it"
+  on the note waits for one click on the page and rewrites everything that
+  says where the note belongs, leaving what it says and the picture of what it
+  was written on alone. It says what it is waiting for until it is answered,
+  and Escape calls it off.
 - The report is of what the panel is showing. A filter and a search are how a
   reviewer says which notes they mean, and the report quietly included the
   other four; now the button says "Report these 3 (PDF)" and the report's

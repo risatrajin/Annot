@@ -292,6 +292,10 @@
 
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false, light = null;
+  // The id of a note waiting to be pointed at something again, and the toast
+  // that says so. A note whose element has moved is the reviewer's to fix:
+  // they can see where the thing went, and BMQ cannot.
+  let repoint = null, repointSaid = null;
   // What the panel is showing: "all", or one priority.
   let filter = "all", query = "", order = "written";
   // Notes the reviewer has ticked in the panel, by id. A selection is what
@@ -1483,11 +1487,11 @@
       const rect = n.getBoundingClientRect();
       const s = onScreen(rect);
       const point = onScreen({ left: e.clientX, top: e.clientY, width: 0, height: 0 });
-      let element = "Section", selector = "";
-      try { element = describe(n); selector = selectorFor(n, doc); } catch { /* keep the fallbacks */ }
+      let element = "Section", selector = "", tag = "", anchorText = "";
+      try { element = describe(n); selector = selectorFor(n, doc); tag = n.tagName.toLowerCase(); anchorText = textOf(n); } catch { /* keep the fallbacks */ }
 
       openComposer({
-        element, selector, embedded: null,
+        element, selector, tag, anchorText, embedded: null,
         node: n,
         rectNow: () => {
           const b = onScreen(n.getBoundingClientRect());
@@ -1749,6 +1753,8 @@
     liveStatus.clear();
     undone = null;
     picked.clear();
+    repoint = null;
+    repointSaid = null;
     clearTimeout(removeWithUndo.timer);
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("click", onClick, true);
@@ -2300,9 +2306,39 @@
     render();
   }
 
+  /**
+   * "Point at it": the next click on the page becomes this note's element.
+   * The note is not changed until that click, so cancelling costs nothing.
+   */
+  function startRepoint(it) {
+    closeCard();
+    repoint = it.id;
+    // Pointing is done on the page, so the panel would only be in the way —
+    // and Browse has no hover to pick with.
+    togglePanel(false);
+    if (!review) toggleMode();
+    // Sticky: pointing takes as long as it takes to find the thing, and an
+    // instruction that has faded is an instruction nobody has.
+    repointSaid = toast(`Click the thing note #${numberOf(it)} is about. Escape to stop.`, { sticky: true });
+    render();
+  }
+
+  function stopRepoint(quiet) {
+    if (!repoint) return false;
+    repoint = null;
+    repointSaid?.remove();
+    repointSaid = null;
+    if (ui.hover) ui.hover.hidden = true;
+    if (!quiet) toast("Left the note where it was.");
+    return true;
+  }
+
   function toggleMode() {
     if (card?.dirty?.()) return nudge(card);
     review = !review; ui.hover.hidden = true; closeCard();
+    // Browse has no hover to pick with, so a note waiting to be pointed at
+    // something would wait for a click that can never come.
+    if (!review) stopRepoint(true);
     // The chip that opens the panel belongs to Feedback, so leaving the panel
     // up in Browse would strand it: closed there is the only honest state.
     if (!review) togglePanel(false);
@@ -2351,6 +2387,10 @@
       $("#q", ui.panel)?.focus({ preventScroll: true });
       return;
     }
+    if (stopRepoint()) {
+      e.stopPropagation();
+      return;
+    }
     if (picks) { e.stopPropagation(); return closePicks(); }
     if (wall) { e.stopPropagation(); setViewport("desktop"); return; }
     if (card && closeNoteMenu(card)) { e.stopPropagation(); return; }
@@ -2366,6 +2406,15 @@
     const txt = (n.innerText || n.alt || "").trim().replace(/\s+/g, " ");
     const name = { h1: "Heading", h2: "Heading", h3: "Heading", h4: "Heading", p: "Paragraph", button: "Button", a: "Link", img: "Image", svg: "Icon", nav: "Nav", header: "Header", footer: "Footer", article: "Card", section: "Section", ul: "List", li: "List item", input: "Input", select: "Select", textarea: "Text area", label: "Label", span: "Text", div: "Section", form: "Form", table: "Table" }[tag] || tag;
     return txt && txt.length < 32 && !/^(div|section|article|nav|ul|footer|header|form|table)$/.test(tag) ? `${name} “${txt}”` : name;
+  };
+  // What the element said when the note was written. It is what finds the
+  // element again when the selector no longer does: a page is renamed and
+  // re-nested between builds, but the words on a button are the reason the
+  // note exists, so they are the last thing to change. Capped, because this
+  // is a name for the element and not a copy of the page.
+  const textOf = (n) => {
+    const said = n.innerText || n.alt || n.getAttribute?.("aria-label") || n.value || "";
+    return String(said).trim().replace(/\s+/g, " ").slice(0, 120);
   };
   function pick(x, y) {
     ui.hover.hidden = true;
@@ -2405,12 +2454,13 @@
     if (!me) return askWhoIsReviewing();
     const n = pick(e.clientX, e.clientY); if (!n) return;
     const r = n.getBoundingClientRect();
+    if (repoint) return void pointHere(n, e, r);
     // Describing what was clicked must never cost the reviewer the click: a
     // page can put an element anywhere, including outside the body.
-    let element = "Section", selector = "";
-    try { element = describe(n); selector = selectorFor(n); } catch { /* keep the fallbacks */ }
+    let element = "Section", selector = "", tag = "", anchorText = "";
+    try { element = describe(n); selector = selectorFor(n); tag = n.tagName.toLowerCase(); anchorText = textOf(n); } catch { /* keep the fallbacks */ }
     openComposer({
-      element, selector,
+      element, selector, tag, anchorText,
       // A content script only runs in the top frame, so nothing inside an
       // embedded page can be hovered, clicked or photographed from here.
       embedded: n.tagName === "IFRAME" ? n.src || "" : null,
@@ -2543,6 +2593,33 @@
     return { node: all.reduce((a, b) => (far(b) < far(a) ? b : a)), sure: true };
   }
   /**
+   * The element a note was written on, found by what it said rather than by
+   * where it sits. Only ever one: two elements saying the same thing is not a
+   * way to tell them apart, and putting the marker on the wrong one of them
+   * is worse than admitting the element is gone.
+   */
+  function findByText(it, doc = document) {
+    if (!it.anchorText || !it.tag) return null;
+    let hit = null;
+    for (const n of doc.getElementsByTagName(it.tag)) {
+      if (textOf(n) !== it.anchorText) continue;
+      if (hit) return null;
+      hit = n;
+    }
+    if (!hit) return null;
+    const r = hit.getBoundingClientRect();
+    return r.width || r.height ? hit : null;
+  }
+
+  // Why a marker is where it is. "selector" is the element itself; "text" is
+  // an element that says what this one said, which is a good guess and still
+  // a guess; "where" is the coordinates it was written at, and nothing more.
+  const ANCHOR_WHY = {
+    text: "Found by its wording. The selector this was written with does not match any more, so this may be a different element that says the same thing.",
+    where: "Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.",
+  };
+
+  /**
    * Where a note's marker goes. `exact` is false when the element it was
    * written on is not on this screen any more and the marker is falling back
    * to the coordinates it was written at — which is a guess, and says so.
@@ -2564,16 +2641,27 @@
       });
       let doc = null;
       try { doc = $("iframe", figure)?.contentDocument; } catch { doc = null; }
-      if (doc) return { x: it.abs_x, y: it.abs_y, exact: !!nodeFor(it, doc).node };
+      if (doc) {
+        if (nodeFor(it, doc).node) return { x: it.abs_x, y: it.abs_y, exact: true, how: "selector" };
+        return { x: it.abs_x, y: it.abs_y, exact: false, how: findByText(it, doc) ? "text" : "where" };
+      }
     }
     const { node, sure } = nodeFor(it);
     // Several copies and no box on the note to tell them apart: the marker
     // goes back to the coordinates it was written at, and says it is a guess.
-    if (node && sure) {
-      const r = node.getBoundingClientRect();
-      return { x: r.left + scrollX + r.width * it.rel_x, y: r.top + scrollY + r.height * it.rel_y, exact: true };
+    const at = (el2, how) => {
+      const r = el2.getBoundingClientRect();
+      return { x: r.left + scrollX + r.width * it.rel_x, y: r.top + scrollY + r.height * it.rel_y, exact: how === "selector", how };
+    };
+    if (node && sure) return at(node, "selector");
+    // The selector found nothing, so the words are what is left to go on. A
+    // marker on the thing the note is about beats one on the pixels it used
+    // to be at. A copy that is merely unsure is not second-guessed here.
+    if (!node) {
+      const said = findByText(it);
+      if (said) return at(said, "text");
     }
-    return { x: it.abs_x, y: it.abs_y, exact: false };
+    return { x: it.abs_x, y: it.abs_y, exact: false, how: "where" };
   }
 
   // ---------- cards ----------
@@ -2959,6 +3047,30 @@
     });
   }
 
+  /**
+   * The click that finishes "Point at it". Everything that says where the note
+   * belongs is rewritten; everything that is a record of when it was written —
+   * the words, the picture, who wrote it — is left alone.
+   */
+  async function pointHere(n, e, r) {
+    const it = items.find((x) => x.id === repoint);
+    stopRepoint(true);
+    if (!it) return;
+    let element = it.element, selector = it.selector, tag = it.tag, anchorText = it.anchorText;
+    try { element = describe(n); selector = selectorFor(n); tag = n.tagName.toLowerCase(); anchorText = textOf(n); } catch { /* keep what the note had */ }
+    const at = {
+      element, selector, tag, anchorText,
+      rel_x: (e.clientX - r.left) / (r.width || 1), rel_y: (e.clientY - r.top) / (r.height || 1),
+      abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY,
+      page_url: location.href, page_title: document.title, edited: Date.now(),
+    };
+    await commit(editing(it.id, (note) => ({ ...note, ...at })));
+    render();
+    const now = current(it);
+    if (now) openDetail(now);
+    toast(`Note #${numberOf(now || it)} now points at ${element}.`);
+  }
+
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1));
@@ -3029,7 +3141,7 @@
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       const note = { id: "n-" + Date.now().toString(36), title, desc, labels: c.picked.labels.slice(),
         priority: c.picked.priority, ref: c.picked.ref || null, resolved: false, resolvedBy: null, resolvedAt: null,
-        element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y,
+        element: d.element, selector: d.selector, tag: d.tag || null, anchorText: d.anchorText || "", rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y,
         abs_w: d.abs_w ?? null, abs_h: d.abs_h ?? null, screenshot: shot, meta: d.meta,
         page_url: d.page_url || location.href, page_title: d.page_title || document.title, device: d.device || null, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
       // The marker goes on the element that was clicked, not on whatever the
@@ -3435,7 +3547,7 @@
         <h4>${esc(it.title)}</h4>
         ${it.desc ? `<p class="d-desc">${esc(it.desc)}</p>` : ""}
         ${where.elsewhere ? `<span class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
-          : where.exact ? "" : `<span class="fine">Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.</span>`}
+          : where.exact ? "" : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${at ? "" : ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>`}</span>`}
         ${it.screenshot ? "" : `<span class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</span>`}
         <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
       </div>
@@ -3470,6 +3582,7 @@
       await removeWithUndo((n) => n.id === it.id, "Note removed.");
     };
     $('[data-act="edit"]', c).onclick = () => openEditor(it);
+    $('[data-act="repoint"]', c)?.addEventListener("click", () => startRepoint(it));
     $('[data-act="retake"]', c).onclick = (e) => retake(it, e.currentTarget, $("#retakeNote", c));
     $('[data-act="copyref"]', c).onclick = async () => {
       const out = $("#refOut", c);
@@ -3836,7 +3949,7 @@
         e.stopPropagation();
         const box = f.getBoundingClientRect();
         openComposer({
-          element: describe(f), selector: selectorFor(f),
+          element: describe(f), selector: selectorFor(f), tag: "iframe", anchorText: textOf(f),
           embedded: f.src || "",
           node: f,
           rectNow: () => {
@@ -3870,10 +3983,13 @@
       // A note written on a device belongs to that device, and is drawn on it
       // when the wall is up. Nothing of the wall's is drawn out here.
       if (it.device) return;
-      const { x, y, exact } = locate(it);
+      const { x, y, exact, how } = locate(it);
       const m = el("button", "marker" + (it.sent ? " sent" : "") + (exact ? "" : " approx") + (drawn.has(it.id) ? "" : " new"), String(i + 1));
       drawn.add(it.id);
-      m.title = exact ? it.title : `${it.title} — approximate: this element is not on the screen any more`; m.style.left = x + "px"; m.style.top = y + "px";
+      m.title = exact ? it.title
+        : how === "text" ? `${it.title} — found by its wording, not by the selector it was written with`
+          : `${it.title} — approximate: this element is not on the screen any more`;
+      m.style.left = x + "px"; m.style.top = y + "px";
       m.onclick = (e) => { e.stopPropagation(); openDetail(it); }; ui.layer.appendChild(m);
     });
   }
@@ -4347,9 +4463,13 @@ ${reportSections(rows)}
 </main></body></html>`;
   }
 
-  function toast(m) {
+  // `sticky` is for a mode rather than an event: something the reviewer is in
+  // the middle of, which has to keep saying so until it is over. The caller
+  // owns what it gets back and is the one that takes it away.
+  function toast(m, { sticky = false } = {}) {
     const t = el("div", "toast" + (panelOpen ? " shifted" : ""), `<i></i>${esc(m)}`);
     root.appendChild(t);
+    if (sticky) return t;
     setTimeout(() => {
       t.classList.add("out");
       setTimeout(() => t.remove(), 200);
