@@ -4017,6 +4017,12 @@
     }).join("");
   }
 
+  // A report of everything says so plainly; a report of what a filter and a
+  // search have left says how many, so nobody presses it expecting the rest.
+  const reportLabel = (n) => (n === items.length
+    ? "Report with screenshots (PDF)"
+    : `Report these ${n} (PDF)`);
+
   let entering = false;
 
   function renderPanel() {
@@ -4068,8 +4074,8 @@
       </div>` : ""}
       <div class="foot">
         ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
-            <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`
-          : `<button class="btn-p" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`}
+            <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
+          : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`}
         <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${hint ? hint.html : linked
           ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
           : `Notes stay in this browser until you make a report.`}</p>
@@ -4153,7 +4159,7 @@
     $('[data-act="settings"]', p).onclick = () => openSettings();
     $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);
-    if (report) report.onclick = makeReport;
+    if (report) report.onclick = () => makeReport(shown);
     const sendBtn = $('[data-act="send"]', p);
     if (sendBtn) sendBtn.onclick = sendBatch;
     // The status line is rendered with the panel, so anything inside it —
@@ -4165,10 +4171,10 @@
    * The report. When the reviewer has asked for it, the same press also sends
    * whatever is still pending, and the panel says both things happened.
    */
-  async function makeReport() {
+  async function makeReport(rows) {
     const auto = prefs.destinations.autoSend && linked;
     const pending = items.filter((i) => !i.sent).length;
-    await send({ type: "report", html: reportHtml() });
+    await send({ type: "report", html: reportHtml(rows) });
     if (!auto || !pending) return;
     await sendBatch();
     if (!hint?.error) say(`Report opened, and ${pending} note${pending === 1 ? "" : "s"} sent to ${dest.name}.`);
@@ -4305,12 +4311,39 @@
       .join("");
   }
 
-  function reportHtml() {
+  /**
+   * What is still open comes first, and what has been dealt with follows it
+   * under a heading of its own. A reader opens a review to find out what is
+   * left; resolved notes are the record, not the ask, and mixing them into the
+   * same run meant reading every one to find out which was which.
+   */
+  function reportSections(rows) {
+    const open = rows.filter(({ it }) => !isDone(it));
+    const done = rows.filter(({ it }) => isDone(it));
+    if (!done.length) return reportBody(rows);
+    const tail = `<h2 class="done-of">Resolved<span>${done.length}</span></h2>${reportBody(done)}`;
+    return open.length ? reportBody(open) + tail : tail;
+  }
+
+  /** What the list has been narrowed to, said in the report's own words. */
+  function narrowing() {
+    const bits = [];
+    if (filter !== "all") bits.push(filters().find((f) => f.id === filter)?.name || filter);
+    if (asked().length) bits.push(`“${query.trim()}”`);
+    return bits.join(" · ");
+  }
+
+  /**
+   * `rows` is what the panel is showing — a filter and a search are how a
+   * reviewer says which notes they mean, and a report that quietly includes
+   * the other four is a report they have to explain.
+   */
+  function reportHtml(rows) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${items.length} notes · ${items.filter(isDone).length} of ${items.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
-<div class="bar"><button id="printBtn">Save as PDF</button></div>
-${reportBody(items.map((it, i) => ({ it, n: i + 1 })))}
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.done-of{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:44px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:2px solid #0e0f0c;padding-top:20px;page-break-before:auto}.done-of span{font-size:12px;font-weight:600;color:#454745;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === items.length ? `${items.length} notes` : `${rows.length} of ${items.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${rows.filter(({ it }) => isDone(it)).length} of ${rows.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
+<div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
+${reportSections(rows)}
 </main></body></html>`;
   }
 

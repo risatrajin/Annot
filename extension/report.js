@@ -27,4 +27,19 @@ chrome.storage.local.get("pendingReport").then(({ pendingReport }) => {
   document.body.innerHTML = doc.body.innerHTML;
   document.body.style.margin = "";
   document.getElementById("printBtn")?.addEventListener("click", () => window.print());
+
+  // One file that opens anywhere: every picture in the report is already a
+  // data URL, so the only things that do not travel are the bundled font and
+  // these two buttons, and neither goes in the copy that is saved.
+  document.getElementById("saveBtn")?.addEventListener("click", () => {
+    const html = pendingReport
+      .replace(/@font-face\{[^}]*\}/g, "")
+      .replace(/<div class="bar">[\s\S]*?<\/div>/, "");
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${doc.title.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  });
 });

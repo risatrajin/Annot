@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- The report is of what the panel is showing. A filter and a search are how a
+  reviewer says which notes they mean, and the report quietly included the
+  other four; now the button says "Report these 3 (PDF)" and the report's
+  cover says "3 of 7 notes" and what narrowed it.
+- The report puts what is still open above what has been dealt with, under a
+  "Resolved" heading of its own. They were mixed into the same run, so a
+  reader had to read every note to find out which was which.
+- A report can be saved as one self-contained HTML file — every picture in it
+  is already a data URL — so it can be sent to someone who has no BMQ. The
+  bundled font and the report's own two buttons are left out of that copy,
+  because neither works away from the extension.
 - A new note opens already carrying the labels the last note on this prototype
   had, so a pass over ten screens is not ten trips to the same menu. It shows
   in the line at the top of the card, and closing an untouched composer still
