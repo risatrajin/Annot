@@ -293,7 +293,12 @@
 
   let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false, light = null;
   // What the panel is showing: "all", or one priority.
-  let filter = "all";
+  let filter = "all", query = "", order = "written";
+  // Notes the reviewer has ticked in the panel, by id. A selection is what
+  // they are doing this minute, so it is not stored and does not survive the
+  // overlay — but it does survive a repaint, which is why it is ids and not
+  // note objects.
+  const picked = new Set();
   // What the reviewer is looking at, in their own words ("v3", "sprint 12").
   // Kept per origin in sync, so their other machine says the same thing.
   let version = "";
@@ -666,7 +671,19 @@
     .ph .x { position: static; }
     .sub { padding: 0 24px 10px; font: 400 12px/16px var(--bmq-font); color: #868685; }
     .list { flex: 1; overflow: auto; padding: 0 16px; }
-    .item { display: grid; grid-template-columns: 1fr 28px; gap: 12px; padding: 14px 8px; border-top: 1px solid #e8ebe6; border-radius: 12px; }
+    /* What the order sorted by, said out loud above each run of rows. */
+    .grp { padding: 16px 8px 2px; font: 700 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #454745; display: flex; align-items: center; gap: 8px; }
+    .grp span { font: 600 11px/16px var(--bmq-font); letter-spacing: 0; text-transform: none; background: #e8ebe6; border-radius: 999px; padding: 1px 8px; }
+    .grp + .item { border-top: 0; }
+    .item { display: grid; grid-template-columns: 20px 1fr 28px; gap: 10px; padding: 14px 8px; border-top: 1px solid #e8ebe6; border-radius: 12px; }
+    .item.picked { background: #e8ebe6; }
+    .item .pick { align-self: start; margin-top: 6px; width: 18px; height: 18px; border-radius: 5px; border: 1px solid #c9ccc6; background: #fff;
+      display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background .12s ease, border-color .12s ease; }
+    .item .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #9fe870; }
+    .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 8px; border-top: 1px solid #e8ebe6; }
+    .bulk .n { font: 600 13px/18px var(--bmq-font); margin-right: auto; }
+    .bulk select { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 6px 10px; font: 600 13px/18px var(--bmq-font); }
+    .bulk select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
     .item:hover { background: #e8ebe6; }
     /* The row opens the note, so the row is a button — a div with an onclick
        could not be reached by a keyboard at all. */
@@ -697,6 +714,14 @@
     .shots figure { margin: 0; }
     .shots figcaption { font: 600 11px/16px var(--bmq-font); color: #868685; margin-top: 4px; }
     .shots img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
+    .find { display: flex; gap: 6px; padding: 0 8px 8px; align-items: center; }
+    .find input { flex: 1; min-width: 0; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 7px 12px; font: 400 13px/18px var(--bmq-font); }
+    .find input::placeholder { color: #868685; }
+    .find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+    .pick-crop { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 5px 8px; font: 600 12px/16px var(--bmq-font); }
+    .pick-crop:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
+    .find select { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 7px 10px; font: 600 13px/18px var(--bmq-font); }
+    .find input:focus-visible, .find select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
     .filters { display: flex; gap: 6px; padding: 0 8px 8px; flex-wrap: wrap; }
     .filters .chip { font: 600 12px/16px var(--bmq-font); padding: 4px 10px; }
     .pill.where { background: #fff; color: #454745; border: 1px solid #e8ebe6; }
@@ -771,7 +796,7 @@
     .picks .size[aria-checked="false"] .nm { color: #9a9c99; }
     @media (prefers-reduced-motion: reduce) {
       .picks, .wall .dev.coming, .wall .dev.going { animation: none; }
-      .picks .size .box { transition: none; }
+      .picks .size .box, .item .pick { transition: none; }
     }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a { pointer-events: auto; }
@@ -1709,6 +1734,7 @@
     drawn.clear();
     liveStatus.clear();
     undone = null;
+    picked.clear();
     clearTimeout(removeWithUndo.timer);
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("click", onClick, true);
@@ -2302,6 +2328,15 @@
     }
     // A recording in progress is the thing Escape ends, not the card holding it.
     if (card?.stopVoice?.()) { e.stopPropagation(); return; }
+    // Escape belongs to the search box while the reviewer is in it: they are
+    // looking at the list, and what is in the way is what they typed.
+    const box = ui.panel && $("#q", ui.panel);
+    if (box && root.activeElement === box && query) {
+      e.stopPropagation(); e.preventDefault();
+      query = ""; renderPanel();
+      $("#q", ui.panel)?.focus({ preventScroll: true });
+      return;
+    }
     if (picks) { e.stopPropagation(); return closePicks(); }
     if (wall) { e.stopPropagation(); setViewport("desktop"); return; }
     if (card && closeNoteMenu(card)) { e.stopPropagation(); return; }
@@ -3729,26 +3764,178 @@
   const matches = (it) => filter === "all"
     || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter);
 
+  // Searched by everything the panel shows about a note, so what is on screen
+  // is what can be typed. The screen it was written on is in there too: it is
+  // on the row, and it is how a reviewer thinks about where a thing was.
+  const searchable = (it) => [it.title, it.desc, it.element, it.author_name, routeOf(it.page_url),
+    priorityName(it.priority), ...(it.labels || [])].join(" ").toLowerCase();
+
+  // Every word has to be somewhere in it, in any order: two words narrow the
+  // list rather than being looked for as a phrase.
+  const asked = () => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+  /** What the list can be put in. "As written" is the order notes are numbered in. */
+  const ORDERS = [
+    { id: "written", name: "As written" },
+    { id: "priority", name: "By priority" },
+    { id: "screen", name: "By screen" },
+    { id: "open", name: "Open first" },
+  ];
+  const orders = () => ORDERS;
+  const PRIORITY_RANK = { must: 0, should: 1, nice: 2 };
+
+  /**
+   * The builds this prototype's notes were written against. The version is
+   * typed once per site and overwritten when it changes, so the history is not
+   * stored anywhere — it is what the notes remember, which is the only record
+   * that cannot drift from them.
+   */
+
+  /**
+   * What the chosen order sorted by, for this row. A list in an order nobody
+   * can see the shape of is only a list in a surprising order, so every order
+   * but "as written" says its groups out loud above them.
+   */
+  const groupOf = ({ it }) => order === "priority" ? (priorityName(it.priority) || "No priority")
+    : order === "screen" ? routeOf(it.page_url)
+      : order === "open" ? (isDone(it) ? "Resolved" : "Open")
+        : "";
+
+  /**
+   * The rows in the chosen order. Sorting is stable, so notes that rank the
+   * same stay in the order they were written — which is the order their
+   * numbers are in, and the only order that reads as an accident of nothing.
+   */
+  function ordered(rows) {
+    if (order === "written") return rows;
+    if (order === "screen") {
+      // Screens in the order they were first written on, not alphabetically:
+      // a prototype is walked through, and that walk is the useful order.
+      const key = ({ it }) => routeOf(it.page_url);
+      const seen = new Map();
+      for (const row of rows) if (!seen.has(key(row))) seen.set(key(row), seen.size);
+      return [...rows].sort((a, b) => seen.get(key(a)) - seen.get(key(b)));
+    }
+    const rank = order === "priority"
+      // A note with no priority is not a "nice to have"; it is unsorted, and
+      // it goes last rather than being read as the lowest of the three.
+      ? ({ it }) => (it.priority in PRIORITY_RANK ? PRIORITY_RANK[it.priority] : 3)
+      : ({ it }) => (isDone(it) ? 1 : 0);
+    return [...rows].sort((a, b) => rank(a) - rank(b));
+  }
+
+  function togglePick(id) {
+    if (picked.has(id)) picked.delete(id); else picked.add(id);
+    renderPanel();
+  }
+
+  /**
+   * Resolve every ticked note — or reopen them, when every one of them is
+   * already resolved. One button either way: a row of them that says both
+   * things at once is a row where the wrong one gets pressed.
+   */
+  async function bulkResolve() {
+    const ids = new Set(picked);
+    if (!ids.size) return;
+    const done = !items.filter((n) => ids.has(n.id)).every(isDone);
+    const change = { resolved: done, resolvedBy: done ? me?.name || null : null, resolvedAt: done ? Date.now() : null };
+    await commit((list) => list.map((n) => (ids.has(n.id) ? { ...n, ...change } : n)));
+    render();
+    toast(`${ids.size} note${ids.size === 1 ? "" : "s"} ${done ? "resolved" : "reopened"}.`);
+  }
+
+  async function bulkRemove() {
+    const ids = new Set(picked);
+    if (!ids.size) return;
+    picked.clear();
+    await removeWithUndo((n) => ids.has(n.id), `${ids.size} note${ids.size === 1 ? "" : "s"} removed.`);
+  }
+
+  /** Adds one label to every ticked note. A note that already has it is left alone. */
+  async function bulkLabel(label) {
+    const ids = new Set(picked);
+    if (!label || !ids.size) return;
+    await commit((list) => list.map((n) => (ids.has(n.id) && !n.labels.includes(label) ? { ...n, labels: [...n.labels, label] } : n)));
+    render();
+    toast(`${ids.size} note${ids.size === 1 ? "" : "s"} labelled “${label}”.`);
+  }
+
+  /** One row of the list. `n` is the note's number on the page, not its place here. */
+  function panelRow(it, n) {
+    const on = picked.has(it.id);
+    return `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
+      <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select note ${n}" title="Select">✓</button>
+      <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
+      <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${it.device ? `<span class="pill where">${esc(it.device)}</span>` : ""}${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
+      ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button>
+      <button class="tick" data-tick="${esc(it.id)}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`;
+  }
+
+  /** The rows, with a heading above each run of them the order has grouped. */
+  function panelList(shown) {
+    const sizes = new Map();
+    for (const row of shown) {
+      const g = groupOf(row);
+      if (g) sizes.set(g, (sizes.get(g) || 0) + 1);
+    }
+    let head = null;
+    return shown.map((row) => {
+      const g = groupOf(row);
+      let out = "";
+      if (g && g !== head) { out = `<div class="grp">${esc(g)}<span>${sizes.get(g)}</span></div>`; head = g; }
+      return out + panelRow(row.it, row.n);
+    }).join("");
+  }
+
   let entering = false;
 
   function renderPanel() {
+    // The panel is rebuilt rather than patched, and a search, a tick and an
+    // arrow key all repaint it — so whatever the reviewer was on has to be put
+    // back, or the box loses the focus on the first letter and the keyboard
+    // loses its place on the first tick.
+    const was = root.activeElement;
+    const inPanel = was && ui.panel?.contains(was);
+    const caret = inPanel && was.id === "q" ? [was.selectionStart, was.selectionEnd] : null;
+    const hadFocus = !inPanel ? null
+      : was.id ? `#${was.id}`
+        : was.dataset.pick ? `[data-pick="${was.dataset.pick}"]`
+          : was.dataset.tick ? `[data-tick="${was.dataset.tick}"]`
+            : was.classList.contains("open") ? `.item[data-id="${was.closest(".item").dataset.id}"] .open`
+              : null;
     ui.panel?.remove();
     const pending = items.filter((i) => !i.sent);
     const done = items.filter(isDone).length;
-    // Numbered by the whole list, so a note keeps its number under a filter.
-    const shown = items.map((it, i) => ({ it, n: i + 1 })).filter(({ it }) => matches(it));
+    // A note removed here or in another tab takes its tick with it.
+    for (const id of picked) if (!items.some((n) => n.id === id)) picked.delete(id);
+    const chosen = items.filter((n) => picked.has(n.id));
+    // Numbered by the whole list, so a note keeps its number under a filter,
+    // a search and any order.
+    const words = asked();
+    const shown = ordered(items.map((it, i) => ({ it, n: i + 1 }))
+      .filter(({ it }) => matches(it))
+      .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))));
     const p = el("div", "panel", `<div class="ph"><h3>Notes</h3>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close">✕</button></div>
       <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${done ? ` · ${done} of ${items.length} resolved` : ""}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
+      ${items.length ? `<div class="find">
+        <input type="search" id="q" value="${esc(query)}" placeholder="Search notes" aria-label="Search notes" autocomplete="off" spellcheck="false">
+        <select id="order" aria-label="Order the list">${orders().map((o) => `<option value="${o.id}"${order === o.id ? " selected" : ""}>${esc(o.name)}</option>`).join("")}</select>
+      </div>` : ""}
       ${items.length ? `<div class="filters">${filters().map((f) => `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${filter === f.id}">${esc(f.name)}${f.count === null ? "" : ` ${f.count}`}</button>`).join("")}</div>` : ""}
-      <div class="list">${items.length ? (shown.length ? shown.map(({ it, n }) => `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}" data-id="${it.id}">
-        <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-        <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${it.device ? `<span class="pill where">${esc(it.device)}</span>` : ""}${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
-        ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button>
-        <button class="tick" data-tick="${it.id}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`).join("")
-        : `<div class="empty"><b>Nothing here</b>Nothing matches that filter. Pick another one, or All.</div>`)
+      <div class="list">${items.length ? (shown.length ? panelList(shown)
+        : `<div class="empty"><b>Nothing here</b>${words.length
+          ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
+          : "Nothing matches that filter. Pick another one, or All."}</div>`)
         : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
+      ${picked.size ? `<div class="bulk">
+        <span class="n">${picked.size} selected</span>
+        <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add label…</option>${labels().map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>
+        <button class="btn-t" type="button" data-act="bulk-resolve">${chosen.every(isDone) ? "Reopen" : "Resolve"}</button>
+        <button class="btn-t del" type="button" data-act="bulk-del">Remove</button>
+        <button class="btn-t" type="button" data-act="bulk-none">Clear</button>
+      </div>` : ""}
       <div class="foot">
         ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
             <button class="btn-s" data-act="report" ${items.length ? "" : "disabled"}>Report with screenshots (PDF)</button>`
@@ -3764,9 +3951,47 @@
       </div>`);
     if (entering) p.classList.add("enter");
     ui.panel = p; root.appendChild(p);
-    p.addEventListener("keydown", (e) => e.stopPropagation());
+    // The list is walked with the arrows, ticked with space and resolved with
+    // r — but only from the list itself: in the search box those are letters.
+    p.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.target === $("#q", p) || e.target.tagName === "SELECT") return;
+      const opens = $$(".item .open", p);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!opens.length) return;
+        e.preventDefault();
+        const row = e.target.closest?.(".item");
+        const here = row ? opens.findIndex((o) => o.closest(".item") === row) : -1;
+        // From anywhere else in the panel, down means the top of the list.
+        const to = here < 0 ? 0 : e.key === "ArrowDown" ? Math.min(opens.length - 1, here + 1) : Math.max(0, here - 1);
+        opens[to].focus({ preventScroll: true });
+        return;
+      }
+      if (e.key === "/") { e.preventDefault(); $("#q", p)?.focus({ preventScroll: true }); return; }
+      const row = e.target.closest?.(".item");
+      if (!row) return;
+      const it = items.find((n) => n.id === row.dataset.id);
+      if (!it) return;
+      // preventDefault, or space would press whichever button has the focus
+      // as well as ticking the row.
+      if (e.key === " ") { e.preventDefault(); togglePick(it.id); return; }
+      if (e.key === "r" || e.key === "R") { e.preventDefault(); toggleResolved(it); }
+    });
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
+    const box = $("#q", p);
+    if (hadFocus) {
+      const back = $(hadFocus, p);
+      back?.focus({ preventScroll: true });
+      if (back && caret) { try { back.setSelectionRange(caret[0], caret[1]); } catch { /* an input can refuse a range */ } }
+    }
+    box?.addEventListener("input", (e) => { query = e.target.value; renderPanel(); });
+    $("#order", p)?.addEventListener("change", (e) => { order = e.target.value; renderPanel(); });
     $$("[data-f]", p).forEach((b) => b.onclick = () => { filter = b.dataset.f; renderPanel(); });
+    $$("[data-pick]", p).forEach((b) => b.onclick = (e) => { e.stopPropagation(); togglePick(b.dataset.pick); });
+    $('[data-act="bulk-none"]', p)?.addEventListener("click", () => { picked.clear(); renderPanel(); });
+    $('[data-act="bulk-resolve"]', p)?.addEventListener("click", () => bulkResolve());
+    $('[data-act="bulk-del"]', p)?.addEventListener("click", () => bulkRemove());
+    $("#bulkLabel", p)?.addEventListener("change", (e) => bulkLabel(e.target.value));
     $$("[data-tick]", p).forEach((b) => b.onclick = async (e) => {
       e.stopPropagation();
       await toggleResolved(items.find((n) => n.id === b.dataset.tick));

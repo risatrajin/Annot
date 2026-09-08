@@ -1,6 +1,23 @@
 # Changelog
 
 ## Unreleased
+- The panel has a search box. It reads everything a row shows — title,
+  description, the element, who wrote it, the screen, the priority, the
+  labels — and every word typed has to be somewhere in it, so two words narrow
+  the list rather than being looked for as a phrase. Escape in the box clears
+  it and gives the whole list back.
+- The list can be put in an order: as written, by priority, by screen, or open
+  first. Every order but "as written" says what it grouped by above each run
+  of rows, with a count of what is shown. A note keeps the number it has on
+  the page whatever the list is showing.
+- Notes can be ticked in the panel and handled together: one label added to
+  all of them, all of them resolved — or reopened, when every ticked one is
+  already resolved — and all of them removed, as one action with one undo.
+- The list is walked with the arrow keys, ticked with space, resolved with r
+  and opened with Enter, and "/" reaches for the search box. The focus stays
+  where it was through the repaint each of those causes.
+
+## Unreleased
 - Editing a note opens the card it was written in — one field, the labels and
   priority in blue, the mic, and a black Save — rather than a form of its own
   with a title box, a description box and rows of chips. Tidy is there, on the
