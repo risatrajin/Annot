@@ -19,7 +19,11 @@ async function addNote(page, target, title, count, label) {
   await card.locator("#t").fill(title);
   if (label) {
     await card.locator('[data-act="labels"]').click();
-    await card.locator(`.note-menu [data-l="${label}"]`).click();
+    // The row is a checkbox, and a new note starts on the last one's labels:
+    // a note already filed this way needs no press, and pressing it would
+    // take the label off.
+    const row = card.locator(`.note-menu [data-l="${label}"]`);
+    if ((await row.getAttribute("aria-checked")) !== "true") await row.click();
   }
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(count);

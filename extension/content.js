@@ -709,6 +709,20 @@
     @keyframes bmq-nudge { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 55% { transform: translateX(5px) } 80% { transform: translateX(-2px) } }
     @media (prefers-reduced-motion: reduce) { .card.nudge { animation: none; } }
     .hint .link, .err .link { background: none; border: 0; padding: 0 0 0 6px; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
+    .note-menu.wide { width: 280px; }
+    .note-menu .opt.line { display: block; text-align: left; }
+    .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* A pasted picture, while the note is being written. Small, so the card
+       stays a card: the note is the point, the picture is a reference. */
+    .note-menu.wide { width: 280px; }
+    .note-menu .opt.line { display: block; text-align: left; }
+    .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ref-shelf { position: relative; margin: 8px 0 0; }
+    .ref-shelf img { display: block; width: 100%; max-height: 140px; object-fit: contain; object-position: left; background: #e8ebe6; border-radius: 12px; border: 1px solid #e8ebe6; }
+    .ref-shelf .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #0e0f0c; color: #f4f4f4; font: 600 12px/1 var(--bmq-font); display: grid; place-items: center; padding: 0; }
+    .ref { margin: 10px 0 0; }
+    .ref img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
+    .ref figcaption { font: 600 11px/16px var(--bmq-font); color: #868685; margin-top: 4px; }
     .shots { display: grid; gap: 10px; margin-top: 10px; }
     .shots.two { grid-template-columns: 1fr 1fr; }
     .shots figure { margin: 0; }
@@ -2694,6 +2708,20 @@
    * list over the card. What is chosen shows as a line at the top of the note,
    * the way the design has it.
    */
+  /**
+   * Puts text into a field where the cursor is, rather than over what is
+   * already written: a line offered is a line to build on.
+   */
+  function putIn(field, text) {
+    const at = field.selectionStart ?? field.value.length;
+    const to = field.selectionEnd ?? at;
+    field.value = field.value.slice(0, at) + text + field.value.slice(to);
+    const end = at + text.length;
+    field.focus({ preventScroll: true });
+    try { field.setSelectionRange(end, end); } catch { /* a field can refuse a range */ }
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
   /** Shuts whichever little list is open. True if there was one. */
   function closeNoteMenu(c) {
     const menu = $(".note-menu", c);
@@ -2723,6 +2751,19 @@
       already?.remove();
       if (already?.dataset.kind === kind) return anchor.setAttribute("aria-expanded", "false");
 
+      // A line written before is not a thing that is on or off: it is put in
+      // and then it is the reviewer's to edit, so its rows are plain buttons.
+      if (kind === "again") {
+        const menu = el("div", "note-menu wide", snippets().map((line) => `<button type="button" class="opt line" data-line="${esc(line)}"><span>${esc(line)}</span></button>`).join(""));
+        menu.dataset.kind = kind;
+        c.appendChild(menu);
+        anchor.setAttribute("aria-expanded", "true");
+        $$("[data-line]", menu).forEach((b) => b.onclick = () => {
+          putIn($("#t", c), b.dataset.line);
+          closeNoteMenu(c);
+        });
+        return;
+      }
       const rows = kind === "labels"
         ? labels().map((l) => ({ value: l, name: l, on: c.picked.labels.includes(l) }))
         : PRIORITIES.map((p) => ({ value: p.id, name: p.name, on: c.picked.priority === p.id }));
@@ -2748,9 +2789,10 @@
 
     $('[data-act="labels"]', c).onclick = (e) => open(e.currentTarget, "labels");
     $('[data-act="priority"]', c).onclick = (e) => open(e.currentTarget, "priority");
+    $('[data-act="again"]', c)?.addEventListener("click", (e) => open(e.currentTarget, "again"));
     // Anywhere else in the card closes whichever is open.
     c.addEventListener("click", (e) => {
-      if (e.target.closest(".note-menu, [data-act='labels'], [data-act='priority']")) return;
+      if (e.target.closest(".note-menu, [data-act='labels'], [data-act='priority'], [data-act='again']")) return;
       closeNoteMenu(c);
     });
   }
@@ -2807,7 +2849,7 @@
    * field — the first line is the title, the rest is the description — a
    * toolbar of labels, priority and the mic, and one black button.
    */
-  function noteCard({ element, embedded, action, tidy = false }) {
+  function noteCard({ element, embedded, action, tidy = false, again = false }) {
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
     return `
       <div class="note-head">
@@ -2818,6 +2860,7 @@
       <div class="note-field" id="tField">
         <textarea id="t" placeholder="What should change" maxlength="600"></textarea>
       </div>
+      <div class="ref-shelf" id="refShelf" hidden></div>
       <div class="microw"><span class="fine" id="micNote" role="status" aria-live="polite"></span></div>
       ${tidy ? `<div class="tidy" id="tidyRow"></div>` : ""}
       <p class="err" id="cardErr"></p>
@@ -2826,6 +2869,7 @@
         <div class="note-icons">
           <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
           <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
+          ${again && snippets().length ? `<button class="tool" type="button" data-act="again" aria-label="Something written before" title="Something written before" aria-expanded="false">↩</button>` : ""}
         </div>
         <button class="add" type="button" data-act="${action.act}">${esc(action.label)}</button>
       </div>`;
@@ -2837,6 +2881,84 @@
     return { title: (headline || "").trim().slice(0, 120), desc: rest.join("\n").trim() };
   }
 
+  /**
+   * Lines the reviewer has already written on this prototype, newest first.
+   * A review repeats itself — "Spacing is off", "Copy is unclear", the same
+   * sentence on the eleventh screen as on the first — and the shortest way to
+   * offer that is to offer what they actually wrote, rather than a list of
+   * generic ones somebody would have to author and keep.
+   */
+  function snippets() {
+    const seen = [];
+    for (let i = items.length - 1; i >= 0 && seen.length < 8; i -= 1) {
+      const line = (items[i].title || "").trim();
+      if (line && !seen.includes(line)) seen.push(line);
+    }
+    return seen;
+  }
+
+  function startingPick() {
+    const last = items[items.length - 1];
+    return { labels: last ? [...last.labels] : [], priority: null };
+  }
+
+  /**
+   * A picture the reviewer pasted into a note: a design it should have looked
+   * like, a screenshot from somewhere else. Scaled down and re-encoded, so
+   * what goes into storage is a reference and not a 12-megapixel phone photo.
+   */
+  function shrinkPasted(file, max = 1400) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("That picture could not be read."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("That is not a picture."));
+        img.onload = () => {
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /**
+   * Pasting a picture into the note it belongs to. A reviewer comparing a
+   * build against a design has the design on the clipboard already; asking
+   * them to save it to a file first is asking them not to bother.
+   */
+  function wirePaste(c, fieldId = "t") {
+    const field = $("#" + fieldId, c), shelf = $("#refShelf", c), note = $("#micNote", c);
+    const paint = () => {
+      shelf.hidden = !c.picked.ref;
+      shelf.innerHTML = c.picked.ref
+        ? `<img src="${esc(safeShot(c.picked.ref))}" alt="Pasted reference"><button type="button" class="x" data-act="drop-ref" aria-label="Remove this picture" title="Remove this picture">✕</button>`
+        : "";
+      $('[data-act="drop-ref"]', shelf)?.addEventListener("click", () => { c.picked.ref = null; paint(); });
+    };
+    paint();
+    field.addEventListener("paste", async (e) => {
+      const file = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"))?.getAsFile();
+      if (!file) return; // pasted text is text
+      e.preventDefault();
+      try {
+        c.picked.ref = await shrinkPasted(file);
+        note.className = "fine";
+        note.textContent = "Picture added to this note.";
+        paint();
+      } catch (err) {
+        note.className = "fine warn";
+        note.textContent = err.message;
+      }
+    });
+  }
+
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
     ghost = el("div", "marker active", String(items.length + 1));
@@ -2845,17 +2967,21 @@
     if (d.fixed) ghost.hidden = true; // its page position is behind the wall
     ui.layer.appendChild(ghost);
     const mine = ghost;
-    const c = el("div", "card compose", noteCard({ element: d.element, embedded: d.embedded, action: { act: "add", label: "Add to list" } }));
+    const c = el("div", "card compose", noteCard({ element: d.element, embedded: d.embedded, action: { act: "add", label: "Add to list" }, again: true }));
     c.marker = mine;
-    // Anything typed or picked counts as work worth keeping.
-    // What was written, what was picked: all of it is work worth keeping.
-    c.picked = { labels: [], priority: null };
-    // A recording in flight is work worth keeping too: without this, a route
-    // change closes the card and a click on Add saves the note without the
-    // words that were being spoken into it.
-    c.dirty = () => !!($("#t", c).value.trim() || c.picked.labels.length || c.picked.priority || c.voiceBusy?.());
+    // What was carried over from the last note is not work the reviewer would
+    // miss, so an empty composer still closes without asking; changing it, or
+    // pasting a picture, is work like anything else. A recording in flight is
+    // too: without that, a route change closes the card and a click on Add
+    // saves the note without the words being spoken into it.
+    const started = startingPick();
+    c.picked = { ...started, ref: null };
+    c.dirty = () => !!($("#t", c).value.trim() || c.picked.ref || c.voiceBusy?.()
+      || c.picked.labels.join("|") !== started.labels.join("|")
+      || c.picked.priority !== started.priority);
     wireMic(c, "t", { first: true });
     wireNoteMenus(c);
+    wirePaste(c, "t");
     wireGrip(c);
     place(c, d.fixed ? d.client.x : d.abs_x, d.fixed ? d.client.y : d.abs_y, { fixed: !!d.fixed });
     // preventScroll: the page must not jump because a card took the focus.
@@ -2902,7 +3028,7 @@
       const shot = await screenshot(d).catch(() => null);
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       const note = { id: "n-" + Date.now().toString(36), title, desc, labels: c.picked.labels.slice(),
-        priority: c.picked.priority, resolved: false, resolvedBy: null, resolvedAt: null,
+        priority: c.picked.priority, ref: c.picked.ref || null, resolved: false, resolvedBy: null, resolvedAt: null,
         element: d.element, selector: d.selector, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y,
         abs_w: d.abs_w ?? null, abs_h: d.abs_h ?? null, screenshot: shot, meta: d.meta,
         page_url: d.page_url || location.href, page_title: d.page_title || document.title, device: d.device || null, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
@@ -3314,6 +3440,7 @@
         <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
       </div>
       ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? "Before" : "")}${after ? shot(after, "After") : ""}</div></div>` : ""}
+      ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
       <div class="d-acts">
         <div class="d-icons">
           ${ico("del", "delete-02", "Remove this note")}
@@ -3492,13 +3619,14 @@
     // Filled rather than templated, so nothing has to be escaped twice.
     $("#t", c).value = [it.title || "", it.desc || ""].filter(Boolean).join("\n");
     c.note = it;
-    c.picked = { labels: [...(it.labels || [])], priority: it.priority || null };
-    const was = { title: it.title || "", desc: it.desc || "", labels: (it.labels || []).join("|"), priority: it.priority || null };
+    c.picked = { labels: [...(it.labels || [])], priority: it.priority || null, ref: it.ref || null };
+    const was = { title: it.title || "", desc: it.desc || "", labels: (it.labels || []).join("|"), priority: it.priority || null, ref: it.ref || null };
     c.dirty = () => {
       if (c.voiceBusy?.()) return true; // spoken, not written down yet
       const { title, desc } = splitNote($("#t", c).value);
       return title !== was.title || desc !== was.desc
-        || c.picked.labels.join("|") !== was.labels || (c.picked.priority || null) !== was.priority;
+        || c.picked.labels.join("|") !== was.labels || (c.picked.priority || null) !== was.priority
+        || (c.picked.ref || null) !== was.ref;
     };
     if (it.sent) {
       const note = $("#micNote", c);
@@ -3508,6 +3636,7 @@
     wireMic(c, "t");
     wireTidy(c, "t");
     wireNoteMenus(c);
+    wirePaste(c, "t");
     wireGrip(c);
     if (where.elsewhere) place(c, innerWidth / 2, innerHeight / 2, { fixed: true });
     else place(c, where.x, where.y);
@@ -3549,10 +3678,11 @@
       it.desc = desc;
       it.labels = c.picked.labels.slice();
       it.priority = c.picked.priority;
+      it.ref = c.picked.ref || null;
       it.edited = Date.now();
       c.dirty = () => false;
-      const { title: t, desc: dsc, labels: ls, priority, edited } = it;
-      await commit(editing(it.id, (n) => ({ ...n, title: t, desc: dsc, labels: ls, priority, edited })));
+      const { title: t, desc: dsc, labels: ls, priority, ref, edited } = it;
+      await commit(editing(it.id, (n) => ({ ...n, title: t, desc: dsc, labels: ls, priority, ref, edited })));
       render();
       openDetail(current(it));
       toast("Note updated.");
@@ -4140,6 +4270,7 @@
       <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
       <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
+      ${prefs.reports.screenshots && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
       ${prefs.reports.screenshots && safeShot(it.screenshot) ? (safeShot(it.after)
         ? `<div class="shots"><figure><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
         : `<img src="${esc(safeShot(it.screenshot))}" alt="">`) : ""}</section>`;
@@ -4176,7 +4307,7 @@
 
   function reportHtml() {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
 <h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${items.length} notes · ${items.filter(isDone).length} of ${items.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button></div>
 ${reportBody(items.map((it, i) => ({ it, n: i + 1 })))}

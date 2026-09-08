@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- A new note opens already carrying the labels the last note on this prototype
+  had, so a pass over ten screens is not ten trips to the same menu. It shows
+  in the line at the top of the card, and closing an untouched composer still
+  asks nothing. Priority is not carried: how badly one thing is wanted is a
+  judgment about that thing, and having none is a real answer.
+- A picture can be pasted into a note — a design the build should have
+  matched, a screenshot from somewhere else. It is scaled down and re-encoded
+  before it is stored, shows under the field while the note is being written,
+  and appears on the note and in the report. It can be pasted into a note that
+  is already written, and taken off again.
+- The card offers lines already written on this prototype, newest first and
+  each only once, and puts the picked one in at the cursor. A review repeats
+  itself, and this offers what was actually written rather than a list of
+  generic lines somebody would have to author and keep. The tool is only there
+  once there is something to offer.
 - The panel has a search box. It reads everything a row shows — title,
   description, the element, who wrote it, the screen, the priority, the
   labels — and every word typed has to be somewhere in it, so two words narrow
@@ -16,8 +31,6 @@
 - The list is walked with the arrow keys, ticked with space, resolved with r
   and opened with Enter, and "/" reaches for the search box. The focus stays
   where it was through the repaint each of those causes.
-
-## Unreleased
 - Editing a note opens the card it was written in — one field, the labels and
   priority in blue, the mic, and a black Save — rather than a form of its own
   with a title box, a description box and rows of chips. Tidy is there, on the

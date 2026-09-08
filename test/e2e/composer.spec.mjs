@@ -1,0 +1,224 @@
+// Writing the tenth note of a review. What the ninth was filed under, and the
+// design on the clipboard that says what the thing should have looked like.
+
+import { test, expect } from "../fixtures.mjs";
+
+const host = (p) => p.locator("#bmq-host");
+
+async function compose(page, target) {
+  await page.locator(target).click();
+  await expect(host(page).locator(".card #t")).toBeVisible();
+  return host(page).locator(".card");
+}
+
+async function write(page, target, title, { priority, label } = {}) {
+  const rows = host(page).locator(".panel .item");
+  const before = await rows.count();
+  const card = await compose(page, target);
+  await card.locator("#t").fill(title);
+  if (priority) {
+    await card.locator('[data-act="priority"]').click();
+    await card.locator(`[data-p="${priority}"]`).click();
+  }
+  if (label !== undefined) {
+    await card.locator('[data-act="labels"]').click();
+    // Set exactly, rather than pressing: a new note starts on the last one's
+    // labels, so what a test wants is the list it names and nothing else.
+    for (const row of await card.locator("[data-l]").all()) {
+      const want = (await row.getAttribute("data-l")) === label;
+      if (((await row.getAttribute("aria-checked")) === "true") !== want) await row.click();
+    }
+    await card.locator('[data-act="labels"]').click();
+  }
+  await card.locator('[data-act="add"]').click();
+  await expect(rows).toHaveCount(before + 1);
+}
+
+/** Puts a small PNG on the clipboard and pastes it into the focused field. */
+async function pasteImage(page, card, field = "#t") {
+  await card.locator(field).focus();
+  await page.evaluate(({ sel }) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 40; canvas.height = 30;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#9fe870"; ctx.fillRect(0, 0, 40, 30);
+    return new Promise((done) => canvas.toBlob((blob) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], "design.png", { type: "image/png" }));
+      const root = document.getElementById("bmq-host").shadowRoot;
+      root.querySelector(`.card ${sel}`).dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      done();
+    }, "image/png"));
+  }, { sel: field });
+}
+
+test("a new note starts where the last one was filed", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "The first one", { priority: "must", label: "Design" });
+
+  // The second composer opens already labelled the same way, and says so at
+  // the top rather than carrying a label nobody knew was there.
+  const card = await compose(page, "#pricing-copy");
+  await expect(card.locator("#noteTags")).toBeVisible();
+  await expect(card.locator("#noteTags")).toHaveText(/Design/);
+  // Priority is not carried: how badly a thing is wanted is a judgment about
+  // that one thing, and having none is a real answer.
+  await expect(card.locator("#noteTags")).not.toHaveText(/Must/);
+
+  await card.locator("#t").fill("The second one");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[1].labels).toEqual(["Design"]);
+  expect(saved[1].priority).toBe(null);
+});
+
+test("what was carried over can be taken off, and is not treated as unsaved work", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "The first one", { label: "Bug" });
+
+  const card = await compose(page, "#pricing-copy");
+  await expect(card.locator("#noteTags")).toHaveText(/Bug/);
+
+  // Nothing typed and nothing changed: Escape closes it without a question,
+  // because a carried-over label is not something the reviewer would miss.
+  await card.locator("#t").press("Escape");
+  await expect(host(page).locator(".card")).toHaveCount(0);
+
+  // Changing it, though, is work like any other.
+  const again = await compose(page, "#pricing-copy");
+  await again.locator('[data-act="labels"]').click();
+  await again.locator('[data-l="Bug"]').click();
+  await expect(again.locator("#noteTags")).toBeHidden();
+  // Escape belongs to the open menu first, and to the note after it.
+  await again.locator("#t").press("Escape");
+  await expect(again.locator(".note-menu")).toHaveCount(0);
+  await again.locator("#t").press("Escape");
+  await expect(again.locator(".discard")).toContainText("Discard this note?");
+});
+
+test("the first note of a cleared list starts on nothing", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "The first one", { priority: "must", label: "Bug" });
+
+  page.on("dialog", (d) => d.dismiss());
+  await host(page).locator('.panel [data-act="clear"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+
+  const card = await compose(page, "#pricing-copy");
+  await expect(card.locator("#noteTags")).toBeHidden();
+});
+
+test("a picture on the clipboard can be pasted into the note it is about", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const card = await compose(page, '[data-testid="hero-heading"]');
+
+  await pasteImage(page, card);
+  await expect(card.locator("#refShelf img")).toBeVisible();
+  await expect(card.locator("#micNote")).toHaveText("Picture added to this note.");
+  // The field is left alone: a pasted picture is not text in the note.
+  await expect(card.locator("#t")).toHaveValue("");
+
+  await card.locator("#t").fill("Should look like this");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].ref.startsWith("data:image/jpeg")).toBe(true);
+  // Re-encoded rather than stored as it arrived.
+  expect(saved[0].ref).not.toContain("image/png");
+
+  // And it is on the note when the note is opened.
+  await host(page).locator(".marker").first().click();
+  await expect(host(page).locator(".card .ref img")).toBeVisible();
+  await expect(host(page).locator(".card .ref figcaption")).toHaveText("Pasted with this note");
+});
+
+test("a pasted picture counts as work, and can be taken off again", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const card = await compose(page, '[data-testid="hero-heading"]');
+
+  await pasteImage(page, card);
+  // Nothing typed, but there is something to lose.
+  await card.locator("#t").press("Escape");
+  await expect(card.locator(".discard")).toContainText("Discard this note?");
+  await card.locator('[data-act="stay"]').click();
+
+  await card.locator('[data-act="drop-ref"]').click();
+  await expect(card.locator("#refShelf")).toBeHidden();
+  await card.locator("#t").press("Escape");
+  await expect(host(page).locator(".card")).toHaveCount(0);
+});
+
+test("a picture can be pasted into a note that is already written", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  await host(page).locator(".marker").first().click();
+  await host(page).locator('.card [data-act="edit"]').click();
+  const card = host(page).locator(".card");
+
+  await pasteImage(page, card, "#t");
+  await expect(card.locator("#refShelf img")).toBeVisible();
+  await card.locator('[data-act="save"]').click();
+
+  await expect(host(page).locator(".card .ref img")).toBeVisible();
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[0].ref.startsWith("data:image/jpeg")).toBe(true);
+  expect(saved[0].title).toBe("Headline is too long");
+});
+
+test("a line written before can be put in again", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+
+  // Nothing has been written yet, so there is nothing to offer and the
+  // toolbar is the three tools it has always been.
+  let card = await compose(page, '[data-testid="hero-heading"]');
+  await expect(card.locator('[data-act="again"]')).toHaveCount(0);
+  await card.locator("#t").fill("Spacing is off");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  card = await compose(page, "#pricing-copy");
+  const again = card.locator('[data-act="again"]');
+  await expect(again).toBeVisible();
+  // It joins the row rather than replacing anything in it.
+  const order = await card.evaluate((c) => [...c.querySelector(".note-icons").children]
+    .map((n) => n.dataset.act || (n.classList.contains("mic") ? "mic" : n.className)));
+  expect(order).toEqual(["labels", "priority", "again", "mic"]);
+
+  await again.click();
+  await expect(card.locator(".note-menu .opt.line")).toHaveText(["Spacing is off"]);
+  await card.locator('[data-line="Spacing is off"]').click();
+
+  // Put in where the cursor was, and left there to be built on.
+  await expect(card.locator("#t")).toHaveValue("Spacing is off");
+  await expect(card.locator(".note-menu")).toHaveCount(0);
+  await card.locator("#t").pressSequentially(" here too");
+  await expect(card.locator("#t")).toHaveValue("Spacing is off here too");
+
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  expect(saved[1].title).toBe("Spacing is off here too");
+});
+
+test("the same line twice is offered once, newest first", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Spacing is off");
+  await write(page, "#pricing-copy", "Copy is unclear");
+  await write(page, "#hero-copy", "Spacing is off");
+
+  const card = await compose(page, "#deep-copy");
+  await card.locator('[data-act="again"]').click();
+  await expect(card.locator(".note-menu .opt.line")).toHaveText(["Spacing is off", "Copy is unclear"]);
+});
