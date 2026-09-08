@@ -1220,8 +1220,6 @@
     { id: "ipadair", w: 820, h: 1180, name: "iPad Air", note: "portrait tablet" },
     { id: "ipadpro", w: 1024, h: 1366, name: 'iPad Pro 13"', note: "where a desktop layout starts" },
   ];
-  const DEFAULT_MOBILE = 393;
-  const sizeFor = (w) => MOBILE_SIZES.find((s) => s.w === w) || MOBILE_SIZES.find((s) => s.w === DEFAULT_MOBILE);
   let viewport = "desktop";
 
   /** What a note records it was written at, outside a device frame. */
