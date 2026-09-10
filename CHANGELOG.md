@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Notes written on the same thing are gathered into one marker with their
+  count on it, and pressing it opens a small list to pick from. They used to
+  stack until only the last number could be read or pressed.
+- The markers can be put away from the panel's header without leaving
+  Feedback: the page is still hovered and notes can still be written, which
+  is the difference between this and Browse.
 - A note whose selector no longer matches anything is found by what its
   element said when the note was written, rather than dropping straight to the
   coordinates it was written at — which, after a rebuild, are usually a

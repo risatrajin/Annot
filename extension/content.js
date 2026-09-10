@@ -296,6 +296,12 @@
   // that says so. A note whose element has moved is the reviewer's to fix:
   // they can see where the thing went, and BMQ cannot.
   let repoint = null, repointSaid = null;
+  // Markers off, while the page underneath them is being looked at. Browse
+  // does this too, but Browse also gives the page its clicks back — this is
+  // for reading the page with review still on. Per mount, so a reload always
+  // brings them back: markers nobody can find are worse than markers in the
+  // way.
+  let marksOff = false;
   // What the panel is showing: "all", or one priority.
   let filter = "all", query = "", order = "written";
   // Notes the reviewer has ticked in the panel, by id. A selection is what
@@ -379,6 +385,15 @@
        and worse inside a device frame, where the wall scales it down. Muted
        and solid instead: the same shape, plainly less certain. */
     .marker.approx { background: #56594f; color: #e8ebe6; opacity: .92; }
+    /* Several notes on the same thing. A ring rather than a number of its own,
+       so it never reads as note number 3. */
+    .marker.many { background: #0e0f0c; color: #9fe870; box-shadow: 0 0 0 3px #9fe870, 0 0 0 4px #0e0f0c; }
+    .card.pile { width: 300px; }
+    .pile-list { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+    .pile-row { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 6px 4px; border-radius: 12px; font: inherit; color: inherit; }
+    .pile-row:hover { background: #e8ebe6; }
+    .pile-row .num { width: 26px; height: 26px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 12px/1 var(--bmq-font); }
+    .pile-row .t { font: 600 14px/20px var(--bmq-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #0e0f0c; color: #9fe870; border: 2px solid #fff;
       box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); z-index: 2147483001; }
     /* display:grid beats the browser's own [hidden]. The composer's own marker
@@ -1755,6 +1770,7 @@
     picked.clear();
     repoint = null;
     repointSaid = null;
+    marksOff = false;
     clearTimeout(removeWithUndo.timer);
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("click", onClick, true);
@@ -3972,27 +3988,74 @@
   // every marker land again.
   const drawn = new Set();
 
+  // How close two markers have to be before one of them is unreadable. A
+  // marker is 30px across, so anything inside that is on top of it.
+  const CLOSE = 30;
+
+  /** Why a marker is where it is, for its tooltip. */
+  const markTitle = (it, exact, how) => (exact ? it.title
+    : how === "text" ? `${it.title} — found by its wording, not by the selector it was written with`
+      : `${it.title} — approximate: this element is not on the screen any more`);
+
   function renderMarkers() {
     if (!root) return;
     // While the wall is up, a note's marker belongs on the device it was
     // written on, not on the page underneath it.
-    if (wall) { $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove()); return; }
+    if (wall || marksOff) { $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove()); return; }
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
+
+    // Notes written on the same button land on the same pixels, and the
+    // numbers stack until only the last one can be read or pressed. They are
+    // gathered into one marker instead, which says how many are under it.
+    const spots = [];
     items.forEach((it, i) => {
       if (!onThisRoute(it)) return;
       // A note written on a device belongs to that device, and is drawn on it
       // when the wall is up. Nothing of the wall's is drawn out here.
       if (it.device) return;
       const { x, y, exact, how } = locate(it);
-      const m = el("button", "marker" + (it.sent ? " sent" : "") + (exact ? "" : " approx") + (drawn.has(it.id) ? "" : " new"), String(i + 1));
-      drawn.add(it.id);
-      m.title = exact ? it.title
-        : how === "text" ? `${it.title} — found by its wording, not by the selector it was written with`
-          : `${it.title} — approximate: this element is not on the screen any more`;
-      m.style.left = x + "px"; m.style.top = y + "px";
-      m.onclick = (e) => { e.stopPropagation(); openDetail(it); }; ui.layer.appendChild(m);
+      const near = spots.find((sp) => Math.abs(sp.x - x) < CLOSE && Math.abs(sp.y - y) < CLOSE);
+      if (near) near.notes.push({ it, i, exact, how });
+      else spots.push({ x, y, notes: [{ it, i, exact, how }] });
+    });
+
+    for (const sp of spots) {
+      const [first] = sp.notes;
+      const many = sp.notes.length > 1;
+      const key = many ? `many:${sp.notes.map((n) => n.it.id).join(",")}` : first.it.id;
+      const m = el("button", "marker"
+        + (many ? " many" : first.it.sent ? " sent" : "")
+        + (many || first.exact ? "" : " approx")
+        + (drawn.has(key) ? "" : " new"), many ? String(sp.notes.length) : String(first.i + 1));
+      drawn.add(key);
+      m.title = many
+        ? `${sp.notes.length} notes here: ${sp.notes.map((n) => `#${n.i + 1} ${n.it.title}`).join(" · ")}`
+        : markTitle(first.it, first.exact, first.how);
+      m.style.left = sp.x + "px"; m.style.top = sp.y + "px";
+      m.onclick = (e) => {
+        e.stopPropagation();
+        if (!many) return openDetail(first.it);
+        openPileHere(sp);
+      };
+      ui.layer.appendChild(m);
+    }
+  }
+
+  /** The notes under one gathered marker, to pick from. */
+  function openPileHere(sp) {
+    closeCard();
+    const c = el("div", "card pile", `<button class="x" data-act="close" aria-label="Close">✕</button>
+      <h4>${sp.notes.length} notes here</h4>
+      <div class="pile-list">${sp.notes.map(({ it, i }) => `<button type="button" class="pile-row" data-id="${esc(it.id)}">
+        <span class="num">${i + 1}</span><span class="t">${esc(it.title)}</span></button>`).join("")}</div>`);
+    place(c, sp.x, sp.y);
+    $('[data-act="close"]', c).onclick = () => closeCard();
+    $$(".pile-row", c).forEach((b) => b.onclick = () => {
+      const it = items.find((n) => n.id === b.dataset.id);
+      if (it) openDetail(it);
     });
   }
+
   /**
    * What the panel can be narrowed to. Sent and Not sent only exist once
    * there is somewhere to send to.
@@ -4168,6 +4231,7 @@
       .filter(({ it }) => matches(it))
       .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))));
     const p = el("div", "panel", `<div class="ph"><h3>Notes</h3>
+        <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}">${marksOff ? "◌" : "◉"}</button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close">✕</button></div>
       <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${done ? ` · ${done} of ${items.length} resolved` : ""}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
@@ -4230,6 +4294,14 @@
       if (e.key === "r" || e.key === "R") { e.preventDefault(); toggleResolved(it); }
     });
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
+    $('[data-act="marks"]', p).onclick = () => {
+      marksOff = !marksOff;
+      // Every marker has to be drawn again when they come back, so none of
+      // them is treated as one that was already on screen and lands quietly.
+      if (!marksOff) drawn.clear();
+      render();
+      toast(marksOff ? "Markers hidden. The notes are still here." : "Markers back.");
+    };
     const box = $("#q", p);
     if (hadFocus) {
       const back = $(hadFocus, p);
