@@ -1,7 +1,7 @@
 // How the overlay behaves between states: what can be reached, what can be
 // pressed, and what stays out of the way.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -14,27 +14,29 @@ async function addNote(page, target, title) {
   await expect(rows).toHaveCount(before + 1);
 }
 
-test("the bar moves out from under the panel, and the chip stays clickable", async ({ demo, seed }) => {
+test("the bar moves out from under the panel, and stays pressable", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
 
   // The panel is open: the bar has to be clear of it, and the point where the
-  // notes chip is has to be the notes chip — it used to be "Clear list".
-  const onChip = await page.evaluate(() => {
+  // Feedback label is has to be the Feedback label — it used to be the
+  // panel's "Clear list".
+  const onLabel = await page.evaluate(() => {
     const r = document.getElementById("bmq-host").shadowRoot;
-    const c = r.querySelector('.bar [data-act="panel"]').getBoundingClientRect();
+    const c = r.querySelector('.bar [data-act="feedback"]').getBoundingClientRect();
     const top = r.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
-    return top?.closest('[data-act="panel"]') ? "the chip" : "covered by " + (top?.className || top?.tagName);
+    return top?.closest('[data-act="feedback"]') ? "the label" : "covered by " + (top?.className || top?.tagName);
   });
-  expect(onChip).toBe("the chip");
+  expect(onLabel).toBe("the label");
 
   const bar = await host(page).locator(".bar").boundingBox();
   const panel = await host(page).locator(".panel").boundingBox();
   expect(bar.x + bar.width).toBeLessThanOrEqual(panel.x + 1);
 
-  // And clicking it closes the panel, which puts the bar back in the middle.
-  await host(page).locator('.bar [data-act="panel"]').click();
+  // Browse puts the list away — the panel belongs to Feedback — and the bar
+  // goes back to the middle with it.
+  await host(page).locator('.bar [data-act="browse"]').click();
   await expect(host(page).locator(".panel")).toHaveCount(0);
   const middle = await host(page).locator(".bar").boundingBox();
   expect(Math.abs(middle.x + middle.width / 2 - 1280 / 2)).toBeLessThan(2);
@@ -111,7 +113,7 @@ test("things arrive rather than appearing", async ({ demo, seed }) => {
   await expect(host(page).locator(".panel .item")).toHaveCount(2);
   expect(await animation(".toast")).toBe("bmq-toast-in");
 
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   expect(await animation(".modal")).toBe("bmq-fade");
   expect(await animation(".modal .box")).toBe("bmq-pop");
   await page.keyboard.press("Escape");
@@ -142,7 +144,7 @@ test("the highlight travels, but does not fly in from the last thing it was on",
   expect(first.transition).toContain("0.12s");
 
   // Over BMQ's own furniture, so the highlight is put away.
-  await host(page).locator(".bar .who").hover();
+  await host(page).locator(".bar .pill").hover();
   await expect.poll(async () => (await box()).hidden).toBe(true);
 
   // Back on, far below: it must be there at once rather than travelling down

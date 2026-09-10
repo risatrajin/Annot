@@ -1,32 +1,30 @@
 // Avatars are DiceBear's "Loops" style, rendered from the vendored definition.
 // Generated from the name, locally. No network call, ever.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
 test("the same name always draws the same avatar, a different one does not", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const av = page.locator("#bmq-host #barAv svg");
-
-  // The bar carries the reviewer's avatar.
+  // Settings is where the reviewer's own avatar is shown; the bar carries none.
+  const av = page.locator("#bmq-host #setAv svg");
+  await openSettings(page);
   await expect(av).toHaveAttribute("aria-label", "Test Reviewer");
   const first = await av.innerHTML();
 
   // Renaming from Settings redraws it; renaming back brings the same one back.
   // Settings saves the name when the field is left; there is no Save button.
+  // The field saves when it is left; there is no Save button, and the avatar
+  // beside it redraws as the name is typed.
   const rename = async (name) => {
-    await page.locator('#bmq-host [data-act="settings"]').click();
     await page.locator("#bmq-host #setName").fill(name);
     await page.locator("#bmq-host #setName").blur();
-    await expect(page.locator("#bmq-host #barName")).toHaveText(name);
-    await page.locator('#bmq-host .modal [data-act="close"]').click();
-    await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
+    await expect(av).toHaveAttribute("aria-label", name);
   };
 
   await rename("Ada Lovelace");
-  await expect(page.locator("#bmq-host #barName")).toHaveText("Ada Lovelace");
   const ada = await av.innerHTML();
   expect(ada).not.toBe(first);
 
@@ -98,10 +96,11 @@ test("drawing an avatar makes no network request", async ({ context, fake, seed 
 test("avatars are duotone in the design system's colours, and still", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
+  await openSettings(page);
+  await expect(page.locator("#bmq-host #setAv svg")).toBeVisible();
 
   const drawn = await page.evaluate(() => {
-    const svg = document.getElementById("bmq-host").shadowRoot.querySelector("#barAv svg");
+    const svg = document.getElementById("bmq-host").shadowRoot.querySelector("#setAv svg");
     return {
       ground: svg.querySelector("rect").getAttribute("fill"),
       strokes: [...svg.querySelectorAll("path[stroke]")].map((p) => p.getAttribute("stroke")),

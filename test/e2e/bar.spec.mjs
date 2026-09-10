@@ -1,9 +1,19 @@
 // The bar. Clicking the toolbar icon puts it at the bottom of the page; there
 // is no popup, so everything the popup held lives here.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, openSettings } from "../fixtures.mjs";
 
-const bar = (p) => p.locator("#bmq-host .bar");
+const host = (p) => p.locator("#bmq-host");
+const claimToken = (worker) => worker.evaluate(() => chrome.storage.local.get("bmqClaim").then((r) => r.bmqClaim));
+
+async function addNote(page, target, title) {
+  const rows = host(page).locator(".panel .item");
+  const before = await rows.count();
+  await page.locator(target).click();
+  await host(page).locator(".card #t").fill(title);
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(rows).toHaveCount(before + 1);
+}
 
 test("the toolbar button opens the bar, and closes it again", async ({ context, fake, seed, worker }) => {
   await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { activeOrigins: [] } });
@@ -35,21 +45,6 @@ test("the toolbar button opens the bar, and closes it again", async ({ context, 
   // And a third click brings it back, so the two directions are symmetrical.
   await click();
   await expect(page.locator("#bmq-host .bar")).toBeVisible();
-});
-
-test("the bar shows who is reviewing and how many notes there are", async ({ demo, seed }) => {
-  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
-  const page = await demo();
-
-  await expect(bar(page)).toBeVisible();
-  await expect(page.locator("#bmq-host #barName")).toHaveText("Rajin");
-  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
-  await expect(page.locator('#bmq-host .bar [data-act="panel"]')).toBeVisible();
-
-  await page.locator('[data-testid="hero-heading"]').click();
-  await page.locator("#bmq-host .card #t").fill("First note");
-  await page.locator('#bmq-host .card [data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
 });
 
 test("Browse and Feedback switch review off and on", async ({ demo, seed }) => {
@@ -108,46 +103,11 @@ test("the switch is the designed one: the knob travels and the indicator morphs"
   expect(Math.round(offInd.height)).toBe(10);
 });
 
-test("the comment count opens the notes panel, and belongs to Feedback only", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  await expect(page.locator("#bmq-host .panel")).toHaveCount(0);
-  await page.locator('#bmq-host [data-act="panel"]').click();
-  await expect(page.locator("#bmq-host .panel")).toBeVisible();
-
-  // Browse is the reading state: the count goes with the mode.
-  await page.locator('#bmq-host [data-act="mode"]').click();
-  await expect(page.locator("#bmq-host .bar")).toHaveAttribute("data-mode", "browse");
-  await expect(page.locator('#bmq-host .bar [data-act="panel"]')).toBeHidden();
-
-  await page.locator('#bmq-host [data-act="mode"]').click();
-  await expect(page.locator('#bmq-host .bar [data-act="panel"]')).toBeVisible();
-});
-
-test("the gear opens settings: rename, and where notes go", async ({ demo, seed, worker }) => {
-  await seed();
-  const page = await demo();
-
-  await page.locator('#bmq-host [data-act="settings"]').click();
-  const modal = page.locator("#bmq-host .modal");
-  await expect(modal.locator("h2")).toHaveText("Settings");
-  await expect(modal.locator("#destWhere")).toContainText("Notes go to Asana · Prototype feedback");
-  await expect(modal.locator("#setName")).toHaveValue("Test Reviewer");
-
-  // The name saves as soon as the field is left; there is no Save button.
-  await modal.locator("#setName").fill("Rajin");
-  await modal.locator("#setName").blur();
-  await expect(page.locator("#bmq-host #barName")).toHaveText("Rajin");
-
-  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
-  expect(me.name).toBe("Rajin");
-});
-
 test("settings says Reports only when no tool is connected, and Esc closes it", async ({ demo, seed }) => {
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
 
-  await page.locator('#bmq-host [data-act="settings"]').click();
+  await openSettings(page);
   await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
   // Nothing to disconnect from.
   await expect(page.locator('#bmq-host .modal [data-act="disconnect"]')).toHaveCount(0);
@@ -160,7 +120,7 @@ test("disconnecting from settings keeps the reviewer", async ({ demo, seed, work
   await seed();
   const page = await demo();
 
-  await page.locator('#bmq-host [data-act="settings"]').click();
+  await openSettings(page);
   await page.locator('#bmq-host .modal [data-act="disconnect"]').click();
 
   // Disconnecting drops a credential, so it asks first — and Cancel means it.
@@ -190,12 +150,12 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
   const font = await page.evaluate(async () => {
     await document.fonts.ready;
     const faces = [...document.fonts].filter((f) => f.family.includes("Plus Jakarta"));
-    const name = document.getElementById("bmq-host").shadowRoot.querySelector(".bar .nm");
+    const name = document.getElementById("bmq-host").shadowRoot.querySelector(".bar #feedbackLabel");
     return {
       subsets: faces.length,
       allLoaded: faces.every((f) => f.status === "loaded"),
       // Every face is served from the extension, never from Google.
-      resolved: document.fonts.check('500 18px "BMQ Plus Jakarta Sans"'),
+      resolved: document.fonts.check('400 14px "BMQ Plus Jakarta Sans"'),
       used: getComputedStyle(name).fontFamily,
     };
   });
@@ -232,7 +192,7 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
         offset: Math.abs(r.top + r.height / 2 - centre),
       };
     };
-    return [check(".bar #browseLabel", "Browse"), check(".bar #feedbackLabel", "Feedback"), check(".bar .nm", "Rajin")];
+    return [check(".bar #browseLabel", "Browse"), check(".bar #feedbackLabel", "Feedback")];
   });
 
   for (const el of aligned) {
@@ -241,129 +201,6 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
     expect(el.offset).toBeLessThan(0.5);
   }
 });
-
-test("clicking the name edits it in place", async ({ demo, seed, worker }) => {
-  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
-  const page = await demo();
-  const host = page.locator("#bmq-host");
-
-  await expect(host.locator("#barName")).toHaveText("Rajin");
-  const avatarBefore = await host.locator("#barAv svg").innerHTML();
-
-  await host.locator("#barName").click();
-  const input = host.locator(".nm-edit");
-  await expect(input).toBeFocused();
-  await expect(input).toHaveValue("Rajin");
-
-  // The avatar previews the new name while it is being typed.
-  await input.fill("Ada Lovelace");
-  expect(await host.locator("#barAv svg").innerHTML()).not.toBe(avatarBefore);
-
-  // The field grows with the name: no scrolled-off first letter.
-  const fits = await input.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollLeft === 0);
-  expect(fits).toBe(true);
-
-  await input.press("Enter");
-  await expect(host.locator(".nm-edit")).toHaveCount(0);
-  await expect(host.locator("#barName")).toHaveText("Ada Lovelace");
-
-  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
-  expect(me.name).toBe("Ada Lovelace");
-  // Renaming must not cost the rest of the identity.
-  expect(me.email).toBe("r@example.com");
-});
-
-test("Escape abandons a rename, and clicking away keeps it", async ({ demo, seed, worker }) => {
-  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
-  const page = await demo();
-  const host = page.locator("#bmq-host");
-
-  await host.locator("#barName").click();
-  await host.locator(".nm-edit").fill("Someone else");
-  await host.locator(".nm-edit").press("Escape");
-  await expect(host.locator("#barName")).toHaveText("Rajin");
-  await expect(host.locator("#barAv svg")).toHaveAttribute("aria-label", "Rajin");
-
-  // Blur commits, the way an inline edit is expected to.
-  await host.locator("#barName").click();
-  await host.locator(".nm-edit").fill("Grace Hopper");
-  await host.locator('.bar [data-act="panel"]').click();
-  await expect(host.locator("#barName")).toHaveText("Grace Hopper");
-
-  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
-  expect(me.name).toBe("Grace Hopper");
-});
-
-test("an emptied name is refused rather than saved", async ({ demo, seed, worker }) => {
-  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
-  const page = await demo();
-  const host = page.locator("#bmq-host");
-
-  await host.locator("#barName").click();
-  await host.locator(".nm-edit").fill("   ");
-  await host.locator(".nm-edit").press("Enter");
-
-  await expect(host.locator("#barName")).toHaveText("Rajin");
-  const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
-  expect(me.name).toBe("Rajin");
-});
-
-test("the bar is one union outline: round chips, r10 plates, necked joins", async ({ demo, seed }) => {
-  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
-  const page = await demo();
-  const host = page.locator("#bmq-host");
-  const chain = host.locator(".chain");
-  await expect(chain).toBeVisible();
-
-  const read = () => page.evaluate(() => {
-    const root = document.getElementById("bmq-host").shadowRoot;
-    const svg = root.querySelector(".bar .chain");
-    const radii = [...svg.querySelector("path").getAttribute("d").matchAll(/A ([\d.]+) /g)].map((m) => Number(m[1]));
-    const plates = [...root.querySelectorAll(".bar .plate")].filter((p) => p.offsetWidth);
-    const last = plates[plates.length - 1];
-    return {
-      chips: radii.filter((r) => r === 26).length,
-      corners: radii.filter((r) => r === 10).length,
-      necks: radii.filter((r) => r > 0 && r < 8).length,
-      backgrounds: plates.map((p) => getComputedStyle(p).backgroundColor),
-      width: Number(svg.getAttribute("width")),
-      right: last.offsetLeft + last.offsetWidth,
-      widths: plates.map((p) => p.offsetWidth),
-    };
-  });
-
-  const feedback = await read();
-  // The end chips are circles and the middle plates are r10 rectangles — not
-  // pills, which is what makes the silhouette read as the file's union.
-  expect(feedback.chips).toBe(4); // two discs — the avatar and the ✕
-  expect(feedback.corners).toBe(12); // three plates, four corners each
-  expect(feedback.necks).toBe(16); // four joins, a fillet each side, both edges
-  for (const bg of feedback.backgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
-  expect(feedback.width).toBe(feedback.right);
-  // Plate widths match the file: chip, name, tools, the mode plate that now
-  // carries the notes too, and the ✕.
-  expect(feedback.widths).toEqual([52, 69, 130, 301, 52]);
-
-  // The outline is measured, not fixed: a longer name stretches it.
-  await host.locator("#barName").click();
-  await host.locator(".nm-edit").fill("Margaret Hamilton");
-  await host.locator(".nm-edit").press("Enter");
-  await expect(host.locator("#barName")).toHaveText("Margaret Hamilton");
-  const wider = await read();
-  expect(wider.width).toBeGreaterThan(feedback.width);
-  expect(wider.necks).toBe(16);
-
-  // Browse drops the note chip, and a join goes with it.
-  await host.locator('[data-act="mode"]').click();
-  await expect(host.locator(".bar")).toHaveAttribute("data-mode", "browse");
-  const browse = await read();
-  expect(browse.width).toBeLessThan(wider.width);
-  expect(browse.chips).toBe(4); // the avatar and the ✕ are still there
-  expect(browse.necks).toBe(16); // and so are the four joins
-});
-
-/** The token a real second instance reads out of storage before it claims. */
-const claimToken = (worker) => worker.evaluate(() => chrome.storage.local.get("bmqClaim").then((r) => r.bmqClaim));
 
 test("a second instance takes over instead of stacking a second bar", async ({ demo, seed, worker }) => {
   await seed();
@@ -438,95 +275,6 @@ test("the claim event makes a live instance stand down", async ({ demo, seed, wo
   expect(clicked).toBe("hero-cta");
 });
 
-test("the outline lands on the pixel grid, and carries the union's shadows", async ({ demo, seed }) => {
-  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
-  const page = await demo();
-  await page.waitForTimeout(200);
-
-  const crisp = await page.evaluate(() => {
-    const root = document.getElementById("bmq-host").shadowRoot;
-    const bar = root.querySelector(".bar");
-    const svg = root.querySelector(".chain");
-    const d = svg.querySelector("path").getAttribute("d");
-    // The long horizontal edges — a plate's top and bottom. A fraction on one
-    // of those is a grey fringe down the whole length of the bar. The notch
-    // endpoints in between are curve junctions and are fractional by nature.
-    const edges = [...d.matchAll(/L ([\d.]+) ([\d.]+)/g)]
-      .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }))
-      .filter((c) => c.y === 0 || c.y === 52);
-    return {
-      barLeft: bar.getBoundingClientRect().left,
-      edgeCount: edges.length,
-      wholePixels: edges.every((c) => Number.isInteger(c.x)),
-      shadow: getComputedStyle(svg).filter,
-    };
-  });
-
-  // The bar centres on a whole pixel: half of an odd width would put every
-  // edge in the overlay between two device pixels.
-  expect(Number.isInteger(crisp.barLeft)).toBe(true);
-  expect(crisp.edgeCount).toBeGreaterThan(0);
-  expect(crisp.wholePixels).toBe(true);
-  // Both shadows from the file's filter, not one and not none.
-  expect(crisp.shadow).toContain("drop-shadow");
-  expect(crisp.shadow.match(/drop-shadow/g)).toHaveLength(2);
-});
-
-test("the bar's plates carry no border of their own", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
-
-  // The round plates were once class "chip", which is also the composer's
-  // label pill — and that rule put a 1px #c9ccc6 border on every one of them.
-  // The outline is the only thing that should draw an edge here.
-  const edges = await page.evaluate(() =>
-    [...document.getElementById("bmq-host").shadowRoot.querySelectorAll(".bar .plate")].map((p) => {
-      const cs = getComputedStyle(p);
-      return { border: cs.borderTopWidth, bg: cs.backgroundColor, shadow: cs.boxShadow };
-    }));
-
-  expect(edges.length).toBeGreaterThan(0);
-  for (const e of edges) {
-    expect(e.border).toBe("0px");
-    expect(e.bg).toBe("rgba(0, 0, 0, 0)");
-    expect(e.shadow).toBe("none");
-  }
-});
-
-test("the notes chip carries the count", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  const badge = page.locator("#bmq-host #barCount");
-  const chip = page.locator('#bmq-host .bar [data-act="panel"]');
-
-  // Nothing to count yet, so nothing is shown.
-  await expect(badge).toBeHidden();
-  await expect(chip).toHaveAttribute("aria-label", "Notes, 0 notes");
-
-  const add = async (target, title) => {
-    await page.locator(target).click();
-    await page.locator("#bmq-host .card #t").fill(title);
-    await page.locator('#bmq-host .card [data-act="add"]').click();
-  };
-  await add('[data-testid="hero-heading"]', "One");
-  await expect(badge).toHaveText("1");
-  await expect(chip).toHaveAttribute("aria-label", "Notes, 1 note");
-  await add("#pricing-copy", "Two");
-  await expect(badge).toHaveText("2");
-
-  // It follows the list down again.
-  await page.locator('#bmq-host .panel [data-act="clear"]').click();
-  await expect(badge).toBeHidden();
-  await page.locator('#bmq-host .panel #hint [data-act="undo"]').click();
-  await expect(badge).toHaveText("2");
-
-  // The chip belongs to Feedback, and so does its count.
-  await page.locator('#bmq-host .bar [data-act="mode"]').click();
-  await expect(chip).toBeHidden();
-});
-
-
 test("the bar's ✕ switches review off for the site", async ({ demo, seed, worker, fake }) => {
   await seed();
   const page = await demo();
@@ -556,64 +304,118 @@ test("the ✕ keeps a written note rather than taking it down with the bar", asy
   await expect(page.locator("#bmq-host .toast")).toContainText("Add this note or cancel it first.");
 });
 
-test("the count reads beside the notes glyph, not over it", async ({ demo, seed }) => {
+test("the bar says which mode it is in, and how many notes there are", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const add = async (target, title) => {
-    await page.locator(target).click();
-    await page.locator("#bmq-host .card #t").fill(title);
-    await page.locator('#bmq-host .card [data-act="add"]').click();
-  };
-  await add('[data-testid="hero-heading"]', "One");
-  await expect(page.locator("#bmq-host #barCount")).toHaveText("1");
+  const bar = host(page).locator(".bar");
 
-  // A number next to the icon, the way the design has it — it used to be a
-  // badge sitting on top of the glyph.
-  const clear = await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
-    const glyph = r.querySelector('.bar [data-act="panel"] .ico2').getBoundingClientRect();
-    const number = r.querySelector("#barCount").getBoundingClientRect();
-    return {
-      overlaps: !(number.left >= glyph.right || number.right <= glyph.left),
-      afterGlyph: number.left >= glyph.right,
-      insideMode: !!r.querySelector('.bar .mode [data-act="panel"]'),
-    };
-  });
-  expect(clear).toEqual({ overlaps: false, afterGlyph: true, insideMode: true });
+  // Feedback is the mode review starts in, so its label is the lit one.
+  await expect(bar.locator("#feedbackLabel")).toHaveClass("lab on");
+  await expect(bar.locator("#browseLabel")).toHaveClass("lab off");
+  // Nothing written yet, so the label is just the word.
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Feedback");
+
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+  // The count rides in the label — there is no chip of its own any more.
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Feedback (1)");
+  await expect(bar.locator("#feedbackLabel")).toHaveAttribute("aria-label", "Feedback, 1 note");
+
+  // Browse is the reading state, so the count is not its business.
+  await bar.locator('[data-act="mode"]').click();
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Feedback");
+  await expect(bar.locator("#browseLabel")).toHaveClass("lab on");
 });
 
-test("the bar's icons are outlines that fill in when they are on", async ({ demo, seed }) => {
+test("pressing Feedback brings the list with it, and brings it back", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const layers = (act) => page.evaluate((a) => {
+  const bar = host(page).locator(".bar");
+  const panel = host(page).locator(".panel");
+
+  await bar.locator('[data-act="mode"]').click(); // into Browse
+  await expect(panel).toHaveCount(0);
+
+  // Feedback is the only way to the list now, so it opens it.
+  await bar.locator('[data-act="feedback"]').click();
+  await expect(bar.locator('[data-act="mode"]')).toHaveAttribute("aria-checked", "true");
+  await expect(panel).toBeVisible();
+
+  // Closed from the panel's own ✕, and pressing Feedback again brings it back.
+  await panel.locator('[data-act="close"]').click();
+  await expect(panel).toHaveCount(0);
+  await bar.locator('[data-act="feedback"]').click();
+  await expect(panel).toBeVisible();
+
+  // And Browse puts it away, because the panel belongs to Feedback.
+  await bar.locator('[data-act="browse"]').click();
+  await expect(bar.locator('[data-act="mode"]')).toHaveAttribute("aria-checked", "false");
+  await expect(panel).toHaveCount(0);
+});
+
+test("the bar is one pill on the bottom edge, with a tail at each corner", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  const shape = await page.evaluate(async () => {
     const r = document.getElementById("bmq-host").shadowRoot;
-    const b = r.querySelector(`.bar [data-act="${a}"]`);
-    const line = getComputedStyle(b.querySelector(".line"));
-    const solid = getComputedStyle(b.querySelector(".solid"));
-    return { line: Number(line.opacity), solid: Number(solid.opacity), fill: solid.backgroundColor, moves: solid.transitionDuration };
+    const bar = r.querySelector(".bar");
+    // It rises into place; measured mid-animation it reads where it started.
+    await Promise.all(bar.getAnimations().map((a) => a.finished.catch(() => {})));
+    const pill = r.querySelector(".bar .pill");
+    const tails = [...r.querySelectorAll(".bar .tail")];
+    const cs = getComputedStyle(pill);
+    const b = bar.getBoundingClientRect(), p = pill.getBoundingClientRect();
+    return {
+      plates: r.querySelectorAll(".bar .plate").length,
+      chain: r.querySelectorAll(".bar .chain").length,
+      radius: cs.borderRadius,
+      background: cs.backgroundColor,
+      height: Math.round(p.height),
+      tails: tails.length,
+      tailWidth: tails.map((t) => Math.round(t.getBoundingClientRect().width)),
+      // It stands on the bottom of the window rather than floating over it.
+      offBottom: Math.round(innerHeight - b.bottom),
+      // The tails are the outer edges: the pill sits between them.
+      leftOfPill: Math.round(p.left - b.left),
+      rightOfPill: Math.round(b.right - p.right),
+    };
+  });
+
+  // The plate chain and its union outline are gone with the old bar.
+  expect(shape.plates).toBe(0);
+  expect(shape.chain).toBe(0);
+  expect(shape.radius).toBe("18px 18px 0px 0px");
+  expect(shape.background).toBe("rgb(53, 55, 57)");
+  expect(shape.height).toBe(52);
+  expect(shape.tails).toBe(2);
+  expect(shape.tailWidth).toEqual([13, 13]);
+  expect(shape.offBottom).toBe(0);
+  expect(shape.leftOfPill).toBe(13);
+  expect(shape.rightOfPill).toBe(13);
+});
+
+test("an icon lights and takes a disc under it, and the viewport that is on keeps one", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const bar = host(page).locator(".bar");
+
+  const disc = (act) => page.evaluate((a) => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const el = r.querySelector(`.bar [data-act="${a}"]`);
+    const before = getComputedStyle(el, "::before");
+    return { size: before.width, opacity: Number(before.opacity), colour: getComputedStyle(el).color };
   }, act);
 
-  // Desktop is the one that is on: filled and lime. Mobile rests as an outline.
-  const desktop = await layers("desktop");
-  expect(desktop.solid).toBe(1);
-  expect(desktop.line).toBe(0);
-  expect(desktop.fill).toBe("rgb(153, 255, 93)");
-  expect(desktop.moves).toContain("0.16s");
+  // Desktop is the viewport review starts in: it keeps a quieter disc, and it
+  // is white rather than lime — the overlay has one accent and this is not it.
+  const desktop = await disc("desktop");
+  expect(desktop.size).toBe("38px");
+  expect(desktop.opacity).toBeGreaterThan(0.4);
+  expect(desktop.opacity).toBeLessThan(1);
+  expect(desktop.colour).toBe("rgb(255, 255, 255)");
 
-  const mobile = await layers("mobile");
-  expect(mobile.solid).toBe(0);
-  expect(mobile.line).toBe(1);
-
-  // Switching over swaps which one is filled.
-  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
-  await expect(page.locator("#bmq-host .wall")).toBeVisible();
-  expect((await layers("mobile")).solid).toBe(1);
-  expect((await layers("desktop")).solid).toBe(0);
-
-  // And the notes icon fills with Feedback, empties in Browse.
-  expect((await layers("panel")).solid).toBe(1);
-  await page.locator('#bmq-host .bar [data-act="mode"]').click();
-  await expect(page.locator("#bmq-host .bar")).toHaveAttribute("data-mode", "browse");
-  await page.locator('#bmq-host .bar [data-act="mode"]').click();
-  expect((await layers("panel")).solid).toBe(1);
+  // The one that is off has none until it is hovered.
+  expect((await disc("mobile")).opacity).toBe(0);
+  await bar.locator('[data-act="mobile"]').hover();
+  await expect.poll(async () => (await disc("mobile")).opacity).toBe(1);
 });

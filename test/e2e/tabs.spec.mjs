@@ -16,7 +16,7 @@ test("a note written in one tab shows up in the other", async ({ demo, seed, con
   const b = await context.newPage();
   await b.goto(fake.demoUrl);
   await host(b).locator(".bar").waitFor();
-  await host(b).locator('[data-act="panel"]').click();
+  await host(b).locator('[data-act="feedback"]').click();
 
   await write(a, '[data-testid="hero-heading"]', "Written in tab A");
   await expect(host(a).locator(".panel .item")).toHaveCount(1);
@@ -24,7 +24,7 @@ test("a note written in one tab shows up in the other", async ({ demo, seed, con
   // No reload: the other tab hears the change and repaints.
   await expect(host(b).locator(".panel .item")).toHaveCount(1);
   await expect(host(b).locator(".panel .item .t")).toHaveText("Written in tab A");
-  await expect(host(b).locator("#barCount")).toHaveText("1");
+  await expect(host(b).locator("#feedbackLabel")).toHaveText("Feedback (1)");
   await expect(host(b).locator(".marker")).toHaveCount(1);
 });
 
@@ -47,7 +47,7 @@ test("the second tab does not save over the first tab's notes", async ({ demo, s
 
   await a.reload();
   await host(a).locator(".bar").waitFor();
-  await expect(host(a).locator("#barCount")).toHaveText("2");
+  await expect(host(a).locator("#feedbackLabel")).toHaveText("Feedback (2)");
 });
 
 test("resolving, editing and removing all reach the other tab", async ({ demo, seed, context, fake }) => {
@@ -56,7 +56,7 @@ test("resolving, editing and removing all reach the other tab", async ({ demo, s
   const b = await context.newPage();
   await b.goto(fake.demoUrl);
   await host(b).locator(".bar").waitFor();
-  await host(b).locator('[data-act="panel"]').click();
+  await host(b).locator('[data-act="feedback"]').click();
 
   await write(a, '[data-testid="hero-heading"]', "Headline is too long");
   await expect(host(b).locator(".panel .item")).toHaveCount(1);

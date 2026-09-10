@@ -97,13 +97,13 @@ test("the bar stays in front of the wall, and the panel still opens", async ({ d
   await expect(host(page).locator(".bar")).toBeVisible();
   const onBar = await page.evaluate(() => {
     const r = document.getElementById("bmq-host").shadowRoot;
-    const c = r.querySelector('.bar [data-act="panel"]').getBoundingClientRect();
+    const c = r.querySelector('.bar [data-act="feedback"]').getBoundingClientRect();
     const top = r.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
-    return top?.closest('[data-act="panel"]') ? "the chip" : "covered by " + (top?.className || top?.tagName);
+    return top?.closest('[data-act="feedback"]') ? "the label" : "covered by " + (top?.className || top?.tagName);
   });
-  expect(onBar).toBe("the chip");
+  expect(onBar).toBe("the label");
 
-  await host(page).locator('.bar [data-act="panel"]').click();
+  await host(page).locator('.bar [data-act="feedback"]').click();
   await expect(host(page).locator(".panel")).toBeVisible();
 });
 

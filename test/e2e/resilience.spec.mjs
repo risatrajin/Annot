@@ -120,7 +120,7 @@ test("a subtask created before the tab lost the answer is not created twice", as
   }, fake.url);
   await page.reload();
   await page.locator("#bmq-host .bar").waitFor();
-  await host(page).locator(".bar [data-act=\"panel\"]").click();
+  await host(page).locator(".bar [data-act=\"feedback\"]").click();
   await expect(host(page).locator('.panel [data-act="send"]')).toHaveText("Send 1 to Asana");
 
   await sendNow(host(page).locator(".panel"));

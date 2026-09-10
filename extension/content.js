@@ -571,79 +571,50 @@
     .why.soft { color: #868685; }
     .pill.bug { background: #fbe3e4; color: #d03238; } .pill.design { background: #e2f6d5; color: #054d28; } .pill.copy { background: #fff3c4; color: #4a3b1c; } .pill.question { background: #dcf3ff; color: #0b4f6c; } .pill.idea { background: #ffe4cf; color: #7a3d00; } .pill.sent { background: #0e0f0c; color: #9fe870; }
     .msg { white-space: pre-wrap; font: 400 15px/22px var(--bmq-font); margin: 10px 0 0; }
-    /* The bar: a chain of plates joined by short bridges, not one pill. The
-       bridges are plain bars in the gaps — every piece is the same flat colour,
-       so where they meet reads as one shape, which is what the union in the
-       file is. */
-    .bar { position: fixed; left: 50%; bottom: 20px; z-index: 2147483002; display: flex; align-items: center; gap: 0; max-width: calc(100vw - 40px);
-      animation: bmq-rise .3s cubic-bezier(.22,.9,.3,1) both; }
+    /* The bar (Mavcil 73-245): one pill standing on the bottom edge of the
+       page, with a concave tail flaring out of each bottom corner — so it
+       reads as attached to the edge rather than floating over it. */
+    .bar { position: fixed; left: 50%; bottom: 0; z-index: 2147483002; display: flex; align-items: flex-end; max-width: calc(100vw - 40px);
+      animation: bmq-rise .3s cubic-bezier(.22,.9,.3,1) both;
+      filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
     .bar.placed { transition: left .3s cubic-bezier(.22,.8,.3,1); }
     /* Anything centred on the window has to make room for the panel. */
     .toast.shifted { transform: translateX(calc(-50% - 190px)); }
-    /* The gaps are not equal in the file, and the neck is drawn from them, so
-       they are set one by one rather than as a single flex gap. */
-    .bar .plate:nth-child(3) { margin-left: 7.4px; }
-    .bar .plate:nth-child(4) { margin-left: 10.2px; }
-    .bar .plate:nth-child(5) { margin-left: 10px; }
-    .bar .plate:nth-child(6) { margin-left: 7px; }
-    /* One shape behind everything: the plates and their bridges as a single
-       union outline, so the joins are the concave fillets the file has and not
-       square notches. Drawn to fit whatever the plates actually measure. */
-    /* The two drop shadows the union carries in the file. Its exporter puts
-       them in an SVG filter rather than in the style output, which is why they
-       were missed: feGaussianBlur is stated as a deviation, so the CSS blur is
-       twice it. They are what separate the shape from the page and stop the
-       notches reading as bare holes. */
-    .bar .chain { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none;
-      filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
-    .bar .plate { position: relative; height: 52px; display: flex; align-items: center; flex: none; }
-    /* Named disc, not chip: .chip is the composer's label pill and was leaking
-       its 1px border onto these. */
-    .bar .disc { width: 52px; justify-content: center; padding: 0; background: transparent; border: 0; }
-    .bar .disc .av { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
-    .bar .disc.off { color: #858585; transition: color .12s ease; }
-    .bar .disc.off:hover { color: #f4f4f4; }
-    .bar .disc.off .glyph { width: 20px; height: 20px; }
-    .bar .who { padding: 0 14px; }
-    .bar .who .nm { font: 500 18px/1 var(--bmq-font); color: #fff; white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0; cursor: text; text-align: left; }
-    .bar .who .nm:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.35); }
-    /* The editor stands in for the name in place, at the same metrics, so the
-       bar does not jump when it opens. */
-    .bar .who .nm-edit { font: 500 18px/1 var(--bmq-font); color: #fff; background: rgba(255,255,255,.1); border: 0; border-radius: 6px;
-      padding: 3px 6px; margin: -3px -6px; caret-color: #99ff5d; outline: none; min-width: 40px; }
-    .bar .tools { padding: 0 17px; gap: 12px; }
-    .bar .mode { padding: 0 20px; gap: 10px; }
+    /* The tail is the file's own shape, masked so it takes the pill's colour.
+       One asset, mirrored for the other end. */
+    .bar .tail { width: 13px; height: 16px; flex: none; background: #353739;
+      -webkit-mask: var(--tail) center / contain no-repeat; mask: var(--tail) center / contain no-repeat; }
+    .bar .tail.right { transform: scaleX(-1); }
+    .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      padding: 12px 20px; background: #353739; border-radius: 18px 18px 0 0; }
+    .bar .mode { display: flex; align-items: center; gap: 10px; flex: none; }
+    .bar .tools { display: flex; align-items: center; gap: 20px; flex: none; }
 
     /* Icons are drawn as masks so state can colour them: the file bakes a
        colour into each export, and the viewport pair has to change. */
     .bar .glyph { display: block; width: 24px; height: 24px; flex: none; background: currentColor;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .bar .ico { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: block; flex: none; color: #858585; transition: color .12s ease; }
-    .bar .ico:hover { color: #f4f4f4; }
-    .bar .ico[aria-pressed="true"] { color: #99ff5d; }
-    /* Outline at rest, filled on hover and while it is on. Two layers rather
-       than one recoloured shape, because the filled icon is a different
-       drawing — and a cross-fade with a little lift is what makes the change
-       read as one thing rather than a swap. */
-    .bar .ico2 { position: relative; display: block; width: 24px; height: 24px; }
-    .bar .ico2 .glyph { position: absolute; inset: 0; transition: opacity .16s ease, transform .22s cubic-bezier(.34,1.5,.64,1); }
-    .bar .ico2 .line { opacity: 1; }
-    .bar .ico2 .solid { opacity: 0; transform: scale(.72); background: #99ff5d; }
-    .bar .ico:hover .ico2 .line, .bar .ico[aria-pressed="true"] .ico2 .line { opacity: 0; }
-    .bar .ico:hover .ico2 .solid, .bar .ico[aria-pressed="true"] .ico2 .solid { opacity: 1; transform: none; }
-    .bar .ico:hover .ico2 .solid { background: #c9ffab; }
-    .bar .ico[aria-pressed="true"] .ico2 .solid { background: #99ff5d; }
-    .bar .ico:active .ico2 .solid { transform: scale(.9); }
-    @media (prefers-reduced-motion: reduce) { .bar .ico2 .glyph { transition: none; } }
+    /* A 38px disc behind whichever icon is under the cursor, the way the file
+       has it — grown from nothing rather than appearing. */
+    .bar .ico { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center;
+      flex: none; color: rgba(255,255,255,.55); transition: color .14s ease; }
+    .bar .ico::before { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14);
+      opacity: 0; transform: scale(.6); transition: opacity .16s ease, transform .2s cubic-bezier(.34,1.5,.64,1); }
+    .bar .ico:hover { color: #fff; }
+    .bar .ico:hover::before, .bar .ico:focus-visible::before { opacity: 1; transform: none; }
+    .bar .ico[aria-pressed="true"] { color: #fff; }
+    .bar .ico[aria-pressed="true"]::before { opacity: .55; transform: none; }
+    .bar .ico .glyph { position: relative; }
     .bar button:focus-visible { outline: 2px solid #99ff5d; outline-offset: 4px; border-radius: 6px; }
+    @media (prefers-reduced-motion: reduce) { .bar .ico::before { transition: none; } }
 
-    .bar .mode span { font: 400 15px/1 var(--bmq-font); white-space: nowrap; }
-    .bar .mode .off { color: rgba(255,255,255,.4); }
-    .bar .mode .on { color: #fff; }
-
-    /* Browse hides the note chip: it belongs to Feedback. */
-    .bar[data-mode="browse"] .count, .bar[data-mode="browse"] .rule { display: none; }
-    .bar[data-mode="browse"] .mode { padding-right: 22px; }
+    /* Browse and Feedback are the switch said in words, and each is also the
+       way into that mode — Feedback brings the list with it. */
+    .bar .lab { font: 400 14px/1 var(--bmq-font); white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0;
+      transition: color .14s ease; }
+    .bar .lab.off { color: rgba(255,255,255,.4); }
+    .bar .lab.on { color: #fff; }
+    .bar .lab:hover { color: #fff; }
 
     /* The switch, from the file's two frames. The knob is wider than the track
        and overhangs it; the indicator is a power symbol that opens from a bar
@@ -666,22 +637,10 @@
     .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
       transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
     .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
-    .bar .count { display: flex; align-items: center; gap: 6px; border: 0; padding: 0; background: transparent; color: #858585; cursor: pointer; }
-    .bar .count .n { font: 600 13px/1 var(--bmq-font); color: #99ff5d; }
-    .bar .count .ico2 .line { opacity: 1; }
-    .bar .count .ico2 .solid { opacity: 0; transform: scale(.72); background: #99ff5d; }
-    .bar .count:hover .ico2 .line, .bar[data-mode="feedback"] .count .ico2 .line { opacity: 0; }
-    .bar .count:hover .ico2 .solid, .bar[data-mode="feedback"] .count .ico2 .solid { opacity: 1; transform: none; }
-    .bar .count:hover .ico2 .solid { background: #c9ffab; }
-    /* The notes sit inside the mode plate now, behind a hairline. */
-    .bar .mode .rule { width: 1px; height: 20px; margin: 0 9px; background: rgba(255,255,255,.18); flex: none; }
-    /* How many notes are on this site, on the chip itself. A badge rather than
-       a second plate: the chip has to stay a circle for the union outline. */
-    .bar .count .n[hidden] { display: none; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
        baseline, and flex centring then centres what you actually see. */
-    .bar .nm, .bar .mode span { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
+    .bar .lab { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
     .panel.enter { animation: bmq-panel-in .26s cubic-bezier(.22,.8,.3,1) both; }
     .panel.leaving { animation: bmq-panel-out .2s ease-in both; }
     .panel { position: fixed; top: 0; right: 0; width: 380px; height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
@@ -938,7 +897,10 @@
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--bmq-font); color: #868685; text-align: center; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--bmq-font); color: #454745; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
-    .toast { animation: bmq-toast-in .2s ease-out both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
+    /* A toast is something to read, never something to press — and a sticky
+       one sits over the page for as long as the reviewer is pointing at
+       something, which is exactly when they need to click through it. */
+    .toast { pointer-events: none; animation: bmq-toast-in .2s ease-out both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
     .toast.out { animation: bmq-fade .18s ease-in reverse both; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
   `;
@@ -1091,7 +1053,7 @@
     if (!me) return askWhoIsReviewing();
     render();
     // Text metrics settle once the face is in, and the plates resize with them.
-    document.fonts?.ready?.then(paintChain).catch(() => {});
+    document.fonts?.ready?.then(placeBar).catch(() => {});
     hintOnce("reviewOn", HINTS.reviewOn);
     // Anything else calling itself #bmq-host is from an instance that did not
     // get to clean up. Ours is the one we just made.
@@ -1100,153 +1062,25 @@
 
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
 
-  // ---------- the chain outline ----------
-  // The bar is a boolean union in the design, and its geometry comes from the
-  // exported path rather than guesswork: the middle plates are rounded
-  // rectangles with a 10px corner, the end chips are circles, and between any
-  // two the outline dips into a semicircular notch that just reaches the
-  // bridge. Measured from the real plates, so it holds at any name length.
-
-  const CHAIN = { h: 52, mid: 26, bridge: 5.92, plateR: 10, chipR: 26 };
   const PANEL_W = 380; // must match .panel's width
   let lastPanel = null; // whether the panel was open the last time the bar was placed
 
-  const isChip = (b) => b.w <= CHAIN.h + 0.5;
-
   /**
-   * One side of a neck: an arc that leaves the plate tangentially and meets the
-   * bridge tangentially. `side` is +1 leaving a plate on the right, -1 arriving
-   * at one on the left; `dir` is -1 on the top edge and +1 on the bottom.
+   * The bar is one pill now, so there is no outline to draw — only somewhere
+   * to put it. It is centred in what is free rather than in the window: with
+   * the panel open it used to sit under it, and the point where the notes
+   * count appeared to be was the panel's "Clear list".
    *
-   * A plain semicircle across the gap is tangent to a flat plate side, but it
-   * cuts into a circle — the path crosses itself and the overlap shows as a
-   * pale line down the chip's edge. Tangency is what avoids that.
+   * Centred on whole pixels. Half of an odd width puts every edge in the
+   * overlay between two device pixels, which is what makes them look chewed.
+   * It travels only when it is making room for the panel — every other
+   * re-measure, the first one, a font settling, a resize, has to land where it
+   * belongs rather than sliding there.
    */
-  function fillet(b, side, dir, f) {
-    const { mid, bridge, chipR } = CHAIN;
-    if (isChip(b)) {
-      const cx = b.x + chipR;
-      const k = Math.sqrt(Math.max(0, (chipR + f) ** 2 - (bridge + f) ** 2));
-      return {
-        tx: cx + side * (chipR * k) / (chipR + f),
-        ty: mid + dir * (chipR * (bridge + f)) / (chipR + f),
-        bx: cx + side * k,
-      };
-    }
-    const edge = side > 0 ? b.x + b.w : b.x;
-    return { tx: edge, ty: mid + dir * (bridge + f), bx: edge + side * f };
-  }
-
-  /** The largest fillet whose two sides still leave the bridge running forwards. */
-  function filletFor(a, b, dir) {
-    let lo = 0.5, hi = 8;
-    for (let i = 0; i < 20; i++) {
-      const f = (lo + hi) / 2;
-      if (fillet(a, 1, dir, f).bx <= fillet(b, -1, dir, f).bx) lo = f; else hi = f;
-    }
-    return lo;
-  }
-
-  const n2 = (v) => Number(v).toFixed(2);
-
-  /** The neck between two plates, written from wherever the path already is. */
-  function neck(a, b, dir) {
-    const f = filletFor(a, b, dir);
-    const left = fillet(a, 1, dir, f);
-    const right = fillet(b, -1, dir, f);
-    const y = CHAIN.mid + dir * CHAIN.bridge;
-    return ` A ${n2(f)} ${n2(f)} 0 0 0 ${n2(left.bx)} ${n2(y)}` +
-      ` L ${n2(right.bx)} ${n2(y)}` +
-      ` A ${n2(f)} ${n2(f)} 0 0 0 ${n2(right.tx)} ${n2(right.ty)}`;
-  }
-
-  /** Where the outline leaves a plate on its way into a neck. */
-  const exit = (a, b, dir) => fillet(a, 1, dir, filletFor(a, b, dir));
-  const entry = (a, b, dir) => fillet(b, -1, dir, filletFor(a, b, dir));
-
-  /** boxes: [{ x, w }] in bar coordinates, left to right. */
-  function unionPath(boxes) {
-    const { h, mid, plateR, chipR } = CHAIN;
-    const last = boxes.length - 1;
-    let d = `M ${n2(boxes[0].x)} ${mid}`;
-
-    // Top edge, left to right.
-    for (let i = 0; i <= last; i++) {
-      const b = boxes[i];
-      const out = i === last ? { tx: b.x + b.w, ty: mid } : exit(b, boxes[i + 1], -1);
-
-      if (isChip(b)) {
-        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(out.tx)} ${n2(out.ty)}`;
-      } else {
-        d += ` L ${n2(b.x)} ${plateR} A ${plateR} ${plateR} 0 0 1 ${n2(b.x + plateR)} 0`;
-        d += ` L ${n2(b.x + b.w - plateR)} 0 A ${plateR} ${plateR} 0 0 1 ${n2(b.x + b.w)} ${plateR}`;
-        d += ` L ${n2(out.tx)} ${n2(out.ty)}`;
-      }
-      if (i < last) d += neck(b, boxes[i + 1], -1);
-    }
-
-    // Bottom edge, right to left: the same profile mirrored about the middle.
-    for (let i = last; i >= 0; i--) {
-      const b = boxes[i];
-      const out = i === 0 ? { tx: b.x, ty: mid } : entry(boxes[i - 1], b, 1);
-
-      if (isChip(b)) {
-        d += ` A ${chipR} ${chipR} 0 0 1 ${n2(out.tx)} ${n2(out.ty)}`;
-      } else {
-        d += ` L ${n2(b.x + b.w)} ${h - plateR} A ${plateR} ${plateR} 0 0 1 ${n2(b.x + b.w - plateR)} ${h}`;
-        d += ` L ${n2(b.x + plateR)} ${h} A ${plateR} ${plateR} 0 0 1 ${n2(b.x)} ${h - plateR}`;
-        d += ` L ${n2(out.tx)} ${n2(out.ty)}`;
-      }
-      if (i > 0) {
-        const a = boxes[i - 1];
-        const f = filletFor(a, b, 1);
-        const l = fillet(a, 1, 1, f), r = fillet(b, -1, 1, f);
-        const y = mid + CHAIN.bridge;
-        d += ` A ${n2(f)} ${n2(f)} 0 0 0 ${n2(r.bx)} ${n2(y)} L ${n2(l.bx)} ${n2(y)} A ${n2(f)} ${n2(f)} 0 0 0 ${n2(l.tx)} ${n2(l.ty)}`;
-      }
-    }
-    return `${d} Z`;
-  }
-
-  /**
-   * Re-measures the plates and redraws the outline behind them.
-   *
-   * Measured with getBoundingClientRect, not offsetLeft: the gaps are
-   * fractional, so the plates land on fractional positions and offsetLeft's
-   * integers put the outline up to half a pixel off them — which shows as a
-   * pale seam down the middle of a neck.
-   */
-  function paintChain() {
-    if (!ui.bar || !ui.chain) return;
-    const bar = ui.bar.getBoundingClientRect();
-    // Rounded to whole pixels on purpose. The plates are transparent — this
-    // outline is the only thing drawn — so it costs nothing to put every
-    // straight edge on the pixel grid, and it is the difference between crisp
-    // edges and a grey fringe on every one of them.
-    const boxes = $$(".plate", ui.bar)
-      .filter((el) => el.offsetParent !== null || el.offsetWidth)
-      .map((el) => {
-        const r = el.getBoundingClientRect();
-        return { x: Math.round(r.left - bar.left), w: Math.round(r.width) };
-      })
-      .filter((b) => b.w > 0);
-    if (!boxes.length) return;
-
-    const width = boxes[boxes.length - 1].x + boxes[boxes.length - 1].w;
-    ui.chain.setAttribute("width", width);
-    ui.chain.setAttribute("height", CHAIN.h);
-    ui.chain.setAttribute("viewBox", `0 0 ${width} ${CHAIN.h}`);
-    $("path", ui.chain).setAttribute("d", unionPath(boxes));
-
-    // Centre in what is free rather than in the window: with the panel open,
-    // the bar used to sit under it, and the point where the notes chip appears
-    // to be was the panel's "Clear list".
-    //
-    // Centre on whole pixels. Half of an odd width puts every edge in the
-    // overlay between two device pixels, which is what makes them look chewed.
-    // The bar travels only when it is making room for the panel. Every other
-    // re-measure — the first one, a font settling, a rename, a resize — has to
-    // land where it belongs rather than sliding there.
+  function placeBar() {
+    if (!ui.bar) return;
+    const width = Math.round(ui.bar.getBoundingClientRect().width);
+    if (!width) return;
     const free = innerWidth - (panelOpen ? PANEL_W : 0);
     ui.bar.classList.toggle("placed", lastPanel !== null && lastPanel !== panelOpen);
     lastPanel = panelOpen;
@@ -1677,40 +1511,46 @@
    * The bar. Clicking the toolbar icon is what puts it here; there is no popup,
    * so everything the popup used to hold lives on it.
    */
+  /**
+   * The bar (Mavcil 73-245). One pill sitting on the bottom edge of the page,
+   * with a small concave tail flaring out of each bottom corner. On the left,
+   * Browse and Feedback either side of the switch, and the note count rides in
+   * the Feedback label rather than in a chip of its own. On the right, the
+   * two viewport icons and the ✕ that switches review off for the site.
+   *
+   * What it no longer carries: the avatar, the name and the settings gear.
+   * Nothing went with them — renaming is Settings → Profile, and Settings is
+   * the panel header's gear.
+   */
   function buildBar() {
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
-    // Two layers, cross-faded: the outline is the resting state and the filled
-    // one arrives on hover or when the thing it stands for is on.
-    const duo = (name) => `<span class="ico2">
-      <i class="glyph line" style="--glyph:url(${iconUrl(name)})"></i>
-      <i class="glyph solid" style="--glyph:url(${iconUrl(name + "-fill")})"></i>
-    </span>`;
     const bar = el("div", "bar", `
-      <svg class="chain" aria-hidden="true" shape-rendering="geometricPrecision"><path fill="#353739"></path></svg>
-      <div class="plate disc"><span class="av" id="barAv"></span></div>
-      <div class="plate who"><button class="nm" id="barName" data-act="rename" title="Click to rename"></button></div>
-      <div class="plate tools">
-        <button class="ico" data-act="desktop" title="Desktop width" aria-label="Desktop width" aria-pressed="true">${duo("monitor")}</button>
-        <button class="ico" data-act="mobile" title="Mobile width" aria-label="Mobile width" aria-pressed="false">${duo("smart-phone")}</button>
-        <button class="ico" data-act="settings" title="Settings" aria-label="Settings">${icon("setting")}</button>
+      <span class="tail left" aria-hidden="true" style="--tail:url(${iconUrl("bar-tail")})"></span>
+      <div class="pill">
+        <div class="mode">
+          <button class="lab off" data-act="browse" id="browseLabel">Browse</button>
+          <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
+          <button class="lab on" data-act="feedback" id="feedbackLabel">Feedback</button>
+        </div>
+        <div class="tools">
+          <button class="ico" data-act="desktop" title="Desktop width" aria-label="Desktop width" aria-pressed="true">${icon("modern-tv")}</button>
+          <button class="ico" data-act="mobile" title="Mobile width" aria-label="Mobile width" aria-pressed="false">${icon("smart-phone-02")}</button>
+          <button class="ico" data-act="off" title="Switch review off for this site" aria-label="Switch review off for this site">${icon("x")}</button>
+        </div>
       </div>
-      <div class="plate mode">
-        <span class="off" id="browseLabel">Browse</span>
-        <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
-        <span class="on" id="feedbackLabel">Feedback</span>
-        <span class="rule" aria-hidden="true"></span>
-        <button class="count" data-act="panel" title="Notes" aria-label="Notes">${duo("comment")}<span class="n" id="barCount" hidden></span></button>
-      </div>
-      <button class="plate disc off" data-act="off" title="Switch review off for this site" aria-label="Switch review off for this site">${icon("close")}</button>`);
+      <span class="tail right" aria-hidden="true" style="--tail:url(${iconUrl("bar-tail")})"></span>`);
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (!act) return;
       try {
-        if (act === "rename") startRename();
         if (act === "mode") toggleMode();
-        if (act === "panel") togglePanel();
-        if (act === "settings") openSettings();
+        // The labels are the switch said in words, and Feedback is also how
+        // the list is reached: there is no chip for it any more, so pressing
+        // it brings the panel with it — and brings it back after the panel's
+        // own ✕ has closed it.
+        if (act === "browse" && review) toggleMode();
+        if (act === "feedback") { if (!review) toggleMode(); else togglePanel(true); } // toggleMode brings the list
         if (act === "off") stopReview();
         if (act === "desktop") setViewport("desktop");
         if (act === "mobile") setViewport("mobile");
@@ -1719,101 +1559,29 @@
         warn(`That did not open: ${err?.message || err}`);
       }
     });
-    ui.chain = $(".chain", bar);
     return bar;
   }
 
-  /** Measures text in a given element's own font, for sizing the editor. */
-  function textWidth(text, el) {
-    const cs = getComputedStyle(el);
-    const ctx = (textWidth.ctx ||= document.createElement("canvas").getContext("2d"));
-    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    return ctx.measureText(text || "").width;
-  }
-
-  let renaming = false;
-
-  /**
-   * Click the name and edit it there. Enter or clicking away keeps it, Escape
-   * puts it back. The avatar follows along, because it is drawn from the name.
-   */
-  function startRename() {
-    if (renaming || !ui.bar) return;
-    renaming = true;
-
-    const span = $("#barName", ui.bar);
-    const input = el("input", "nm-edit");
-    input.type = "text";
-    input.maxLength = 80;
-    input.value = me?.name || "";
-    input.setAttribute("aria-label", "Your name");
-    span.replaceWith(input);
-
-    // border-box, so the padding has to be in the width or the text scrolls
-    // out of view as it grows.
-    const fit = () => {
-      const cs = getComputedStyle(input);
-      const chrome_ = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-      input.style.width = `${Math.max(40, textWidth(input.value || " ", input) + chrome_ + 4)}px`;
-      paintChain(); // the plate grew, so the outline has to grow with it
-    };
-    fit();
-    input.focus();
-    input.select();
-
-    let done = false;
-    const finish = async (save) => {
-      if (done) return;
-      done = true;
-      const name = input.value.trim();
-      input.replaceWith(span);
-      renaming = false;
-
-      if (save && name && name !== me?.name) {
-        const r = await send({ type: "set-reviewer", name }).catch((err) => ({ ok: false, error: err.message }));
-        if (r?.ok) me = r.me;
-        else warn(`That name could not be saved: ${r?.error || "unknown error"}`);
-      }
-      render();
-    };
-
-    input.addEventListener("input", () => {
-      fit();
-      // Preview the avatar the way the first-run modal does.
-      $("#barAv", ui.bar).innerHTML = BMQAvatar.avatarSvg(input.value.trim());
-    });
-    input.addEventListener("keydown", (e) => {
-      e.stopPropagation(); // the page and the overlay both listen for keys
-      if (e.key === "Enter") { e.preventDefault(); finish(true); }
-      if (e.key === "Escape") { e.preventDefault(); finish(false); }
-    });
-    input.addEventListener("blur", () => finish(true));
-  }
-
-  /** Browse vs Feedback: the same review switch the fab used to carry. */
   function paintBar() {
-    if (!ui.bar || renaming) return; // never overwrite what is being typed
-    $("#barAv", ui.bar).innerHTML = myAvatar();
-    $("#barName", ui.bar).textContent = me?.name || "";
+    if (!ui.bar) return;
     const sw = $('[data-act="mode"]', ui.bar);
     sw.setAttribute("aria-checked", String(review));
-    // Browse is the reading state: the count belongs to Feedback.
+    // Browse is the reading state, so the count belongs to Feedback and is
+    // said in its own label rather than in a chip beside it.
     ui.bar.dataset.mode = review ? "feedback" : "browse";
-    $("#browseLabel", ui.bar).className = review ? "off" : "on";
-    $("#feedbackLabel", ui.bar).className = review ? "on" : "off";
-    const chip = $('[data-act="panel"]', ui.bar);
-    const badge = $("#barCount", ui.bar);
-    badge.hidden = !items.length;
-    badge.textContent = items.length > 99 ? "99+" : String(items.length);
-    chip.title = items.length ? `Notes (${items.length})` : "Notes";
-    chip.setAttribute("aria-label", items.length === 1 ? "Notes, 1 note" : `Notes, ${items.length} notes`);
+    const browse = $("#browseLabel", ui.bar), feedback = $("#feedbackLabel", ui.bar);
+    browse.className = review ? "lab off" : "lab on";
+    feedback.className = review ? "lab on" : "lab off";
+    const n = items.length;
+    feedback.textContent = review && n ? `Feedback (${n > 99 ? "99+" : n})` : "Feedback";
+    feedback.setAttribute("aria-label", !review ? "Feedback" : n === 1 ? "Feedback, 1 note" : `Feedback, ${n} notes`);
 
     $('[data-act="desktop"]', ui.bar).setAttribute("aria-pressed", String(viewport === "desktop"));
     $('[data-act="mobile"]', ui.bar).setAttribute("aria-pressed", String(viewport === "mobile"));
-    paintChain();
+    placeBar();
   }
 
-  function onResize() { renderMarkers(); renderFrames(); paintChain(); }
+  function onResize() { renderMarkers(); renderFrames(); placeBar(); }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -2459,9 +2227,11 @@
     // Browse has no hover to pick with, so a note waiting to be pointed at
     // something would wait for a click that can never come.
     if (!review) stopRepoint(true);
-    // The chip that opens the panel belongs to Feedback, so leaving the panel
-    // up in Browse would strand it: closed there is the only honest state.
-    if (!review) togglePanel(false);
+    // The list belongs to Feedback: it comes up with it, and it goes away with
+    // it. Leaving it up in Browse would strand it — there is no chip to bring
+    // it back from there — and Feedback with no list is a mode with nothing in
+    // it, since pressing Feedback is how the list is asked for now.
+    togglePanel(review);
     // render, not paintBar: the covers over embedded pages belong to Feedback.
     render();
   }

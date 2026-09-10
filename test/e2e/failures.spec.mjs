@@ -1,6 +1,6 @@
 // Nothing fails in silence: every refusal gets a line the reviewer can act on.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -52,9 +52,11 @@ test("a setting that will not save says so", async ({ demo, seed, worker }) => {
     chrome.storage.sync.set = () => Promise.reject(new Error("MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded"));
   });
 
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await host(page).locator("#setShots").click();
-  await expect(host(page).locator(".toast")).toContainText("MAX_WRITE_OPERATIONS_PER_MINUTE");
+  // Settings is reached through the panel, so the panel's status line is where
+  // a refusal belongs — a toast over an open panel is the quieter of the two.
+  await expect(host(page).locator(".panel #hint")).toContainText("MAX_WRITE_OPERATIONS_PER_MINUTE");
 });
 
 test("a name that will not save says so", async ({ demo, seed, worker }) => {
@@ -64,17 +66,16 @@ test("a name that will not save says so", async ({ demo, seed, worker }) => {
     chrome.storage.sync.set = () => Promise.reject(new Error("sync is unavailable"));
   });
 
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await host(page).locator("#setName").fill("Ada Lovelace");
   await host(page).locator("#setName").blur();
   await expect(host(page).locator("#profileErr")).toContainText("sync is unavailable");
 
-  // The same refusal on the bar's inline rename reaches the reviewer too.
-  await host(page).locator('.modal [data-act="close"]').click();
-  await host(page).locator('.bar [data-act="rename"]').click();
-  await host(page).locator(".bar .nm-edit").fill("Grace Hopper");
-  await host(page).locator(".bar .nm-edit").press("Enter");
-  await expect(host(page).locator(".toast")).toContainText("could not be saved");
+  // And it is said again on the next try rather than only the first: a field
+  // that has silently stopped saving is worse than one that keeps refusing.
+  await host(page).locator("#setName").fill("Grace Hopper");
+  await host(page).locator("#setName").blur();
+  await expect(host(page).locator("#profileErr")).toContainText("sync is unavailable");
 });
 
 test("the toolbar icon says when a page cannot be reviewed", async ({ context, worker, extensionId }) => {

@@ -1,7 +1,7 @@
 // What is written stays written: a stray click, an Escape, a Remove and a
 // Clear list must all be survivable.
 
-import { test, expect, sendNow } from "../fixtures.mjs";
+import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -238,7 +238,7 @@ test("switching to Browse closes the panel rather than stranding it", async ({ d
   await expect(host(page).locator(".panel")).toHaveCount(0);
 
   await host(page).locator('.bar [data-act="mode"]').click();
-  await host(page).locator('[data-act="panel"]').click();
+  await host(page).locator('[data-act="feedback"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
 });
 
@@ -247,7 +247,7 @@ test("everything BMQ stored can be removed from this browser", async ({ demo, se
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
 
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await host(page).locator('.modal [data-act="forget"]').click();
   await expect(host(page).locator(".modal .discard")).toContainText("Remove every note, setting and connection");
 

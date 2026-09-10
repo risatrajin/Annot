@@ -2,7 +2,7 @@
 // a note is a signpost to the machine's own dictation, and what that types
 // arrives as ordinary input events — which is what these tests simulate.
 
-import { test, expect, AI_KEY } from "../fixtures.mjs";
+import { test, expect, AI_KEY, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -148,7 +148,7 @@ test("a wrong guess can be corrected, and the line follows", async ({ demo, seed
   const mac = await page.evaluate(() => /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")));
   test.skip(!mac, "the shortcut only has alternatives on macOS");
 
-  await page.locator('#bmq-host [data-act="settings"]').click();
+  await openSettings(page);
   await host(page).locator("#setShortcut").selectOption("control");
   await host(page).locator('.modal [data-act="close"]').click();
 
@@ -186,7 +186,7 @@ test("keys nobody offers can be typed in, and the line says them back", async ({
 
   // And it is the same choice Settings holds, filled in and ready to change.
   await card.locator('[data-act="cancel"]').first().click();
-  await page.locator('#bmq-host [data-act="settings"]').click();
+  await openSettings(page);
   await expect(host(page).locator("#setShortcut")).toHaveValue("custom");
   await expect(host(page).locator("#setKeys")).toHaveValue("fn + K");
 });
@@ -534,7 +534,7 @@ test("a key that cannot hear leaves the mic as a signpost", async ({ demo, seed 
 
   // And Settings says why, rather than leaving it to be discovered.
   await card.locator('[data-act="cancel"]').first().click();
-  await page.locator('#bmq-host [data-act="settings"]').click();
+  await openSettings(page);
   await expect(host(page).locator(".modal .box")).toContainText("takes no audio");
 });
 
@@ -563,7 +563,7 @@ test("with a key that cannot hear, the card says which half is missing", async (
 test("every provider is offered, and the ones that can hear are the ones that record", async ({ demo, seed, bg }) => {
   await seed();
   const page = await demo();
-  await page.locator('#bmq-host [data-act="settings"]').click();
+  await openSettings(page);
   await host(page).locator("#setAiOn").click();
 
   const offered = await host(page).locator("#setProvider option").allTextContents();

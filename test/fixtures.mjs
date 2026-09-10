@@ -196,6 +196,18 @@ export async function sendNow(scope) {
   await ask.locator('[data-act="drop"]').click();
 }
 
+/**
+ * Opens Settings. The bar has no gear any more — Settings is the panel
+ * header's, and the panel is what pressing Feedback brings up.
+ */
+export async function openSettings(page) {
+  const host = page.locator("#bmq-host");
+  if (!(await host.locator(".panel").count())) await host.locator('.bar [data-act="feedback"]').click();
+  await host.locator('.panel [data-act="settings"]').click();
+  await expect(host.locator(".modal h2")).toHaveText("Settings");
+  return host.locator(".modal");
+}
+
 /** All calls the fake Asana has seen, in order. */
 export const calls = (fake) => fake.state.calls;
 /** Just the REST paths, handy for asserting call order. */

@@ -1,7 +1,7 @@
 // Review lifecycle: resolving a note, how badly it is wanted, and what both
 // of those do to the panel and to the report.
 
-import { test, expect, sendNow } from "../fixtures.mjs";
+import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -64,7 +64,7 @@ test("a note is resolved from the panel, and stays resolved", async ({ demo, see
 
   // It survives a reload, and the check is not a one-way door.
   await page.reload();
-  await host(page).locator('[data-act="panel"]').click();
+  await host(page).locator('[data-act="feedback"]').click();
   const back = host(page).locator(".panel .item").first();
   await expect(back.locator(".tick")).toHaveAttribute("aria-pressed", "true");
   await back.locator(".tick").click();
@@ -290,7 +290,7 @@ test("a version typed once rides on every report from that site", async ({ demo,
   await expect(report.locator(".sub")).not.toContainText("Version");
   await report.close();
 
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await host(page).locator("#setVersion").fill("v3");
   await host(page).locator("#setVersion").blur();
   await host(page).locator('.modal [data-act="close"]').click();
@@ -321,7 +321,7 @@ test("notes spread over pages come back as one section per page", async ({ demo,
     },
   });
   const page = await demo();
-  await host(page).locator('[data-act="panel"]').click();
+  await host(page).locator('[data-act="feedback"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(3);
 
   const report = await openReport(page);
@@ -376,7 +376,7 @@ test("a note from another page says which one, and opening it says so too", asyn
     },
   });
   const page = await demo();
-  await host(page).locator('[data-act="panel"]').click();
+  await host(page).locator('[data-act="feedback"]').click();
 
   const row = host(page).locator(".panel .item").first();
   await expect(row.locator(".pill.where")).toHaveText("/demo/pricing");
@@ -387,7 +387,7 @@ test("a note from another page says which one, and opening it says so too", asyn
 test("no filter without notes, and no filters row at all", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await host(page).locator('[data-act="panel"]').click();
+  await host(page).locator('[data-act="feedback"]').click();
   await expect(host(page).locator(".panel .filters")).toHaveCount(0);
   await expect(host(page).locator(".panel .empty")).toContainText("No notes yet");
 });

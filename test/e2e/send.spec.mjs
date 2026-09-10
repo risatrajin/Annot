@@ -1,7 +1,7 @@
 // Sending — the one thing that leaves the browser — and which build a note
 // was written against.
 
-import { test, expect, sendNow } from "../fixtures.mjs";
+import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -66,7 +66,7 @@ test("a note remembers which build it was written against", async ({ demo, seed,
   const page = await demo();
 
   const setVersion = async (v) => {
-    await host(page).locator('.bar [data-act="settings"]').click();
+    await openSettings(page);
     await host(page).locator("#setVersion").fill(v);
     await host(page).locator("#setVersion").blur();
     await host(page).locator('.modal [data-act="close"]').click();

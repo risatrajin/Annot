@@ -65,7 +65,7 @@ test("the report only carries pictures BMQ made", async ({ demo, seed, worker, f
     },
   });
   const page = await demo();
-  await host(page).locator('[data-act="panel"]').click();
+  await host(page).locator('[data-act="feedback"]').click();
 
   const [report] = await Promise.all([
     page.context().waitForEvent("page"),

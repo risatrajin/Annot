@@ -71,6 +71,9 @@ test("a note whose element is gone can be pointed at one again", async ({ demo, 
   await expect(host(page).locator(".card")).toHaveCount(0);
   await expect(host(page).locator(".toast")).toContainText("Click the thing note #1 is about");
 
+  // The last thing on the page, which is where the sticky toast sits: a toast
+  // is to read, not to press, so it must not be in the way of the click it is
+  // asking for.
   await page.locator("#closing-copy").click();
 
   // Back on the note, no longer guessing, and pointing at what was clicked.

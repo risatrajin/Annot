@@ -1,11 +1,9 @@
 // Settings: one modal, four sections, everything kept in sync storage.
 
-import { test, expect, AI_KEY } from "../fixtures.mjs";
+import { test, expect, AI_KEY, openSettings } from "../fixtures.mjs";
 
 const open = async (page) => {
-  await page.locator('#bmq-host [data-act="settings"]').click();
-  await expect(page.locator("#bmq-host .modal h2")).toHaveText("Settings");
-  return page.locator("#bmq-host .modal");
+  return openSettings(page);
 };
 
 // A 2x2 PNG, so the crop has something real to work on.
@@ -17,12 +15,12 @@ test("a picture round-trips through sync and shows up everywhere", async ({ demo
   const modal = await open(page);
 
   // Before: the generated avatar, an inline SVG.
-  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
+  await expect(modal.locator("#setAv svg")).toBeVisible();
 
   await modal.locator("#setFile").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
 
-  // After: the picture, on the bar and in Settings, and small enough to sync.
-  await expect(page.locator("#bmq-host #barAv img")).toBeVisible();
+  // After: the picture, in Settings, and small enough to sync.
+  await expect(page.locator("#bmq-host .modal #setAv img")).toBeVisible();
   const { me } = await worker.evaluate(() => chrome.storage.sync.get("me"));
   expect(me.avatar).toMatch(/^data:image\/jpeg;base64,/);
   expect(me.avatar.length).toBeLessThan(6000);
@@ -31,17 +29,16 @@ test("a picture round-trips through sync and shows up everywhere", async ({ demo
   // It survives a reload, because it is in storage rather than in the page.
   await page.reload();
   await page.locator("#bmq-host .bar").waitFor();
-  await expect(page.locator("#bmq-host #barAv img")).toBeVisible();
+  await expect((await open(page)).locator("#setAv img")).toBeVisible();
 
   // And it comes off again.
-  await open(page);
   await page.locator('#bmq-host .modal [data-act="drop-avatar"]').click();
-  await expect(page.locator("#bmq-host #barAv svg")).toBeVisible();
+  await expect(page.locator("#bmq-host .modal #setAv svg")).toBeVisible();
   const after = await worker.evaluate(() => chrome.storage.sync.get("me"));
   expect(after.me.avatar).toBeUndefined();
 });
 
-test("a new name reaches the bar, the panel and a note", async ({ demo, seed }) => {
+test("a new name reaches the panel and a note", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   const modal = await open(page);
@@ -49,8 +46,6 @@ test("a new name reaches the bar, the panel and a note", async ({ demo, seed }) 
   await modal.locator("#setName").fill("Ada Lovelace");
   await modal.locator("#setName").blur();
   await modal.locator('[data-act="close"]').click();
-
-  await expect(page.locator("#bmq-host #barName")).toHaveText("Ada Lovelace");
 
   await page.locator('[data-testid="hero-heading"]').click();
   await page.locator("#bmq-host .card #t").fill("Headline is too long");
@@ -120,7 +115,7 @@ test("writing help is one switch, and it is off", async ({ demo, seed, worker })
   await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
   await expect(page.locator('#bmq-host .panel [data-act="summary"]')).toHaveCount(0);
 
-  await page.locator('#bmq-host .bar [data-act="settings"]').click();
+  await openSettings(page);
   await page.locator("#bmq-host #setAiOn").click();
   await expect(page.locator("#bmq-host #setAiOn")).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("#bmq-host #keyBox")).toBeVisible();
@@ -268,7 +263,7 @@ test("report preferences change the report", async ({ demo, seed }) => {
 test("the panel's gear is the icon, not a filled square", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await page.locator('#bmq-host .bar [data-act="panel"]').click();
+  await page.locator('#bmq-host .bar [data-act="feedback"]').click();
 
   // Icons are masks over a solid fill. Without the mask the button renders as
   // an 18px block of ink, which is what it was.
@@ -307,7 +302,7 @@ test("nothing is offered to send to until something is connected", async ({ cont
   await page.goto(fake.demoUrl);
   await page.locator("#bmq-host .bar").waitFor();
 
-  await page.locator('#bmq-host .bar [data-act="settings"]').click();
+  await openSettings(page);
   await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
   // No switch for sending automatically when there is nowhere to send.
   await expect(page.locator("#bmq-host #setAuto")).toHaveCount(0);
@@ -330,7 +325,7 @@ test("disconnecting stops the copy naming the tool that has gone", async ({ demo
 
   // The panel is the same story: a report, and no mention of a tool.
   await page.locator('#bmq-host .modal [data-act="close"]').click();
-  await page.locator('#bmq-host .bar [data-act="panel"]').click();
+  await page.locator('#bmq-host .bar [data-act="feedback"]').click();
   const foot = page.locator("#bmq-host .panel .foot");
   await expect(foot).toBeVisible();
   await expect(foot).not.toContainText("Asana");

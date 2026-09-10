@@ -1,7 +1,7 @@
 // Modals behave like dialogs: they take the focus, keep it, give it back, and
 // close the two ways everyone tries first.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 const focused = (page) => page.evaluate(() => {
@@ -13,7 +13,7 @@ const focused = (page) => page.evaluate(() => {
 test("Escape closes a modal without anything inside being focused first", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await expect(host(page).locator(".modal")).toBeVisible();
 
   // The old bug: the listener was on the modal, and nothing in it had focus.
@@ -24,7 +24,7 @@ test("Escape closes a modal without anything inside being focused first", async 
 test("clicking the backdrop closes a modal, clicking the card does not", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
 
   await host(page).locator(".modal .box h2").click();
   await expect(host(page).locator(".modal")).toHaveCount(1);
@@ -36,8 +36,7 @@ test("clicking the backdrop closes a modal, clicking the card does not", async (
 test("a modal takes the focus, keeps it, and gives it back", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const gear = host(page).locator('.bar [data-act="settings"]');
-  await gear.click();
+  await openSettings(page);
 
   // Into the dialog, not left on the button that opened it.
   expect(await focused(page)).toBe("setName");
@@ -56,7 +55,7 @@ test("a modal takes the focus, keeps it, and gives it back", async ({ demo, seed
 test("modals say what they are", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
 
   const box = host(page).locator(".modal .box");
   await expect(box).toHaveAttribute("role", "dialog");
@@ -86,7 +85,7 @@ test("the first-run modal is a dialog, but not one you can dismiss", async ({ co
 test("the connect modal closes the same ways", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await host(page).locator('.modal [data-act="connect"]').click();
   // Wait for the step to finish painting: it asks background.js what is
   // connected before it knows which of the three states to show.
@@ -117,14 +116,14 @@ test("the gear opens Settings whatever else is open", async ({ demo, seed }) => 
   // Over the device wall.
   await host(page).locator('.bar [data-act="mobile"]').click();
   await expect(host(page).locator(".wall")).toBeVisible();
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await expect(host(page).locator(".modal .box")).toBeVisible();
   await expect(host(page).locator("#setName")).toBeVisible();
 
   // Closed and pressed again: the gear keeps working, over the wall or not.
   await page.keyboard.press("Escape");
   await expect(host(page).locator(".modal")).toHaveCount(0);
-  await host(page).locator('.bar [data-act="settings"]').click();
+  await openSettings(page);
   await expect(host(page).locator("#setName")).toBeVisible();
 
   // Escape belongs to the dialog on top: it used to close the wall

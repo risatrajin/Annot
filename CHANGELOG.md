@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- The bar is its own Figma again (Mavcil 73-245): one pill standing on the
+  bottom edge of the page, with a concave tail flaring out of each corner,
+  Browse and Feedback either side of the switch, and the viewport pair and ✕
+  on the right. Hovering an icon grows a disc under it.
+- Pressing Feedback brings the notes panel with it, and brings it back after
+  the panel's own ✕ has closed it — the switch does the same, and Browse puts
+  it away. There is no notes chip any more, so the count rides in the
+  Feedback label.
+- The bar no longer carries the avatar, the name or the settings gear. The
+  name and picture are Settings → Profile, and Settings is the panel header's
+  gear. The plate chain, its SVG union outline and renaming in place went with
+  them — about two hundred lines of geometry for a shape that is now one
+  rounded rectangle.
+- A toast no longer takes clicks. It is something to read, and the sticky one
+  that says what "Point at it" is waiting for sat over the bottom of the page —
+  which is exactly where a note near the foot of a long page is pointed at.
 - How much page a picture holds is a setting now (Settings → Reports): just
   the element, with some page around it, or the whole screen. Every picture
   was taken the middle way, which padded a 40px icon up to a 520×280 box and
