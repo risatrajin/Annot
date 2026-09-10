@@ -1,7 +1,7 @@
 // What is written stays written: a stray click, an Escape, a Remove and a
 // Clear list must all be survivable.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, sendNow } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -209,7 +209,7 @@ test("Clear sent takes only the sent ones, and is undoable too", async ({ demo, 
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "Goes to Asana");
 
-  await host(page).locator('.panel [data-act="send"]').click();
+  await sendNow(host(page).locator(".panel"));
   await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
   await addNote(page, "#pricing-copy", "Written after the send");
 

@@ -3257,7 +3257,7 @@
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       const note = { id: "n-" + Date.now().toString(36), title, desc, labels: c.picked.labels.slice(),
         priority: c.picked.priority, ref: c.picked.ref || null, resolved: false, resolvedBy: null, resolvedAt: null,
-        element: d.element, selector: d.selector, tag: d.tag || null, anchorText: d.anchorText || "", rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y,
+        element: d.element, selector: d.selector, tag: d.tag || null, anchorText: d.anchorText || "", version: version || null, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y,
         abs_w: d.abs_w ?? null, abs_h: d.abs_h ?? null, screenshot: shot, meta: d.meta,
         page_url: d.page_url || location.href, page_title: d.page_title || document.title, device: d.device || null, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
       // The marker goes on the element that was clicked, not on whatever the
@@ -3665,7 +3665,7 @@
         ${where.elsewhere ? `<span class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
           : where.exact ? "" : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${at ? "" : ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>`}</span>`}
         ${it.screenshot ? "" : `<span class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</span>`}
-        <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
+        <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
       </div>
       ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? "Before" : "")}${after ? shot(after, "After") : ""}</div></div>` : ""}
       ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
@@ -4177,7 +4177,7 @@
   // is what can be typed. The screen it was written on is in there too: it is
   // on the row, and it is how a reviewer thinks about where a thing was.
   const searchable = (it) => [it.title, it.desc, it.element, it.author_name, routeOf(it.page_url),
-    priorityName(it.priority), ...(it.labels || [])].join(" ").toLowerCase();
+    priorityName(it.priority), it.version, ...(it.labels || [])].join(" ").toLowerCase();
 
   // Every word has to be somewhere in it, in any order: two words narrow the
   // list rather than being looked for as a phrase.
@@ -4188,9 +4188,11 @@
     { id: "written", name: "As written" },
     { id: "priority", name: "By priority" },
     { id: "screen", name: "By screen" },
+    { id: "version", name: "By version" },
     { id: "open", name: "Open first" },
   ];
-  const orders = () => ORDERS;
+  // Only worth offering once the notes have seen more than one build.
+  const orders = () => ORDERS.filter((o) => o.id !== "version" || versionsHere().length > 1);
   const PRIORITY_RANK = { must: 0, should: 1, nice: 2 };
 
   /**
@@ -4201,14 +4203,23 @@
    */
 
   /**
+   * The builds this prototype's notes were written against. The version is
+   * typed once per site and overwritten when it changes, so the history is not
+   * stored anywhere — it is what the notes remember, which is the only record
+   * that cannot drift from them.
+   */
+  const versionsHere = () => [...new Set(items.map((it) => it.version || ""))];
+
+  /**
    * What the chosen order sorted by, for this row. A list in an order nobody
    * can see the shape of is only a list in a surprising order, so every order
    * but "as written" says its groups out loud above them.
    */
   const groupOf = ({ it }) => order === "priority" ? (priorityName(it.priority) || "No priority")
     : order === "screen" ? routeOf(it.page_url)
-      : order === "open" ? (isDone(it) ? "Resolved" : "Open")
-        : "";
+      : order === "version" ? (it.version || "No version")
+        : order === "open" ? (isDone(it) ? "Resolved" : "Open")
+          : "";
 
   /**
    * The rows in the chosen order. Sorting is stable, so notes that rank the
@@ -4217,10 +4228,12 @@
    */
   function ordered(rows) {
     if (order === "written") return rows;
-    if (order === "screen") {
+    if (order === "screen" || order === "version") {
       // Screens in the order they were first written on, not alphabetically:
       // a prototype is walked through, and that walk is the useful order.
-      const key = ({ it }) => routeOf(it.page_url);
+      // Builds likewise — a build is a point in time, and "v10" does not sort
+      // after "v9".
+      const key = order === "screen" ? ({ it }) => routeOf(it.page_url) : ({ it }) => it.version || "";
       const seen = new Map();
       for (const row of rows) if (!seen.has(key(row))) seen.set(key(row), seen.size);
       return [...rows].sort((a, b) => seen.get(key(a)) - seen.get(key(b)));
@@ -4275,7 +4288,7 @@
     return `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
       <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select note ${n}" title="Select">✓</button>
       <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-      <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${it.device ? `<span class="pill where">${esc(it.device)}</span>` : ""}${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}</div>
+      <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${it.device ? `<span class="pill where">${esc(it.device)}</span>` : ""}${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}${it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : ""}</div>
       ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button>
       <button class="tick" data-tick="${esc(it.id)}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`;
   }
@@ -4321,6 +4334,10 @@
     ui.panel?.remove();
     const pending = items.filter((i) => !i.sent);
     const done = items.filter(isDone).length;
+    // An order that has stopped being offered — "by version", once every note
+    // is from one build again — must not leave the list in an order the menu
+    // cannot show.
+    if (!orders().some((o) => o.id === order)) order = "written";
     // A note removed here or in another tab takes its tick with it.
     for (const id of picked) if (!items.some((n) => n.id === id)) picked.delete(id);
     const chosen = items.filter((n) => picked.has(n.id));
@@ -4449,7 +4466,7 @@
     const report = $('[data-act="report"]', p);
     if (report) report.onclick = () => makeReport(shown);
     const sendBtn = $('[data-act="send"]', p);
-    if (sendBtn) sendBtn.onclick = sendBatch;
+    if (sendBtn) sendBtn.onclick = () => confirmSend(p);
     // The status line is rendered with the panel, so anything inside it —
     // "Undo" — has to be wired again here.
     paintHint();
@@ -4487,7 +4504,7 @@
   }
 
   function say(text, isError) { hint = { html: esc(text), error: !!isError }; paintHint(); }
-  function sayHtml(html) { hint = { html, error: false }; paintHint(); }
+  function sayHtml(html, error = false) { hint = { html, error }; paintHint(); }
   function paintHint() {
     const h = ui.panel && $("#hint", ui.panel);
     if (!h || !hint) return;
@@ -4495,6 +4512,9 @@
     h.innerHTML = hint.html;
     const back = $('[data-act="undo"]', h);
     if (back) back.onclick = undoRemove;
+    // Retrying is the same send, and it asks the same question first.
+    const again = $('[data-act="retry"]', h);
+    if (again) again.onclick = () => confirmSend(ui.panel);
   }
 
   // background.js reports each note as it lands. Persisting here, one note at a
@@ -4513,6 +4533,25 @@
     }
     if (u.text) hint = { html: esc(u.text), error: false };
     render();
+  }
+
+  /**
+   * Send is the one thing here that leaves the browser, and it cannot be taken
+   * back. So it says what it is about to do first — how many, into what, and
+   * where that is — rather than only naming the count on the button.
+   */
+  function confirmSend(p) {
+    const pending = items.filter((i) => !i.sent);
+    if (!pending.length || sending) return;
+    const retry = pending.filter((i) => i.lastError).length;
+    askFirst($(".foot", p), {
+      question: `${retry === pending.length ? `Try ${pending.length} again` : `Send ${pending.length} note${pending.length === 1 ? "" : "s"}`}`
+        + ` to “Prototype review: ${SITE}”${destContainer ? ` in ${destContainer}` : ""} on ${dest.name}?`,
+      yes: retry === pending.length ? "Try again" : "Send",
+      no: "Not yet",
+      before: $("#hint", p),
+      onYes: (row) => { row.remove(); sendBatch(); },
+    });
   }
 
   async function sendBatch() {
@@ -4537,7 +4576,7 @@
     // The per-note messages already wrote each result; this is the summary.
     const failed = items.filter((i) => !i.sent && i.lastError).length;
     if (failed) {
-      say(`${r.sent} sent, ${failed} still waiting. Press Send again to retry ${failed === 1 ? "it" : "them"}.`, true);
+      sayHtml(`${r.sent} sent, ${failed} still waiting. <button type="button" class="link" data-act="retry">Try ${failed === 1 ? "it" : `all ${failed}`} again</button>`, true);
     } else if (r.parent?.url) {
       sayHtml(`Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in ${esc(dest.name)} ↗</a>`);
       hintOnce("firstSend", {
@@ -4562,7 +4601,7 @@
   function reportNote(it, n) {
     return `<section class="note${isDone(it) ? " done" : ""}"><h2><span>${n}</span>${esc(it.title)}${isDone(it) ? `<i class="tick" title="Resolved by ${esc(it.resolvedBy || "someone")}">✓</i>` : ""}</h2>
       <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
-      <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
+      <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""}${it.version ? ` · written against ${esc(it.version)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
       ${prefs.reports.screenshots && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
       ${prefs.reports.screenshots && safeShot(it.screenshot) ? (safeShot(it.after)

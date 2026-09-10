@@ -1,7 +1,7 @@
 // The escaping, the guards and the links. Every one of these was a finding in
 // docs/AUDIT-CODE.md.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, sendNow } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 const NASTY = 'x"><img src=x onerror="document.title=\'PWNED\'">';
@@ -84,7 +84,7 @@ test("links out of BMQ do not hand over the tab", async ({ demo, seed, fake }) =
   await host(page).locator(".card #t").fill("One");
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
-  await host(page).locator('.panel [data-act="send"]').click();
+  await sendNow(host(page).locator(".panel"));
   await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
 
   await host(page).locator(".marker").first().click();

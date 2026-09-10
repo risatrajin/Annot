@@ -1,7 +1,7 @@
 // The end-to-end path from docs/TESTING.md: connect, choose a project,
 // add two notes, send them, open the report.
 
-import { test, expect, callPaths } from "../fixtures.mjs";
+import { test, expect, callPaths, sendNow } from "../fixtures.mjs";
 
 async function addNote(page, { target, title, desc, label }) {
   const host = page.locator("#bmq-host");
@@ -33,7 +33,7 @@ test("add two notes, send them to Asana, then export the report", async ({ demo,
   await expect(host.locator(".panel .item")).toHaveCount(2);
   await expect(host.locator('.panel [data-act="send"]')).toHaveText("Send 2 to Asana");
 
-  await host.locator('.panel [data-act="send"]').click();
+  await sendNow(host.locator(".panel"));
   await expect(host.locator(".panel .item.sent")).toHaveCount(2, { timeout: 20_000 });
 
   // Asana saw a parent task, then a subtask + tag + attachment per note.

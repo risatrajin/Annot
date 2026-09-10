@@ -1,7 +1,7 @@
 // Review lifecycle: resolving a note, how badly it is wanted, and what both
 // of those do to the panel and to the report.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, sendNow } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -349,7 +349,7 @@ test("the panel filters by sent and not sent once there is somewhere to send", a
   await addNote(page, { target: '[data-testid="hero-heading"]', title: "Goes to Asana" });
   await addNote(page, { target: "#pricing-copy", title: "Stays here for now" });
 
-  await host(page).locator('.panel [data-act="send"]').click();
+  await sendNow(host(page).locator(".panel"));
   await expect(host(page).locator(".panel .item.sent")).toHaveCount(2, { timeout: 20_000 });
 
   const filters = host(page).locator(".panel .filters .chip");

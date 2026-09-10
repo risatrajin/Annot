@@ -6,7 +6,7 @@
 // different protocol — a "Token" auth scheme, its own URL shapes, its own
 // nouns. If background.js grew an Asana assumption, the shim run would fail.
 
-import { test, expect, PAT, SHIM_KEY } from "../fixtures.mjs";
+import { test, expect, PAT, SHIM_KEY, sendNow } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -142,7 +142,7 @@ test("the core sends a whole batch through a destination it has never heard of",
   const panel = host(page).locator(".panel");
   await expect(panel.locator('[data-act="send"]')).toHaveText("Send 2 to Shim");
 
-  await panel.locator('[data-act="send"]').click();
+  await sendNow(panel);
   await expect(panel.locator(".item.sent")).toHaveCount(2, { timeout: 20_000 });
   await expect(panel.locator(".pill.sent").first()).toHaveText("In Shim");
 
@@ -167,7 +167,7 @@ test("retry and resume work the same on a destination that is not Asana", async 
   fake.state.failures.push({ method: "POST", path: "/items", status: 500, times: 5 });
 
   const panel = host(page).locator(".panel");
-  await panel.locator('[data-act="send"]').click();
+  await sendNow(panel);
   // Wait for the batch to finish, not just for the first failure to show.
   await expect(panel.locator(".item.sent")).toHaveCount(1, { timeout: 20_000 });
   await expect(panel.locator(".pill.failed")).toHaveCount(1);
@@ -175,7 +175,7 @@ test("retry and resume work the same on a destination that is not Asana", async 
   expect([...fake.state.tasks.values()].filter((t) => t.parent)).toHaveLength(1);
 
   // Press again: the pending one goes, the sent one is not recreated.
-  await panel.locator('[data-act="send"]').click();
+  await sendNow(panel);
   await expect(panel.locator(".item.sent")).toHaveCount(2, { timeout: 20_000 });
   expect([...fake.state.tasks.values()].filter((t) => t.parent)).toHaveLength(2);
   expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);

@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Send says what it is about to do before it does it — how many notes, into
+  which parent, in which container, on which destination. It is the one thing
+  here that leaves the browser and cannot be taken back.
+- A half-finished batch offers "Try them again" as a button, rather than
+  telling the reviewer to press Send a second time.
+- A note records the build it was written against. The row says so when it is
+  not the build being looked at, the report says it under each note, and the
+  list can be put in build order — which appears once the notes have seen more
+  than one build. Nothing new is stored: the history is what the notes
+  remember.
 - The device wall can be turned on its side. Every device swaps its numbers,
   and so does the label a note records: a note written at 852×393 is not a
   note about 393×852.

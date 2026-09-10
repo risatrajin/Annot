@@ -184,6 +184,18 @@ export const test = base.extend({
 
 });
 
+/**
+ * Presses Send and answers the question it asks. Sending is the one thing that
+ * leaves the browser and cannot be taken back, so the panel says what is about
+ * to go where before it goes.
+ */
+export async function sendNow(scope) {
+  await scope.locator('[data-act="send"]').click();
+  const ask = scope.locator(".foot .discard");
+  await expect(ask).toContainText("Prototype review:");
+  await ask.locator('[data-act="drop"]').click();
+}
+
 /** All calls the fake Asana has seen, in order. */
 export const calls = (fake) => fake.state.calls;
 /** Just the REST paths, handy for asserting call order. */
