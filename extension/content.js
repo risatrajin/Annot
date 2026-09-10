@@ -792,7 +792,10 @@
     .wall .dev.going { animation: bmq-pop .18s ease-in reverse both; }
     .wall .box { position: relative; width: 100%; height: calc(var(--h) * 1px * var(--z, 1)); }
     .wall .dev figcaption { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font: 600 13px/18px var(--bmq-font); }
-    .wall .dev figcaption span { color: #9a9c99; font-weight: 400; }
+    .wall .dev figcaption .px { color: #9a9c99; font-weight: 400; }
+    .wall .dev figcaption .only { margin-left: auto; background: transparent; border: 1px solid rgba(255,255,255,.3); color: #f4f4f4;
+      border-radius: 999px; width: 22px; height: 22px; display: grid; place-items: center; font: 600 11px/1 var(--bmq-font); padding: 0; align-self: center; }
+    .wall .dev figcaption .only:hover { background: rgba(255,255,255,.12); }
     .wall .screen { position: absolute; top: 0; left: 0; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
       background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.35);
       transform: scale(var(--z, 1)); transform-origin: top left; }
@@ -1284,6 +1287,18 @@
   const viewportLabel = () => `${innerWidth}x${innerHeight}`;
 
   /** The devices the wall shows. All of them until the reviewer says otherwise. */
+  // The wall can be turned on its side. A device is a pair of numbers; which
+  // one is the width is the orientation, and the label a note records has to
+  // say which — a note written at 852×393 is not a note about 393×852.
+  let landscape = false;
+  const dimOf = (d) => (landscape ? { w: d.h, h: d.w } : { w: d.w, h: d.h });
+  const labelOf = (d) => { const { w, h } = dimOf(d); return `${d.name} ${w}×${h}`; };
+  // One device on its own, at the size it really is. null is the whole wall.
+  let alone = null;
+  // Scrolling one frame scrolls the rest with it, which is the whole point of
+  // putting them side by side.
+  let together = false, syncedAt = 0;
+
   const shownDevices = () => {
     const picked = prefs.viewport?.devices;
     const list = Array.isArray(picked) ? MOBILE_SIZES.filter((d) => picked.includes(d.id)) : MOBILE_SIZES;
@@ -1311,8 +1326,15 @@
   }
 
   /** `ids` paints ahead of the preference write, so the wall answers at once. */
+  /** What is actually on the wall: one device when one has been singled out. */
+  const onWall = (ids = null) => {
+    const list = ids ? MOBILE_SIZES.filter((d) => ids.includes(d.id)) : shownDevices();
+    const one = MOBILE_SIZES.find((d) => d.id === alone);
+    return one ? [one] : list;
+  };
+
   function paintPicks(ids = null) {
-    const on = ids ? MOBILE_SIZES.filter((d) => ids.includes(d.id)) : shownDevices();
+    const on = onWall(ids);
     $("#pickCount", wall).textContent = on.length === MOBILE_SIZES.length
       ? `All ${MOBILE_SIZES.length} devices`
       : `${on.length} of ${MOBILE_SIZES.length} devices`;
@@ -1356,6 +1378,9 @@
     const box = picks; // the row's own handler must work even if the menu has gone
     const save = async (ids) => {
       $$("[data-id]", box).forEach((b) => b.setAttribute("aria-checked", String(ids.includes(b.dataset.id))));
+      // Picking devices is picking devices: with one singled out it would
+      // otherwise look like the press did nothing.
+      if (alone) { alone = null; $('[data-act="all"]', wall).hidden = true; }
       paintPicks(ids); // the wall answers the press, not the storage write
       await savePrefs({ viewport: { devices: ids } });
     };
@@ -1371,8 +1396,29 @@
     picks.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePicks(); });
   }
 
+  /**
+   * Puts every other frame where this one is. The scrolls this causes arrive
+   * as scroll events of their own, so a short window after a sync is ignored
+   * rather than the frames bouncing off each other forever.
+   */
+  function scrollTogether(view) {
+    if (!together || !wall || Date.now() - syncedAt < 120) return;
+    syncedAt = Date.now();
+    const top = view.scrollY;
+    for (const f of $$("iframe", wall)) {
+      let other = null;
+      try { other = f.contentWindow; } catch { other = null; }
+      if (!other || other === view) continue;
+      // Frames are different heights, so the short ones stop at their bottom.
+      try { other.scrollTo(0, top); } catch { /* a frame that went away */ }
+    }
+  }
+
   function closeWall() {
     closePicks();
+    // Orientation, singling one out and scrolling together are all things
+    // about the wall that is open, not preferences that outlive it.
+    landscape = false; alone = null; together = false;
     const had = !!wall;
     wall?.remove();
     wall = null;
@@ -1390,6 +1436,9 @@
         <b>Every screen</b>
         <span class="fine">${esc(routeOf(url))} · live, in a frame each. Hover and click inside one to write a note against that device.</span>
         <button class="btn-t" type="button" data-act="picks" aria-expanded="false"><span id="pickCount"></span> ▾</button>
+        <button class="btn-t" type="button" data-act="turn" aria-pressed="false" title="Turn every device on its side">Landscape</button>
+        <button class="btn-t" type="button" data-act="together" aria-pressed="false" title="Scrolling one frame scrolls the rest">Scroll together</button>
+        <button class="btn-t" type="button" data-act="all" hidden>Show all</button>
         <label class="zoom">Zoom
           <select id="wallZoom">
             <option value="fit" selected>Fit</option>
@@ -1402,8 +1451,8 @@
         <button class="x" type="button" data-act="wall-close" aria-label="Close">✕</button>
       </div>
       <div class="wall-scroll">${MOBILE_SIZES.map((d) => `
-        <figure class="dev" data-id="${d.id}" data-w="${d.w}" style="--w:${d.w};--h:${d.h}"${shownDevices().includes(d) ? "" : " hidden"}>
-          <figcaption><b>${esc(d.name)}</b><span>${d.w} × ${d.h}</span></figcaption>
+        <figure class="dev" data-id="${d.id}" data-w="${d.w}" style="--w:${d.w};--h:${d.h}"${onWall().includes(d) ? "" : " hidden"}>
+          <figcaption><b>${esc(d.name)}</b><span class="px">${d.w} × ${d.h}</span><button type="button" class="only" data-only="${d.id}" aria-label="Show ${esc(d.name)} on its own" title="Show this one on its own">⤢</button></figcaption>
           <div class="box"><div class="screen">
             <iframe title="${esc(d.name)}" src="${esc(url)}" loading="lazy"></iframe>
             <p class="blocked" hidden>This page will not be shown inside a frame, so it cannot be previewed here. Use the phone widths on the bar instead.</p>
@@ -1413,13 +1462,61 @@
     document.documentElement.classList.add("bmq-walled");
 
     const zoomTo = (value) => {
-      const tallest = Math.max(...MOBILE_SIZES.map((d) => d.h));
+      // Fit what is on the wall: singling out an iPad should not go on
+      // leaving room for one that is not there.
+      const tallest = Math.max(...onWall().map((d) => dimOf(d).h));
       const room = innerHeight - 150;
       const z = value === "fit" ? Math.min(1, room / tallest) : Number(value);
       wall.style.setProperty("--z", String(z));
     };
+    const refit = () => zoomTo($("#wallZoom", wall).value);
     zoomTo("fit");
     $("#wallZoom", wall).addEventListener("change", (e) => zoomTo(e.target.value));
+
+    /** Writes the current orientation onto every frame, and its caption too. */
+    const paintSizes = () => {
+      for (const figure of $$(".dev", wall)) {
+        const d = MOBILE_SIZES.find((x) => x.id === figure.dataset.id);
+        if (!d) continue;
+        const { w, h } = dimOf(d);
+        figure.style.setProperty("--w", String(w));
+        figure.style.setProperty("--h", String(h));
+        $(".px", figure).textContent = `${w} × ${h}`;
+      }
+      refit();
+      renderFrameMarks();
+    };
+
+    $('[data-act="turn"]', wall).onclick = (e) => {
+      landscape = !landscape;
+      e.currentTarget.setAttribute("aria-pressed", String(landscape));
+      e.currentTarget.textContent = landscape ? "Portrait" : "Landscape";
+      // A frame that changes size re-runs the page's own media queries, so
+      // nothing has to be reloaded for the layout to answer.
+      paintSizes();
+    };
+
+    $('[data-act="together"]', wall).onclick = (e) => {
+      together = !together;
+      e.currentTarget.setAttribute("aria-pressed", String(together));
+    };
+
+    const showAll = () => {
+      alone = null;
+      $('[data-act="all"]', wall).hidden = true;
+      paintPicks();
+      refit();
+      renderFrameMarks();
+    };
+    $('[data-act="all"]', wall).onclick = showAll;
+    $$("[data-only]", wall).forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      alone = alone === b.dataset.only ? null : b.dataset.only;
+      $('[data-act="all"]', wall).hidden = !alone;
+      paintPicks();
+      refit();
+      renderFrameMarks();
+    });
 
     // A site that refuses to be framed leaves an empty box; say so in it.
     $$("iframe", wall).forEach((f) => {
@@ -1431,7 +1528,10 @@
         wireFrame(f, device);
         renderFrameMarks();
         // The frame scrolls on its own, and the marks scroll with it.
-        try { f.contentDocument.defaultView.addEventListener("scroll", renderFrameMarks, { passive: true }); } catch { /* gone */ }
+        try {
+          const view = f.contentDocument.defaultView;
+          view.addEventListener("scroll", () => { renderFrameMarks(); scrollTogether(view); }, { passive: true });
+        } catch { /* gone */ }
       });
     });
 
@@ -1527,8 +1627,8 @@
         client: { x: point.x, y: point.y },
         rect: { x: s.x, y: s.y, w: s.w, h: s.h },
         page_url: doc.location.href, page_title: doc.title,
-        device: `${device.name} ${device.w}×${device.h}`,
-        meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${device.w}x${device.h} ${device.name} (device frame)` },
+        device: labelOf(device),
+        meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${dimOf(device).w}x${dimOf(device).h} ${device.name} (device frame)` },
         fixed: true,
       });
     }, true);
@@ -2653,7 +2753,7 @@
     if (wall && it.device) {
       const figure = $$(".dev", wall).find((f) => {
         const d = MOBILE_SIZES.find((x) => x.id === f.dataset.id);
-        return d && `${d.name} ${d.w}×${d.h}` === it.device;
+        return d && labelOf(d) === it.device;
       });
       let doc = null;
       try { doc = $("iframe", figure)?.contentDocument; } catch { doc = null; }
@@ -3626,7 +3726,7 @@
     if (!wall || !it.device) return null;
     const figure = $$(".dev", wall).find((f) => {
       const d = MOBILE_SIZES.find((x) => x.id === f.dataset.id);
-      return d && `${d.name} ${d.w}×${d.h}` === it.device && !f.hidden;
+      return d && labelOf(d) === it.device && !f.hidden;
     });
     const frame = figure ? $("iframe", figure) : null;
     try { return frame?.contentDocument?.body ? frame : null; } catch { return null; }
@@ -3917,7 +4017,7 @@
       let doc = null;
       try { doc = frame.contentDocument; } catch { doc = null; }
       if (!doc) continue;
-      const label = `${device.name} ${device.w}×${device.h}`;
+      const label = labelOf(device);
       const sx = doc.defaultView?.scrollX || 0;
       const sy = doc.defaultView?.scrollY || 0;
 

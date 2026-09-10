@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- The device wall can be turned on its side. Every device swaps its numbers,
+  and so does the label a note records: a note written at 852×393 is not a
+  note about 393×852.
+- The frames can be made to scroll together, which is the point of putting
+  them side by side.
+- One device can be looked at on its own, from its own caption, and Zoom's
+  "Fit" now fits what is on the wall rather than the tallest device there is.
 - Notes written on the same thing are gathered into one marker with their
   count on it, and pressing it opens a small list to pick from. They used to
   stack until only the last number could be read or pressed.
