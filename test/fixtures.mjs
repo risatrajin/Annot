@@ -130,7 +130,10 @@ export const test = base.extend({
           ...sync,
         },
         // bmqDebug opens the shadow root so Playwright selectors can reach inside.
-        local: { activeOrigins: [fake.url], bmqDebug: true, ...local },
+        // The first run's four steps are marked done: a coach card over every
+        // test is noise, and a step that repaints while a test is typing is a
+        // flake. The tour's own spec passes `hints: {}` to get them back.
+        local: { activeOrigins: [fake.url], bmqDebug: true, hints: { tour: 1 }, ...local },
       };
       await worker.evaluate(async ({ sync, local }) => {
         await chrome.storage.sync.clear();

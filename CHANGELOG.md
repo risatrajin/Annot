@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- The first run walks through four steps: write one, there it is, and every
+  screen, when the list is done. Each one gets out of the way the moment the
+  reviewer does the thing it is about — a note written, Feedback pressed, the
+  devices opened — so it is a tour that is used rather than watched. Next
+  carries the two that are read rather than done, and Skip ends it. It runs
+  once, and not at all for an install that has been reviewed on before.
+- The bar holds its ground on a narrow window. Zooming a page is narrowing it
+  in the units the overlay is written in, and the bar was centred in what the
+  panel left without being held there: at 150% it went off the left edge, and
+  at 200% it sat under the panel. It is kept inside what is free now and
+  narrows to fit, the panel gives way too rather than taking three quarters of
+  a small window, and the label that goes first is the mode that is off — the
+  lit one keeps its count.
 - The bar is its own Figma again (Mavcil 73-245): one pill standing on the
   bottom edge of the page, with a concave tail flaring out of each corner,
   Browse and Feedback either side of the switch, and the viewport pair and ✕

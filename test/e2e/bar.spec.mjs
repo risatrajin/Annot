@@ -419,3 +419,45 @@ test("an icon lights and takes a disc under it, and the viewport that is on keep
   await bar.locator('[data-act="mobile"]').hover();
   await expect.poll(async () => (await disc("mobile")).opacity).toBe(1);
 });
+
+test("the bar holds its ground when the window is too narrow for it and the panel", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await expect(host(page).locator(".panel")).toBeVisible();
+
+  // Zooming a page is narrowing it, in the units everything here is written
+  // in: 200% on a 1280 window is 640 CSS pixels. The bar used to be centred in
+  // what was left without being held there, so it went off the left edge and
+  // under the panel.
+  const measure = () => page.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 400));
+    const r = document.getElementById("bmq-host").shadowRoot;
+    await Promise.all([...r.querySelectorAll(".bar, .panel")].flatMap((e) => e.getAnimations()).map((a) => a.finished.catch(() => {})));
+    const bar = r.querySelector(".bar").getBoundingClientRect();
+    const panel = r.querySelector(".panel").getBoundingClientRect();
+    return {
+      left: Math.round(bar.left), right: Math.round(bar.right), panelLeft: Math.round(panel.left),
+      panelWidth: Math.round(panel.width),
+      browse: Math.round(r.querySelector("#browseLabel").getBoundingClientRect().width),
+      feedback: r.querySelector("#feedbackLabel").textContent,
+    };
+  });
+
+  for (const [w, h] of [[1280, 720], [853, 480], [640, 360], [427, 240]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const m = await measure();
+    expect(m.left, `left edge at ${w}px`).toBeGreaterThanOrEqual(0);
+    expect(m.right, `clear of the panel at ${w}px`).toBeLessThanOrEqual(m.panelLeft);
+    // The panel gives way too rather than taking three quarters of a small
+    // window and leaving the bar nowhere to go.
+    expect(m.panelWidth, `panel at ${w}px`).toBeLessThanOrEqual(Math.min(380, Math.round(w * 0.62)));
+    // Whatever room is left, the lit label keeps its count: it is what the
+    // reviewer came to the bar to read.
+    expect(m.feedback, `count at ${w}px`).toBe("Feedback (1)");
+  }
+
+  // And the one that gives way first is the mode that is off.
+  await page.setViewportSize({ width: 640, height: 360 });
+  expect((await measure()).browse).toBe(0);
+});

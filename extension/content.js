@@ -574,7 +574,7 @@
     /* The bar (Mavcil 73-245): one pill standing on the bottom edge of the
        page, with a concave tail flaring out of each bottom corner — so it
        reads as attached to the edge rather than floating over it. */
-    .bar { position: fixed; left: 50%; bottom: 0; z-index: 2147483002; display: flex; align-items: flex-end; max-width: calc(100vw - 40px);
+    .bar { position: fixed; left: 50%; bottom: 0; z-index: 2147483002; display: flex; align-items: flex-end;
       animation: bmq-rise .3s cubic-bezier(.22,.9,.3,1) both;
       filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
     .bar.placed { transition: left .3s cubic-bezier(.22,.8,.3,1); }
@@ -585,9 +585,16 @@
     .bar .tail { width: 13px; height: 16px; flex: none; background: #353739;
       -webkit-mask: var(--tail) center / contain no-repeat; mask: var(--tail) center / contain no-repeat; }
     .bar .tail.right { transform: scaleX(-1); }
-    .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 12px 20px; background: #353739; border-radius: 18px 18px 0 0; }
-    .bar .mode { display: flex; align-items: center; gap: 10px; flex: none; }
+    /* Narrow, the labels give way before anything else: the switch and the
+       icons are what the bar is for, and a truncated word still reads. */
+    .bar .mode { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
+    /* Narrow, the mode that is off gives way first: the lit one carries the
+       count, and is the one worth the room. */
+    .bar .lab { overflow: hidden; text-overflow: ellipsis; }
+    .bar .lab.off { flex: 1 1 0; min-width: 0; }
+    .bar .lab.on { flex: none; }
     .bar .tools { display: flex; align-items: center; gap: 20px; flex: none; }
 
     /* Icons are drawn as masks so state can colour them: the file bakes a
@@ -643,7 +650,7 @@
     .bar .lab { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
     .panel.enter { animation: bmq-panel-in .26s cubic-bezier(.22,.8,.3,1) both; }
     .panel.leaving { animation: bmq-panel-out .2s ease-in both; }
-    .panel { position: fixed; top: 0; right: 0; width: 380px; height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
+    .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
     .ph { padding: 20px 24px 12px; display: flex; align-items: center; gap: 10px; }
     .ph h3 { margin: 0; font: 900 24px/28px var(--bmq-font); letter-spacing: -.02em; flex: 1; }
     .ph .x { position: static; }
@@ -794,7 +801,10 @@
       .picks .size .box, .item .pick { transition: none; }
     }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
-    .coach a { pointer-events: auto; }
+    .coach a, .coach button { pointer-events: auto; }
+    .coach .tour-acts { margin-top: 12px; gap: 8px; align-items: center; }
+    .coach .tour-acts .btn-t { padding: 6px 14px; }
+    .coach .tour-acts .link { background: none; border: 0; padding: 0; font: 600 13px/18px var(--bmq-font); color: #9fe870; text-decoration: underline; text-underline-offset: 3px; }
     .coach b { display: block; font: 600 15px/22px var(--bmq-font); color: #9fe870; margin-bottom: 2px; }
     .coach .step { font: 600 11px/16px var(--bmq-font); color: #868685; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
     .modal { animation: bmq-fade .16s ease-out both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
@@ -1054,7 +1064,7 @@
     render();
     // Text metrics settle once the face is in, and the plates resize with them.
     document.fonts?.ready?.then(placeBar).catch(() => {});
-    hintOnce("reviewOn", HINTS.reviewOn);
+    startTour();
     // Anything else calling itself #bmq-host is from an instance that did not
     // get to clean up. Ours is the one we just made.
     document.querySelectorAll("#bmq-host").forEach((n) => { if (n !== root?.host) n.remove(); });
@@ -1062,7 +1072,12 @@
 
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
 
-  const PANEL_W = 380; // must match .panel's width
+  // The panel narrows on a small window, so its width is asked for rather than
+  // written down twice. 380 is what the CSS starts from, and what to assume
+  // before there is a panel to measure.
+  const PANEL_W = 380;
+  const panelWidth = () => (panelOpen ? Math.round(ui.panel?.getBoundingClientRect().width || PANEL_W) : 0);
+  const EDGE = 8; // how close the bar may come to the window's edge, or the panel's
   let lastPanel = null; // whether the panel was open the last time the bar was placed
 
   /**
@@ -1079,12 +1094,23 @@
    */
   function placeBar() {
     if (!ui.bar) return;
+    // What is left of the window once the panel has its share. The bar is told
+    // its ceiling before it is measured, so a window too narrow for both — a
+    // small screen, or a page zoomed in, which is the same thing in CSS
+    // pixels — makes the bar narrower rather than pushing it off the left edge
+    // and under the panel, which is where it used to go.
+    const free = innerWidth - panelWidth();
+    // 120 still holds the switch and an icon; below that there is nothing
+    // useful to draw, and being on screen beats being complete.
+    ui.bar.style.maxWidth = `${Math.max(120, free - EDGE * 2)}px`;
     const width = Math.round(ui.bar.getBoundingClientRect().width);
     if (!width) return;
-    const free = innerWidth - (panelOpen ? PANEL_W : 0);
     ui.bar.classList.toggle("placed", lastPanel !== null && lastPanel !== panelOpen);
     lastPanel = panelOpen;
-    ui.bar.style.left = `${Math.round((free - width) / 2)}px`;
+    // Centred in what is free, then held inside it: never off the left edge,
+    // never under the panel.
+    const room = Math.max(EDGE, free - width - EDGE);
+    ui.bar.style.left = `${Math.round(Math.min(room, Math.max(EDGE, (free - width) / 2)))}px`;
   }
 
   // ---------- desktop / mobile ----------
@@ -1264,6 +1290,7 @@
 
   function openWall() {
     if (wall) return;
+    tourDid("sizes");
     const url = location.href;
     wall = el("div", "wall", `
       <div class="wall-top">
@@ -1550,7 +1577,10 @@
         // it brings the panel with it — and brings it back after the panel's
         // own ✕ has closed it.
         if (act === "browse" && review) toggleMode();
-        if (act === "feedback") { if (!review) toggleMode(); else togglePanel(true); } // toggleMode brings the list
+        if (act === "feedback") {
+          tourDid("list");
+          if (!review) toggleMode(); else togglePanel(true); // toggleMode brings the list
+        }
         if (act === "off") stopReview();
         if (act === "desktop") setViewport("desktop");
         if (act === "mobile") setViewport("mobile");
@@ -1572,9 +1602,12 @@
     const browse = $("#browseLabel", ui.bar), feedback = $("#feedbackLabel", ui.bar);
     browse.className = review ? "lab off" : "lab on";
     feedback.className = review ? "lab on" : "lab off";
+    // A narrow window truncates a label away; the name has to survive that.
+    browse.title = "Browse the page";
     const n = items.length;
     feedback.textContent = review && n ? `Feedback (${n > 99 ? "99+" : n})` : "Feedback";
     feedback.setAttribute("aria-label", !review ? "Feedback" : n === 1 ? "Feedback, 1 note" : `Feedback, ${n} notes`);
+    feedback.title = review && n ? `${n} note${n === 1 ? "" : "s"} — open the list` : "Feedback";
 
     $('[data-act="desktop"]', ui.bar).setAttribute("aria-pressed", String(viewport === "desktop"));
     $('[data-act="mobile"]', ui.bar).setAttribute("aria-pressed", String(viewport === "mobile"));
@@ -1635,6 +1668,7 @@
     drawn.clear();
     liveStatus.clear();
     undone = null;
+    tourAt = -1;
     picked.clear();
     repoint = null;
     repointSaid = null;
@@ -1743,7 +1777,7 @@
       me = r.me;
       m.remove();
       render();
-      hintOnce("reviewOn", HINTS.reviewOn);
+      startTour();
     });
   }
 
@@ -3038,6 +3072,7 @@
       // selector finds first — on a page that repeats a screen those differ.
       if (d.node) clicked.set(note.id, new WeakRef(d.node));
       hint = null;
+      tourDid("write");
       const first = !items.length;
       await commit((list) => [...list, note]); closeCard(c); togglePanel(true); render();
       if (!shot) warn("Added, but Chrome would not give a picture of this tab. Open the note and press Retake screenshot.");
@@ -3767,7 +3802,97 @@
     return b;
   }
 
+  // ---------- the first run's four steps ----------
+  // A tour that is watched is a tour that is skipped, so each step asks for
+  // the thing it is teaching and gets out of the way the moment it is done.
+  // Next is there for anyone who would rather read than try.
+  //
+  // It runs once, for someone who has never reviewed here: `hints.tour` marks
+  // it done, and `hints.reviewOn` — set by the old one-line hint this replaces
+  // — means they have been here before and need no tour at all.
+
+  const TOUR = [
+    {
+      id: "write",
+      title: "Write one",
+      text: "Hover the page. Whatever is under the cursor lights up — click it and say what should change.",
+      anchor: () => null,
+    },
+    {
+      id: "list",
+      title: "There it is",
+      text: "Every note lands in the list, which opens itself on the first one. Feedback opens it again after you close it, and Browse hands the page back when you want to click through it.",
+      anchor: () => $('[data-act="feedback"]', ui.bar),
+    },
+    {
+      id: "sizes",
+      title: "And every screen",
+      text: "The phone puts the page in ten devices at once, live. A note written in one remembers which device it was.",
+      anchor: () => $('[data-act="mobile"]', ui.bar),
+    },
+    {
+      id: "done",
+      title: "When the list is done",
+      text: "Make a report with screenshots, or send the batch to your tool. Nothing leaves this browser until you press one.",
+      // Over the bar like the rest: the panel it is talking about is open on
+      // the right, and a bubble anchored to its footer is pushed off the panel
+      // and into the window's bottom edge, where it loses its own buttons.
+      anchor: () => ui.bar,
+    },
+  ];
+
+  let tourAt = -1;
+  const touring = () => tourAt >= 0;
+
+  async function startTour() {
+    const { hints = {} } = await chrome.storage.local.get("hints");
+    if (hints.tour || hints.reviewOn) return;
+    // A prototype is walked through, so a step can be answered on one page and
+    // the next asked on another. Where it had got to is remembered, or the
+    // reviewer is put back to the beginning every time they follow a link.
+    tourAt = Math.min(hints.tourAt || 0, TOUR.length - 1);
+    paintTour();
+  }
+
+  function paintTour() {
+    if (!touring() || !root) return;
+    const step = TOUR[tourAt];
+    const last = tourAt === TOUR.length - 1;
+    const b = showBubble({
+      step: `Step ${tourAt + 1} of ${TOUR.length}`,
+      title: step.title,
+      html: `${esc(step.text)}<div class="row2 tour-acts">
+        <button type="button" class="btn-t" data-act="tour-next">${last ? "Got it" : "Next"}</button>
+        ${last ? "" : `<button type="button" class="link" data-act="tour-skip">Skip</button>`}</div>`,
+      anchor: step.anchor(),
+      place: step.place || "above",
+    });
+    $('[data-act="tour-next"]', b).onclick = () => nextTour();
+    $('[data-act="tour-skip"]', b)?.addEventListener("click", () => endTour());
+  }
+
+  function nextTour() {
+    if (!touring()) return;
+    tourAt += 1;
+    if (tourAt >= TOUR.length) return void endTour();
+    paintTour();
+    chrome.storage.local.get("hints").then(({ hints = {} }) =>
+      chrome.storage.local.set({ hints: { ...hints, tourAt } }));
+  }
+
+  /** The reviewer just did what a step was asking for, so that step is over. */
+  function tourDid(id) { if (touring() && TOUR[tourAt].id === id) nextTour(); }
+
+  async function endTour() {
+    tourAt = -1;
+    clearBubble();
+    const { hints = {} } = await chrome.storage.local.get("hints");
+    await chrome.storage.local.set({ hints: { ...hints, tour: Date.now(), reviewOn: Date.now() } });
+  }
+
   async function hintOnce(id, body) {
+    // One bubble at a time: a hint over a step is two voices at once.
+    if (touring()) return;
     const { hints = {} } = await chrome.storage.local.get("hints");
     if (hints[id]) return;
     await chrome.storage.local.set({ hints: { ...hints, [id]: Date.now() } });
