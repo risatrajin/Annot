@@ -93,3 +93,44 @@ test("a retake lights the element too", async ({ demo, seed, worker }) => {
   expect(light.lit).toBeGreaterThan(0.02);
   expect(light.corner).toBeLessThan(190);
 });
+
+test("the element sits on white, so it is found at a glance", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-cta"]').click();
+  await host(page).locator(".card #t").fill("The button is too quiet");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+
+  // Read the row through the middle of the picture. The button is the dark run
+  // in it; what this is about is what sits on either side of that run.
+  const row = await page.evaluate(async (url) => {
+    const img = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = url; });
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    c.getContext("2d").drawImage(img, 0, 0);
+    const px = c.getContext("2d").getImageData(0, Math.round(img.height / 2), img.width, 1).data;
+    const lum = [];
+    for (let i = 0; i < px.length; i += 4) lum.push((px[i] + px[i + 1] + px[i + 2]) / 3);
+    return lum;
+  }, saved[0].screenshot);
+
+  // The button is the dark thing in that row — its own label is white, so it
+  // is bracketed by the first and last dark pixel rather than being one run.
+  const dark = row.map((v, i) => (v < 90 ? i : -1)).filter((i) => i >= 0);
+  expect(dark.length).toBeGreaterThan(20);
+  const left = dark[0], right = dark[dark.length - 1];
+  expect(right - left).toBeGreaterThan(50);
+
+  // Immediately outside it: white. The dim over this page is about 146, so
+  // anything this bright is the ring and nothing else.
+  expect(row[left - 4]).toBeGreaterThan(240);
+  expect(row[right + 4]).toBeGreaterThan(240);
+
+  // Further out, past the ring: the page, dimmed. Not white, not black.
+  const out = row[left - 40];
+  expect(out).toBeLessThan(200);
+  expect(out).toBeGreaterThan(80);
+});

@@ -3525,6 +3525,11 @@
 
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.
+  // How much white is left around the element in a picture. The spotlight cuts
+  // it out of the dim; this is the ring that makes the cut-out read as a
+  // deliberate mark rather than a hole.
+  const HALO = 10;
+
   async function screenshot(d) {
     // Chrome photographs what is on screen, so what is being photographed has
     // to be on it. The page is put back the moment the picture is taken.
@@ -3565,12 +3570,23 @@
     ctx.clip();
     paint(); // the element again, out from under the dim
     ctx.restore();
-    // A hairline so the cut-out reads as deliberate on a pale page.
+    // A ring of white around the cut-out, so the element reads as lifted off
+    // the page rather than merely uncovered. A hairline alone left a small
+    // control looking like part of the dimmed page in a report; ten pixels of
+    // white is what separates it at a glance and still at thumbnail size.
+    const halo = HALO * s;
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(box.x - halo, box.y - halo, box.w + halo * 2, box.h + halo * 2, round + halo);
+    else ctx.rect(box.x - halo, box.y - halo, box.w + halo * 2, box.h + halo * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.restore();
+    // The element again, over the white it now sits on.
     ctx.save();
     cut();
-    ctx.lineWidth = Math.max(1, 1.5 * s);
-    ctx.strokeStyle = "rgba(255,255,255,.9)";
-    ctx.stroke();
+    ctx.clip();
+    paint();
     ctx.restore();
     // Kept at the screen's own pixel density, up to 2400 across. Notes live in
     // local storage, which is unlimited, and this picture is the evidence —

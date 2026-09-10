@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- The element a note is about sits on a ring of white in its picture, rather
+  than being separated from the dimmed page by a hairline. A small control —
+  an icon, a button — read as part of the dim once the picture was shrunk into
+  a report; now it is found at a glance, and still at thumbnail size.
 - Send says what it is about to do before it does it — how many notes, into
   which parent, in which container, on which destination. It is the one thing
   here that leaves the browser and cannot be taken back.
