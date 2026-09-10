@@ -579,7 +579,7 @@
       filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
     .bar.placed { transition: left .3s cubic-bezier(.22,.8,.3,1); }
     /* Anything centred on the window has to make room for the panel. */
-    .toast.shifted { transform: translateX(calc(-50% - 190px)); }
+    .toast.shifted { transform: translateX(calc(-50% - var(--bmq-panel, 380px) / 2)); }
     /* The tail is the file's own shape, masked so it takes the pill's colour.
        One asset, mirrored for the other end. */
     .bar .tail { width: 13px; height: 16px; flex: none; background: #353739;
@@ -593,8 +593,18 @@
     /* Narrow, the mode that is off gives way first: the lit one carries the
        count, and is the one worth the room. */
     .bar .lab { overflow: hidden; text-overflow: ellipsis; }
-    .bar .lab.off { flex: 1 1 0; min-width: 0; }
-    .bar .lab.on { flex: none; }
+    .bar .lab { flex: none; }
+    /* The lit one is the last thing to give, and only ever by truncating. */
+    .bar.tight .lab.on { flex: 0 1 auto; min-width: 0; }
+    .bar.snug .lab.off { display: none; }
+    /* Too narrow for everything: the device wall needs a window it can put ten
+       frames in, so its pair is what goes — the switch and the ✕ are what the
+       bar is for. Nothing is allowed to overflow the pill, because what spills
+       out of it lands on the label and eats its clicks. */
+    .bar.tight .tools .ico[data-act="desktop"], .bar.tight .tools .ico[data-act="mobile"] { display: none; }
+    .bar.snug .pill { gap: 10px; }
+    .bar.tight .pill { padding: 12px 14px; gap: 8px; }
+    .bar.tight .mode { gap: 8px; }
     .bar .tools { display: flex; align-items: center; gap: 20px; flex: none; }
 
     /* Icons are drawn as masks so state can colour them: the file bakes a
@@ -648,6 +658,14 @@
        leaves the letters sitting low. Trim the box to the cap height and the
        baseline, and flex centring then centres what you actually see. */
     .bar .lab { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
+    /* Everything reviewed in this browser, one row a prototype. */
+    .reviews { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 12px; max-height: 46vh; overflow: auto; }
+    .rev { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; }
+    .rev:hover { background: #e8ebe6; }
+    .rev.here { background: #e8ebe6; }
+    .rev .rev-t { font: 600 15px/22px var(--bmq-font); display: flex; align-items: center; gap: 8px; }
+    .rev .rev-m { font: 400 13px/18px var(--bmq-font); color: #868685; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+    .rev .btn-t { flex: none; }
     .panel.enter { animation: bmq-panel-in .26s cubic-bezier(.22,.8,.3,1) both; }
     .panel.leaving { animation: bmq-panel-out .2s ease-in both; }
     .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
@@ -1078,6 +1096,16 @@
   const PANEL_W = 380;
   const panelWidth = () => (panelOpen ? Math.round(ui.panel?.getBoundingClientRect().width || PANEL_W) : 0);
   const EDGE = 8; // how close the bar may come to the window's edge, or the panel's
+  // What the pill needs, in the order things are given up — decided here
+  // rather than left to flex, which would rather show seven pixels of a word
+  // than none of it.
+  //
+  // Browse goes first: it is the mode that is off, and the switch beside it
+  // already says which one that is. The viewport pair goes next, because the
+  // device wall wants a window it can put ten frames in and this is not one.
+  // The switch and the ✕ never go: they are what the bar is for.
+  const BAR_BOTH = 320; // both labels
+  const BAR_FITS = 240; // the viewport pair
   let lastPanel = null; // whether the panel was open the last time the bar was placed
 
   /**
@@ -1099,10 +1127,19 @@
     // small screen, or a page zoomed in, which is the same thing in CSS
     // pixels — makes the bar narrower rather than pushing it off the left edge
     // and under the panel, which is where it used to go.
-    const free = innerWidth - panelWidth();
+    const wide = panelWidth();
+    // The panel is not always 380 wide any more, and four things have to keep
+    // clear of it — the bar, a note card, a coach bubble and a toast. Two of
+    // those are CSS, so the measurement is published as a custom property
+    // rather than written down again in each of them.
+    root.host.style.setProperty("--bmq-panel", `${wide}px`);
+    const free = innerWidth - wide;
     // 120 still holds the switch and an icon; below that there is nothing
     // useful to draw, and being on screen beats being complete.
-    ui.bar.style.maxWidth = `${Math.max(120, free - EDGE * 2)}px`;
+    const ceiling = Math.max(120, free - EDGE * 2);
+    ui.bar.classList.toggle("snug", ceiling < BAR_BOTH);
+    ui.bar.classList.toggle("tight", ceiling < BAR_FITS);
+    ui.bar.style.maxWidth = `${ceiling}px`;
     const width = Math.round(ui.bar.getBoundingClientRect().width);
     if (!width) return;
     ui.bar.classList.toggle("placed", lastPanel !== null && lastPanel !== panelOpen);
@@ -1844,6 +1881,74 @@
     };
   }
 
+  /**
+   * When a note was last touched: written, changed, resolved, or sent. Each of
+   * those already leaves its own stamp, so nothing new has to be written down
+   * for a history — it is a reading of what the notes already remember.
+   */
+  const touchedAt = (it) => Math.max(it.created || 0, it.edited || 0, it.resolvedAt || 0, it.sent?.at || 0);
+
+  /**
+   * Every prototype with notes in this browser, most recently worked on first.
+   * `notes:<origin>` is the whole record: no index is kept beside it, because
+   * an index is a second thing to keep true.
+   */
+  async function reviewsSeen() {
+    const all = await chrome.storage.local.get(null);
+    return Object.entries(all)
+      .filter(([k, v]) => k.startsWith("notes:") && Array.isArray(v) && v.length)
+      .map(([k, notes]) => {
+        const origin = k.slice("notes:".length);
+        let site = origin;
+        try { site = new URL(origin).host; } catch { /* a key from a stranger build */ }
+        return {
+          origin, site, notes: notes.length,
+          resolved: notes.filter(isDone).length,
+          sent: notes.filter((n) => n.sent).length,
+          versions: [...new Set(notes.map((n) => n.version).filter(Boolean))],
+          last: Math.max(...notes.map(touchedAt)),
+          // Where to pick it up again: the page the newest note was written on.
+          href: notes.reduce((a, b) => (touchedAt(b) > touchedAt(a) ? b : a)).page_url || origin,
+        };
+      })
+      .sort((a, b) => b.last - a.last);
+  }
+
+  /** The list behind the panel's history icon. */
+  async function openHistory() {
+    const already = $(".modal");
+    // The first run has to be answered before anything else; every other card
+    // gives way to this one.
+    if (already?.dataset.kind === "first-run") return;
+    already?.remove();
+    const rows = await reviewsSeen();
+    const m = el("div", "modal", `<div class="box wide">
+      <button class="x" data-act="close" aria-label="Close">✕</button>
+      <h2>Everything reviewed here</h2>
+      <p class="lede">${rows.length ? `${rows.length} prototype${rows.length === 1 ? "" : "s"}, most recently worked on first.` : "Nothing yet. Notes you write show up here, per prototype."}</p>
+      <div class="reviews">${rows.map((r) => `<div class="rev${r.origin === location.origin ? " here" : ""}">
+        <div class="grow">
+          <div class="rev-t">${esc(r.site)}${r.origin === location.origin ? `<span class="pill">This one</span>` : ""}</div>
+          <div class="rev-m">${r.notes} note${r.notes === 1 ? "" : "s"}${r.resolved ? ` · ${r.resolved} resolved` : ""}${r.sent ? ` · ${r.sent} sent` : ""} · ${esc(when(r.last))}</div>
+          ${r.versions.length ? `<div class="rev-m">${r.versions.map((v) => `<span class="pill">${esc(v)}</span>`).join("")}</div>` : ""}
+        </div>
+        ${r.origin === location.origin ? "" : `<button class="btn-t" type="button" data-open="${esc(safeUrl(r.href) || "")}">Open</button>`}
+      </div>`).join("")}</div>
+      <p class="fine">All of it is in this browser and nowhere else. Settings → This browser removes it.</p>
+    </div>`);
+    root.appendChild(m);
+    const shut = asDialog(m, () => m.remove());
+    $('[data-act="close"]', m).onclick = shut;
+    $$("[data-open]", m).forEach((b) => b.onclick = () => {
+      const url = b.dataset.open;
+      if (!url) return;
+      // Never over unsaved work, and never without saying what happened.
+      if (card?.dirty?.()) return nudge(card);
+      toast(`Opening ${new URL(url).host}…`);
+      location.href = url;
+    });
+  }
+
   function openSettings() {
     const already = $(".modal");
     // Only the first run has to be answered before anything else; any other
@@ -2235,10 +2340,11 @@
   function startRepoint(it) {
     closeCard();
     repoint = it.id;
-    // Pointing is done on the page, so the panel would only be in the way —
-    // and Browse has no hover to pick with.
-    togglePanel(false);
+    // Browse has no hover to pick with, so review goes on first — and because
+    // that brings the list with it, the panel is put away after, not before.
     if (!review) toggleMode();
+    // Pointing is done on the page, so the panel would only be in the way.
+    togglePanel(false);
     // Sticky: pointing takes as long as it takes to find the thing, and an
     // instruction that has faded is an instruction nobody has.
     repointSaid = toast(`Click the thing note #${numberOf(it)} is about. Escape to stop.`, { sticky: true });
@@ -2600,7 +2706,7 @@
       c.style.top = Math.max(12, Math.min(innerHeight - h - 12, y + 18)) + "px";
       return;
     }
-    const w = 340, h = c.offsetHeight || 320, right = panelOpen ? 380 : 0;
+    const w = 340, h = c.offsetHeight || 320, right = panelWidth();
     let left = x + 18, top = y + 18;
     if (left - scrollX + w > innerWidth - right - 12) left = x - w - 18;
     if (top - scrollY + h > innerHeight - 12) top = Math.max(y - h - 18, scrollY + 8);
@@ -3789,7 +3895,7 @@
     bubble = b;
     // Stay clear of the panel when it is open, so the bubble never covers the
     // list it is talking about.
-    const right = (panelOpen ? 380 : 0) + 12;
+    const right = panelWidth() + 12;
     const r = anchor?.getBoundingClientRect();
     if (r && r.width) {
       const top = place === "above" ? r.top - b.offsetHeight - 12 : r.bottom + 12;
@@ -4288,6 +4394,7 @@
       .filter(({ it }) => matches(it))
       .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))));
     const p = el("div", "panel", `<div class="ph"><h3>Notes</h3>
+        <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}">${marksOff ? "◌" : "◉"}</button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close">✕</button></div>
@@ -4351,6 +4458,7 @@
       if (e.key === "r" || e.key === "R") { e.preventDefault(); toggleResolved(it); }
     });
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
+    $('[data-act="history"]', p).onclick = () => openHistory();
     $('[data-act="marks"]', p).onclick = () => {
       marksOff = !marksOff;
       // Every marker has to be drawn again when they come back, so none of

@@ -1,6 +1,23 @@
 # Changelog
 
 ## Unreleased
+- The panel header has a clock: everything reviewed in this browser, one row a
+  prototype, with its counts, when it was last worked on and which builds it
+  has been reviewed at. A row that is not the one in front of you offers to
+  open where that review was left. Nothing new is stored for it — every note
+  already stamps when it was written, changed, resolved and sent, so the list
+  is a reading of what the notes remember rather than a record kept beside
+  them.
+- Four things that had to keep clear of the notes panel still assumed it was
+  380 wide, which stopped being true when it was made to give way on a small
+  window: a toast slid too far, and note cards and coach bubbles were pushed
+  further left than they needed to be. The measurement is published once now
+  and read by the CSS as well as the code.
+- Nothing in the bar can spill out of it any more. On a narrow window an icon
+  used to end up over the Feedback label and eat its clicks. What is given up,
+  in order, is Browse — the switch beside it already says which mode is on —
+  and then the desktop/mobile pair, because the device wall wants a window it
+  can put ten frames in. The switch and the ✕ never go.
 - The first run walks through four steps: write one, there it is, and every
   screen, when the list is done. Each one gets out of the way the moment the
   reviewer does the thing it is about — a note written, Feedback pressed, the

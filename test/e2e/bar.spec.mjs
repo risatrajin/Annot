@@ -457,7 +457,81 @@ test("the bar holds its ground when the window is too narrow for it and the pane
     expect(m.feedback, `count at ${w}px`).toBe("Feedback (1)");
   }
 
-  // And the one that gives way first is the mode that is off.
+  // And the one that gives way first is the mode that is off: the switch
+  // beside it already says which one that is.
   await page.setViewportSize({ width: 640, height: 360 });
   expect((await measure()).browse).toBe(0);
+  await expect(host(page).locator("#feedbackLabel")).toBeVisible();
+});
+
+test("nothing in the bar spills out of it, however little room there is", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await expect(host(page).locator(".panel")).toBeVisible();
+
+  const fits = () => page.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 400));
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const bar = r.querySelector(".bar");
+    const pill = r.querySelector(".bar .pill").getBoundingClientRect();
+    // A hidden control has a zero rect at 0,0; only what is drawn can spill.
+    const drawn = [...r.querySelectorAll(".bar .tools .ico, .bar .mode > *")]
+      .map((n) => n.getBoundingClientRect()).filter((b) => b.width);
+    return {
+      tight: bar.classList.contains("tight"),
+      out: drawn.filter((b) => b.right > pill.right + 1 || b.left < pill.left - 1).length,
+      // Whatever else goes, these two are what the bar is for.
+      hasSwitch: !!r.querySelector('.bar [data-act="mode"]')?.getBoundingClientRect().width,
+      hasOff: !!r.querySelector('.bar [data-act="off"]')?.getBoundingClientRect().width,
+    };
+  });
+
+  for (const [w, h] of [[1280, 720], [640, 360], [520, 400], [400, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const m = await fits();
+    // What spills out of the pill lands on the label and eats its clicks.
+    expect(m.out, `spilling at ${w}px`).toBe(0);
+    expect(m.hasSwitch, `switch at ${w}px`).toBe(true);
+    expect(m.hasOff, `✕ at ${w}px`).toBe(true);
+  }
+
+  // Wide, it holds everything; narrow, the device pair is what goes — the wall
+  // wants a window it can put ten frames in.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  expect((await fits()).tight).toBe(false);
+  await expect(host(page).locator('.bar [data-act="mobile"]')).toBeVisible();
+  await page.setViewportSize({ width: 400, height: 320 });
+  expect((await fits()).tight).toBe(true);
+  await expect(host(page).locator('.bar [data-act="mobile"]')).toBeHidden();
+});
+
+test("what has to keep clear of the panel reads its real width", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await page.setViewportSize({ width: 520, height: 400 });
+  await page.waitForTimeout(400);
+
+  const m = await page.evaluate(() => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const panel = r.querySelector(".panel").getBoundingClientRect();
+    // The published measurement, which the CSS reads too.
+    const said = getComputedStyle(r.host).getPropertyValue("--bmq-panel").trim();
+    const t = document.createElement("div");
+    t.className = "toast shifted";
+    t.textContent = "x";
+    r.appendChild(t);
+    const toast = t.getBoundingClientRect();
+    t.remove();
+    return { panel: Math.round(panel.width), panelLeft: Math.round(panel.left), said,
+             toastLeft: Math.round(toast.left), toastRight: Math.round(toast.right) };
+  });
+
+  // The panel gives way on a small window, so 380 is no longer the answer.
+  expect(m.panel).toBeLessThan(380);
+  expect(m.said).toBe(`${m.panel}px`);
+  // And a toast shifted for the panel is shifted by what the panel actually is.
+  expect(m.toastRight).toBeLessThanOrEqual(m.panelLeft);
+  expect(m.toastLeft).toBeGreaterThanOrEqual(0);
 });
