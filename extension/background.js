@@ -177,7 +177,7 @@ const DEFAULT_PREFS = {
   speech: { shortcut: "", keys: "" },
   // Which devices the wall shows. null means all of them.
   viewport: { devices: null },
-  reports: { labels: ["Bug", "Design", "Copy", "Question", "Idea"], pageSize: "A4", screenshots: true, reporter: true },
+  reports: { labels: ["Bug", "Design", "Copy", "Question", "Idea"], pageSize: "A4", screenshots: true, reporter: true, crop: "context" },
   destinations: { autoSend: false },
 };
 

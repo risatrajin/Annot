@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- How much page a picture holds is a setting now (Settings → Reports): just
+  the element, with some page around it, or the whole screen. Every picture
+  was taken the middle way, which padded a 40px icon up to a 520×280 box and
+  cropped a layout problem down to something that could not be read. It is one
+  setting rather than a choice on every note — a reviewer's notes on one
+  prototype are mostly the same kind of note.
 - The element a note is about sits on a ring of white in its picture, rather
   than being separated from the dimmed page by a hairline. A small control —
   an icon, a button — read as part of the dim once the picture was shrunk into

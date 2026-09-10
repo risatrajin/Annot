@@ -326,7 +326,7 @@
   let connected = false;
   let destContainer = "";
   // Preferences from background.js. The API key is never among them.
-  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { shortcut: "", keys: "" }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true }, destinations: { autoSend: false } };
+  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { shortcut: "", keys: "" }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true, crop: "context" }, destinations: { autoSend: false } };
   let providers = [];
   const liveStatus = new Map();
 
@@ -2116,6 +2116,9 @@
         <label>Labels offered on a note</label>
         <div class="chips" id="setLabels"></div>
         <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
+        <label for="setCrop">How much page a picture holds</label>
+        <select id="setCrop">${CROPS.map((c) => `<option value="${c.id}"${rp.crop === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+        <p class="fine">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
         <label for="setPage">Page size</label>
         <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
         ${switchRow("setShots", "Include screenshots", "", rp.screenshots)}
@@ -2268,6 +2271,7 @@
     $('[data-act="add-label"]', m).onclick = addLabel;
     $("#newLabel", m).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addLabel(); } });
 
+    $("#setCrop", m).addEventListener("change", (e) => savePrefs({ reports: { crop: e.target.value } }));
     $("#setPage", m).addEventListener("change", (e) => savePrefs({ reports: { pageSize: e.target.value } }));
     wireSwitch(m, "setShots", (on) => savePrefs({ reports: { screenshots: on } }));
     wireSwitch(m, "setWho", (on) => savePrefs({ reports: { reporter: on } }));
@@ -3530,6 +3534,23 @@
   // deliberate mark rather than a hole.
   const HALO = 10;
 
+  /**
+   * How much of the page goes in a picture. "With context" is what every note
+   * has always been taken with and stays the default; the other two are for
+   * the two things it is wrong for — a detail that is lost in the padding, and
+   * a layout problem that only reads whole.
+   *
+   * It is one setting rather than a choice on every note. A reviewer's notes
+   * on one prototype are mostly the same kind of note, and the note card has
+   * no room for a fourth control.
+   */
+  const CROPS = [
+    { id: "tight", name: "Just the element" },
+    { id: "context", name: "With some page around it" },
+    { id: "screen", name: "The whole screen" },
+  ];
+  const cropNow = () => (CROPS.some((c) => c.id === prefs.reports.crop) ? prefs.reports.crop : "context");
+
   async function screenshot(d) {
     // Chrome photographs what is on screen, so what is being photographed has
     // to be on it. The page is put back the moment the picture is taken.
@@ -3544,10 +3565,18 @@
     // a lazy image, a sticky header, a click that scrolled a button into view —
     // left the crop framing whatever had moved into those coordinates.
     const rect = shot || d.rect;
-    const s = img.width / innerWidth, pad = 48;
+    const s = img.width / innerWidth;
+    const crop = cropNow();
+    // Tight is the element and a hair of breathing room, and takes no minimum
+    // size: the point of it is that a 40px icon comes out as a 40px icon.
+    const pad = crop === "tight" ? 8 : 48;
     const x0 = Math.max(0, rect.x - pad), y0 = Math.max(0, rect.y - pad), x1 = Math.min(innerWidth, rect.x + rect.w + pad), y1 = Math.min(innerHeight, rect.y + rect.h + pad);
-    const w = Math.max(x1 - x0, Math.min(innerWidth, 520)), h = Math.max(y1 - y0, Math.min(innerHeight, 280));
-    const cx = Math.max(0, Math.min(x0 - (w - (x1 - x0)) / 2, innerWidth - w)), cy = Math.max(0, Math.min(y0 - (h - (y1 - y0)) / 2, innerHeight - h));
+    const minW = crop === "tight" ? 0 : Math.min(innerWidth, 520);
+    const minH = crop === "tight" ? 0 : Math.min(innerHeight, 280);
+    const w = crop === "screen" ? innerWidth : Math.max(x1 - x0, minW);
+    const h = crop === "screen" ? innerHeight : Math.max(y1 - y0, minH);
+    const cx = crop === "screen" ? 0 : Math.max(0, Math.min(x0 - (w - (x1 - x0)) / 2, innerWidth - w));
+    const cy = crop === "screen" ? 0 : Math.max(0, Math.min(y0 - (h - (y1 - y0)) / 2, innerHeight - h));
     const canvas = document.createElement("canvas"); canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
     const ctx = canvas.getContext("2d");
     const paint = () => ctx.drawImage(img, cx * s, cy * s, w * s, h * s, 0, 0, canvas.width, canvas.height);

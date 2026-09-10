@@ -134,3 +134,52 @@ test("the element sits on white, so it is found at a glance", async ({ demo, see
   expect(out).toBeLessThan(200);
   expect(out).toBeGreaterThan(80);
 });
+
+test("how much page a picture holds is a setting, and every picture answers it", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+
+  /** Writes a note on the same small button and returns its picture's size. */
+  const shoot = async (n) => {
+    await page.locator('[data-testid="hero-cta"]').click();
+    await host(page).locator(".card #t").fill(`Note ${n}`);
+    await host(page).locator('.card [data-act="add"]').click();
+    await expect(host(page).locator(".panel .item")).toHaveCount(n);
+    const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+    return page.evaluate((url) => new Promise((r) => {
+      const i = new Image();
+      i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight });
+      i.src = url;
+    }), saved[n - 1].screenshot);
+  };
+
+  const pick = async (crop) => {
+    await page.locator('#bmq-host .bar [data-act="settings"]').click();
+    await host(page).locator("#setCrop").selectOption(crop);
+    await host(page).locator('.modal [data-act="close"]').click();
+  };
+
+  // The default is what every note has always been taken with.
+  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  const context = await shoot(1);
+  // Its marker is sitting on the button now, so the rest are written with the
+  // markers out of the way. The capture hides the overlay either way.
+  await host(page).locator('.panel [data-act="marks"]').click();
+
+  await pick("tight");
+  const tight = await shoot(2);
+  // A 120px button comes out as a 120px button, rather than being padded up to
+  // the minimum box the default keeps.
+  expect(tight.w).toBeLessThan(context.w / 2);
+
+  await pick("screen");
+  const screen = await shoot(3);
+  expect(screen.w).toBeGreaterThan(context.w);
+  // The whole viewport, at the shape the window is.
+  const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  expect(Math.abs(screen.w / screen.h - view.w / view.h)).toBeLessThan(0.05);
+
+  // And it is kept in sync, so it follows the reviewer to their other machine.
+  const saved = await worker.evaluate(() => chrome.storage.sync.get("prefs"));
+  expect(saved.prefs.reports.crop).toBe("screen");
+});
