@@ -2586,8 +2586,12 @@
    * ever made when the first demonstrably did not land.
    */
   let clickSeq = 0, clickLanded = 0;
-  function relayClick(e) {
-    if (e.bmqRelayed) return;
+  function relayClick(e, consumed) {
+    // A click BMQ has already acted on in the capture phase — the one that
+    // closes the device dropdown, say — is not a click that went missing. It
+    // did its job on the way past, and sending it on again would press
+    // whatever the thing it closed was covering.
+    if (e.bmqRelayed || consumed) return;
     const seq = ++clickSeq;
     // What was under the pointer when the press happened, read now. A handler
     // in the capture phase can take its own element away — closing a dropdown
@@ -2622,8 +2626,9 @@
     // of the event's target: in production the shadow root is closed, so both
     // e.target and composedPath() stop at the host, and every click — including
     // the ones on the dropdown's own rows — looked like a click outside.
-    if (picks && !within(picks, e)) closePicks();
-    if (root && inHost(e.target)) return relayClick(e);
+    const consumed = !!picks && !within(picks, e);
+    if (consumed) closePicks();
+    if (root && inHost(e.target)) return relayClick(e, consumed);
     if (!root || !review) return;
     // Past that guard the click was on the page, which is outside the panel's
     // menu wherever the menu happens to be floating.
