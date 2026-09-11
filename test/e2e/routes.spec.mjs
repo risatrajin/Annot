@@ -114,7 +114,9 @@ test("an embedded prototype says what can and cannot be done with it", async ({ 
   await card.locator("#t").fill("This embed is too short");
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item .t")).toHaveText("This embed is too short");
-  await expect(host(page).locator(".panel .item .m")).toContainText("Embedded page");
+  await host(page).locator(".panel .item .open").click();
+  await expect(host(page).locator(".card")).toContainText("Embedded page");
+  await host(page).locator('.card [data-act="close"]').click();
 
   // Browsing is for using the page, embeds included: the cover steps aside.
   await host(page).locator('.bar [data-act="mode"]').click();

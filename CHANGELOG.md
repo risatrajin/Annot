@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- The notes panel is rebuilt to its own Figma (Mavcil 85-1051): a grey tray
+  with the title, the four tools and the search on it, and one white card under
+  them holding the list. A row is now a label tile beside its body, the tiles
+  strung together by a short connector; the body carries the note's number, the
+  device it was written on and the day, then the title. Pressing a tile is how
+  a label is chosen — a note with none shows a +. The five labels BMQ ships
+  with have a picture of their own.
+- The All / Must / Should / Nice chips are gone. The filters and the order are
+  behind the sift button beside the search, which carries a dot when the list
+  is narrowed or reordered.
+- Black is the panel's primary now, the way it already was on the composer and
+  the note card.
 - Resolving a note is gone: the tick beside every row, Resolve/Reopen on the
   selection bar, `r` on the keyboard, the "Open first" order, the check on the
   note's card, the resolved counts in the panel header and in the history, and

@@ -1,7 +1,7 @@
 // Sending — the one thing that leaves the browser — and which build a note
 // was written against.
 
-import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
+import { test, expect, sendNow, openSettings, sift, siftMenu } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -87,8 +87,8 @@ test("a note remembers which build it was written against", async ({ demo, seed,
 
   // And the list can be put in build order, which only appears once there is
   // more than one build to put it in.
-  await expect(host(page).locator('.panel #order option[value="version"]')).toHaveCount(1);
-  await host(page).locator(".panel #order").selectOption("version");
+  expect(await siftMenu(page)).toContain("By version");
+  await sift(page, "version");
   await expect(host(page).locator(".panel .grp")).toHaveText(["v11", "v21"]);
 
   // A build is searchable like anything else the row shows.

@@ -90,12 +90,13 @@
   // A label is the reviewer's own words: it is text, never markup, and never a
   // class name of its own — "Copy edit" would be two classes, and a label
   // called "sent" or "failed" would take a state's styling.
-  const KNOWN_LABELS = ["bug", "design", "copy", "question", "idea"];
-  const labelClass = (l) => {
-    const slug = String(l || "").trim().toLowerCase();
-    return KNOWN_LABELS.includes(slug) ? ` ${slug}` : "";
-  };
-  const labelPill = (l) => `<span class="pill${labelClass(l)}">${esc(l)}</span>`;
+  // The five BMQ ships with have a picture of their own, exported from the
+  // panel's Figma. They are the one coloured thing in the overlay: a label is
+  // picked out at a glance or it is only a word, and five words down the side
+  // of a list read as five of the same thing. A label the reviewer added in
+  // Settings has no picture, so its tile carries its first letter instead.
+  const LABEL_ICONS = { bug: "bug-01", design: "ai-paintbrush", copy: "edit-01", question: "cursor-info-02", idea: "flame" };
+  const labelIcon = (l) => LABEL_ICONS[String(l || "").trim().toLowerCase()] || "";
 
   /** Whether writing help can actually do anything here. */
   const writingWorks = () => prefs.writing.mode === "key";
@@ -567,7 +568,9 @@
     .pill.failed { background: #fbe3e4; color: #a72027; }
     .why { font: 400 12px/16px var(--bmq-font); color: #a72027; margin-top: 4px; }
     .why.soft { color: #868685; }
-    .pill.bug { background: #fbe3e4; color: #d03238; } .pill.design { background: #e2f6d5; color: #054d28; } .pill.copy { background: #fff3c4; color: #4a3b1c; } .pill.question { background: #dcf3ff; color: #0b4f6c; } .pill.idea { background: #ffe4cf; color: #7a3d00; } .pill.sent { background: #0e0f0c; color: #9fe870; }
+    /* A label is a tile on its row now, not a pill, so the five coloured pills
+       went with it. The one left says where a note went. */
+    .pill.sent { background: #0e0f0c; color: #fff; }
     .msg { white-space: pre-wrap; font: 400 15px/22px var(--bmq-font); margin: 10px 0 0; }
     /* The bar (Mavcil 73-245): one pill standing on the bottom edge of the
        page, with a concave tail flaring out of each bottom corner — so it
@@ -666,34 +669,64 @@
     .rev .btn-t { flex: none; }
     .panel.enter { animation: bmq-panel-in .26s cubic-bezier(.22,.8,.3,1) both; }
     .panel.leaving { animation: bmq-panel-out .2s ease-in both; }
-    .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #fff; color: #0e0f0c; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
-    .ph { padding: 20px 24px 12px; display: flex; align-items: center; gap: 10px; }
-    .ph h3 { margin: 0; font: 900 24px/28px var(--bmq-font); letter-spacing: -.02em; flex: 1; }
-    .ph .x { position: static; }
-    .sub { padding: 0 24px 10px; font: 400 12px/16px var(--bmq-font); color: #868685; }
-    .list { flex: 1; overflow: auto; padding: 0 16px; }
+    /* The panel follows its own Figma (Mavcil 85-1051): a grey tray carrying
+       the title, the four tools and the search, and one white card under them
+       holding the list and everything the list can be done with. */
+    .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #efefef; color: #0e0f0c;
+      display: flex; flex-direction: column; gap: 14px; padding: 20px 8px 8px; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
+    .ph { padding: 0 12px; display: flex; align-items: center; gap: 14px; }
+    .ph h3 { margin: 0; font: 500 24px/normal var(--bmq-font); letter-spacing: -1.2px; color: #000; flex: 1; }
+    .ph .x { position: static; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+    .ph .x .glyph { display: block; width: 24px; height: 24px; background: #858585;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background .14s ease; }
+    .ph .x:hover .glyph, .ph .x[aria-pressed="true"] .glyph { background: #000; }
+    /* One card, and the list scrolls inside it rather than past it. */
+    .pcard { flex: 1; min-height: 0; background: #fff; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 20px; }
+    .list { flex: 1; min-height: 0; overflow: auto; }
     /* What the order sorted by, said out loud above each run of rows. */
-    .grp { padding: 16px 8px 2px; font: 700 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #454745; display: flex; align-items: center; gap: 8px; }
-    .grp span { font: 600 11px/16px var(--bmq-font); letter-spacing: 0; text-transform: none; background: #e8ebe6; border-radius: 999px; padding: 1px 8px; }
-    .grp + .item { border-top: 0; }
-    .item { display: grid; grid-template-columns: 20px 1fr 28px; gap: 10px; padding: 14px 8px; border-top: 1px solid #e8ebe6; border-radius: 12px; }
-    .item.picked { background: #e8ebe6; }
-    .item .pick { align-self: start; margin-top: 6px; width: 18px; height: 18px; border-radius: 5px; border: 1px solid #c9ccc6; background: #fff;
-      display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background .12s ease, border-color .12s ease; }
-    .item .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #9fe870; }
-    .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 8px; border-top: 1px solid #e8ebe6; }
-    .bulk .n { font: 600 13px/18px var(--bmq-font); margin-right: auto; }
-    .bulk select { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 6px 10px; font: 600 13px/18px var(--bmq-font); }
-    .bulk select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
-    .item:hover { background: #e8ebe6; }
+    /* What the order sorted by, said out loud above each run of rows. */
+    .grp { padding: 18px 0 8px; font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #7f7f7f; display: flex; align-items: center; gap: 8px; }
+    .grp span { font: 500 11px/16px var(--bmq-font); letter-spacing: 0; text-transform: none; background: #f2f2f2; border-radius: 999px; padding: 1px 8px; }
+    .grp:first-child { padding-top: 0; }
+    /* A row is its label beside its body. The tiles are strung together by a
+       short connector, so a list reads as one thread rather than as rows in a
+       table — which is also why the connector belongs to the row below it and
+       never crosses a grouping heading. */
+    .item { display: flex; align-items: stretch; gap: 6px; }
+    .item + .item { margin-top: 16px; position: relative; }
+    .item + .item::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #f2f2f2; }
+    /* The tile is the note's label, and pressing it is how the label is
+       chosen — a note written without one shows a + rather than nothing,
+       because an empty tile says only that something is missing. */
+    .item .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #f2f2f2; display: grid; place-items: center; }
+    .item .tile img { display: block; width: 20px; height: 20px; }
+    .item .tile .glyph { display: block; width: 20px; height: 20px; background: #7d7d7d;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .item .tile .ltr { font: 700 12px/1 var(--bmq-font); color: #7d7d7d; }
+    .item .tile:hover, .item .tile[aria-expanded="true"] { background: #e6e6e6; }
+    .item .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background .12s ease; }
+    .item:hover .body, .item.picked .body { background: #f8f8f8; }
     /* The row opens the note, so the row is a button — a div with an onclick
        could not be reached by a keyboard at all. */
-    .item .open { display: grid; grid-template-columns: 30px 1fr; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
-    .item .num { width: 30px; height: 30px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); }
-    .item.sent .num { background: #9fe870; color: #0e0f0c; }
-    .item .t { font: 600 15px/20px var(--bmq-font); margin: 4px 0 2px; }
-    .item .d { font: 400 13px/18px var(--bmq-font); color: #454745; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .item .m { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font: 400 12px/16px var(--bmq-font); color: #868685; }
+    .item .open { flex: 1; min-width: 0; display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
+    .item .m { display: flex; align-items: center; gap: 7px; font: 400 11px/normal var(--bmq-font); color: rgba(0,0,0,.4); text-transform: uppercase; }
+    .item .m .num { font-weight: 600; color: #000; }
+    .item .m .dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: #d9d9d9; }
+    .item .m .when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item .t { font: 500 14px/normal var(--bmq-font); color: #000; margin-top: 8px; }
+    /* Only what the meta line has no room for, and only when there is any:
+       how it went to the tool, how badly it is wanted, and the screen or the
+       build when they are not the ones in front of you. */
+    .item .st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+    .item .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
+      display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background .12s ease, border-color .12s ease; }
+    .item .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
+    .bulk { display: flex; align-items: center; gap: 20px; padding: 4px 0 9px; font: 500 14px/normal var(--bmq-font); letter-spacing: -.28px; }
+    .bulk .n { flex: 1; min-width: 0; color: #7f7f7f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bulk .lnk, .bulk select { flex: none; background: transparent; border: 0; padding: 0; font: inherit; color: #7f7f7f; }
+    .bulk .lnk:hover, .bulk select:hover { color: #000; }
+    .bulk .lnk.del { color: #f33; }
+    .bulk .lnk:focus-visible, .bulk select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 2px; border-radius: 4px; }
     .card .err { margin: 10px 0 0; font: 600 13px/18px var(--bmq-font); color: #a72027; }
     .discard { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
     .discard .grow { display: block; margin-bottom: 10px; }
@@ -722,26 +755,60 @@
     .shots figure { margin: 0; }
     .shots figcaption { font: 600 11px/16px var(--bmq-font); color: #868685; margin-top: 4px; }
     .shots img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
-    .find { display: flex; gap: 6px; padding: 0 8px 8px; align-items: center; }
-    .find input { flex: 1; min-width: 0; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 7px 12px; font: 400 13px/18px var(--bmq-font); }
-    .find input::placeholder { color: #868685; }
+    .find { display: flex; gap: 5px; padding: 0 12px; align-items: stretch; }
+    .find input { flex: 1; min-width: 0; background: #fff; color: #0e0f0c; border: 1px solid #eee; border-radius: 50px; padding: 12px 16px;
+      font: 400 14px/normal var(--bmq-font); letter-spacing: -.56px; }
+    .find input::placeholder { color: rgba(0,0,0,.4); }
     .find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+    /* The chips that used to sit under the search — All, and one per priority
+       — are behind this button now. A row of them was a row of counts nobody
+       read, and the design has one control where they were. */
+    .find .sift { flex: none; width: 36px; background: #fff; border: 1px solid #eee; border-radius: 50px; display: grid; place-items: center; padding: 0; }
+    .find .sift .glyph { display: block; width: 20px; height: 20px; background: #858585;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background .14s ease; }
+    .find .sift[aria-expanded="true"] { border-color: #000; }
+    .find .sift[aria-expanded="true"] .glyph, .find .sift:hover .glyph { background: #000; }
+    /* Narrowed or reordered, the button says so without being opened. */
+    .find .sift.on::after { content: ""; position: absolute; margin: -22px 0 0 22px; width: 6px; height: 6px; border-radius: 50%; background: #000; }
     .pick-crop { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 5px 8px; font: 600 12px/16px var(--bmq-font); }
     .pick-crop:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
-    .find select { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 7px 10px; font: 600 13px/18px var(--bmq-font); }
-    .find input:focus-visible, .find select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
-    .filters { display: flex; gap: 6px; padding: 0 8px 8px; flex-wrap: wrap; }
-    .filters .chip { font: 600 12px/16px var(--bmq-font); padding: 4px 10px; }
+    .find input:focus-visible, .find .sift:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
+    /* What the sift button opens, and what a row's label tile opens: the same
+       small menu, placed against whatever was pressed. */
+    .pmenu { position: fixed; z-index: 2147483006; width: 232px; max-height: min(420px, calc(100vh - 120px)); overflow: auto;
+      background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(14,15,12,.18);
+      animation: bmq-pop .16s ease-out both; }
+    .pmenu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
+      background: transparent; font: 500 14px/20px var(--bmq-font); color: #0e0f0c; }
+    .pmenu .opt:hover { background: #f2f2f2; }
+    .pmenu .opt img { width: 18px; height: 18px; flex: none; display: block; }
+    .pmenu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1.5px solid #cfcfcf; display: grid; place-items: center;
+      font: 700 11px/1 var(--bmq-font); color: transparent; }
+    .pmenu .opt[aria-checked="true"] .box { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
+    .pmenu .opt .n { margin-left: auto; color: #7f7f7f; font: 500 13px/20px var(--bmq-font); }
+    .pmenu .pmenu-t { font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #7f7f7f; padding: 8px 8px 4px; }
+    @media (prefers-reduced-motion: reduce) { .pmenu { animation: none; } }
     .pill.where { background: #fff; color: #454745; border: 1px solid #e8ebe6; }
     .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
-    .empty { margin: 8px; padding: 36px 24px; text-align: center; background: #e8ebe6; border-radius: 24px; color: #454745; font: 400 14px/20px var(--bmq-font); }
-    .empty b { display: block; font: 600 16px/24px var(--bmq-font); color: #0e0f0c; margin-bottom: 4px; }
-    .foot { padding: 14px 24px 20px; border-top: 1px solid #e8ebe6; display: flex; flex-direction: column; gap: 8px; }
-    .foot .btn-p { width: 100%; }
-    .foot .btn-s { width: 100%; }
-    .foot .hint { font: 400 12px/16px var(--bmq-font); color: #868685; text-align: center; margin: 0; }
-    .foot .err { font: 400 12px/16px var(--bmq-font); color: #d03238; text-align: center; margin: 0; }
-    .foot .hint a { color: #0e0f0c; }
+    .empty { padding: 36px 24px; text-align: center; background: #f8f8f8; border-radius: 10px; color: #7f7f7f; font: 400 14px/20px var(--bmq-font); }
+    .empty b { display: block; font: 500 16px/24px var(--bmq-font); color: #000; margin-bottom: 4px; }
+    /* Black is the primary here, as on the composer and the note card: the
+       design this panel follows has no lime in it. */
+    .foot { flex: none; padding: 0; border-top: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .foot .btn-p { width: 100%; background: #000; color: #fff; border: 0; border-radius: 8px; padding: 20px 16px;
+      font: 500 16px/normal var(--bmq-font); letter-spacing: -.32px; }
+    .foot .btn-p[disabled] { background: #cfcfcf; color: #fff; }
+    .foot .btn-s { width: 100%; background: #fff; color: #000; border: 1px solid #e6e6e6; border-radius: 8px; padding: 16px;
+      font: 500 15px/normal var(--bmq-font); letter-spacing: -.3px; }
+    .foot .btn-s[disabled] { color: #cfcfcf; border-color: #f2f2f2; }
+    .foot .lnk { background: transparent; border: 0; padding: 0; font: 500 14px/normal var(--bmq-font); letter-spacing: -.28px; color: #7f7f7f; }
+    .foot .lnk:hover { color: #000; }
+    .foot .lnk[disabled] { color: #cfcfcf; }
+    .foot .lnk:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 2px; border-radius: 4px; }
+    .foot .row2 { display: flex; gap: 20px; justify-content: center; }
+    .foot .hint { font: 400 12px/16px var(--bmq-font); color: #7f7f7f; text-align: center; margin: 0; }
+    .foot .err { font: 400 12px/16px var(--bmq-font); color: #f33; text-align: center; margin: 0; }
+    .foot .hint a { color: #000; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own
@@ -2372,6 +2439,7 @@
   }
   function togglePanel(force) {
     const next = force ?? !panelOpen;
+    closePanelMenu();
     const old = ui.panel;
     const opening = next && !panelOpen;
     panelOpen = next;
@@ -2471,6 +2539,9 @@
     // the ones on the dropdown's own rows — looked like a click outside.
     if (picks && !within(picks, e)) closePicks();
     if (!root || !review || inHost(e.target)) return;
+    // Past that guard the click was on the page, which is outside the panel's
+    // menu wherever the menu happens to be floating.
+    closePanelMenu();
     e.preventDefault(); e.stopPropagation();
     // A written composer keeps the click: closing it here is how a note that
     // took a minute to write used to vanish.
@@ -4296,14 +4367,121 @@
     toast(`${ids.size} note${ids.size === 1 ? "" : "s"} labelled “${label}”.`);
   }
 
+  /** A note's label tile: its first label's picture, or a + to pick one. */
+  function labelTile(it, n) {
+    const first = (it.labels || [])[0];
+    const icon = labelIcon(first);
+    const inside = !first ? `<i class="glyph" style="--glyph:url(${iconUrl("add-01")})"></i>`
+      : icon ? `<img src="${esc(iconUrl(icon))}" alt="">`
+        : `<span class="ltr" aria-hidden="true">${esc(first.trim().slice(0, 1).toUpperCase())}</span>`;
+    const said = !first ? `Label note ${n}`
+      : it.labels.length === 1 ? `Note ${n} is labelled ${it.labels[0]} — change it`
+        : `Note ${n} is labelled ${it.labels.join(", ")} — change them`;
+    return `<button type="button" class="tile" data-label="${esc(it.id)}" aria-expanded="false" aria-label="${esc(said)}" title="${esc(said)}">${inside}</button>`;
+  }
+
+  /**
+   * The dates on a row are the design's, which is what a reviewer reads a list
+   * by: the note's number, the device it was written on, and the day. What has
+   * no room there goes under the title, and only when there is any of it.
+   */
+  const DATE_FMT = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const rowDate = (at) => (at ? DATE_FMT.format(new Date(at)).replace(/^(\d+) (\w+) /, "$1 $2, ") : "");
+
+  /** Whatever the panel has open over itself. Only ever one. */
+  function closePanelMenu() {
+    if (!root) return false;
+    const m = $(".pmenu");
+    if (!m) return false;
+    const by = m.dataset.by && $(`[data-menu-by="${m.dataset.by}"]`, ui.panel);
+    m.remove();
+    by?.setAttribute("aria-expanded", "false");
+    by?.focus({ preventScroll: true });
+    return true;
+  }
+
+  /**
+   * A menu against the thing that opened it. Fixed rather than inside the
+   * list, because the list scrolls and would clip it; kept on screen at both
+   * edges, because a row near the bottom is where this is pressed most.
+   */
+  function panelMenu(anchor, key, html) {
+    const already = $(".pmenu");
+    const same = already?.dataset.by === key;
+    closePanelMenu();
+    if (same) return null;
+    const m = el("div", "pmenu", html);
+    m.dataset.by = key;
+    anchor.dataset.menuBy = key;
+    anchor.setAttribute("aria-expanded", "true");
+    root.appendChild(m);
+    // offsetWidth/offsetHeight, not the bounding rect: the menu arrives under
+    // an animation that scales it, and a rect measured mid-arrival is smaller
+    // than the menu about to stand there — which is how one that should have
+    // flipped above its row was put off the bottom of the window instead.
+    const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    const below = r.bottom + 6;
+    let top = below + h > innerHeight - 8 ? r.top - h - 6 : below;
+    // Taller than the window it has to fit in: sit it against the top.
+    top = Math.min(Math.max(8, top), Math.max(8, innerHeight - h - 8));
+    m.style.left = `${Math.round(Math.min(Math.max(8, r.left), innerWidth - w - 8))}px`;
+    m.style.top = `${Math.round(top)}px`;
+    m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePanelMenu(); });
+    return m;
+  }
+
+  /** The label on a note, chosen from its own tile. */
+  function openLabelMenu(anchor, id) {
+    const it = items.find((n) => n.id === id);
+    if (!it) return;
+    const m = panelMenu(anchor, `l:${id}`, labels().map((l) => {
+      const icon = labelIcon(l);
+      return `<button type="button" class="opt" data-l="${esc(l)}" role="checkbox" aria-checked="${(it.labels || []).includes(l)}">
+        <span class="box" aria-hidden="true">✓</span>${icon ? `<img src="${esc(iconUrl(icon))}" alt="">` : ""}<span>${esc(l)}</span></button>`;
+    }).join(""));
+    if (!m) return;
+    $$("[data-l]", m).forEach((b) => b.onclick = async () => {
+      const l = b.dataset.l, now = items.find((n) => n.id === id);
+      if (!now) return closePanelMenu();
+      const next = now.labels.includes(l) ? now.labels.filter((x) => x !== l) : [...now.labels, l];
+      await commit(editing(id, (n) => ({ ...n, labels: next })));
+      closePanelMenu();
+      render();
+    });
+  }
+
+  /** What the sift button opens: what the list is narrowed to, and its order. */
+  function openSiftMenu(anchor) {
+    const m = panelMenu(anchor, "sift", `<div class="pmenu-t">Show</div>${filters().map((f) => `<button type="button" class="opt" data-f="${f.id}" role="checkbox" aria-checked="${filter === f.id}">
+        <span class="box" aria-hidden="true">✓</span><span>${esc(f.name)}</span>${f.count === null ? "" : `<span class="n">${f.count}</span>`}</button>`).join("")}
+      <div class="pmenu-t">Order</div>${orders().map((o) => `<button type="button" class="opt" data-o="${o.id}" role="checkbox" aria-checked="${order === o.id}">
+        <span class="box" aria-hidden="true">✓</span><span>${esc(o.name)}</span></button>`).join("")}`);
+    if (!m) return;
+    $$("[data-f]", m).forEach((b) => b.onclick = () => { filter = b.dataset.f; closePanelMenu(); renderPanel(); });
+    $$("[data-o]", m).forEach((b) => b.onclick = () => { order = b.dataset.o; closePanelMenu(); renderPanel(); });
+  }
+
   /** One row of the list. `n` is the note's number on the page, not its place here. */
   function panelRow(it, n) {
     const on = picked.has(it.id);
+    const dot = `<span class="dot" aria-hidden="true"></span>`;
+    const state = [
+      statusPill(it),
+      it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "",
+      onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`,
+      it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : "",
+    ].filter(Boolean).join("");
     return `<div class="item ${it.sent ? "sent" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
-      <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select note ${n}" title="Select">✓</button>
-      <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
-      <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${it.device ? `<span class="pill where">${esc(it.device)}</span>` : ""}${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}${it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : ""}</div>
-      ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button></div>`;
+      ${labelTile(it, n)}
+      <div class="body">
+        <button type="button" class="open">
+          <div class="m"><span class="num">${String(n).padStart(2, "0")}</span>${dot}<span>${esc(it.device || "Desktop")}</span>${dot}<span class="when">${esc(rowDate(it.created))}</span></div>
+          <div class="t">${esc(it.title)}</div>
+          ${state ? `<div class="st">${state}</div>` : ""}
+          ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}
+        </button>
+        <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select note ${n}" title="Select">✓</button>
+      </div></div>`;
   }
 
   /** The rows, with a heading above each run of them the order has grouped. */
@@ -4343,6 +4521,9 @@
         : was.dataset.pick ? `[data-pick="${was.dataset.pick}"]`
           : was.classList.contains("open") ? `.item[data-id="${was.closest(".item").dataset.id}"] .open`
             : null;
+    // A repaint replaces every button in here, so a menu still standing would
+    // be pointing at a node that is no longer on the page.
+    $(".pmenu")?.remove();
     ui.panel?.remove();
     const pending = items.filter((i) => !i.sent);
     // An order that has stopped being offered — "by version", once every note
@@ -4357,39 +4538,40 @@
     const shown = ordered(items.map((it, i) => ({ it, n: i + 1 }))
       .filter(({ it }) => matches(it))
       .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))));
+    const sifted = filter !== "all" || order !== "written";
     const p = el("div", "panel", `<div class="ph"><h3>Notes</h3>
         <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
-        <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}">${marksOff ? "◌" : "◉"}</button>
+        <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl("eye-closed")})"></i></button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
-        <button class="x" data-act="close" aria-label="Close">✕</button></div>
-      <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
+        <button class="x" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button></div>
       ${items.length ? `<div class="find">
-        <input type="search" id="q" value="${esc(query)}" placeholder="Search notes" aria-label="Search notes" autocomplete="off" spellcheck="false">
-        <select id="order" aria-label="Order the list">${orders().map((o) => `<option value="${o.id}"${order === o.id ? " selected" : ""}>${esc(o.name)}</option>`).join("")}</select>
+        <input type="search" id="q" value="${esc(query)}" placeholder="Search" aria-label="Search notes" autocomplete="off" spellcheck="false">
+        <button type="button" class="sift${sifted ? " on" : ""}" data-act="sift" aria-expanded="false" aria-label="Narrow and order the list" title="Narrow and order the list"><i class="glyph" style="--glyph:url(${iconUrl("filter-vertical")})"></i></button>
       </div>` : ""}
-      ${items.length ? `<div class="filters">${filters().map((f) => `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${filter === f.id}">${esc(f.name)}${f.count === null ? "" : ` ${f.count}`}</button>`).join("")}</div>` : ""}
-      <div class="list">${items.length ? (shown.length ? panelList(shown)
-        : `<div class="empty"><b>Nothing here</b>${words.length
-          ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
-          : "Nothing matches that filter. Pick another one, or All."}</div>`)
-        : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
-      ${picked.size ? `<div class="bulk">
-        <span class="n">${picked.size} selected</span>
-        <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add label…</option>${labels().map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>
-        <button class="btn-t del" type="button" data-act="bulk-del">Remove</button>
-        <button class="btn-t" type="button" data-act="bulk-none">Clear</button>
-      </div>` : ""}
-      <div class="foot">
-        ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
-            <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
-          : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`}
-        <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${hint ? hint.html : linked
-          ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
-          : `Notes stay in this browser until you make a report.`}</p>
-        ${!writingWorks() ? "" : `<button class="btn-t" data-act="summary" style="align-self:center" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
-        <div class="row2" style="justify-content:center">
-          ${items.some((it) => it.sent) ? `<button class="btn-t" data-act="clear-sent">Clear sent</button>` : ""}
-          <button class="btn-t" data-act="clear" ${items.length ? "" : "disabled"}>Clear list</button>
+      <div class="pcard">
+        ${picked.size ? `<div class="bulk">
+          <span class="n">${picked.size} selected</span>
+          <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add Label</option>${labels().map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>
+          <button class="lnk" type="button" data-act="bulk-none">Clear</button>
+          <button class="lnk del" type="button" data-act="bulk-del">Remove</button>
+        </div>` : ""}
+        <div class="list">${items.length ? (shown.length ? panelList(shown)
+          : `<div class="empty"><b>Nothing here</b>${words.length
+            ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
+            : "Nothing matches that filter. Pick another one, or All."}</div>`)
+          : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
+        <div class="foot">
+          ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
+              <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
+            : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`}
+          <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${hint ? hint.html : linked
+            ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
+            : `Notes stay in this browser until you make a report.`}</p>
+          ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
+          <div class="row2">
+            ${items.some((it) => it.sent) ? `<button class="lnk" data-act="clear-sent">Clear sent</button>` : ""}
+            <button class="lnk" data-act="clear" ${items.length ? "" : "disabled"}>Clear list</button>
+          </div>
         </div>
       </div>`);
     if (entering) p.classList.add("enter");
@@ -4410,6 +4592,7 @@
         opens[to].focus({ preventScroll: true });
         return;
       }
+      if (e.key === "Escape" && closePanelMenu()) { e.preventDefault(); return; }
       if (e.key === "/") { e.preventDefault(); $("#q", p)?.focus({ preventScroll: true }); return; }
       const row = e.target.closest?.(".item");
       if (!row) return;
@@ -4419,6 +4602,9 @@
       // as well as ticking the row.
       if (e.key === " ") { e.preventDefault(); togglePick(it.id); }
     });
+    p.addEventListener("click", (e) => {
+      if (!e.target.closest(".pmenu, [data-act='sift'], [data-label]")) closePanelMenu();
+    }, true);
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
     $('[data-act="history"]', p).onclick = () => openHistory();
     $('[data-act="marks"]', p).onclick = () => {
@@ -4436,8 +4622,8 @@
       if (back && caret) { try { back.setSelectionRange(caret[0], caret[1]); } catch { /* an input can refuse a range */ } }
     }
     box?.addEventListener("input", (e) => { query = e.target.value; renderPanel(); });
-    $("#order", p)?.addEventListener("change", (e) => { order = e.target.value; renderPanel(); });
-    $$("[data-f]", p).forEach((b) => b.onclick = () => { filter = b.dataset.f; renderPanel(); });
+    $('[data-act="sift"]', p)?.addEventListener("click", (e) => openSiftMenu(e.currentTarget));
+    $$("[data-label]", p).forEach((b) => b.onclick = (e) => { e.stopPropagation(); openLabelMenu(e.currentTarget, b.dataset.label); });
     $$("[data-pick]", p).forEach((b) => b.onclick = (e) => { e.stopPropagation(); togglePick(b.dataset.pick); });
     $('[data-act="bulk-none"]', p)?.addEventListener("click", () => { picked.clear(); renderPanel(); });
     $('[data-act="bulk-del"]', p)?.addEventListener("click", () => bulkRemove());

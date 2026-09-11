@@ -32,21 +32,32 @@ test("a label is text, never markup", async ({ demo, seed }) => {
   expect(await page.title()).not.toBe("PWNED");
 });
 
-test("a label does not borrow another pill's colour", async ({ demo, seed }) => {
-  await seed({ sync: { prefs: { reports: { labels: ["Bug", "sent", "Copy edit"] } } } });
+test("a label does not borrow another label's picture, or any class", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { reports: { labels: ["sent", "Copy edit", "../bug-01"] } } } });
   const page = await demo();
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
   await card.locator("#t").fill("One");
   await card.locator('[data-act="labels"]').click();
-  for (const l of ["sent", "Copy edit"]) await card.locator(`.note-menu [data-l="${l}"]`).click();
+  await card.locator('.note-menu [data-l="sent"]').click();
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
 
-  const classes = await host(page).locator(".panel .item .m .pill").evaluateAll((n) => n.map((x) => x.className));
-  // "sent" is a state; a label called sent is still just a label, and a
-  // two-word label is one class, not two.
-  expect(classes).toEqual(["pill", "pill"]);
+  // A label is text. "sent" is also a state and "../bug-01" is also a path,
+  // and neither buys the label anything: the picture on a tile comes from a
+  // fixed list of five, and a label that is not one of them gets its own
+  // first letter rather than a file named after it.
+  const tile = host(page).locator(".panel .item .tile");
+  expect(await tile.evaluate((n) => n.className)).toBe("tile");
+  await expect(tile.locator("img")).toHaveCount(0);
+  await expect(tile.locator(".ltr")).toHaveText("S");
+
+  // And the same in the picker the tile opens.
+  await tile.click();
+  const rows = host(page).locator(".pmenu .opt");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.locator("img")).toHaveCount(0);
+  expect(await rows.evaluateAll((n) => n.map((x) => x.className))).toEqual(["opt", "opt", "opt"]);
 });
 
 test("the report only carries pictures BMQ made", async ({ demo, seed, worker, fake }) => {

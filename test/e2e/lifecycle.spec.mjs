@@ -1,7 +1,7 @@
 // Review lifecycle: how badly a note is wanted, and what that does to the
 // panel and to the report.
 
-import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
+import { test, expect, sendNow, openSettings, sift, siftMenu } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -47,7 +47,7 @@ test("a note an older build resolved loads like any other note", async ({ demo, 
   await seed({
     local: {
       [`notes:${fake.url}`]: [{
-        id: "n-old", title: "Written before, resolved before", desc: "", labels: [], priority: null,
+        id: "n-old", title: "Written by a build that had a tick", desc: "", labels: [], priority: null,
         resolved: true, resolvedBy: "Someone Else", resolvedAt: Date.now() - 6e5,
         element: "Heading", selector: '[data-testid="hero-heading"]', tag: "H1", anchorText: "",
         rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40, abs_w: 200, abs_h: 40,
@@ -63,14 +63,15 @@ test("a note an older build resolved loads like any other note", async ({ demo, 
   await expect(row).toHaveCount(1);
   await expect(row).not.toHaveClass(/done/);
   await expect(row.locator(".tick")).toHaveCount(0);
-  await expect(host(page).locator(".panel .sub")).not.toContainText("resolved");
+  // Nothing anywhere in the panel says a word about it.
+  await expect(host(page).locator(".panel")).not.toContainText(/resolv/i);
 
   // Nothing on its card either, and the order menu has no place to put it.
   await host(page).locator(".marker").first().click();
   await expect(host(page).locator(".card #resWho")).toHaveCount(0);
   await expect(host(page).locator(".card")).not.toContainText("Resolved");
   await host(page).locator('.card [data-act="close"]').click();
-  await expect(host(page).locator("#order option")).not.toContainText(["Open first"]);
+  expect(await siftMenu(page)).not.toContain("Open first");
 });
 
 test("priority is one of three or none, and the panel filters by it", async ({ demo, seed }) => {
@@ -85,25 +86,25 @@ test("priority is one of three or none, and the panel filters by it", async ({ d
   await expect(rows).toHaveCount(3);
   await expect(rows.first().locator(".pill.must")).toHaveText("Must");
 
-  // The counts are on the filters themselves. Sent and Not sent are there
-  // because this reviewer has somewhere to send to.
-  const filters = host(page).locator(".panel .filters .chip");
-  await expect(filters).toHaveText(["All", "Not sent 3", "Sent 0", "Must 1", "Should 0", "Nice 1"]);
+  // The counts are in the sift menu, beside what they count. Sent and Not
+  // sent are there because this reviewer has somewhere to send to.
+  expect(await siftMenu(page)).toEqual(
+    ["Show", "All", "Not sent 3", "Sent 0", "Must 1", "Should 0", "Nice 1", "Order", "As written", "By priority", "By screen"]);
 
-  await filters.nth(3).click();
+  await sift(page, "must");
   await expect(rows).toHaveCount(1);
   // Numbered by the whole list, so #1 is still #1 under a filter.
-  await expect(rows.first().locator(".num")).toHaveText("1");
+  await expect(rows.first().locator(".num")).toHaveText("01");
 
-  await filters.nth(5).click();
+  await sift(page, "nice");
   await expect(rows).toHaveCount(1);
-  await expect(rows.first().locator(".num")).toHaveText("2");
+  await expect(rows.first().locator(".num")).toHaveText("02");
 
-  await filters.nth(4).click();
+  await sift(page, "should");
   await expect(rows).toHaveCount(0);
   await expect(host(page).locator(".panel .empty")).toContainText("Nothing matches that filter");
 
-  await filters.first().click();
+  await sift(page, "all");
   await expect(rows).toHaveCount(3);
 });
 
@@ -320,13 +321,11 @@ test("the panel filters by sent and not sent once there is somewhere to send", a
   await sendNow(host(page).locator(".panel"));
   await expect(host(page).locator(".panel .item.sent")).toHaveCount(2, { timeout: 20_000 });
 
-  const filters = host(page).locator(".panel .filters .chip");
-  await expect(filters.nth(1)).toHaveText("Not sent 0");
-  await expect(filters.nth(2)).toHaveText("Sent 2");
+  expect(await siftMenu(page)).toEqual(expect.arrayContaining(["Not sent 0", "Sent 2"]));
 
-  await filters.nth(1).click();
+  await sift(page, "unsent");
   await expect(host(page).locator(".panel .item")).toHaveCount(0);
-  await filters.nth(2).click();
+  await sift(page, "sent");
   await expect(host(page).locator(".panel .item")).toHaveCount(2);
 });
 
@@ -352,10 +351,11 @@ test("a note from another page says which one, and opening it says so too", asyn
   await expect(host(page).locator(".marker")).toHaveCount(0);
 });
 
-test("no filter without notes, and no filters row at all", async ({ demo, seed }) => {
+test("nothing to search and nothing to narrow without notes", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await host(page).locator('[data-act="feedback"]').click();
-  await expect(host(page).locator(".panel .filters")).toHaveCount(0);
+  // The search box and the sift button both belong to a list there is none of.
+  await expect(host(page).locator(".panel .find")).toHaveCount(0);
   await expect(host(page).locator(".panel .empty")).toContainText("No notes yet");
 });

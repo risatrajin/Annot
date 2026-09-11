@@ -143,7 +143,7 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
   expect(saved[0].device).toBe("Galaxy S24 360×780");
   expect(saved[0].meta.viewport).toBe("360x780 Galaxy S24 (device frame)");
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
-  await expect(host(page).locator(".panel .item .pill.where").first()).toHaveText("Galaxy S24 360×780");
+  await expect(host(page).locator(".panel .item .m")).toContainText("Galaxy S24 360×780");
 });
 
 test("the devices are chosen from the wall's own dropdown", async ({ demo, seed, worker }) => {

@@ -12,6 +12,36 @@ import { buildExtension } from "./build.mjs";
 
 export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
+/**
+ * Narrow or reorder the list. Both used to be controls of their own in the
+ * panel — a row of chips and a select — and both are behind the sift button
+ * beside the search now, so a test says which one it wants rather than where
+ * it happens to sit.
+ */
+export async function sift(page, id) {
+  const host = page.locator("#bmq-host");
+  await host.locator('.panel [data-act="sift"]').click();
+  await host.locator(`.pmenu [data-f="${id}"], .pmenu [data-o="${id}"]`).click();
+  await expect(host.locator(".pmenu")).toHaveCount(0);
+}
+
+/**
+ * What the sift button is offering, as `["Show", "All", "Not sent 3", …]`.
+ * Read off the rows rather than from their text: every row carries a tick box
+ * whose ✓ is there whether it is ticked or not, and a count with no space in
+ * front of it, so `textContent` alone says "✓Not sent3".
+ */
+export async function siftMenu(page) {
+  const host = page.locator("#bmq-host");
+  await host.locator('.panel [data-act="sift"]').click();
+  const out = await host.locator(".pmenu > *").evaluateAll((ns) => ns.map((n) => (n.classList.contains("pmenu-t")
+    ? n.textContent.trim()
+    : [...n.querySelectorAll("span")].filter((s) => !s.classList.contains("box")).map((s) => s.textContent.trim()).join(" "))));
+  await host.locator('.panel [data-act="sift"]').click();
+  await expect(host.locator(".pmenu")).toHaveCount(0);
+  return out;
+}
+
 const SHIM_SOURCE = fileURLToPath(new URL("./shim/shim.js", import.meta.url));
 const FAULT_SOURCE = fileURLToPath(new URL("./fault-shim.js", import.meta.url));
 const VOICE_SOURCE = fileURLToPath(new URL("./voice-shim.js", import.meta.url));

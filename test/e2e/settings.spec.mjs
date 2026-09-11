@@ -50,7 +50,8 @@ test("a new name reaches the panel and a note", async ({ demo, seed }) => {
   await page.locator('[data-testid="hero-heading"]').click();
   await page.locator("#bmq-host .card #t").fill("Headline is too long");
   await page.locator('#bmq-host .card [data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item .m")).toContainText("Ada Lovelace");
+  await page.locator("#bmq-host .marker").first().click();
+  await expect(page.locator("#bmq-host .card .d-who")).toContainText("Ada Lovelace");
 });
 
 test("the API key is stored but never handed to the overlay", async ({ demo, seed, worker, bg }) => {

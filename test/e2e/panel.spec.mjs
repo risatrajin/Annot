@@ -2,7 +2,7 @@
 // notes across five screens, and a filter alone does not get to the one being
 // looked for.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, sift, siftMenu } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 const rows = (p) => host(p).locator(".panel .item");
@@ -92,13 +92,13 @@ test("a search narrows what a filter already narrowed, and numbers do not move",
   await write(page, "#pricing-copy", "Middle tier is wrong", { priority: "must" });
   await write(page, "#hero-copy", "The intro is too long", { priority: "nice" });
 
-  await host(page).locator('.panel [data-f="must"]').click();
+  await sift(page, "must");
   await expect(rows(page)).toHaveCount(2);
 
   await host(page).locator(".panel #q").fill("long");
   await expect(titles(page)).toHaveText(["Headline is too long"]);
   // A note keeps the number it has on the page, whatever the list is showing.
-  await expect(host(page).locator(".panel .item .num")).toHaveText(["1"]);
+  await expect(host(page).locator(".panel .item .num")).toHaveText(["01"]);
   await expect(host(page).locator(".panel .empty")).toHaveCount(0);
 
   await host(page).locator(".panel #q").fill("intro");
@@ -114,14 +114,14 @@ test("the list can be put in an order other than the one it was written in", asy
 
   await expect(titles(page)).toHaveText(["Nice to have", "No priority at all", "Must be fixed"]);
 
-  await host(page).locator(".panel #order").selectOption("priority");
+  await sift(page, "priority");
   // A note with no priority is unsorted, not the lowest of the three, so it
   // goes after them rather than between them.
   await expect(titles(page)).toHaveText(["Must be fixed", "Nice to have", "No priority at all"]);
   // The numbers travel with the notes.
-  await expect(host(page).locator(".panel .item .num")).toHaveText(["3", "1", "2"]);
+  await expect(host(page).locator(".panel .item .num")).toHaveText(["03", "01", "02"]);
 
-  await host(page).locator(".panel #order").selectOption("written");
+  await sift(page, "written");
   await expect(titles(page)).toHaveText(["Nice to have", "No priority at all", "Must be fixed"]);
 });
 
@@ -134,7 +134,8 @@ test("the orders on offer are the ones a note can actually be sorted into", asyn
   // By version arrives only once the notes have seen more than one build, and
   // "Open first" is gone with resolving — an order over a state notes no
   // longer have would be an order that never changes anything.
-  await expect(host(page).locator(".panel #order option")).toHaveText(["As written", "By priority", "By screen"]);
+  expect(await siftMenu(page)).toEqual(
+    ["Show", "All", "Not sent 2", "Sent 0", "Must 0", "Should 0", "Nice 0", "Order", "As written", "By priority", "By screen"]);
 });
 
 test("By screen keeps the screens in the order they were walked through", async ({ demo, seed }) => {
@@ -148,7 +149,7 @@ test("By screen keeps the screens in the order they were walked through", async 
   await page.evaluate(() => location.hash = "");
   await write(page, "#hero-copy", "Back on the first screen");
 
-  await host(page).locator(".panel #order").selectOption("screen");
+  await sift(page, "screen");
   await expect(titles(page)).toHaveText(["On the first screen", "Back on the first screen", "On the second screen"]);
 });
 
@@ -162,13 +163,12 @@ test("an order says what it grouped by, above each run of rows", async ({ demo, 
   // As written is the order the numbers are in, so there is nothing to say.
   await expect(host(page).locator(".panel .grp")).toHaveCount(0);
 
-  await host(page).locator(".panel #order").selectOption("priority");
+  await sift(page, "priority");
   const groups = host(page).locator(".panel .grp");
   await expect(groups).toHaveText(["Must2", "Nice1"]);
 
   // A search narrows the counts on the headings too — they count what is
   // shown, not what exists.
-  await host(page).locator(".panel #order").selectOption("priority");
   await host(page).locator(".panel #q").fill("also");
   await expect(host(page).locator(".panel .grp")).toHaveText(["Must1"]);
 });
