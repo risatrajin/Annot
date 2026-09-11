@@ -551,7 +551,6 @@
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { border: 1px solid #c9ccc6; background: #fff; color: #454745; font: 600 13px/18px var(--bmq-font); padding: 4px 12px; border-radius: 999px; }
     .chip[aria-pressed="true"] { background: #0e0f0c; color: #9fe870; border-color: #0e0f0c; }
-    .actions { display: flex; gap: 8px; margin-top: 18px; }
     .btn-p { background: #9fe870; color: #0e0f0c; border: 0; border-radius: 24px; padding: 11px 22px; font: 600 15px/22px var(--bmq-font); }
     .btn-p:hover { background: #cdffad; } .btn-p:disabled { opacity: .5; cursor: default; }
     .btn-s { background: #e8ebe6; color: #0e0f0c; border: 0; border-radius: 24px; padding: 11px 22px; font: 600 15px/22px var(--bmq-font); }
@@ -571,7 +570,6 @@
     /* A label is a tile on its row now, not a pill, so the five coloured pills
        went with it. The one left says where a note went. */
     .pill.sent { background: #0e0f0c; color: #fff; }
-    .msg { white-space: pre-wrap; font: 400 15px/22px var(--bmq-font); margin: 10px 0 0; }
     /* The bar (Mavcil 73-245): one pill standing on the bottom edge of the
        page, with a concave tail flaring out of each bottom corner — so it
        reads as attached to the edge rather than floating over it. */
@@ -770,8 +768,6 @@
     .find .sift[aria-expanded="true"] .glyph, .find .sift:hover .glyph { background: #000; }
     /* Narrowed or reordered, the button says so without being opened. */
     .find .sift.on::after { content: ""; position: absolute; margin: -22px 0 0 22px; width: 6px; height: 6px; border-radius: 50%; background: #000; }
-    .pick-crop { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 5px 8px; font: 600 12px/16px var(--bmq-font); }
-    .pick-crop:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
     .find input:focus-visible, .find .sift:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
     /* What the sift button opens, and what a row's label tile opens: the same
        small menu, placed against whatever was pressed. */
@@ -902,7 +898,6 @@
     .modal .sec label { margin-top: 20px; margin-bottom: 8px; }
     .modal .sec h3 + label, .modal .sec > label:first-child { margin-top: 0; }
     .modal .sec .fine { text-align: left; margin-top: 8px; }
-    .modal .sec .check { margin-top: 12px; }
     .modal .sec .row2 { margin-top: 12px; }
     .modal .sec .fine + .btn-t, .modal .sec .fine + .btn-p { margin-top: 12px; }
     .modal select { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--bmq-font); }
@@ -925,9 +920,6 @@
     .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #0e0f0c; transition: transform .22s cubic-bezier(.34,1.4,.64,1); }
     .sw2[aria-checked="true"] { background: #9fe870; border-color: #9fe870; }
     .sw2[aria-checked="true"] .knob { transform: translateX(20px); }
-    .modal .check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 400 15px/22px var(--bmq-font); }
-    .modal .check input { width: 18px; height: 18px; flex: none; accent-color: #0e0f0c; }
-    .modal .check.off { color: #868685; }
     .modal .av.big { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
     .modal .av img, .bar .av img, .card .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .modal .chip.set { display: inline-flex; align-items: center; gap: 6px; }

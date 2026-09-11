@@ -13,7 +13,8 @@
     "package": "node scripts/package.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pretest": "eslint ."
+    "pretest": "eslint .",
+    "unused-css": "node scripts/unused-css.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
