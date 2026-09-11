@@ -159,7 +159,7 @@ async function toggleReview(tab) {
     // The content script is not in this tab yet — a page that was already open
     // when BMQ was installed, say.
     try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["loops.js", "avatar.js", "content.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["loops.js", "avatar.js", "styles.js", "anchor.js", "content.js"] });
       if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" });
     } catch (err) {
       // Injection refused: an extension gallery, a file:// page without
@@ -492,8 +492,15 @@ let idleTimer = null;
 let voiceTab = null;  // the tab whose note is being spoken into
 
 async function hasOffscreen() {
-  const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
-  return contexts.length > 0;
+  try {
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+    return contexts.length > 0;
+  } catch {
+    // Chrome will not say. Answering "no" makes the next step try to open one,
+    // which either works or fails with something worth repeating; answering
+    // "yes" would send a message into nothing.
+    return false;
+  }
 }
 
 async function openOffscreen() {
@@ -544,7 +551,15 @@ function keepOffscreen() {
 async function toOffscreen(message) {
   await openOffscreen();
   keepOffscreen();
-  return chrome.runtime.sendMessage({ to: "offscreen", ...message });
+  try {
+    return await chrome.runtime.sendMessage({ to: "offscreen", ...message });
+  } catch {
+    // The document that holds the microphone has gone — closed for being idle
+    // at the wrong moment, or taken down with the extension. Chrome's own
+    // wording for this is "Could not establish connection", which tells a
+    // reviewer nothing they can act on.
+    throw new Error("The recorder stopped. Press the mic again to start a new one.");
+  }
 }
 
 /** The one-time ask, in a tab of its own — an offscreen document has no window. */

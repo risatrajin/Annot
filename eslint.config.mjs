@@ -30,6 +30,8 @@ export default [
         // world, and what the test build merges into background.js.
         BMQLoopsDefinition: "readonly",
         BMQAvatar: "readonly",
+        BMQStyles: "readonly",
+        BMQAnchor: "readonly",
         BMQDictation: "readonly",
         CONFIG: "readonly",
       },

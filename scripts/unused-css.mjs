@@ -7,11 +7,11 @@
 // is a hint rather than a verdict.
 import { readFile } from "node:fs/promises";
 
-const src = await readFile("extension/content.js", "utf8");
-const start = src.indexOf("const css = `");
-const end = src.indexOf("`;", start);
-const css = src.slice(start, end);
-const rest = src.slice(0, start) + src.slice(end);
+const styles = await readFile("extension/styles.js", "utf8");
+// Only what is inside the template literal: the wrapper around it mentions
+// `root.BMQStyles`, and a dotted name is what this looks for.
+const css = styles.slice(styles.indexOf("const css = `"), styles.lastIndexOf("`;"));
+const rest = await readFile("extension/content.js", "utf8");
 
 const classes = new Set();
 for (const m of css.matchAll(/\.([a-zA-Z][\w-]*)/g)) classes.add(m[1]);

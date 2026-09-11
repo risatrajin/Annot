@@ -36,6 +36,8 @@
       "js": [
         "loops.js",
         "avatar.js",
+        "styles.js",
+        "anchor.js",
         "content.js"
       ],
       "run_at": "document_idle"
