@@ -3,17 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "BMQ Chrome extension \u2014 prototype review notes into Asana.",
+  "description": "BMQ Chrome extension — prototype review notes into Asana.",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "fake-asana": "node test/fake-asana.mjs --serve",
     "lint": "eslint .",
-    "check": "eslint . && playwright test",
-    "package": "node scripts/package.mjs"
+    "check": "eslint . && prettier --check . && playwright test",
+    "package": "node scripts/package.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pretest": "eslint ."
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
-    "eslint": "^9.39.5"
+    "eslint": "^9.39.5",
+    "prettier": "^3.4.2"
   }
 }

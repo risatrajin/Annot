@@ -3704,7 +3704,9 @@
    */
   function referenceTo(it, n) {
     let where = it.page_url;
-    try { const u = new URL(it.page_url); where = u.host + (u.pathname === "/" ? "" : u.pathname); } catch {}
+    // An address a note was written at that will not parse is shown whole:
+    // it is still the most useful thing anyone can be told about where it was.
+    try { const u = new URL(it.page_url); where = u.host + (u.pathname === "/" ? "" : u.pathname); } catch { /* not a URL */ }
     return `#${n} · ${it.element} · ${where}`;
   }
 

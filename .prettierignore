@@ -1,0 +1,6 @@
+node_modules
+test-results
+playwright-report
+extension/loops.js
+extension/fonts
+*.zip

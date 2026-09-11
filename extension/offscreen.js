@@ -114,7 +114,7 @@ async function start() {
 }
 
 /** Hands back what was said as base64 — a blob cannot cross a message. */
-async function stop() {
+async function stopRecording() {
   // A recording the ceiling already closed off is collected as it stands.
   if (pending) { const out = pending; pending = null; return out; }
   if (!recorder) return { ok: false, code: "idle" };
@@ -129,7 +129,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   (async () => {
     switch (msg.type) {
       case "voice-start": return reply(await start());
-      case "voice-stop": return reply(await stop());
+      case "voice-stop": return reply(await stopRecording());
       case "voice-cancel": { try { recorder?.stop(); } catch { /* fine */ } chunks = []; pending = null; tearDown(); return reply({ ok: true }); }
       // What the idle timer asks before it closes this document: a recording
       // sends nothing while it runs, and quiet is not the same as finished.

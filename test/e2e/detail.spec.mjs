@@ -181,7 +181,7 @@ test("before and after are two pictures in the same window", async ({ demo, seed
   await seed();
   const page = await demo();
   await write(page, "#pricing-copy", "Middle tier is wrong");
-  let card = await open(page);
+  const card = await open(page);
   await card.locator('[data-act="retake"]').click();
   await expect(card.locator(".d-shot .shots")).toHaveClass(/two/, { timeout: 15_000 });
 
