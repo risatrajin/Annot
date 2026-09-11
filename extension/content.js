@@ -2346,6 +2346,15 @@
       card.leave();
       return;
     }
+    if (card) return closeCard();
+    // Nothing is open, and a bar is standing over the footer: what is in the
+    // way is the selection, and Escape is what gets a selection out of the way.
+    if (picked.size) {
+      e.stopPropagation();
+      picked.clear();
+      renderPanel();
+      return;
+    }
     closeCard();
   }
 
@@ -4786,6 +4795,17 @@
     return [...rows].sort((a, b) => rank(a) - rank(b));
   }
 
+  /**
+   * Every row that is showing, ticked — or, when they already are, none of
+   * them. A selection is also cleared with Escape, which is what a reviewer
+   * reaches for when a bar has come up over the footer.
+   */
+  function pickAll(rows) {
+    if (rows.length && rows.every(({ it }) => picked.has(it.id))) picked.clear();
+    else for (const { it } of rows) picked.add(it.id);
+    renderPanel();
+  }
+
   function togglePick(id) {
     if (picked.has(id)) picked.delete(id);
     else picked.add(id);
@@ -5039,10 +5059,20 @@
         .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))),
     );
     const sifted = filter !== "all" || order !== "written";
+    // Every row that is showing, ticked or not. "Clear list" used to be the
+    // way a list was emptied; ticking thirty rows one at a time is not a
+    // replacement for it, so the header ticks them all.
+    const allShown = shown.length > 0 && shown.every(({ it }) => picked.has(it.id));
+    const someShown = shown.some(({ it }) => picked.has(it.id));
     const p = el(
       "div",
       "panel",
       `<div class="ph"><h3>Annotations</h3>
+        ${
+          shown.length
+            ? `<button type="button" class="pick all" role="checkbox" aria-checked="${allShown ? "true" : someShown ? "mixed" : "false"}" data-act="pick-all" aria-label="${allShown ? "Untick every annotation" : `Tick every annotation shown (${shown.length})`}" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>`
+            : ""
+        }
         <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl(marksOff ? "eye-closed" : "view")})"></i></button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
@@ -5172,6 +5202,7 @@
       query = e.target.value;
       renderPanel();
     });
+    $('[data-act="pick-all"]', p)?.addEventListener("click", () => pickAll(shown));
     $('[data-act="sift"]', p)?.addEventListener("click", (e) => openSiftMenu(e.currentTarget));
     $$("[data-label]", p).forEach(
       (b) =>

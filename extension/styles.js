@@ -402,6 +402,13 @@
     .note-row .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
       display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background var(--bmq-fast) var(--bmq-ease), border-color var(--bmq-fast) var(--bmq-ease); }
     .note-row .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
+    /* The same tick in the header, for all of them at once. "Mixed" is a dash
+       rather than a tick: some of them is not all of them. */
+    .ph .pick.all { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
+      display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0;
+      transition: background var(--bmq-fast) var(--bmq-ease), border-color var(--bmq-fast) var(--bmq-ease); }
+    .ph .pick.all:hover { border-color: #0e0f0c; }
+    .ph .pick.all[aria-checked="true"], .ph .pick.all[aria-checked="mixed"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
     .bulk { display: flex; align-items: center; gap: 20px; padding: 4px 0 9px; font: 500 14px/normal var(--bmq-font); letter-spacing: -.28px; }
     .bulk .n { flex: 1; min-width: 0; color: #696969; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bulk .lnk, .bulk select { flex: none; background: transparent; border: 0; padding: 0; font: inherit; color: #696969; }
@@ -679,7 +686,7 @@
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--bmq-font); color: #454745; }
     /* Whose this is, once, at the end — the last line of the settings rather
        than a section of its own. */
-    .modal .about { margin: 22px 0 0; text-align: center; color: #8a8d86; }
+    .modal .about { margin: 22px 0 0; text-align: center; color: #696969; }
     .modal .about a { color: #0e0f0c; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
     /* A toast is something to read, never something to press — and a sticky

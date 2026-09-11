@@ -270,3 +270,57 @@ test("slash reaches for the search box from the list", async ({ demo, seed }) =>
   await page.keyboard.type("/one");
   await expect(host(page).locator(".panel #q")).toHaveValue("/one");
 });
+
+test("the header ticks them all, and Escape lets the selection go", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "One");
+  await write(page, "#pricing-copy", "Two");
+  await write(page, "#hero-copy", "Three");
+
+  const all = host(page).locator('.panel [data-act="pick-all"]');
+  await expect(all).toHaveAttribute("aria-checked", "false");
+
+  // One ticked is some of them, not all: the header says mixed.
+  await host(page).locator(".panel [data-pick]").nth(0).click();
+  await expect(all).toHaveAttribute("aria-checked", "mixed");
+
+  await all.click();
+  await expect(all).toHaveAttribute("aria-checked", "true");
+  await expect(host(page).locator(".panel .bulk .n")).toHaveText("3 selected");
+
+  // Pressing it again when they are all ticked is how they are unticked.
+  await all.click();
+  await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
+
+  // Which is also what Escape does, because a bar standing over the footer is
+  // what is in the way when there is nothing else open.
+  await all.click();
+  await expect(host(page).locator(".panel .bulk")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
+
+  // And ticking them all is how a list is emptied now.
+  await all.click();
+  await host(page).locator('.panel [data-act="bulk-del"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
+  await expect(host(page).locator(".panel #hint")).toContainText("3 annotations removed.");
+});
+
+test("the header ticks what is showing, not what is filtered away", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long");
+  await write(page, "#pricing-copy", "Middle tier is wrong");
+
+  await host(page).locator(".panel #q").fill("tier");
+  await expect(rows(page)).toHaveCount(1);
+  await host(page).locator('.panel [data-act="pick-all"]').click();
+  await expect(host(page).locator(".panel .bulk .n")).toHaveText("1 selected");
+
+  await host(page).locator(".panel #q").fill("");
+  await expect(rows(page)).toHaveCount(2);
+  await expect(host(page).locator(".panel .bulk .n")).toHaveText("1 selected");
+  await expect(host(page).locator('.panel [data-act="pick-all"]')).toHaveAttribute("aria-checked", "mixed");
+});
