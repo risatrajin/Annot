@@ -330,657 +330,8 @@
   let providers = [];
   const liveStatus = new Map();
 
-  const css = `
-    :host { all: initial; --bmq-font: "BMQ Plus Jakarta Sans", "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    * { box-sizing: border-box; font-family: var(--bmq-font); }
-    button { cursor: pointer; }
-
-    /* One focus language for the whole overlay. Chrome's own blue ring was
-       showing on everything except the bar, which had a lime one. Ink reads on
-       the lime primary and on the dark bar; the lime halo reads on white. */
-    :where(button, input, select, textarea, a, [tabindex]):focus-visible {
-      outline: 2px solid #0e0f0c;
-      outline-offset: 2px;
-      box-shadow: 0 0 0 5px rgba(159,232,112,.6);
-    }
-    .bar :where(button, [tabindex]):focus-visible { outline-color: #9fe870; box-shadow: 0 0 0 5px rgba(159,232,112,.28); }
-
-    /* A press should be felt. Nothing here moves far enough to shift a layout. */
-    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .ico, .link):active { transform: scale(.97); }
-    .marker:active { transform: scale(1.04); }
-    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .link) { transition: transform .1s ease, background .14s ease, color .14s ease, border-color .14s ease; }
-    /* Motion. Everything arrives from where it belongs; nothing travels far,
-       and nothing takes longer than a glance. All of it is off under
-       prefers-reduced-motion, at the end of this stylesheet. */
-    @keyframes bmq-rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
-    @keyframes bmq-pop { from { opacity: 0; transform: scale(.96) translateY(6px) } to { opacity: 1; transform: none } }
-    @keyframes bmq-fade { from { opacity: 0 } to { opacity: 1 } }
-    @keyframes bmq-panel-in { from { transform: translateX(100%) } to { transform: none } }
-    @keyframes bmq-panel-out { from { transform: none } to { transform: translateX(100%) } }
-    /* Bottom, not transform: the toast is centred with one already, and the
-       shifted variant moves it again to clear the panel. */
-    @keyframes bmq-toast-in { from { opacity: 0; bottom: 66px } to { opacity: 1; bottom: 80px } }
-    @keyframes bmq-drop { 0% { opacity: 0; transform: scale(.4) } 60% { transform: scale(1.14) } 100% { opacity: 1; transform: none } }
-
-    .layer { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 2147483000; }
-    /* The highlight travels between elements rather than teleporting — but
-       not on the way in, or it would fly across the page from wherever it was
-       last. */
-    .hover.fixed { position: fixed; }
-    .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000;
-      transition: left .12s ease-out, top .12s ease-out, width .12s ease-out, height .12s ease-out; }
-    .hover.jump { transition: none; }
-    .hover .tag { position: absolute; left: -2px; top: -26px; background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
-    .hover.low .tag { top: auto; bottom: -26px; }
-    /* The cover over an embedded page: visible enough to explain itself,
-       quiet enough to see the embed through. */
-    .frame { animation: bmq-fade .2s ease-out both; position: absolute; border: 2px dashed #0e0f0c; border-radius: 8px; background: rgba(232,235,230,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
-    .frame .lab { background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-    .frame .lab a { color: #9fe870; }
-    /* Only a marker that has just appeared: the eye should follow the one
-       that was added, not every one on the screen at every repaint. */
-    .marker.new { animation: bmq-drop .3s cubic-bezier(.34,1.4,.64,1) backwards; }
-    /* Approximate: BMQ could not find the element and put the marker where the
-       note was written. A dashed 2px border on a 30px circle reads as a cog,
-       and worse inside a device frame, where the wall scales it down. Muted
-       and solid instead: the same shape, plainly less certain. */
-    .marker.approx { background: #56594f; color: #e8ebe6; opacity: .92; }
-    /* Several notes on the same thing. A ring rather than a number of its own,
-       so it never reads as note number 3. */
-    .marker.many { background: #0e0f0c; color: #9fe870; box-shadow: 0 0 0 3px #9fe870, 0 0 0 4px #0e0f0c; }
-    .card.pile { width: 300px; }
-    .pile-list { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
-    .pile-row { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 6px 4px; border-radius: 12px; font: inherit; color: inherit; }
-    .pile-row:hover { background: #e8ebe6; }
-    .pile-row .num { width: 26px; height: 26px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 12px/1 var(--bmq-font); }
-    .pile-row .t { font: 600 14px/20px var(--bmq-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #0e0f0c; color: #9fe870; border: 2px solid #fff;
-      box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); z-index: 2147483001; }
-    /* display:grid beats the browser's own [hidden]. The composer's own marker
-       is hidden while the note is being written on a device — its coordinates
-       are that phone's, and drawn out here they land on another one. */
-    .marker[hidden] { display: none; }
-    .marker.sent { background: #9fe870; color: #0e0f0c; }
-    .marker:hover, .marker.active { transform: scale(1.12); }
-    .card.fixed { position: fixed; }
-
-    /* The note itself, to its own Figma: what a second press on a marker
-       opens. 372 wide, 10px corners, the note's number and labels over the
-       title, the picture it was written with, and one row of actions — three
-       round icons and Retake as the black pill. */
-    .card.detail { width: 372px; padding: 24px 0 10px; border-radius: 10px; font: 400 13px/18px var(--bmq-font); }
-    .card.detail .d-x { position: absolute; right: 10px; top: 9px; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
-    .card.detail .d-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity .15s ease-out; }
-    .card.detail .d-x:hover .glyph { opacity: 1; }
-    .card.detail .d-head { padding: 0 24px 6px; }
-    .card.detail .d-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; font: 500 14px/normal var(--bmq-font); }
-    .card.detail .d-meta .n { color: rgba(0,0,0,.6); }
-    .card.detail .d-meta .tag { color: #666; }
-    .card.detail .d-meta .tag.must { color: #a72027; } .card.detail .d-meta .tag.should { color: #454745; } .card.detail .d-meta .tag.nice { color: #2b7a3d; }
-    .card.detail .d-who { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
-    .card.detail .d-who .av, .card.detail .d-who .av svg { width: 18px; height: 18px; border-radius: 50%; display: block; }
-    .card.detail .d-meta .out { font: 500 12px/16px var(--bmq-font); color: #0e0f0c; }
-    .card.detail h4 { margin: 0; padding: 0; font: 600 18px/normal var(--bmq-font); color: #000; }
-    .card.detail .d-desc { margin: 10px 0 0; white-space: pre-wrap; font: 400 13px/18px var(--bmq-font); color: rgba(0,0,0,.8); }
-    .card.detail .fine { display: block; margin: 8px 0 0; font: 400 12px/16px var(--bmq-font); color: #666; }
-    .card.detail .fine.warn { color: #a72027; }
-    .card.detail .fine.ok { color: #2b7a3d; }
-    .card.detail .d-shot { margin: 10px 24px 0; height: 202px; border-radius: 8px; overflow: hidden; background: #f2f3f1; }
-    .card.detail .d-shot .shots { display: grid; grid-template-columns: 1fr; height: 100%; gap: 2px; }
-    .card.detail .d-shot .shots.two { grid-template-columns: 1fr 1fr; }
-    .card.detail .d-shot figure { position: relative; margin: 0; height: 100%; overflow: hidden; }
-    /* The crop is already framed around the element, so show all of it rather
-       than filling the window with the middle of it. */
-    .card.detail .d-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
-    .card.detail .d-shot figcaption { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px;
-      background: rgba(14,15,12,.72); color: #fff; font: 600 11px/15px var(--bmq-font); }
-    .card.detail .d-acts { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; }
-    .card.detail .d-icons { display: flex; align-items: center; gap: 10px; flex: 1 0 0; min-width: 0; }
-    .card.detail .d-ico { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 40px; background: #fff; transition: background .15s ease-out; }
-    .card.detail .d-ico .glyph { width: 24px; height: 24px; background: #0e0f0c; opacity: .75;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity .15s ease-out, background .15s ease-out; }
-    .card.detail .d-ico:hover { background: #f2f3f1; }
-    .card.detail .d-ico:hover .glyph { opacity: 1; }
-    .card.detail .d-ico.del:hover .glyph { background: #a72027; opacity: 1; }
-    .card.detail .d-ico[aria-pressed="true"] { background: #9fe870; }
-    .card.detail .d-ico[aria-pressed="true"] .glyph { opacity: 1; }
-    .card.detail .d-retake { height: 29px; min-width: 102px; padding: 0 14px; border: 0; border-radius: 40px; background: #000; color: #fff;
-      font: 600 13px/normal var(--bmq-font); transition: opacity .15s ease-out; }
-    .card.detail .d-retake:hover { opacity: .85; }
-    .card.detail .d-retake:disabled { opacity: .45; }
-    .card.detail .d-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-    .card.detail .d-open:focus-visible { outline: 2px solid #0e0f0c; outline-offset: -2px; }
-    .card.detail .d-status { padding: 0 24px; }
-
-    /* The picture, full window: over everything, including the wall and the
-       card it was opened from. */
-    .lightbox { position: fixed; inset: 0; z-index: 2147483020; display: grid; grid-template-rows: auto 1fr;
-      background: rgba(14,15,12,.88); animation: bmq-fade .16s ease-out both; }
-    .lightbox .lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #e8ebe6; }
-    .lightbox .lb-cap { flex: 1 0 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/18px var(--bmq-font); }
-    .lightbox .lb-tools { display: flex; align-items: center; gap: 8px; }
-    .lightbox .lb-b { height: 32px; min-width: 32px; padding: 0 12px; border: 0; border-radius: 40px; background: rgba(255,255,255,.14); color: #fff;
-      font: 600 13px/32px var(--bmq-font); transition: background .15s ease-out; }
-    .lightbox .lb-b:hover { background: rgba(255,255,255,.28); }
-    .lightbox .lb-b[hidden] { display: none; }
-    .lightbox .lb-x { display: grid; place-items: center; padding: 0; }
-    .lightbox .lb-x .glyph { width: 20px; height: 20px; background: #fff;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .lightbox .lb-stage { display: grid; place-items: center; overflow: hidden; padding: 0 16px 16px; }
-    .lightbox .lb-stage img { max-width: 100%; max-height: 100%; border-radius: 8px; background: #fff; cursor: zoom-in;
-      box-shadow: 0 24px 64px rgba(0,0,0,.5); }
-    /* Its own pixels, with room to move around a picture bigger than the window. */
-    .lightbox .lb-stage.actual { overflow: auto; place-items: start center; }
-    .lightbox .lb-stage.actual img { max-width: none; max-height: none; cursor: zoom-out; }
-    @media (prefers-reduced-motion: reduce) { .lightbox { animation: none; } .lightbox .lb-b { transition: none; } }
-
-    .card.detail .d-status:empty { display: none; }
-    @media (prefers-reduced-motion: reduce) {
-      .card.detail .d-ico, .card.detail .d-ico .glyph, .card.detail .d-retake, .card.detail .d-x .glyph { transition: none; }
-    }
-
-    /* The composer, to the design: one field, a toolbar under it, one button.
-       320 wide, 10px corners, and the toolbar floating on the card's own
-       translucent white. */
-    .card.compose { width: 320px; padding: 2px 0 0; background: #fff; border-radius: 10px;
-      box-shadow: 0 16px 48px rgba(14,15,12,.22); }
-    .card.compose .note-head { position: relative; display: grid; place-items: center; padding: 10px 0; }
-    .card.compose .note-grip { width: 36px; height: 3px; padding: 0; border: 0; border-radius: 40px; background: #d9d9d9; cursor: grab; }
-    .card.compose .note-grip:hover { background: #b9bbb7; }
-    .card.compose.moving .note-grip { cursor: grabbing; }
-    .card.compose.moving { user-select: none; }
-    .card.compose .note-tags { padding: 3px 16px 0; min-height: 22px; font: 500 13px/19px var(--bmq-font); color: #008cff; white-space: pre-wrap; }
-    /* Over the field, which is a positioned layer of its own. */
-    .card.compose .note-x { position: absolute; right: 6px; top: 0; z-index: 4; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
-    .card.compose .note-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .card.compose .note-x:hover .glyph { opacity: 1; }
-    .card.compose .note-field { position: relative; padding: 3px 16px 0; min-height: 80px; }
-    .card.compose .note-field textarea { width: 100%; min-height: 74px; border: 0; padding: 0; background: transparent; resize: none;
-      font: 400 16px/23px var(--bmq-font); color: #0e0f0c; position: relative; z-index: 1; }
-    .card.compose .note-field textarea::placeholder { color: rgba(0,0,0,.5); }
-    .card.compose .note-field textarea:focus-visible { outline: none; box-shadow: none; }
-    .card.compose .microw { padding: 0 16px; }
-    .card.compose .err { padding: 0 16px; }
-    .card.compose .note-embed { margin: 6px 0 0; padding: 0 16px; font: 400 12px/16px var(--bmq-font); color: #a72027; }
-    .card.compose .note-embed a { color: #0e0f0c; }
-    .card.compose .note-tools { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-top: 1px solid #ececec; border-radius: 0 0 10px 10px; background: #fff; }
-    .card.compose .note-icons { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
-    .card.compose .tool { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 40px; background: transparent; }
-    .card.compose .tool:disabled, .card.compose .tool.off { opacity: .35; }
-    .card.compose .tool.off:hover { background: transparent; }
-    .card.compose .tool .glyph { width: 20px; height: 20px; display: block; background: #0e0f0c;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #fff; }
-    .card.compose .tool[aria-pressed="true"] { background: #fff; }
-    .card.compose .tool[aria-pressed="true"] .glyph { background: #008cff; }
-    /* The composer's mic is one of its tools, and pulses in place. */
-    .card.compose .mic.tool { position: relative; border: 0; background: transparent; }
-    .card.compose .mic.tool .glyph { width: 20px; height: 20px; }
-    .card.compose .mic.tool:hover { background: #fff; }
-    .card.compose .mic.tool.on { background: #9fe870; border: 0; }
-    .card.compose .mic.tool.on .glyph { background: #0e0f0c; }
-    .card.compose .mic.tool.on::after { inset: -4px; }
-    .card.compose .add { flex: none; width: 102px; height: 29px; border: 0; border-radius: 40px; background: #0e0f0c; color: #fff;
-      padding: 0 10px; font: 600 13px/1 var(--bmq-font); }
-    .card.compose .add:hover { background: #2a2c28; }
-    .card.compose .add:disabled { opacity: .6; }
-    .card.compose .tidy { margin: 0; }
-    .card.compose .tidy .btn-t { padding: 6px 12px; font: 600 13px/18px var(--bmq-font); }
-    .card.compose .discard { margin: 10px 16px 0; }
-    /* The little lists the toolbar opens. */
-    .note-menu { position: absolute; left: 12px; right: 12px; bottom: 54px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
-      box-shadow: 0 12px 32px rgba(14,15,12,.24); border: 1px solid #e8ebe6; animation: bmq-pop .16s ease-out both; }
-    .note-menu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
-      background: transparent; font: 500 14px/20px var(--bmq-font); color: #0e0f0c; }
-    .note-menu .opt:hover { background: #e8ebe6; }
-    .note-menu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1px solid #c9ccc6; display: grid; place-items: center;
-      font: 700 11px/1 var(--bmq-font); color: transparent; }
-    .note-menu .opt[aria-checked="true"] .box { background: #008cff; border-color: #008cff; color: #fff; }
-    @media (prefers-reduced-motion: reduce) { .note-menu { animation: none; } }
-    .card { animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
-    .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--bmq-font); padding-right: 28px; }
-    .ctx { font: 400 12px/16px var(--bmq-font); color: #868685; margin-bottom: 12px; }
-    .ctx.warn { color: #a72027; }
-    .ctx a { color: #0e0f0c; }
-    .card label { display: block; font: 600 14px/20px var(--bmq-font); margin: 12px 0 6px; }
-    .card input[type=text], .card textarea { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 10px 14px; font: 400 15px/22px var(--bmq-font); }
-    .card textarea { min-height: 78px; resize: vertical; }
-    .card input:focus-visible, .card textarea:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { border: 1px solid #c9ccc6; background: #fff; color: #454745; font: 600 13px/18px var(--bmq-font); padding: 4px 12px; border-radius: 999px; }
-    .chip[aria-pressed="true"] { background: #0e0f0c; color: #9fe870; border-color: #0e0f0c; }
-    .btn-p { background: #9fe870; color: #0e0f0c; border: 0; border-radius: 24px; padding: 11px 22px; font: 600 15px/22px var(--bmq-font); }
-    .btn-p:hover { background: #cdffad; } .btn-p:disabled { opacity: .5; cursor: default; }
-    .btn-s { background: #e8ebe6; color: #0e0f0c; border: 0; border-radius: 24px; padding: 11px 22px; font: 600 15px/22px var(--bmq-font); }
-    .btn-t { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 24px; padding: 7px 14px; font: 600 13px/18px var(--bmq-font); }
-    .btn-t.del { color: #d03238; border-color: #d03238; }
-    .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #e8ebe6; color: #0e0f0c; font-size: 13px; }
-    .shot { display: block; width: 100%; border-radius: 12px; margin: 10px 0 4px; border: 1px solid #e8ebe6; }
-    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: 400 12px/16px var(--bmq-font); color: #868685; margin-top: 8px; }
-    .av { width: 28px; height: 28px; flex: none; display: block; border-radius: 10px; overflow: hidden; }
-    .av svg { display: block; width: 100%; height: 100%; }
-    .pill { display: inline-flex; font: 600 12px/16px var(--bmq-font); padding: 3px 10px; border-radius: 999px; background: #e8ebe6; color: #454745; }
-    .pill.queued { background: #e8ebe6; color: #454745; }
-    .pill.sending { background: #e2f6d5; color: #054d28; }
-    .pill.failed { background: #fbe3e4; color: #a72027; }
-    .why { font: 400 12px/16px var(--bmq-font); color: #a72027; margin-top: 4px; }
-    .why.soft { color: #868685; }
-    /* A label is a tile on its row now, not a pill, so the five coloured pills
-       went with it. The one left says where a note went. */
-    .pill.sent { background: #0e0f0c; color: #fff; }
-    /* The bar (Mavcil 73-245): one pill standing on the bottom edge of the
-       page, with a concave tail flaring out of each bottom corner — so it
-       reads as attached to the edge rather than floating over it. */
-    .bar { position: fixed; left: 50%; bottom: 0; z-index: 2147483002; display: flex; align-items: flex-end;
-      animation: bmq-rise .3s cubic-bezier(.22,.9,.3,1) both;
-      filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
-    .bar.placed { transition: left .3s cubic-bezier(.22,.8,.3,1); }
-    /* Anything centred on the window has to make room for the panel. */
-    .toast.shifted { transform: translateX(calc(-50% - var(--bmq-panel, 380px) / 2)); }
-    /* The tail is the file's own shape, masked so it takes the pill's colour.
-       One asset, mirrored for the other end. */
-    .bar .tail { width: 13px; height: 16px; flex: none; background: #353739;
-      -webkit-mask: var(--tail) center / contain no-repeat; mask: var(--tail) center / contain no-repeat; }
-    .bar .tail.right { transform: scaleX(-1); }
-    .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 20px; background: #353739; border-radius: 18px 18px 0 0; }
-    /* Narrow, the labels give way before anything else: the switch and the
-       icons are what the bar is for, and a truncated word still reads. */
-    .bar .mode { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
-    /* Narrow, the mode that is off gives way first: the lit one carries the
-       count, and is the one worth the room. */
-    .bar .lab { overflow: hidden; text-overflow: ellipsis; }
-    .bar .lab { flex: none; }
-    /* The lit one is the last thing to give, and only ever by truncating. */
-    .bar.tight .lab.on { flex: 0 1 auto; min-width: 0; }
-    .bar.snug .lab.off { display: none; }
-    /* Too narrow for everything: the device wall needs a window it can put ten
-       frames in, so its pair is what goes — the switch and the ✕ are what the
-       bar is for. Nothing is allowed to overflow the pill, because what spills
-       out of it lands on the label and eats its clicks. */
-    .bar.tight .tools .ico[data-act="desktop"], .bar.tight .tools .ico[data-act="mobile"] { display: none; }
-    .bar.snug .pill { gap: 10px; }
-    .bar.tight .pill { padding: 12px 14px; gap: 8px; }
-    .bar.tight .mode { gap: 8px; }
-    .bar .tools { display: flex; align-items: center; gap: 20px; flex: none; }
-
-    /* Icons are drawn as masks so state can colour them: the file bakes a
-       colour into each export, and the viewport pair has to change. */
-    .bar .glyph { display: block; width: 24px; height: 24px; flex: none; background: currentColor;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    /* A 38px disc behind whichever icon is under the cursor, the way the file
-       has it — grown from nothing rather than appearing. */
-    .bar .ico { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center;
-      flex: none; color: rgba(255,255,255,.55); transition: color .14s ease; }
-    .bar .ico::before { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14);
-      opacity: 0; transform: scale(.6); transition: opacity .16s ease, transform .2s cubic-bezier(.34,1.5,.64,1); }
-    .bar .ico:hover { color: #fff; }
-    .bar .ico:hover::before, .bar .ico:focus-visible::before { opacity: 1; transform: none; }
-    .bar .ico[aria-pressed="true"] { color: #fff; }
-    .bar .ico[aria-pressed="true"]::before { opacity: .55; transform: none; }
-    .bar .ico .glyph { position: relative; }
-    .bar button:focus-visible { outline: 2px solid #99ff5d; outline-offset: 4px; border-radius: 6px; }
-    @media (prefers-reduced-motion: reduce) { .bar .ico::before { transition: none; } }
-
-    /* Browse and Feedback are the switch said in words, and each is also the
-       way into that mode — Feedback brings the list with it. */
-    .bar .lab { font: 400 14px/1 var(--bmq-font); white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0;
-      transition: color .14s ease; }
-    .bar .lab.off { color: rgba(255,255,255,.4); }
-    .bar .lab.on { color: #fff; }
-    .bar .lab:hover { color: #fff; }
-
-    /* The switch, from the file's two frames. The knob is wider than the track
-       and overhangs it; the indicator is a power symbol that opens from a bar
-       into a ring as Feedback gives way to Browse. */
-    .bar .sw { position: relative; width: 51px; height: 28px; padding: 0; border: 0; background: transparent; overflow: hidden; flex: none; }
-    .bar .sw .track { position: absolute; top: 5px; left: 12px; width: 35px; height: 18px; border-radius: 42px; background: #6f6f6f;
-      transition: background .22s ease, left .26s cubic-bezier(.34,1.4,.64,1); }
-    .bar .sw[aria-checked="true"] .track { left: 3px; background: #99ff5d; }
-    .bar .sw .well { position: absolute; top: 4px; left: 2px; width: 30px; height: 20px; border-radius: 99px;
-      background: linear-gradient(184.898deg, rgba(0,0,0,.3) 14.407%, rgba(0,0,0,0) 87.75%), #787b7c;
-      box-shadow: .161px .161px .645px 0 rgba(0,0,0,.3), inset .242px -.444px .605px 0 rgba(0,0,0,.19), inset 0 .202px .121px 0 rgba(255,255,255,.19);
-      transition: left .26s cubic-bezier(.34,1.4,.64,1); }
-    .bar .sw[aria-checked="true"] .well { left: 18px; }
-    .bar .sw .knob { position: absolute; top: 5px; left: 3px; width: 28px; height: 18px; border-radius: 99px; background: #585d61;
-      box-shadow: -.403px .605px .968px .847px rgba(0,0,0,.46), 1.048px 1.129px 2.339px 1.452px rgba(0,0,0,.25), .081px .806px .484px 0 rgba(0,0,0,.58),
-        inset .282px 0 .484px 0 rgba(255,255,255,.44), inset -.081px .444px .363px .161px rgba(255,255,255,.12), inset -.121px -.363px .403px 0 rgba(0,0,0,.75),
-        inset 0 -1.21px 1.048px 0 rgba(0,0,0,.37), inset -.524px .565px .968px 0 rgba(255,255,255,.25);
-      display: grid; place-items: center; transition: left .26s cubic-bezier(.34,1.4,.64,1); }
-    .bar .sw[aria-checked="true"] .knob { left: 19px; }
-    .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
-      transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
-    .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
-    /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
-       leaves the letters sitting low. Trim the box to the cap height and the
-       baseline, and flex centring then centres what you actually see. */
-    .bar .lab { text-box-trim: both; text-box-edge: cap alphabetic; text-box: trim-both cap alphabetic; }
-    /* Everything reviewed in this browser, one row a prototype. */
-    .reviews { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 12px; max-height: 46vh; overflow: auto; }
-    .rev { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; }
-    .rev:hover { background: #e8ebe6; }
-    .rev.here { background: #e8ebe6; }
-    .rev .rev-t { font: 600 15px/22px var(--bmq-font); display: flex; align-items: center; gap: 8px; }
-    .rev .rev-m { font: 400 13px/18px var(--bmq-font); color: #868685; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
-    .rev .btn-t { flex: none; }
-    .panel.enter { animation: bmq-panel-in .26s cubic-bezier(.22,.8,.3,1) both; }
-    .panel.leaving { animation: bmq-panel-out .2s ease-in both; }
-    /* The panel follows its own Figma (Mavcil 85-1051): a grey tray carrying
-       the title, the four tools and the search, and one white card under them
-       holding the list and everything the list can be done with. */
-    .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #efefef; color: #0e0f0c;
-      display: flex; flex-direction: column; gap: 14px; padding: 20px 8px 8px; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
-    .ph { padding: 0 12px; display: flex; align-items: center; gap: 14px; }
-    .ph h3 { margin: 0; font: 500 24px/normal var(--bmq-font); letter-spacing: -1.2px; color: #000; flex: 1; }
-    .ph .x { position: static; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
-    .ph .x .glyph { display: block; width: 24px; height: 24px; background: #858585;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background .14s ease; }
-    .ph .x:hover .glyph, .ph .x[aria-pressed="true"] .glyph { background: #000; }
-    /* One card, and the list scrolls inside it rather than past it. */
-    .pcard { flex: 1; min-height: 0; background: #fff; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 20px; }
-    .list { flex: 1; min-height: 0; overflow: auto; }
-    /* What the order sorted by, said out loud above each run of rows. */
-    /* What the order sorted by, said out loud above each run of rows. */
-    .grp { padding: 18px 0 8px; font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #7f7f7f; display: flex; align-items: center; gap: 8px; }
-    .grp span { font: 500 11px/16px var(--bmq-font); letter-spacing: 0; text-transform: none; background: #f2f2f2; border-radius: 999px; padding: 1px 8px; }
-    .grp:first-child { padding-top: 0; }
-    /* A row is its label beside its body. The tiles are strung together by a
-       short connector, so a list reads as one thread rather than as rows in a
-       table — which is also why the connector belongs to the row below it and
-       never crosses a grouping heading. */
-    .note-row { display: flex; align-items: stretch; gap: 6px; }
-    .note-row + .note-row { margin-top: 16px; position: relative; }
-    .note-row + .note-row::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #f2f2f2; }
-    /* The tile is the note's label, and pressing it is how the label is
-       chosen — a note written without one shows a + rather than nothing,
-       because an empty tile says only that something is missing. */
-    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #f2f2f2; display: grid; place-items: center; }
-    .note-row .tile img { display: block; width: 20px; height: 20px; }
-    .note-row .tile .glyph { display: block; width: 20px; height: 20px; background: #7d7d7d;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .note-row .tile .ltr { font: 700 12px/1 var(--bmq-font); color: #7d7d7d; }
-    .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #e6e6e6; }
-    .note-row .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background .12s ease; }
-    .note-row:hover .body, .note-row.picked .body { background: #f8f8f8; }
-    /* The row opens the note, so the row is a button — a div with an onclick
-       could not be reached by a keyboard at all. */
-    .note-row .open { flex: 1; min-width: 0; display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
-    .note-row .m { display: flex; align-items: center; gap: 7px; font: 400 11px/normal var(--bmq-font); color: rgba(0,0,0,.4); text-transform: uppercase; }
-    .note-row .m .num { font-weight: 600; color: #000; }
-    .note-row .m .dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: #d9d9d9; }
-    .note-row .m .when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .note-row .t { font: 500 14px/normal var(--bmq-font); color: #000; margin-top: 8px; }
-    /* Only what the meta line has no room for, and only when there is any:
-       how it went to the tool, how badly it is wanted, and the screen or the
-       build when they are not the ones in front of you. */
-    .note-row .st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
-    .note-row .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
-      display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background .12s ease, border-color .12s ease; }
-    .note-row .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
-    .bulk { display: flex; align-items: center; gap: 20px; padding: 4px 0 9px; font: 500 14px/normal var(--bmq-font); letter-spacing: -.28px; }
-    .bulk .n { flex: 1; min-width: 0; color: #7f7f7f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bulk .lnk, .bulk select { flex: none; background: transparent; border: 0; padding: 0; font: inherit; color: #7f7f7f; }
-    .bulk .lnk:hover, .bulk select:hover { color: #000; }
-    .bulk .lnk.del { color: #f33; }
-    .bulk .lnk:focus-visible, .bulk select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 2px; border-radius: 4px; }
-    .card .err { margin: 10px 0 0; font: 600 13px/18px var(--bmq-font); color: #a72027; }
-    .discard { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
-    .discard .grow { display: block; margin-bottom: 10px; }
-    .discard .row2 { display: flex; gap: 8px; }
-    .discard .btn-t { background: transparent; }
-    .card.nudge { animation: bmq-nudge 320ms ease-out; }
-    @keyframes bmq-nudge { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 55% { transform: translateX(5px) } 80% { transform: translateX(-2px) } }
-    @media (prefers-reduced-motion: reduce) { .card.nudge { animation: none; } }
-    .hint .link, .err .link { background: none; border: 0; padding: 0 0 0 6px; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
-    .note-menu.wide { width: 280px; }
-    .note-menu .opt.line { display: block; text-align: left; }
-    .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* A pasted picture, while the note is being written. Small, so the card
-       stays a card: the note is the point, the picture is a reference. */
-    .note-menu.wide { width: 280px; }
-    .note-menu .opt.line { display: block; text-align: left; }
-    .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ref-shelf { position: relative; margin: 8px 0 0; }
-    .ref-shelf img { display: block; width: 100%; max-height: 140px; object-fit: contain; object-position: left; background: #e8ebe6; border-radius: 12px; border: 1px solid #e8ebe6; }
-    .ref-shelf .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #0e0f0c; color: #f4f4f4; font: 600 12px/1 var(--bmq-font); display: grid; place-items: center; padding: 0; }
-    .ref { margin: 10px 0 0; }
-    .ref img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
-    .ref figcaption { font: 600 11px/16px var(--bmq-font); color: #868685; margin-top: 4px; }
-    .shots { display: grid; gap: 10px; margin-top: 10px; }
-    .shots.two { grid-template-columns: 1fr 1fr; }
-    .shots figure { margin: 0; }
-    .shots figcaption { font: 600 11px/16px var(--bmq-font); color: #868685; margin-top: 4px; }
-    .shots img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
-    .find { display: flex; gap: 5px; padding: 0 12px; align-items: stretch; }
-    .find input { flex: 1; min-width: 0; background: #fff; color: #0e0f0c; border: 1px solid #eee; border-radius: 50px; padding: 12px 16px;
-      font: 400 14px/normal var(--bmq-font); letter-spacing: -.56px; }
-    .find input::placeholder { color: rgba(0,0,0,.4); }
-    .find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-    /* The chips that used to sit under the search — All, and one per priority
-       — are behind this button now. A row of them was a row of counts nobody
-       read, and the design has one control where they were. */
-    .find .sift { flex: none; width: 36px; background: #fff; border: 1px solid #eee; border-radius: 50px; display: grid; place-items: center; padding: 0; }
-    .find .sift .glyph { display: block; width: 20px; height: 20px; background: #858585;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background .14s ease; }
-    .find .sift[aria-expanded="true"] { border-color: #000; }
-    .find .sift[aria-expanded="true"] .glyph, .find .sift:hover .glyph { background: #000; }
-    /* Narrowed or reordered, the button says so without being opened. */
-    .find .sift.on::after { content: ""; position: absolute; margin: -22px 0 0 22px; width: 6px; height: 6px; border-radius: 50%; background: #000; }
-    .find input:focus-visible, .find .sift:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
-    /* What the sift button opens, and what a row's label tile opens: the same
-       small menu, placed against whatever was pressed. */
-    .pmenu { position: fixed; z-index: 2147483006; width: 232px; max-height: min(420px, calc(100vh - 120px)); overflow: auto;
-      background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(14,15,12,.18);
-      animation: bmq-pop .16s ease-out both; }
-    .pmenu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
-      background: transparent; font: 500 14px/20px var(--bmq-font); color: #0e0f0c; }
-    .pmenu .opt:hover { background: #f2f2f2; }
-    .pmenu .opt img { width: 18px; height: 18px; flex: none; display: block; }
-    .pmenu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1.5px solid #cfcfcf; display: grid; place-items: center;
-      font: 700 11px/1 var(--bmq-font); color: transparent; }
-    .pmenu .opt[aria-checked="true"] .box { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
-    .pmenu .opt .n { margin-left: auto; color: #7f7f7f; font: 500 13px/20px var(--bmq-font); }
-    .pmenu .pmenu-t { font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #7f7f7f; padding: 8px 8px 4px; }
-    @media (prefers-reduced-motion: reduce) { .pmenu { animation: none; } }
-    .pill.where { background: #fff; color: #454745; border: 1px solid #e8ebe6; }
-    .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
-    .empty { padding: 36px 24px; text-align: center; background: #f8f8f8; border-radius: 10px; color: #7f7f7f; font: 400 14px/20px var(--bmq-font); }
-    .empty b { display: block; font: 500 16px/24px var(--bmq-font); color: #000; margin-bottom: 4px; }
-    /* Black is the primary here, as on the composer and the note card: the
-       design this panel follows has no lime in it. */
-    .foot { flex: none; padding: 0; border-top: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .foot .btn-p { width: 100%; background: #000; color: #fff; border: 0; border-radius: 8px; padding: 20px 16px;
-      font: 500 16px/normal var(--bmq-font); letter-spacing: -.32px; }
-    .foot .btn-p[disabled] { background: #cfcfcf; color: #fff; }
-    .foot .btn-s { width: 100%; background: #fff; color: #000; border: 1px solid #e6e6e6; border-radius: 8px; padding: 16px;
-      font: 500 15px/normal var(--bmq-font); letter-spacing: -.3px; }
-    .foot .btn-s[disabled] { color: #cfcfcf; border-color: #f2f2f2; }
-    .foot .lnk { background: transparent; border: 0; padding: 0; font: 500 14px/normal var(--bmq-font); letter-spacing: -.28px; color: #7f7f7f; }
-    .foot .lnk:hover { color: #000; }
-    .foot .lnk[disabled] { color: #cfcfcf; }
-    .foot .lnk:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 2px; border-radius: 4px; }
-    .foot .row2 { display: flex; gap: 20px; justify-content: center; }
-    .foot .hint { font: 400 12px/16px var(--bmq-font); color: #7f7f7f; text-align: center; margin: 0; }
-    .foot .err { font: 400 12px/16px var(--bmq-font); color: #f33; text-align: center; margin: 0; }
-    .foot .hint a { color: #000; }
-    /* Never in the way: a hint goes on its own, so only a link inside one is
-       clickable. */
-    /* Every screen at once. A frame is a real viewport, so the page's own
-       breakpoints answer it — which a narrowed column can never do. */
-    .wall { position: fixed; inset: 0; z-index: 2147482900; background: #22241f; color: #f4f4f4; display: flex; flex-direction: column;
-      animation: bmq-fade .18s ease-out both; }
-    .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
-    .wall-top b { font: 600 16px/24px var(--bmq-font); }
-    .wall-top .fine { flex: 1 1 auto; margin: 0; color: #9a9c99; font: 400 12px/16px var(--bmq-font); }
-    .wall-top .zoom { display: flex; align-items: center; gap: 8px; font: 600 12px/16px var(--bmq-font); color: #9a9c99; }
-    .wall-top select { background: #353739; color: #f4f4f4; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 6px 8px; font: 600 12px/16px var(--bmq-font); }
-    .wall-top .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
-    .wall-top .x { position: static; background: rgba(255,255,255,.12); color: #f4f4f4; }
-    /* Room at the bottom for the bar, which stays in front of all of this. */
-    .wall-scroll { flex: 1 1 auto; overflow: auto; display: flex; align-items: flex-start; gap: 22px; padding: 22px 22px 96px; }
-    /* The frame is its real size and then scaled, so the room it takes is the
-       scaled size — otherwise every device would leave a gap the width of a
-       phone next to it. */
-    .wall .dev { margin: 0; flex: none; width: calc(var(--w) * 1px * var(--z, 1)); }
-    /* A device arriving on the wall, and one leaving it. */
-    .wall .dev.coming { animation: bmq-pop .24s cubic-bezier(.22,.9,.3,1) both; }
-    .wall .dev.going { animation: bmq-pop .18s ease-in reverse both; }
-    .wall .box { position: relative; width: 100%; height: calc(var(--h) * 1px * var(--z, 1)); }
-    .wall .dev figcaption { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font: 600 13px/18px var(--bmq-font); }
-    .wall .dev figcaption .px { color: #9a9c99; font-weight: 400; }
-    .wall .dev figcaption .only { margin-left: auto; background: transparent; border: 1px solid rgba(255,255,255,.3); color: #f4f4f4;
-      border-radius: 999px; width: 22px; height: 22px; display: grid; place-items: center; font: 600 11px/1 var(--bmq-font); padding: 0; align-self: center; }
-    .wall .dev figcaption .only:hover { background: rgba(255,255,255,.12); }
-    .wall .screen { position: absolute; top: 0; left: 0; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
-      background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.35);
-      transform: scale(var(--z, 1)); transform-origin: top left; }
-    .wall .screen iframe { width: 100%; height: 100%; border: 0; display: block; }
-    /* Inside the screen, so a marker sits where the note was written and is
-       scaled with the frame it belongs to. */
-    .wall .marks { position: absolute; inset: 0; pointer-events: none; }
-    .wall .marks .marker { pointer-events: auto; }
-    .wall .blocked { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 24px; text-align: center;
-      background: #e8ebe6; color: #454745; font: 400 14px/20px var(--bmq-font); }
-    /* display:grid beats the browser's own [hidden], so say it here. */
-    .wall .blocked[hidden] { display: none; }
-    @media (prefers-reduced-motion: reduce) { .wall { animation: none; } }
-
-    /* The widths, over the bar: the same dark plate the bar is drawn in. */
-    /* Above the bar: a menu the bar opens must not be covered by it. */
-    .picks { position: fixed; z-index: 2147483005; width: 300px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
-      padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
-      box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
-    .picks-list { flex: 1 1 auto; overflow: auto; min-height: 0; }
-    .picks-f { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 6px 2px; }
-    .picks-f .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
-    .picks-f .fine { margin: 0; font: 400 11px/15px var(--bmq-font); color: #9a9c99; }
-    .picks-t { flex: none; font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #9a9c99; padding: 4px 10px 8px; }
-    .picks .size { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: #f4f4f4; }
-    .picks .size:hover { background: rgba(255,255,255,.08); }
-    .picks .size .box { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(255,255,255,.4); display: grid; place-items: center;
-      font: 700 12px/1 var(--bmq-font); color: transparent; transition: background .12s ease, border-color .12s ease; }
-    .picks .size[aria-checked="true"] .box { background: #99ff5d; border-color: #99ff5d; color: #0e0f0c; }
-    .picks .size .nm { font: 600 14px/20px var(--bmq-font); }
-    .picks .size .px { font: 600 13px/20px var(--bmq-font); color: #9a9c99; }
-    .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
-    /* Off is dimmed, not recoloured: the name stays readable either way. */
-    .picks .size[aria-checked="false"] .nm { color: #9a9c99; }
-    @media (prefers-reduced-motion: reduce) {
-      .picks, .wall .dev.coming, .wall .dev.going { animation: none; }
-      .picks .size .box, .note-row .pick { transition: none; }
-    }
-    .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
-    .coach a, .coach button { pointer-events: auto; }
-    .coach .tour-acts { margin-top: 12px; gap: 8px; align-items: center; }
-    .coach .tour-acts .btn-t { padding: 6px 14px; }
-    .coach .tour-acts .link { background: none; border: 0; padding: 0; font: 600 13px/18px var(--bmq-font); color: #9fe870; text-decoration: underline; text-underline-offset: 3px; }
-    .coach b { display: block; font: 600 15px/22px var(--bmq-font); color: #9fe870; margin-bottom: 2px; }
-    .coach .step { font: 600 11px/16px var(--bmq-font); color: #868685; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
-    .modal { animation: bmq-fade .16s ease-out both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
-    .modal .box { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
-    .modal h2 { margin: 0 0 6px; font: 600 24px/31px var(--bmq-font); letter-spacing: -.02em; }
-    .modal .box.wide h2 { margin-bottom: 22px; }
-    .modal .lede { margin: 0 0 20px; font: 400 15px/22px var(--bmq-font); color: #454745; }
-    .modal label { display: block; font: 600 14px/20px var(--bmq-font); margin: 0 0 6px; }
-    .modal input[type=text] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--bmq-font); }
-    .modal input:focus-visible, .modal select:focus-visible, .modal textarea:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
-    .modal .btn-p { width: 100%; margin-top: 16px; }
-    .modal .x { position: absolute; top: 18px; right: 18px; }
-    .modal .box.wide { width: 520px; }
-    .modal .sec { border-top: 1px solid #e8ebe6; margin-top: 20px; padding-top: 16px; }
-    .modal .sec:first-of-type { border-top: 0; margin-top: 4px; padding-top: 0; }
-    .modal .sec h3 { margin: 0 0 12px; font: 600 16px/24px var(--bmq-font); }
-    /* A settings section is a form: every control gets air above its label,
-       and its footnotes read from the left like the rest of it. The centred
-       .fine is for the first-run and connect cards, which are prose. */
-    .modal .sec label { margin-top: 20px; margin-bottom: 8px; }
-    .modal .sec h3 + label, .modal .sec > label:first-child { margin-top: 0; }
-    .modal .sec .fine { text-align: left; margin-top: 8px; }
-    .modal .sec .row2 { margin-top: 12px; }
-    .modal .sec .fine + .btn-t, .modal .sec .fine + .btn-p { margin-top: 12px; }
-    .modal select { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--bmq-font); }
-    .modal input[type=password] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--bmq-font); }
-    .modal .row2 { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-    .modal .row2 input[type=text] { flex: 1; }
-    .modal .grow { flex: 1; }
-    .modal .fine.left { text-align: left; margin-top: 8px; }
-    .modal .fine.warn { color: #a72027; }
-    .modal .fine.ok { color: #054d28; }
-    .modal .err { color: #a72027; font: 400 13px/18px var(--bmq-font); margin: 8px 0 0; min-height: 1px; }
-    .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 14px 0 0; }
-    .switchrow:first-of-type { margin-top: 0; }
-    .switchrow.off { opacity: .45; }
-    .switchrow .grow { flex: 1 1 auto; font: 400 14px/20px var(--bmq-font); color: #454745; }
-    .switchrow .grow b { display: block; font: 600 15px/22px var(--bmq-font); color: #0e0f0c; }
-    .switchrow .fine { margin: 4px 0 0; }
-    .sw2:disabled { cursor: default; }
-    .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #0e0f0c; background: #fff; padding: 2px; display: flex; align-items: center; transition: background .18s ease, border-color .18s ease; }
-    .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #0e0f0c; transition: transform .22s cubic-bezier(.34,1.4,.64,1); }
-    .sw2[aria-checked="true"] { background: #9fe870; border-color: #9fe870; }
-    .sw2[aria-checked="true"] .knob { transform: translateX(20px); }
-    .modal .av.big { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
-    .modal .av img, .bar .av img, .card .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .modal .chip.set { display: inline-flex; align-items: center; gap: 6px; }
-    .modal .chip.set button { border: 0; background: transparent; padding: 0; color: #868685; font: 600 12px/16px var(--bmq-font); cursor: pointer; }
-    .modal .dests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 0; }
-    .modal .dest { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 16px; border: 0; background: #e8ebe6; text-align: left; font: inherit; }
-    .modal .dest .nm { font: 600 15px/22px var(--bmq-font); }
-    .modal .dest .soon { font: 600 12px/16px var(--bmq-font); color: #868685; }
-    .modal .dest[disabled] { opacity: .55; cursor: default; }
-    .modal .list { margin-top: 12px; border: 1px solid #e8ebe6; border-radius: 16px; max-height: 210px; overflow: auto; }
-    .modal .opt { display: block; width: 100%; padding: 11px 16px; border: 0; background: #fff; text-align: left; font: 400 15px/22px var(--bmq-font); color: #0e0f0c; }
-    .modal .opt:hover { background: #e8ebe6; }
-    .modal .opt[aria-pressed="true"] { background: #0e0f0c; color: #fff; }
-    .modal .outcome { margin-top: 16px; padding: 16px; border-radius: 16px; background: #e2f6d5; font: 400 15px/22px var(--bmq-font); }
-    .modal .link { background: transparent; border: 0; color: #454745; font: 400 14px/20px var(--bmq-font); text-decoration: underline; padding: 8px 0; cursor: pointer; display: block; }
-    .modal .hide { display: none; }
-    .tidy { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-    .tidy .fine { margin: 0; }
-
-    /* Dictation is the machine's own, so there is nothing to paint while it
-       runs — only the line under the field saying how to start it. */
-    .field { position: relative; }
-    .field textarea { padding-right: 40px; position: relative; z-index: 1; }
-    .field .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
-    .mic .glyph, .mic svg { width: 15px; height: 15px; display: block; }
-    /* Recording. The ring is the one thing on the card that moves, and it is
-       off entirely under prefers-reduced-motion like everything else. */
-    .mic.on { background: #9fe870; border-color: #9fe870; }
-    .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #9fe870; animation: bmq-pulse 1.2s ease-out infinite; }
-    @keyframes bmq-pulse { from { opacity: .7; transform: scale(.86) } to { opacity: 0; transform: scale(1.3) } }
-    .mic.busy { opacity: .55; cursor: progress; }
-    .microw .live { color: #0e0f0c; font-weight: 600; }
-    .cap { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; border: 1px solid #0e0f0c; border-radius: 6px; background: #fff; font: 600 12px/1 var(--bmq-font); font-style: normal; vertical-align: -3px; }
-    .keys .cap:last-of-type { margin-right: 8px; }
-    .microw .link.inline { background: none; border: 0; padding: 0; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
-    .microw { display: flex; gap: 10px; align-items: baseline; }
-    .microw .fine { margin: 6px 0 0; }
-    .microw .fine:empty { display: none; }
-    @media (prefers-reduced-motion: reduce) {
-      /* Everything arrives, nothing travels. */
-      .mic.on::after { display: none; }
-      .bar, .card, .panel.enter, .panel.leaving, .modal, .modal .box, .toast, .toast.out,
-      .marker.new, .discard, .offer, .coach, .frame { animation: none !important; }
-      .bar.placed, .hover, .sw2, .sw2 .knob { transition: none !important; }
-    }
-    .offer { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
-    .offer .was { margin: 0; font: 400 14px/20px var(--bmq-font); color: #0e0f0c; white-space: pre-wrap; }
-    /* Masked like the bar's icons; without the mask this is a filled square,
-       which is what the panel's gear was until now. */
-    .ph .x .glyph { display: block; width: 18px; height: 18px; margin: 0 auto; background: #0e0f0c;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--bmq-font); color: #868685; text-align: center; }
-    .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--bmq-font); color: #454745; }
-    .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
-    /* A toast is something to read, never something to press — and a sticky
-       one sits over the page for as long as the reviewer is pointing at
-       something, which is exactly when they need to click through it. */
-    .toast { pointer-events: none; animation: bmq-toast-in .2s ease-out both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
-    .toast.out { animation: bmq-fade .18s ease-in reverse both; }
-    .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
-  `;
+  // The stylesheet is styles.js, loaded before this file.
+  const css = BMQStyles;
 
   /** The reviewer's picture if they uploaded one, otherwise the generated one. */
   const avatarFor = (name, uploaded) =>
@@ -998,7 +349,18 @@
   const $$ = (s, r = root) => [...r.querySelectorAll(s)];
 
   // ---------- storage ----------
-  async function load() { const o = await chrome.storage.local.get(KEY); notes = o[KEY] || []; }
+  async function load() {
+    try {
+      const o = await chrome.storage.local.get(KEY);
+      notes = o[KEY] || [];
+    } catch (err) {
+      // An overlay with an empty list is still an overlay: the alternative was
+      // a toolbar press that did nothing and said nothing, because the failure
+      // rejected the whole mount.
+      notes = [];
+      warn(`This browser would not read the notes for this site: ${err.message}`);
+    }
+  }
   /** Says something went wrong, wherever the reviewer is looking. */
   function warn(text) {
     if (panelOpen && ui.panel) say(text, true);
@@ -1128,6 +490,7 @@
     ui.bar = buildBar();
     root.append(ui.layer, ui.hover, ui.bar);
     root.addEventListener("click", (e) => { if (!e.bmqRelayed) clickLanded = clickSeq; }, true);
+    zoomWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
     document.addEventListener("mousemove", onMove, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
@@ -1710,7 +1073,7 @@
     placeBar();
   }
 
-  function onResize() { if (orphaned()) return; holdScale(); renderMarkers(); renderFrames(); placeBar(); }
+  function onResize() { if (orphaned()) return; zoomAt = null; holdScale(); renderMarkers(); renderFrames(); placeBar(); }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -1797,6 +1160,7 @@
     window.removeEventListener("resize", onResize);
     stopWatchingRoutes();
     frameWatch?.disconnect();
+    zoomWatch?.disconnect();
     // Leave the page exactly as it was found.
     closeWall();
     viewport = "desktop";
@@ -2517,45 +1881,77 @@
   }
 
   // ---------- hover + click ----------
+  // What an element is called, remembered per element. Reading innerText is
+  // what makes the browser lay the page out, and the pointer crosses the same
+  // element hundreds of times on the way across it — so it is read once.
+  // A WeakMap, so an element the page throws away takes its name with it.
+  const named = new WeakMap();
   const describe = (n) => {
+    const had = named.get(n);
+    if (had !== undefined) return had;
+    const said = describeNow(n);
+    named.set(n, said);
+    return said;
+  };
+  const describeNow = (n) => {
     if (n.tagName === "IFRAME") return "Embedded page";
     const tag = n.tagName.toLowerCase();
     const txt = (n.innerText || n.alt || "").trim().replace(/\s+/g, " ");
     const name = { h1: "Heading", h2: "Heading", h3: "Heading", h4: "Heading", p: "Paragraph", button: "Button", a: "Link", img: "Image", svg: "Icon", nav: "Nav", header: "Header", footer: "Footer", article: "Card", section: "Section", ul: "List", li: "List item", input: "Input", select: "Select", textarea: "Text area", label: "Label", span: "Text", div: "Section", form: "Form", table: "Table" }[tag] || tag;
     return txt && txt.length < 32 && !/^(div|section|article|nav|ul|footer|header|form|table)$/.test(tag) ? `${name} “${txt}”` : name;
   };
-  // What the element said when the note was written. It is what finds the
-  // element again when the selector no longer does: a page is renamed and
-  // re-nested between builds, but the words on a button are the reason the
-  // note exists, so they are the last thing to change. Capped, because this
-  // is a name for the element and not a copy of the page.
-  const textOf = (n) => {
-    const said = n.innerText || n.alt || n.getAttribute?.("aria-label") || n.value || "";
-    return String(said).trim().replace(/\s+/g, " ").slice(0, 120);
-  };
+  // Anchoring is anchor.js, loaded before this file.
+  const { textOf, selectorFor, clicked, nodeFor, findByText, ANCHOR_WHY } = BMQAnchor;
   function pick(x, y) {
-    ui.hover.hidden = true;
+    // The highlight has pointer-events: none, so it is not in the way of the
+    // hit test and does not have to be hidden for one. Hiding it here cost a
+    // style write and a recalculation on every single mouse move.
     let n = document.elementFromPoint(x, y);
     if (!n || inHost(n) || n === document.documentElement || n === document.body) return null;
     while (n.parentElement && n.parentElement !== document.body && /^(span|small|i|b|strong|em|svg|path|li)$/i.test(n.tagName) && !/^(div|section|article)$/i.test(n.parentElement.tagName)) n = n.parentElement;
     return n;
   }
+  /**
+   * The pointer moves far more often than the screen is drawn, and what the
+   * highlight does is a drawing. So a move records where the pointer is and
+   * asks for one frame; the frame does the work, once, for wherever the
+   * pointer ended up.
+   *
+   * Inside that frame there is exactly one hit test and one box read, and both
+   * are skipped when the pointer is still over the element it was over last
+   * time and nothing has scrolled — which, moving across a paragraph, is most
+   * frames. On a three-thousand-node page this was three layout reads and a
+   * style write per mouse move, and a mouse move is not rare.
+   */
+  let pointer = null, framed = 0, lastNode = null, lastAt = "";
   function onMove(e) {
     if (orphaned()) return;
     if (!root || !review || card || inHost(e.target)) { if (ui.hover) ui.hover.hidden = true; return; }
-    // A page can set its zoom at any moment; the pointer is the one thing that
-    // is always moving, so it is where the overlay notices.
+    pointer = { x: e.clientX, y: e.clientY };
+    if (!framed) framed = requestAnimationFrame(paintHover);
+  }
+
+  function paintHover() {
+    framed = 0;
+    if (!pointer || !root || !review || card) return;
+    // No zoom read here: it is watched rather than asked for, because asking
+    // is a style recalculation of the whole page.
     holdScale();
-    const n = pick(e.clientX, e.clientY);
+    const n = pick(pointer.x, pointer.y);
     if (!n) return;
     const r = n.getBoundingClientRect();
-    if (ui.hover.hidden) {
-      ui.hover.hidden = false;
-      ui.hover.classList.add("jump");
-      requestAnimationFrame(() => ui.hover.classList.remove("jump"));
-    }
+    const at = `${n === lastNode}|${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
+    if (!ui.hover.hidden && at === lastAt) return; // nothing has moved
+    lastNode = n; lastAt = at;
+    // Put it where it goes *before* showing it. A highlight coming back after
+    // being away must not fly in from the last thing it was on, and moving it
+    // while it is not being rendered is what makes that free — it used to need
+    // a class that turned the transition off and a frame later to turn it back
+    // on, which is a frame where the class could be read as the answer.
+    const wasHidden = ui.hover.hidden;
     ui.hover.style.left = r.left + scrollX - 2 + "px"; ui.hover.style.top = r.top + scrollY - 2 + "px";
     ui.hover.style.width = r.width + 4 + "px"; ui.hover.style.height = r.height + 4 + "px";
+    if (wasHidden) ui.hover.hidden = false;
     ui.hover.classList.toggle("low", r.top < 30);
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
   }
@@ -2664,139 +2060,6 @@
       meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: viewportLabel() },
     });
   }
-  // What an element can be named by, in the order they are trusted: an id
-  // first, then whatever a test or a screen reader is given to find it with.
-  const STABLE = ["data-testid", "data-test-id", "data-test", "data-qa", "aria-label", "name"];
-
-  /** `tag[attr="value"]`, with the value quoted so a quote inside cannot end it. */
-  const attrSel = (tag, a, v) => `${tag}[${a}="${String(v).replace(/["\\]/g, "\\$&")}"]`;
-
-  /**
-   * A selector that finds this element again on the next load — and finds only
-   * it. A device-preview page shows the same screen five times over, so a path
-   * that stops as soon as it looks specific enough matches all five copies and
-   * the marker goes to whichever one comes first in the document. The walk
-   * carries on up until exactly one element in the document answers.
-   *
-   * It stops at anything without a parent: an element that is not inside the
-   * body — a sibling of it, or a subtree that has been moved — walks up to
-   * <html>, whose parentElement is null, and reading its parent's children is
-   * what used to throw and swallow the click with it.
-   */
-  function selectorFor(n, doc = document) {
-    const one = (sel) => { try { return doc.querySelectorAll(sel).length === 1; } catch { return false; } };
-    // What names this node on its own — but only when it is the only one
-    // wearing it. Five copies of a screen have five of each data-testid.
-    const named = (node) => {
-      const tag = node.tagName?.toLowerCase();
-      if (!tag) return null;
-      if (node.id && one("#" + CSS.escape(node.id))) return "#" + CSS.escape(node.id);
-      for (const a of STABLE) {
-        const v = node.getAttribute?.(a);
-        if (v && one(attrSel(tag, a, v))) return attrSel(tag, a, v);
-      }
-      return null;
-    };
-    const own = named(n);
-    if (own) return own;
-
-    // Two passes up the tree. nth-of-type is the readable one; a full
-    // nth-child path is the one that cannot fail to tell two copies apart.
-    let best = "";
-    for (const everyStep of [false, true]) {
-      const parts = [];
-      let node = n;
-      while (node?.parentElement && node !== doc.documentElement && parts.length < 12) {
-        // A named ancestor ends the walk: everything under it is spelled out.
-        const anchor = node === n ? null : named(node);
-        if (anchor) { parts.unshift(anchor); best = parts.join(" > "); if (one(best)) return best; break; }
-        let part = node.tagName.toLowerCase();
-        const sibs = [...node.parentElement.children];
-        const same = sibs.filter((c) => c.tagName === node.tagName);
-        if (everyStep && sibs.length > 1) part += `:nth-child(${sibs.indexOf(node) + 1})`;
-        else if (same.length > 1) part += `:nth-of-type(${same.indexOf(node) + 1})`;
-        parts.unshift(part);
-        best = parts.join(" > ");
-        if (one(best)) return best;
-        node = node.parentElement;
-      }
-    }
-    // Nothing that picks out one element: the note keeps its coordinates and
-    // the box it was written on, and its marker will say it is approximate.
-    return best || (n.tagName ? n.tagName.toLowerCase() : "");
-  }
-
-  // The element a note was written on, by reference, for as long as this tab
-  // is the one it was written in. A selector is for finding it again after a
-  // reload; asking it again in the same session is how a marker ends up on a
-  // different copy of the same card.
-  const clicked = new Map();
-
-  /** The box the element had when the note was written, in page coordinates. */
-  function writtenRect(it) {
-    if (!it.abs_w && !it.abs_h) return null;
-    return {
-      left: it.abs_x - it.abs_w * (it.rel_x ?? 0.5), top: it.abs_y - it.abs_h * (it.rel_y ?? 0.5),
-      w: it.abs_w || 0, h: it.abs_h || 0,
-    };
-  }
-
-  /**
-   * The element a note points at. In this session that is the one that was
-   * clicked, kept by reference. After a reload the selector is asked, and on a
-   * page that repeats a screen it can still answer with several — then the one
-   * whose box is closest to the box the note recorded is the copy the reviewer
-   * was looking at. `sure` is false when nothing was found, or when several
-   * were and the note is too old to have recorded a box to choose by.
-   */
-  function nodeFor(it, doc = document) {
-    const live = clicked.get(it.id)?.deref?.();
-    if (live?.isConnected && live.ownerDocument === doc) return { node: live, sure: true };
-
-    let all = [];
-    try { all = it.selector ? [...doc.querySelectorAll(it.selector)] : []; } catch { all = []; }
-    const box = (n) => n.getBoundingClientRect();
-    all = all.filter((n) => { const r = box(n); return r.width || r.height; });
-    if (!all.length) return { node: null, sure: false };
-    if (all.length === 1) return { node: all[0], sure: true };
-
-    const want = writtenRect(it);
-    if (!want) return { node: all[0], sure: false };
-    const win = doc.defaultView || window;
-    const sx = win.scrollX || 0, sy = win.scrollY || 0;
-    const far = (n) => {
-      const r = box(n);
-      return Math.abs(r.left + sx - want.left) + Math.abs(r.top + sy - want.top)
-        + Math.abs(r.width - want.w) + Math.abs(r.height - want.h);
-    };
-    return { node: all.reduce((a, b) => (far(b) < far(a) ? b : a)), sure: true };
-  }
-  /**
-   * The element a note was written on, found by what it said rather than by
-   * where it sits. Only ever one: two elements saying the same thing is not a
-   * way to tell them apart, and putting the marker on the wrong one of them
-   * is worse than admitting the element is gone.
-   */
-  function findByText(it, doc = document) {
-    if (!it.anchorText || !it.tag) return null;
-    let hit = null;
-    for (const n of doc.getElementsByTagName(it.tag)) {
-      if (textOf(n) !== it.anchorText) continue;
-      if (hit) return null;
-      hit = n;
-    }
-    if (!hit) return null;
-    const r = hit.getBoundingClientRect();
-    return r.width || r.height ? hit : null;
-  }
-
-  // Why a marker is where it is. "selector" is the element itself; "text" is
-  // an element that says what this one said, which is a good guess and still
-  // a guess; "where" is the coordinates it was written at, and nothing more.
-  const ANCHOR_WHY = {
-    text: "Found by its wording. The selector this was written with does not match any more, so this may be a different element that says the same thing.",
-    where: "Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.",
-  };
 
   /**
    * Where a note's marker goes. `exact` is false when the element it was
@@ -3581,9 +2844,9 @@
     // Once ever, on the same flag the other one-time hints use. A mic that
     // records needs no instructions, so it says nothing.
     if (micRecords()) return;
-    chrome.storage.local.get("hints").then(({ hints = {} }) => {
+    readHints().then((hints) => {
       if (hints.dictation || !c.isConnected) return;
-      chrome.storage.local.set({ hints: { ...hints, dictation: Date.now() } });
+      rememberHint({ dictation: Date.now() });
       say();
     });
   }
@@ -4092,7 +3355,7 @@
   const touring = () => tourAt >= 0;
 
   async function startTour() {
-    const { hints = {} } = await chrome.storage.local.get("hints");
+    const hints = await readHints();
     if (hints.tour || hints.reviewOn) return;
     // A prototype is walked through, so a step can be answered on one page and
     // the next asked on another. Where it had got to is remembered, or the
@@ -4132,8 +3395,7 @@
     tourAt += 1;
     if (tourAt >= TOUR.length) return void endTour();
     paintTour();
-    chrome.storage.local.get("hints").then(({ hints = {} }) =>
-      chrome.storage.local.set({ hints: { ...hints, tourAt } }));
+    rememberHint({ tourAt });
   }
 
   /** The reviewer just did what a step was asking for, so that step is over. */
@@ -4142,16 +3404,41 @@
   async function endTour() {
     tourAt = -1;
     clearBubble();
-    const { hints = {} } = await chrome.storage.local.get("hints");
-    await chrome.storage.local.set({ hints: { ...hints, tour: Date.now(), reviewOn: Date.now() } });
+    await rememberHint({ tour: Date.now(), reviewOn: Date.now() });
+  }
+
+  /**
+   * Writes down that a one-time thing has been shown. A hint nobody can record
+   * is shown twice, which is a small annoyance; interrupting the reviewer to
+   * say so would be a larger one, so this is the one place that decides to
+   * stay quiet about it.
+   */
+  /** What has been shown before. Nothing yet, if this browser will not say. */
+  async function readHints() {
+    try {
+      const { hints = {} } = await chrome.storage.local.get("hints");
+      return hints;
+    } catch {
+      return {}; // shown again rather than never, which is the kinder failure
+    }
+  }
+
+  async function rememberHint(patch) {
+    try {
+      const { hints = {} } = await chrome.storage.local.get("hints");
+      await chrome.storage.local.set({ hints: { ...hints, ...patch } });
+      return true;
+    } catch {
+      return false; // shown again next time, and nothing else is the worse for it
+    }
   }
 
   async function hintOnce(id, body) {
     // One bubble at a time: a hint over a step is two voices at once.
     if (touring()) return;
-    const { hints = {} } = await chrome.storage.local.get("hints");
+    const hints = await readHints();
     if (hints[id]) return;
-    await chrome.storage.local.set({ hints: { ...hints, [id]: Date.now() } });
+    await rememberHint({ [id]: Date.now() });
     const b = showBubble({ ...body, anchor: ui.bar });
     setTimeout(() => { if (bubble === b) clearBubble(); }, 9000);
   }
@@ -4179,9 +3466,25 @@
    * `zoom` in the page's stylesheet is the page styling itself, not the
    * reviewer asking for everything to be bigger.
    */
+  /**
+   * Reading the zoom means asking for the root element's computed style, and
+   * that makes the browser recalculate the style of the whole document. Doing
+   * it on every frame of a hover cost 50ms of main thread a second on a page
+   * of three thousand nodes — for an answer that changes when a stylesheet
+   * changes, which is to say almost never.
+   *
+   * So it is read when something could have changed it: at mount, on a resize,
+   * and when anything touches the root element's style or class.
+   */
+  let zoomAt = null;
+  const zoomWatch = typeof MutationObserver === "function"
+    ? new MutationObserver(() => { zoomAt = null; holdScale(); })
+    : null;
+
   function holdScale() {
     if (!root) return;
-    const z = Number(getComputedStyle(document.documentElement).zoom) || 1;
+    if (zoomAt === null) zoomAt = Number(getComputedStyle(document.documentElement).zoom) || 1;
+    const z = zoomAt;
     // "initial" is what `all: initial` left on the host, and it means 1 — so
     // compare the numbers rather than the strings, or this would rewrite the
     // style on every mouse move for the whole life of the page.
@@ -4189,7 +3492,7 @@
     if ((Number(root.host.style.zoom) || 1) !== undo) root.host.style.zoom = undo === 1 ? "1" : String(undo);
   }
 
-  function render() { if (orphaned()) return; holdScale(); renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  function render() { if (orphaned()) return; zoomAt = null; holdScale(); renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
    * pointer never reaches BMQ while it is over an iframe: no highlight, no
