@@ -134,3 +134,20 @@ test("a repaint behind the preview leaves what is open over it alone", async ({ 
   await expect(cards(page)).toHaveCount(1);
   await expect(host(page).locator(".card.detail:not(.preview-all .card.detail)")).toHaveCount(1);
 });
+
+test("the page's own markers are put away while the preview is up", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "One");
+  await write(page, "#pricing-copy", "Two");
+  await expect(host(page).locator(".marker")).toHaveCount(2);
+
+  // They belong to the page, and the page is not what is on screen: drawn
+  // over the preview they land on whichever card happens to be at those
+  // pixels, reading as that card's number.
+  await host(page).locator('.panel [data-act="preview"]').click();
+  await expect(host(page).locator(".marker")).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(host(page).locator(".marker")).toHaveCount(2);
+});

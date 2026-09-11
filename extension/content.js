@@ -3905,6 +3905,7 @@
     if (card?.dirty?.()) return nudge(card);
     closeCard();
     drawPreview(rows || notes.map((it, i) => ({ it, n: i + 1 })));
+    renderMarkers(); // the page's own markers have nothing to sit on now
   }
 
   /**
@@ -3962,8 +3963,11 @@
     const had = !!preview;
     preview?.remove();
     preview = null;
-    // Back to the button that opened it, which is where the reviewer was.
-    if (had) $('[data-act="preview"]', ui.panel || root)?.focus({ preventScroll: true });
+    if (had) {
+      render(); // the page's own markers come back with the page
+      // Back to the button that opened it, which is where the reviewer was.
+      $('[data-act="preview"]', ui.panel || root)?.focus({ preventScroll: true });
+    }
     return had;
   }
 
@@ -4609,8 +4613,10 @@
   function renderMarkers() {
     if (!root) return;
     // While the wall is up, a note's marker belongs on the device it was
-    // written on, not on the page underneath it.
-    if (wall || marksOff) {
+    // written on, not on the page underneath it — and while the preview is up
+    // there is no page to see: markers drawn over its cards landed on whatever
+    // happened to be at those pixels.
+    if (wall || preview || marksOff) {
       $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
       return;
     }

@@ -552,8 +552,11 @@
     .preview-all { position: fixed; inset: 0 var(--bmq-panel, 0px) 0 0; z-index: 2147482901; background: #22241f; color: #f4f4f4;
       display: flex; flex-direction: column; animation: bmq-fade var(--bmq-slow) var(--bmq-ease) both; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
-    .preview-list { flex: 1 1 auto; overflow: auto; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start;
-      gap: 22px; padding: 22px 22px 96px; }
+    /* A grid rather than a wrapping row: the cards are different heights, and
+       flex-wrap staircases them — #3 under #1 with a hole beside it. Rows
+       keep the reading order, left to right from #1. */
+    .preview-list { flex: 1 1 auto; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, 372px);
+      justify-content: center; align-items: start; gap: 22px; padding: 22px 22px 96px; }
     /* No coordinates, no layer of its own, and no shadow to lift it off a page
        that is not behind it. Twelve cards arriving at once is a flicker, not an
        arrival: the screen itself is what appears. */
