@@ -58,7 +58,10 @@ export const test = base.extend({
     await use(async (file, { query = "", sync = {}, local = {} } = {}) => {
       await seed({ sync, local });
       const page = context.pages()[0] ?? (await context.newPage());
-      await page.goto(`${fake.url}/demo/brutal/${file}${query}`);
+      // "../index.html" reaches the plain demo page, which several of these
+      // tests want: what is hostile is the input, not the page.
+      const path = file.startsWith("../") ? file.slice(3) : `brutal/${file}`;
+      await page.goto(`${fake.url}/demo/${path}${query}`);
       await page.locator("#bmq-host .bar").waitFor();
       return page;
     });
