@@ -175,3 +175,58 @@ test("with reduced motion, nothing moves", async ({ demo, seed, context }) => {
   expect(still.bar).toBe("none");
   expect(still.card).toBe("none");
 });
+
+test("every icon the overlay asks for is a file that is there", async ({ demo, seed }) => {
+  // A mask whose file is missing is not an error anywhere: the element is
+  // laid out, the mask resolves to nothing, and the button comes out blank.
+  // The open eye shipped that way — the file was never committed — and the
+  // whole suite passed over it.
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await host(page).locator(".panel .note-row .open").click();
+  await expect(host(page).locator(".card.detail")).toBeVisible();
+
+  /** Every url() in a --glyph or --art on screen right now. */
+  const gather = () =>
+    page.evaluate(() => {
+      const root = document.getElementById("bmq-host").shadowRoot;
+      const out = new Set();
+      for (const n of root.querySelectorAll("*")) {
+        const s = getComputedStyle(n);
+        for (const prop of ["--glyph", "--art"]) {
+          const m = /url\(["']?([^"')]+)["']?\)/.exec(s.getPropertyValue(prop));
+          if (m) out.add(m[1]);
+        }
+      }
+      return [...out];
+    });
+
+  const urls = new Set(await gather());
+  // The eye has two faces, and only one of them is on screen at a time.
+  await host(page).locator('.panel [data-act="marks"]').click();
+  for (const u of await gather()) urls.add(u);
+  await host(page).locator('.panel [data-act="marks"]').click();
+  await openSettings(page);
+  for (const u of await gather()) urls.add(u);
+
+  expect(urls.size, "no icons were found at all").toBeGreaterThan(8);
+  const missing = await page.evaluate(
+    async (list) =>
+      (
+        await Promise.all(
+          list.map(async (u) => {
+            try {
+              const r = await fetch(u);
+              const text = await r.text();
+              return r.ok && text.includes("<svg") ? null : `${u} → ${r.status}`;
+            } catch (err) {
+              return `${u} → ${err.message}`;
+            }
+          }),
+        )
+      ).filter(Boolean),
+    [...urls],
+  );
+  expect(missing, `icons that are asked for and are not there:\n${missing.join("\n")}`).toEqual([]);
+});
