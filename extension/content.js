@@ -1,23 +1,30 @@
 // Annot content script. Sleeps until this origin is switched on from the popup.
 (() => {
-  if (window.__bmq) return;
-  window.__bmq = true;
+  if (window.__annot) return;
+  window.__annot = true;
 
   // Reloading the extension gives the next injection a fresh isolated world,
   // so the guard above does not see the previous run — but that run's overlay
   // is still in the page, and its capturing click handler is still eating the
   // page's clicks. The DOM is shared across worlds, so a claim event on it is
   // how a new instance tells any older one to stand down.
-  const CLAIM = "bmq:claim";
+  const CLAIM = "annot:claim";
+  // An overlay left in the page by the build before the rename answers to the
+  // old name and calls itself #bmq-host. Both are said and both are swept, so
+  // updating the extension under an open page still leaves one bar.
+  const WAS_CLAIM = "bmq:claim";
+  const HOSTS = "#annot-host, #bmq-host";
   let claiming = false;
   // The page shares this document, so it can dispatch this event too — and
   // standing Annot down used to be one line of page script. The token lives in
   // extension storage, which the page cannot read.
   let claimToken = null;
-  document.addEventListener(CLAIM, (e) => {
+  const stand = (e) => {
     if (claiming || !claimToken || e.detail !== claimToken) return;
     unmount();
-  });
+  };
+  document.addEventListener(CLAIM, stand);
+  document.addEventListener(WAS_CLAIM, stand);
 
   /** Switches review off for this site, the same as pressing the toolbar icon. */
   async function stopReview() {
@@ -30,18 +37,19 @@
   /** Reads (or mints) the token, then tells any older instance to stand down. */
   async function claim() {
     try {
-      const { bmqClaim } = await chrome.storage.local.get("bmqClaim");
-      claimToken = bmqClaim || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-      if (!bmqClaim) await chrome.storage.local.set({ bmqClaim: claimToken });
+      const { annotClaim } = await chrome.storage.local.get("annotClaim");
+      claimToken = annotClaim || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      if (!annotClaim) await chrome.storage.local.set({ annotClaim: claimToken });
     } catch {
       // Storage is gone (the extension was reloaded): sweeping still works.
       claimToken = null;
     }
     claiming = true;
-    if (claimToken) document.dispatchEvent(new CustomEvent(CLAIM, { detail: claimToken }));
+    if (claimToken)
+      for (const name of [CLAIM, WAS_CLAIM]) document.dispatchEvent(new CustomEvent(name, { detail: claimToken }));
     claiming = false;
     // And sweep up after any instance that died without unmounting.
-    document.querySelectorAll("#bmq-host").forEach((n) => n.remove());
+    document.querySelectorAll(HOSTS).forEach((n) => n.remove());
   }
 
   const DEFAULT_LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
@@ -431,13 +439,13 @@
   const liveStatus = new Map();
 
   // The stylesheet is styles.js, loaded before this file.
-  const css = BMQStyles;
+  const css = AnnotStyles;
 
   /** The reviewer's picture if they uploaded one, otherwise the generated one. */
   const avatarFor = (name, uploaded) =>
     safeShot(uploaded)
       ? `<img src="${esc(safeShot(uploaded))}" alt="${esc(name || "Reviewer")}" width="100" height="100">`
-      : BMQAvatar.avatarSvg(name);
+      : AnnotAvatar.avatarSvg(name);
   const myAvatar = () => avatarFor(me?.name || "", me?.avatar);
 
   const el = (tag, cls, html) => {
@@ -603,15 +611,15 @@
     // Annot's own text is English wherever the page's is not; if the overlay is
     // ever translated, it follows the reviewer's locale, never the page's.
     const host = el("div");
-    host.id = "bmq-host";
+    host.id = "annot-host";
     host.style.cssText =
       "all:initial;direction:ltr;unicode-bidi:isolate;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
     // Closed in production so the page cannot reach into the overlay. The
-    // bmqDebug flag opens it, which is how the Playwright suite drives the UI.
+    // annotDebug flag opens it, which is how the Playwright suite drives the UI.
     loadFont();
-    const { bmqDebug } = await chrome.storage.local.get("bmqDebug");
-    root = host.attachShadow({ mode: bmqDebug ? "open" : "closed" });
+    const { annotDebug } = await chrome.storage.local.get("annotDebug");
+    root = host.attachShadow({ mode: annotDebug ? "open" : "closed" });
     root.appendChild(Object.assign(el("style"), { textContent: css }));
     ui.layer = el("div", "layer");
     ui.hover = el("div", "hover", `<span class="tag"></span>`);
@@ -621,7 +629,7 @@
     root.addEventListener(
       "click",
       (e) => {
-        if (!e.bmqRelayed) clickLanded = clickSeq;
+        if (!e.annotRelayed) clickLanded = clickSeq;
       },
       true,
     );
@@ -639,9 +647,9 @@
     // Text metrics settle once the face is in, and the plates resize with them.
     document.fonts?.ready?.then(placeBar).catch(() => {});
     startTour();
-    // Anything else calling itself #bmq-host is from an instance that did not
+    // Anything else calling itself #annot-host is from an instance that did not
     // get to clean up. Ours is the one we just made.
-    document.querySelectorAll("#bmq-host").forEach((n) => {
+    document.querySelectorAll(HOSTS).forEach((n) => {
       if (n !== root?.host) n.remove();
     });
   }
@@ -690,7 +698,7 @@
     // clear of it — the bar, a note card, a coach bubble and a toast. Two of
     // those are CSS, so the measurement is published as a custom property
     // rather than written down again in each of them.
-    root.host.style.setProperty("--bmq-panel", `${wide}px`);
+    root.host.style.setProperty("--annot-panel", `${wide}px`);
     const free = innerWidth - wide;
     // 120 still holds the switch and an icon; below that there is nothing
     // useful to draw, and being on screen beats being complete.
@@ -916,7 +924,7 @@
     wall = null;
     ui.hover?.classList.remove("fixed");
     if (ui.hover) ui.hover.hidden = true;
-    document.documentElement.classList.remove("bmq-walled");
+    document.documentElement.classList.remove("annot-walled");
     if (had) render(); // the page's own markers come back with the page
   }
 
@@ -958,7 +966,7 @@
       ).join("")}</div>`,
     );
     root.appendChild(wall);
-    document.documentElement.classList.add("bmq-walled");
+    document.documentElement.classList.add("annot-walled");
 
     const zoomTo = (value) => {
       // Fit what is on the wall: singling out an iPad should not go on
@@ -1241,7 +1249,7 @@
     for (const { name, range } of SUBSETS) {
       try {
         const face = new FontFace(
-          "BMQ Inter",
+          "Annot Inter",
           `url(${chrome.runtime.getURL(`fonts/inter-${name}.woff2`)}) format("woff2")`,
           {
             weight: "400 700",
@@ -1481,7 +1489,7 @@
     box.tabIndex = -1;
     const heading = $("h2", box);
     if (heading) {
-      heading.id = heading.id || `bmq-dlg-${++dialogs}`;
+      heading.id = heading.id || `annot-dlg-${++dialogs}`;
       box.setAttribute("aria-labelledby", heading.id);
     }
 
@@ -1543,7 +1551,7 @@
       `<form class="box">
       <h2>Who is reviewing?</h2>
       <p class="lede">Your name goes on every note, so the team knows who raised it.</p>
-      <div class="preview"><span class="av" id="avPreview">${BMQAvatar.avatarSvg("")}</span><span id="avName">Your avatar</span></div>
+      <div class="preview"><span class="av" id="avPreview">${AnnotAvatar.avatarSvg("")}</span><span id="avName">Your avatar</span></div>
       <label for="who">Your name</label>
       <input type="text" id="who" placeholder="Your name" autocomplete="name" maxlength="80">
       <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
@@ -1562,7 +1570,7 @@
       const name = input.value.trim();
       start.disabled = !name;
       // Everyone gets an avatar, drawn from the name as it is typed.
-      preview.innerHTML = BMQAvatar.avatarSvg(name);
+      preview.innerHTML = AnnotAvatar.avatarSvg(name);
       previewName.textContent = name || "Your avatar";
     });
 
@@ -1835,7 +1843,7 @@
     const name = $("#setName", m);
     const fail = $("#profileErr", m);
     name.addEventListener("input", () => {
-      if (!me?.avatar) $("#setAv", m).innerHTML = BMQAvatar.avatarSvg(name.value.trim());
+      if (!me?.avatar) $("#setAv", m).innerHTML = AnnotAvatar.avatarSvg(name.value.trim());
     });
     name.addEventListener("change", async () => {
       const value = name.value.trim();
@@ -2407,7 +2415,7 @@
       : name;
   };
   // Anchoring is anchor.js, loaded before this file.
-  const { textOf, selectorFor, clicked, nodeFor, findByText, ANCHOR_WHY } = BMQAnchor;
+  const { textOf, selectorFor, clicked, nodeFor, findByText, ANCHOR_WHY } = AnnotAnchor;
   function pick(x, y) {
     // The highlight has pointer-events: none, so it is not in the way of the
     // hit test and does not have to be hidden for one. Hiding it here cost a
@@ -2501,7 +2509,7 @@
     // closes the device dropdown, say — is not a click that went missing. It
     // did its job on the way past, and sending it on again would press
     // whatever the thing it closed was covering.
-    if (e.bmqRelayed || consumed) return;
+    if (e.annotRelayed || consumed) return;
     const seq = ++clickSeq;
     // What was under the pointer when the press happened, read now. A handler
     // in the capture phase can take its own element away — closing a dropdown
@@ -2525,7 +2533,7 @@
         clientY: e.clientY,
         button: e.button,
       });
-      again.bmqRelayed = true;
+      again.annotRelayed = true;
       // A synthetic click carries out no default action, so a field it landed
       // in has to be focused by hand or there would be nowhere to type.
       if (at.matches("input, textarea, select, [contenteditable]")) at.focus({ preventScroll: true });
@@ -4551,8 +4559,8 @@
     if (wall) return; // the page, embeds and all, is behind the wall
     for (const f of document.querySelectorAll("iframe")) {
       frameWatch?.observe(f); // observing the same element twice is a no-op
-      if (!f.dataset.bmqWatched) {
-        f.dataset.bmqWatched = "1";
+      if (!f.dataset.annotWatched) {
+        f.dataset.annotWatched = "1";
         f.addEventListener("load", () => renderFrames());
       }
       const r = f.getBoundingClientRect();
@@ -5469,7 +5477,7 @@
    */
   function reportHtml(rows) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Inter",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#696969;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--annot-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--annot-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--annot-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#696969;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
 <h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === notes.length ? `${notes.length} notes` : `${rows.length} of ${notes.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
 ${reportBody(rows)}

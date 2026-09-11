@@ -1,4 +1,4 @@
-// Every user-visible string BMQ can say, and where it says it.
+// Every user-visible string Annot can say, and where it says it.
 //
 // There is no string table — the copy is written where it is shown, which is
 // what keeps it honest about its context — so this reads it back out. Run it

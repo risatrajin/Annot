@@ -5,7 +5,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /** The preview page: five phones, identical markup, one colour each. */
 async function preview(page, fake) {
@@ -222,7 +222,7 @@ test("a note with nothing to tell the copies apart says it is a guess", async ({
   await page.reload();
   await host(page).locator(".bar").waitFor();
 
-  // No box on the note, ten answers to the selector: BMQ places it where it
+  // No box on the note, ten answers to the selector: Annot places it where it
   // was written and marks it approximate rather than picking one at random.
   await expect(host(page).locator(".marker")).toHaveClass(/approx/);
   const mark = await markerAt(page);

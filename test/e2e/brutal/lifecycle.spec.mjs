@@ -79,10 +79,10 @@ reloading.describe("reloaded out from under an open page", () => {
       await expect(host(page).locator(".bar")).toHaveCount(0);
 
       // The page is left as it was found: the hover, the markers and the bar are
-      // all gone, and nothing of BMQ's is still on it.
-      await expect(page.locator("#bmq-host")).toHaveCount(0);
+      // all gone, and nothing of Annot's is still on it.
+      await expect(page.locator("#annot-host")).toHaveCount(0);
       await page.mouse.move(300, 250);
-      await expect(page.locator("#bmq-host")).toHaveCount(0);
+      await expect(page.locator("#annot-host")).toHaveCount(0);
       // The composer that was open is not saved, and was never claimed to be.
       expect(said.some((line) => /saved|added/i.test(line))).toBe(false);
 

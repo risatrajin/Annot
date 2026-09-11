@@ -3,13 +3,13 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 test("the same name always draws the same avatar, a different one does not", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   // Settings is where the reviewer's own avatar is shown; the bar carries none.
-  const av = page.locator("#bmq-host #setAv svg");
+  const av = page.locator("#annot-host #setAv svg");
   await openSettings(page);
   await expect(av).toHaveAttribute("aria-label", "Test Reviewer");
   const first = await av.innerHTML();
@@ -19,8 +19,8 @@ test("the same name always draws the same avatar, a different one does not", asy
   // The field saves when it is left; there is no Save button, and the avatar
   // beside it redraws as the name is typed.
   const rename = async (name) => {
-    await page.locator("#bmq-host #setName").fill(name);
-    await page.locator("#bmq-host #setName").blur();
+    await page.locator("#annot-host #setName").fill(name);
+    await page.locator("#annot-host #setName").blur();
     await expect(av).toHaveAttribute("aria-label", name);
   };
 
@@ -99,10 +99,10 @@ test("avatars are duotone in the design system's colours, and still", async ({ d
   await seed();
   const page = await demo();
   await openSettings(page);
-  await expect(page.locator("#bmq-host #setAv svg")).toBeVisible();
+  await expect(page.locator("#annot-host #setAv svg")).toBeVisible();
 
   const drawn = await page.evaluate(() => {
-    const svg = document.getElementById("bmq-host").shadowRoot.querySelector("#setAv svg");
+    const svg = document.getElementById("annot-host").shadowRoot.querySelector("#setAv svg");
     return {
       ground: svg.querySelector("rect").getAttribute("fill"),
       strokes: [...svg.querySelectorAll("path[stroke]")].map((p) => p.getAttribute("stroke")),

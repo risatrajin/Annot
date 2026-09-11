@@ -3,7 +3,7 @@
 
 import { test, expect, sendNow } from "../fixtures.mjs";
 
-const host = (page) => page.locator("#bmq-host");
+const host = (page) => page.locator("#annot-host");
 
 let added = 0;
 async function addNote(page, target, title) {
@@ -126,7 +126,7 @@ test("a subtask created before the tab lost the answer is not created twice", as
     await chrome.storage.local.set({ [key]: notes });
   }, fake.url);
   await page.reload();
-  await page.locator("#bmq-host .bar").waitFor();
+  await page.locator("#annot-host .bar").waitFor();
   await host(page).locator('.bar [data-act="feedback"]').click();
   await expect(host(page).locator('.panel [data-act="send"]')).toHaveText("Send 1 to Asana");
 
@@ -170,7 +170,7 @@ test("attachments are paced apart", async ({ demo, seed, fake }) => {
 test("a subtask created before the rename is not created a second time", async ({ demo, seed, fake, worker }) => {
   await seed();
   const page = await demo();
-  await addNote(page, '[data-testid="hero-heading"]', "Sent by a build that called itself BMQ");
+  await addNote(page, '[data-testid="hero-heading"]', "Sent by a build that called itself Annot");
   const saved = await worker.evaluate(() =>
     chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))] || []),
   );

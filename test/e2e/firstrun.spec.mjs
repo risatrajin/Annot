@@ -2,13 +2,13 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 test("the first review asks who is reviewing, and saves it", async ({ context, fake, seed, worker }) => {
   await seed({ replace: true, sync: {} });
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(fake.demoUrl);
-  await page.locator("#bmq-host .modal").waitFor();
+  await page.locator("#annot-host .modal").waitFor();
 
   const modal = host(page).locator(".modal");
   await expect(modal.locator("h2")).toHaveText("Who is reviewing?");

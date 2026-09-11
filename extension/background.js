@@ -8,7 +8,7 @@
 import { ADAPTERS, CATALOG, adapterFor } from "./destinations/index.js";
 import { rewrite, transcribe, providerList } from "./writing.js";
 
-// --- bmq:config --- (test builds merge an override in here; see test/build.mjs)
+// --- annot:config --- (test builds merge an override in here; see test/build.mjs)
 const CONFIG = {
   // Retries and pacing apply to every destination.
   retries: 4,
@@ -49,7 +49,7 @@ const CONFIG = {
     },
   },
 };
-// --- bmq:config:end ---
+// --- annot:config:end ---
 
 // There is no popup: everything it used to hold is in the panel's Settings,
 // so that is where the copy sends anyone who has to fix something.

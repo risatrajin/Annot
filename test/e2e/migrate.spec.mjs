@@ -1,11 +1,11 @@
-// Notes and settings written by every earlier BMQ still have to load. Storage
+// Notes and settings written by every earlier Annot still have to load. Storage
 // is the reviewer's own and nothing migrates it for them in bulk — a note
 // written in August is opened in September by whatever ships that month, so
 // each shape this project has ever written is seeded here and walked.
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /**
  * The note as each build wrote it, oldest first. Only the fields that build

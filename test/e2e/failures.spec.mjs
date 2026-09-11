@@ -2,7 +2,7 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 test("a refused screenshot is said out loud, and the note says it too", async ({ demo, seed, worker }) => {
   await seed();

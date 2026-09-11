@@ -4,7 +4,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 const cards = (p) => host(p).locator(".preview-all .card.detail");
 
 async function write(page, target, title) {

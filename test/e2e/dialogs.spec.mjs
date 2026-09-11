@@ -3,10 +3,10 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 const focused = (page) =>
   page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     const n = r.activeElement;
     return n ? n.id || n.getAttribute("data-act") || n.className : "outside the overlay";
   });
@@ -110,7 +110,7 @@ test("the report tab explains itself when there is no report", async ({ context,
 
   await expect(page.locator("h1")).toHaveText("No report waiting");
   await expect(page.locator("main")).toContainText("Report with screenshots (PDF)");
-  // Styled like BMQ, not like a default browser page.
+  // Styled like Annot, not like a default browser page.
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(232, 235, 230)");
 });
 
@@ -148,7 +148,7 @@ test("the first run is the one card the gear cannot push aside", async ({ contex
   // first, and nothing replaces that card.
   await page
     .evaluate(() => {
-      const r = document.getElementById("bmq-host").shadowRoot;
+      const r = document.getElementById("annot-host").shadowRoot;
       return r.querySelector(".modal").dataset.kind;
     })
     .then((kind) => expect(kind).toBe("first-run"));

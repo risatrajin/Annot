@@ -5,7 +5,7 @@
 
 import { test, expect, PAT } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 test("the panel: empty, narrowed to nothing, and done", async ({ demo, seed }) => {
   await seed();

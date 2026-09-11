@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 
 const styles = await readFile("extension/styles.js", "utf8");
 // Only what is inside the template literal: the wrapper around it mentions
-// `root.BMQStyles`, and a dotted name is what this looks for.
+// `root.AnnotStyles`, and a dotted name is what this looks for.
 const css = styles.slice(styles.indexOf("const css = `"), styles.lastIndexOf("`;"));
 const rest = await readFile("extension/content.js", "utf8");
 

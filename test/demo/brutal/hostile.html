@@ -27,8 +27,8 @@
   <div class="block" id="h-under" data-testid="h-under">Under the full-screen veil</div>
   <div id="veil"></div>
   <script>
-    // Its own open shadow DOM component. BMQ's own root is closed; this one is
-    // not, and the page's is not BMQ's to reach into either way.
+    // Its own open shadow DOM component. Annot's own root is closed; this one is
+    // not, and the page's is not Annot's to reach into either way.
     class XWidget extends HTMLElement {
       connectedCallback() {
         const root = this.attachShadow({ mode: "open" });

@@ -4,7 +4,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 async function openWall(page) {
   // Mobile is the wall: one press, every screen.
@@ -80,7 +80,7 @@ test("a page that refuses to be framed says so in every cell", async ({ context,
   const page = context.pages()[0] ?? (await context.newPage());
   // Served with X-Frame-Options: DENY, the way plenty of real sites are.
   await page.goto(`${fake.demoUrl}?noframe=1`);
-  await page.locator("#bmq-host .bar").waitFor();
+  await page.locator("#annot-host .bar").waitFor();
 
   const wall = await openWall(page);
   const blocked = wall.locator(".blocked:visible");
@@ -93,10 +93,10 @@ test("the bar stays in front of the wall, and the panel still opens", async ({ d
   const page = await demo();
   await openWall(page);
 
-  // The wall is a view, not a takeover: BMQ's own furniture stays on top.
+  // The wall is a view, not a takeover: Annot's own furniture stays on top.
   await expect(host(page).locator(".bar")).toBeVisible();
   const onBar = await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     const c = r.querySelector('.bar [data-act="feedback"]').getBoundingClientRect();
     const top = r.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
     return top?.closest('[data-act="feedback"]') ? "the label" : "covered by " + (top?.className || top?.tagName);
@@ -244,7 +244,7 @@ test("a device arriving on the wall is animated, and so is one leaving", async (
   // as it happens rather than looked for afterwards.
   const watch = (id) =>
     page.evaluate((deviceId) => {
-      const r = document.getElementById("bmq-host").shadowRoot;
+      const r = document.getElementById("annot-host").shadowRoot;
       const dev = r.querySelector(`.wall .dev[data-id="${deviceId}"]`);
       window.__seen = [];
       new MutationObserver(() => window.__seen.push(dev.className)).observe(dev, {
@@ -263,7 +263,7 @@ test("a device arriving on the wall is animated, and so is one leaving", async (
   await picks.locator('.size[data-id="se"]').click();
   await expect(wall.locator('.dev[data-id="se"]')).toBeVisible();
   expect(await seen()).toContain("coming");
-  expect(await wall.locator('.dev[data-id="se"]').evaluate((n) => getComputedStyle(n).animationName)).toBe("bmq-pop");
+  expect(await wall.locator('.dev[data-id="se"]').evaluate((n) => getComputedStyle(n).animationName)).toBe("annot-pop");
 });
 
 test("a note's marker stays on the device it was written on", async ({ demo, seed }) => {
@@ -473,7 +473,7 @@ async function wallOverRepeats(seed, demo, fake) {
   const page = await demo();
   await page.goto(`${fake.url}/demo/repeats.html`);
   await host(page).locator(".bar").waitFor();
-  await page.locator('#bmq-host .bar [data-act="mobile"]').click();
+  await page.locator('#annot-host .bar [data-act="mobile"]').click();
   await expect(host(page).locator(".wall")).toBeVisible();
   await expect(host(page).locator(".wall .dev:not([hidden])")).toHaveCount(5);
   await page.waitForTimeout(1200);

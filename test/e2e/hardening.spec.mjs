@@ -3,7 +3,7 @@
 
 import { test, expect, sendNow } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 const NASTY = 'x"><img src=x onerror="document.title=\'PWNED\'">';
 
 test("a label is text, never markup", async ({ demo, seed }) => {
@@ -62,7 +62,7 @@ test("a label does not borrow another label's picture, or any class", async ({ d
   expect(await rows.evaluateAll((n) => n.map((x) => x.className))).toEqual(["opt", "opt", "opt"]);
 });
 
-test("the report only carries pictures BMQ made", async ({ demo, seed, worker, fake }) => {
+test("the report only carries pictures Annot made", async ({ demo, seed, worker, fake }) => {
   await seed({
     local: {
       [`notes:${fake.url}`]: [
@@ -106,7 +106,7 @@ test("the report only carries pictures BMQ made", async ({ demo, seed, worker, f
   expect(await report.title()).toContain("Prototype review");
 });
 
-test("links out of BMQ do not hand over the tab", async ({ demo, seed, fake }) => {
+test("links out of Annot do not hand over the tab", async ({ demo, seed, fake }) => {
   await seed();
   const page = await demo();
   await page.locator('[data-testid="hero-heading"]').click();
@@ -125,7 +125,7 @@ test("links out of BMQ do not hand over the tab", async ({ demo, seed, fake }) =
   await expect(host(page).locator(".frame .lab a")).toHaveAttribute("rel", "noopener noreferrer");
 });
 
-test("a frame that points somewhere BMQ will not follow gets no link", async ({ demo, seed }) => {
+test("a frame that points somewhere Annot will not follow gets no link", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await page.evaluate(() => {

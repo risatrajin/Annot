@@ -28,11 +28,11 @@ export default [
         ...overlay,
         // What the extension's own files hand each other through the isolated
         // world, and what the test build merges into background.js.
-        BMQLoopsDefinition: "readonly",
-        BMQAvatar: "readonly",
-        BMQStyles: "readonly",
-        BMQAnchor: "readonly",
-        BMQDictation: "readonly",
+        AnnotLoopsDefinition: "readonly",
+        AnnotAvatar: "readonly",
+        AnnotStyles: "readonly",
+        AnnotAnchor: "readonly",
+        AnnotDictation: "readonly",
         CONFIG: "readonly",
       },
     },

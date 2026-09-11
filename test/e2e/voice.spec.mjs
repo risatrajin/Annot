@@ -1,10 +1,10 @@
-// Dictation. BMQ runs no recogniser and asks for no microphone: the mic under
+// Dictation. Annot runs no recogniser and asks for no microphone: the mic under
 // a note is a signpost to the machine's own dictation, and what that types
 // arrives as ordinary input events — which is what these tests simulate.
 
 import { test, expect, AI_KEY, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /** Opens a composer on the demo page's heading. */
 async function compose(page) {
@@ -25,7 +25,7 @@ async function compose(page) {
 const SETTLED = { sync: { prefs: { speech: { shortcut: "fn" } } }, local: { hints: { dictation: 1 } } };
 
 /**
- * A reviewer who has given BMQ a key that can hear. One key buys Tidy,
+ * A reviewer who has given Annot a key that can hear. One key buys Tidy,
  * Summarize and the mic — so with this the mic is a recorder, not a signpost.
  */
 const WITH_KEY = { sync: { prefs: { writing: { mode: "key", provider: "openai", key: AI_KEY } } } };
@@ -144,7 +144,7 @@ test("a wrong guess can be corrected, and the line follows", async ({ demo, seed
   const page = await demo();
 
   // macOS lets the Globe key be rebound, so "press fn twice" can open the
-  // emoji picker instead. BMQ cannot read that setting; it can be told.
+  // emoji picker instead. Annot cannot read that setting; it can be told.
   const mac = await page.evaluate(() =>
     /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")),
   );
@@ -433,7 +433,7 @@ test("the microphone is asked for only where a key can turn it into words", asyn
   await seed();
   const page = await demo();
 
-  // The permission exists again, because BMQ records again — but without a key
+  // The permission exists again, because Annot records again — but without a key
   // there is nothing to record for, so nothing is ever opened.
   const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
   expect(manifest.permissions).toContain("offscreen");
@@ -450,7 +450,7 @@ test("the microphone is asked for only where a key can turn it into words", asyn
 
 // ---- with a key, the mic records ------------------------------------------
 // The path that works in every browser, because it never asks the browser to
-// recognise anything: BMQ records, and the provider the reviewer already
+// recognise anything: Annot records, and the provider the reviewer already
 // chose for Tidy turns the recording into words.
 
 test("with a key that can hear, the mic records and writes down what was said", async ({ demo, seed, fake }) => {
@@ -503,13 +503,18 @@ test("a recording nobody spoke into says so, and loses nothing", async ({ demo, 
   await expect(card.locator("#t")).toHaveValue("Typed by hand.");
 });
 
-test("the first press asks for the microphone in a tab of BMQ's own", async ({ demo, seed, context, extensionId }) => {
+test("the first press asks for the microphone in a tab of Annot's own", async ({
+  demo,
+  seed,
+  context,
+  extensionId,
+}) => {
   await seed(WITH_KEY);
   const page = await demo("?voice=ask");
   const card = await compose(page);
 
   // Nobody has been asked yet, and an offscreen document has no window to ask
-  // in — so the ask happens on a page of BMQ's own, once, for every site.
+  // in — so the ask happens on a page of Annot's own, once, for every site.
   const opened = context.waitForEvent("page");
   await card.locator(".mic").click();
   const tab = await opened;
@@ -715,9 +720,9 @@ test("a second note cannot take the first one's microphone", async ({ demo, seed
   // handed the first one's audio when it presses stop.
   const other = await context.newPage();
   await other.goto(page.url());
-  await other.locator("#bmq-host .bar").waitFor();
+  await other.locator("#annot-host .bar").waitFor();
   await other.locator('[data-testid="hero-cta"]').click();
-  const second = other.locator("#bmq-host .card");
+  const second = other.locator("#annot-host .card");
   await second.locator(".mic").click();
   await expect(second.locator("#micNote")).toContainText("Another annotation is already recording");
   await expect(second.locator(".mic")).not.toHaveClass(/on/);

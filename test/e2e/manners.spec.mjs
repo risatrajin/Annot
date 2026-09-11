@@ -4,7 +4,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /** How long from `act()` until `wait()` is true, in milliseconds. */
 async function timeTo(act, wait) {
@@ -139,7 +139,7 @@ test("Tab reaches everything in the composer, and Escape closes one thing at a t
   const reached = [];
   for (let i = 0; i < 12; i++) {
     const at = await page.evaluate(() => {
-      const el = document.getElementById("bmq-host").shadowRoot.activeElement;
+      const el = document.getElementById("annot-host").shadowRoot.activeElement;
       if (!el) return null;
       return el.dataset.act || el.id || el.className || el.tagName;
     });
@@ -177,7 +177,7 @@ test("Cmd+Enter files the note, and focus goes back to the page", async ({ demo,
   // so the next thing typed goes to the page, where the reviewer is.
   await expect(host(page).locator(".card")).toHaveCount(0);
   const held = await page.evaluate(() => {
-    const root = document.getElementById("bmq-host").shadowRoot;
+    const root = document.getElementById("annot-host").shadowRoot;
     return root.activeElement ? root.activeElement.tagName : null;
   });
   expect(held).toBe(null);
@@ -202,7 +202,7 @@ test("every control in the panel shows where the keyboard is", async ({ demo, se
   const stops = [];
   for (let i = 0; i < 60 && stops.length < 12; i++) {
     const at = await page.evaluate(() => {
-      const root = document.getElementById("bmq-host").shadowRoot;
+      const root = document.getElementById("annot-host").shadowRoot;
       const el = root.activeElement;
       if (!el || !root.querySelector(".panel")?.contains(el)) return null;
       const s = getComputedStyle(el);

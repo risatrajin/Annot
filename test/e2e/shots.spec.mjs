@@ -5,7 +5,7 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /**
  * The brightest pixel in a band of the picture. Undimmed white comes back at
@@ -78,7 +78,7 @@ test("an element below the fold is scrolled to, photographed, and the page put b
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 
   // #closing-copy is off the bottom of the page: Chrome can only photograph
-  // what is on screen, so BMQ has to go there and come back.
+  // what is on screen, so Annot has to go there and come back.
   await page.locator("#closing-copy").scrollIntoViewIfNeeded();
   const where = await page.evaluate(() => scrollY);
   await write(page, "#closing-copy", "The last line reads oddly");

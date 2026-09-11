@@ -3,7 +3,7 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /** The list, emptied the only way there is now: tick them all, then Remove. */
 async function emptyList(page) {
@@ -239,7 +239,7 @@ test("Browse hands the page back without taking the list away", async ({ demo, s
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 });
 
-test("everything BMQ stored can be removed from this browser", async ({ demo, seed, worker }) => {
+test("everything Annot stored can be removed from this browser", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");

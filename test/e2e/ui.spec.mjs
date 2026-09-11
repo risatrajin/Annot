@@ -3,7 +3,7 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 async function addNote(page, target, title) {
   const rows = host(page).locator(".panel .note-row");
@@ -23,7 +23,7 @@ test("the bar moves out from under the panel, and stays pressable", async ({ dem
   // Feedback label is has to be the Feedback label — it used to be the
   // panel's "Clear list".
   const onLabel = await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     const c = r.querySelector('.bar [data-act="feedback"]').getBoundingClientRect();
     const top = r.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
     return top?.closest('[data-act="feedback"]') ? "the label" : "covered by " + (top?.className || top?.tagName);
@@ -53,13 +53,13 @@ test("a note can be opened from the list with a keyboard", async ({ demo, seed }
   await expect(host(page).locator(".card h4")).toHaveText("Headline is too long");
 });
 
-test("focus is BMQ's, not Chrome's", async ({ demo, seed }) => {
+test("focus is Annot's, not Chrome's", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await page.locator('[data-testid="hero-heading"]').click();
 
   const ring = await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     const n = r.querySelector('.card [data-act="add"]');
     n.focus();
     const c = getComputedStyle(n);
@@ -89,33 +89,33 @@ test("things arrive rather than appearing", async ({ demo, seed }) => {
   const page = await demo();
   const animation = (sel) =>
     page.evaluate((s) => {
-      const n = document.getElementById("bmq-host").shadowRoot.querySelector(s);
+      const n = document.getElementById("annot-host").shadowRoot.querySelector(s);
       return n ? getComputedStyle(n).animationName : "missing";
     }, sel);
 
-  expect(await animation(".bar")).toBe("bmq-rise");
+  expect(await animation(".bar")).toBe("annot-rise");
 
   await page.locator('[data-testid="hero-heading"]').click();
-  expect(await animation(".card")).toBe("bmq-pop");
+  expect(await animation(".card")).toBe("annot-pop");
   await host(page).locator(".card #t").fill("One");
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // The panel slides in when it opens, and the marker that has just been
   // added is the only one that lands.
-  expect(await animation(".panel")).toBe("bmq-panel-in");
-  expect(await animation(".marker")).toBe("bmq-drop");
+  expect(await animation(".panel")).toBe("annot-panel-in");
+  expect(await animation(".marker")).toBe("annot-drop");
   // The first note gets the one-time bubble; a second one gets the toast.
-  expect(await animation(".coach")).toBe("bmq-pop");
+  expect(await animation(".coach")).toBe("annot-pop");
   await page.locator("#pricing-copy").click();
   await host(page).locator(".card #t").fill("Two");
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
-  expect(await animation(".toast")).toBe("bmq-toast-in");
+  expect(await animation(".toast")).toBe("annot-toast-in");
 
   await openSettings(page);
-  expect(await animation(".modal")).toBe("bmq-fade");
-  expect(await animation(".modal .box")).toBe("bmq-pop");
+  expect(await animation(".modal")).toBe("annot-fade");
+  expect(await animation(".modal .box")).toBe("annot-pop");
   await page.keyboard.press("Escape");
 
   // A repaint is not an opening: the panel does not slide in again.
@@ -135,7 +135,7 @@ test("the highlight travels, but does not fly in from the last thing it was on",
 
   const box = () =>
     page.evaluate(() => {
-      const h = document.getElementById("bmq-host").shadowRoot.querySelector(".hover");
+      const h = document.getElementById("annot-host").shadowRoot.querySelector(".hover");
       return { hidden: h.hidden, top: parseFloat(h.style.top), transition: getComputedStyle(h).transitionDuration };
     });
 
@@ -144,7 +144,7 @@ test("the highlight travels, but does not fly in from the last thing it was on",
   const first = await box();
   expect(first.transition).toContain("0.12s");
 
-  // Over BMQ's own furniture, so the highlight is put away.
+  // Over Annot's own furniture, so the highlight is put away.
   await host(page).locator(".bar .pill").hover();
   await expect.poll(async () => (await box()).hidden).toBe(true);
 
@@ -165,7 +165,7 @@ test("with reduced motion, nothing moves", async ({ demo, seed, context }) => {
 
   await page.locator('[data-testid="hero-heading"]').click();
   const still = await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     const name = (s) => {
       const n = r.querySelector(s);
       return n ? getComputedStyle(n).animationName : "missing";
@@ -190,7 +190,7 @@ test("every icon the overlay asks for is a file that is there", async ({ demo, s
   /** Every url() in a --glyph or --art on screen right now. */
   const gather = () =>
     page.evaluate(() => {
-      const root = document.getElementById("bmq-host").shadowRoot;
+      const root = document.getElementById("annot-host").shadowRoot;
       const out = new Set();
       for (const n of root.querySelectorAll("*")) {
         const s = getComputedStyle(n);

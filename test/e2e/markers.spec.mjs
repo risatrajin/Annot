@@ -3,7 +3,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 async function writeAt(page, target, position, title) {
   const rows = host(page).locator(".panel .note-row");

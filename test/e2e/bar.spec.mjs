@@ -3,8 +3,8 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
-const claimToken = (worker) => worker.evaluate(() => chrome.storage.local.get("bmqClaim").then((r) => r.bmqClaim));
+const host = (p) => p.locator("#annot-host");
+const claimToken = (worker) => worker.evaluate(() => chrome.storage.local.get("annotClaim").then((r) => r.annotClaim));
 
 async function addNote(page, target, title) {
   const rows = host(page).locator(".panel .note-row");
@@ -19,7 +19,7 @@ test("the toolbar button opens the bar, and closes it again", async ({ context, 
   await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { activeOrigins: [] } });
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(fake.demoUrl);
-  await expect(page.locator("#bmq-host")).toHaveCount(0);
+  await expect(page.locator("#annot-host")).toHaveCount(0);
 
   // No default_popup means chrome.action.onClicked fires instead of a dropdown.
   const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
@@ -33,56 +33,56 @@ test("the toolbar button opens the bar, and closes it again", async ({ context, 
     });
 
   await click();
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
   let stored = await worker.evaluate(() => chrome.storage.local.get("activeOrigins"));
   expect(stored.activeOrigins).toContain(fake.url);
 
   // Clicking it again closes it and forgets the site.
   await click();
-  await expect(page.locator("#bmq-host")).toHaveCount(0);
+  await expect(page.locator("#annot-host")).toHaveCount(0);
   stored = await worker.evaluate(() => chrome.storage.local.get("activeOrigins"));
   expect(stored.activeOrigins).not.toContain(fake.url);
 
   // And a third click brings it back, so the two directions are symmetrical.
   await click();
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
 });
 
 test("Browse and Feedback switch review off and on", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const sw = page.locator('#bmq-host [data-act="mode"]');
+  const sw = page.locator('#annot-host [data-act="mode"]');
 
   // Feedback is the live state: hovering highlights.
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await page.locator('[data-testid="hero-heading"]').hover();
-  await expect(page.locator("#bmq-host .hover")).toBeVisible();
+  await expect(page.locator("#annot-host .hover")).toBeVisible();
 
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   await page.locator("#hero-copy").hover();
-  await expect(page.locator("#bmq-host .hover")).toBeHidden();
+  await expect(page.locator("#annot-host .hover")).toBeHidden();
 
   // And clicking the page no longer opens a composer.
   await page.locator("#hero-copy").click();
-  await expect(page.locator("#bmq-host .card")).toHaveCount(0);
+  await expect(page.locator("#annot-host .card")).toHaveCount(0);
 
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await page.locator("#hero-copy").click();
-  await expect(page.locator("#bmq-host .card")).toBeVisible();
+  await expect(page.locator("#annot-host .card")).toBeVisible();
 });
 
 test("the switch is the designed one: the knob travels and the indicator morphs", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const sw = page.locator('#bmq-host [data-act="mode"]');
+  const sw = page.locator('#annot-host [data-act="mode"]');
   // Measured inside the switch: hiding the count re-lays the bar out, so page
   // coordinates are not comparable between the two states.
   const box = async (sel) => {
     const [outer, inner] = await Promise.all([
       sw.boundingBox(),
-      page.locator(`#bmq-host [data-act="mode"] ${sel}`).boundingBox(),
+      page.locator(`#annot-host [data-act="mode"] ${sel}`).boundingBox(),
     ]);
     return { ...inner, offset: inner.x - outer.x };
   };
@@ -112,12 +112,12 @@ test("settings says Reports only when no tool is connected, and Esc closes it", 
   const page = await demo();
 
   await openSettings(page);
-  await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
   // Nothing to disconnect from.
-  await expect(page.locator('#bmq-host .modal [data-act="disconnect"]')).toHaveCount(0);
+  await expect(page.locator('#annot-host .modal [data-act="disconnect"]')).toHaveCount(0);
 
-  await page.locator("#bmq-host #setName").press("Escape");
-  await expect(page.locator("#bmq-host .modal")).toHaveCount(0);
+  await page.locator("#annot-host #setName").press("Escape");
+  await expect(page.locator("#annot-host .modal")).toHaveCount(0);
 });
 
 test("disconnecting from settings keeps the reviewer", async ({ demo, seed, worker }) => {
@@ -125,16 +125,16 @@ test("disconnecting from settings keeps the reviewer", async ({ demo, seed, work
   const page = await demo();
 
   await openSettings(page);
-  await page.locator('#bmq-host .modal [data-act="disconnect"]').click();
+  await page.locator('#annot-host .modal [data-act="disconnect"]').click();
 
   // Disconnecting drops a credential, so it asks first — and Cancel means it.
-  await expect(page.locator("#bmq-host .modal .discard")).toContainText("Disconnect Asana?");
-  await page.locator('#bmq-host .modal .discard [data-act="stay"]').click();
-  await expect(page.locator("#bmq-host #destWhere")).toContainText("Notes go to Asana");
+  await expect(page.locator("#annot-host .modal .discard")).toContainText("Disconnect Asana?");
+  await page.locator('#annot-host .modal .discard [data-act="stay"]').click();
+  await expect(page.locator("#annot-host #destWhere")).toContainText("Notes go to Asana");
 
-  await page.locator('#bmq-host .modal [data-act="disconnect"]').click();
-  await page.locator('#bmq-host .modal .discard [data-act="drop"]').click();
-  await expect(page.locator("#bmq-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await page.locator('#annot-host .modal [data-act="disconnect"]').click();
+  await page.locator('#annot-host .modal .discard [data-act="drop"]').click();
+  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
 
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
   expect(sync.destination).toBeUndefined();
@@ -151,17 +151,17 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
   });
 
   await page.goto(fake.demoUrl);
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
 
   const font = await page.evaluate(async () => {
     await document.fonts.ready;
-    const faces = [...document.fonts].filter((f) => f.family.includes("BMQ Inter"));
-    const name = document.getElementById("bmq-host").shadowRoot.querySelector(".bar #feedbackLabel");
+    const faces = [...document.fonts].filter((f) => f.family.includes("Annot Inter"));
+    const name = document.getElementById("annot-host").shadowRoot.querySelector(".bar #feedbackLabel");
     return {
       subsets: faces.length,
       allLoaded: faces.every((f) => f.status === "loaded"),
       // Every face is served from the extension, never from Google.
-      resolved: document.fonts.check('400 14px "BMQ Inter"'),
+      resolved: document.fonts.check('400 14px "Annot Inter"'),
       used: getComputedStyle(name).fontFamily,
     };
   });
@@ -169,7 +169,7 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
   expect(font.subsets).toBe(4);
   expect(font.allLoaded).toBe(true);
   expect(font.resolved).toBe(true);
-  expect(font.used).toContain("BMQ Inter");
+  expect(font.used).toContain("Annot Inter");
   expect(offsite).toEqual([]);
 });
 
@@ -178,11 +178,11 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
     sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } },
   });
   const page = await demo();
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
 
   const aligned = await page.evaluate(async () => {
     await document.fonts.ready;
-    const root = document.getElementById("bmq-host").shadowRoot;
+    const root = document.getElementById("annot-host").shadowRoot;
     const sw = root.querySelector(".bar .sw").getBoundingClientRect();
     const centre = sw.top + sw.height / 2;
 
@@ -213,27 +213,27 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
 test("a second instance takes over instead of stacking a second bar", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
-  await expect(page.locator("#bmq-host")).toHaveCount(1);
+  await expect(page.locator("#annot-host")).toHaveCount(1);
   const token = await claimToken(worker);
 
   // Reloading the extension, step by step: the running instance's world dies —
   // it stands down when the newcomer claims the page — but an overlay from an
   // instance that never got to clean up is still in the DOM.
   await page.evaluate((t) => {
-    document.dispatchEvent(new CustomEvent("bmq:claim", { detail: t }));
+    document.dispatchEvent(new CustomEvent("annot:claim", { detail: t }));
     const orphan = document.createElement("div");
-    orphan.id = "bmq-host";
+    orphan.id = "annot-host";
     document.documentElement.appendChild(orphan);
   }, token);
-  await expect(page.locator("#bmq-host")).toHaveCount(1);
+  await expect(page.locator("#annot-host")).toHaveCount(1);
 
   // The new instance mounts and sweeps it up, rather than adding a second bar.
   await worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     await chrome.tabs.sendMessage(tab.id, { type: "start" });
   });
-  await expect(page.locator("#bmq-host")).toHaveCount(1);
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host")).toHaveCount(1);
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
 });
 
 test("two mounts at once still make one bar", async ({ context, seed, worker, fake }) => {
@@ -251,12 +251,12 @@ test("two mounts at once still make one bar", async ({ context, seed, worker, fa
   for (let i = 0; i < 6; i++) {
     await worker.evaluate((id) => chrome.tabs.sendMessage(id, { type: "start" }).catch(() => {}), tabId);
   }
-  await page.locator("#bmq-host .bar").waitFor();
+  await page.locator("#annot-host .bar").waitFor();
   await page.waitForTimeout(400);
 
-  await expect(page.locator("#bmq-host")).toHaveCount(1);
+  await expect(page.locator("#annot-host")).toHaveCount(1);
   const bars = await page.evaluate(() =>
-    [...document.querySelectorAll("#bmq-host")].reduce(
+    [...document.querySelectorAll("#annot-host")].reduce(
       (n, h) => n + (h.shadowRoot?.querySelectorAll(".bar").length || 0),
       0,
     ),
@@ -267,22 +267,22 @@ test("two mounts at once still make one bar", async ({ context, seed, worker, fa
 test("the claim event makes a live instance stand down", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
 
   // The page shares this document, so an unsigned claim is one line of page
   // script — and it must do nothing at all.
   await page.evaluate(() => {
-    document.dispatchEvent(new CustomEvent("bmq:claim"));
-    document.dispatchEvent(new CustomEvent("bmq:claim", { detail: "guessed" }));
+    document.dispatchEvent(new CustomEvent("annot:claim"));
+    document.dispatchEvent(new CustomEvent("annot:claim", { detail: "guessed" }));
   });
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
 
   // A newer instance announcing itself carries the token out of storage, which
   // the page cannot read: the running one lets go of the page, listeners and
   // all, not just hides.
   const token = await claimToken(worker);
-  await page.evaluate((t) => document.dispatchEvent(new CustomEvent("bmq:claim", { detail: t })), token);
-  await expect(page.locator("#bmq-host")).toHaveCount(0);
+  await page.evaluate((t) => document.dispatchEvent(new CustomEvent("annot:claim", { detail: t })), token);
+  await expect(page.locator("#annot-host")).toHaveCount(0);
 
   // Its capturing click handler is gone too, so the page works again.
   await page.locator('[data-testid="hero-cta"]').click();
@@ -293,10 +293,10 @@ test("the claim event makes a live instance stand down", async ({ demo, seed, wo
 test("the bar's ✕ switches review off for the site", async ({ demo, seed, worker, fake }) => {
   await seed();
   const page = await demo();
-  await expect(page.locator("#bmq-host .bar")).toBeVisible();
+  await expect(page.locator("#annot-host .bar")).toBeVisible();
 
-  await page.locator('#bmq-host .bar [data-act="off"]').click();
-  await expect(page.locator("#bmq-host .bar")).toHaveCount(0);
+  await page.locator('#annot-host .bar [data-act="off"]').click();
+  await expect(page.locator("#annot-host .bar")).toHaveCount(0);
 
   // The same switch the toolbar icon throws: the site is no longer under review.
   const active = await worker.evaluate(() => chrome.storage.local.get("activeOrigins").then((r) => r.activeOrigins));
@@ -305,18 +305,18 @@ test("the bar's ✕ switches review off for the site", async ({ demo, seed, work
   // And a reload leaves the page alone.
   await page.reload();
   await page.waitForTimeout(400);
-  await expect(page.locator("#bmq-host .bar")).toHaveCount(0);
+  await expect(page.locator("#annot-host .bar")).toHaveCount(0);
 });
 
 test("the ✕ keeps a written note rather than taking it down with the bar", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await page.locator('[data-testid="hero-heading"]').click();
-  await page.locator("#bmq-host .card #t").fill("Half written");
+  await page.locator("#annot-host .card #t").fill("Half written");
 
-  await page.locator('#bmq-host .bar [data-act="off"]').click();
-  await expect(page.locator("#bmq-host .card #t")).toHaveValue("Half written");
-  await expect(page.locator("#bmq-host .toast")).toContainText("Add this annotation or cancel it first.");
+  await page.locator('#annot-host .bar [data-act="off"]').click();
+  await expect(page.locator("#annot-host .card #t")).toHaveValue("Half written");
+  await expect(page.locator("#annot-host .toast")).toContainText("Add this annotation or cancel it first.");
 });
 
 test("the bar says which mode it is in, and how many notes there are", async ({ demo, seed }) => {
@@ -373,7 +373,7 @@ test("the bar is one pill on the bottom edge, with a tail at each corner", async
   const page = await demo();
 
   const shape = await page.evaluate(async () => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     const bar = r.querySelector(".bar");
     // It rises into place; measured mid-animation it reads where it started.
     await Promise.all(bar.getAnimations().map((a) => a.finished.catch(() => {})));
@@ -418,7 +418,7 @@ test("an icon lights and takes a disc under it, and the viewport that is on keep
 
   const disc = (act) =>
     page.evaluate((a) => {
-      const r = document.getElementById("bmq-host").shadowRoot;
+      const r = document.getElementById("annot-host").shadowRoot;
       const el = r.querySelector(`.bar [data-act="${a}"]`);
       const before = getComputedStyle(el, "::before");
       return { size: before.width, opacity: Number(before.opacity), colour: getComputedStyle(el).color };
@@ -451,7 +451,7 @@ test("the bar holds its ground when the window is too narrow for it and the pane
   const measure = () =>
     page.evaluate(async () => {
       await new Promise((r) => setTimeout(r, 400));
-      const r = document.getElementById("bmq-host").shadowRoot;
+      const r = document.getElementById("annot-host").shadowRoot;
       await Promise.all(
         [...r.querySelectorAll(".bar, .panel")]
           .flatMap((e) => e.getAnimations())
@@ -503,7 +503,7 @@ test("nothing in the bar spills out of it, however little room there is", async 
   const fits = () =>
     page.evaluate(async () => {
       await new Promise((r) => setTimeout(r, 400));
-      const r = document.getElementById("bmq-host").shadowRoot;
+      const r = document.getElementById("annot-host").shadowRoot;
       const bar = r.querySelector(".bar");
       const pill = r.querySelector(".bar .pill").getBoundingClientRect();
       // A hidden control has a zero rect at 0,0; only what is drawn can spill.
@@ -551,10 +551,10 @@ test("what has to keep clear of the panel reads its real width", async ({ demo, 
   await page.waitForTimeout(400);
 
   const m = await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     const panel = r.querySelector(".panel").getBoundingClientRect();
     // The published measurement, which the CSS reads too.
-    const said = getComputedStyle(r.host).getPropertyValue("--bmq-panel").trim();
+    const said = getComputedStyle(r.host).getPropertyValue("--annot-panel").trim();
     const t = document.createElement("div");
     t.className = "toast shifted";
     t.textContent = "x";

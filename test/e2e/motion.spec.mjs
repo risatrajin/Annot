@@ -4,7 +4,7 @@
 import { test, expect } from "../fixtures.mjs";
 import { readFile } from "node:fs/promises";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 test("the stylesheet has one curve and two durations, named once", async () => {
   const css = await readFile("extension/styles.js", "utf8");
@@ -14,7 +14,7 @@ test("the stylesheet has one curve and two durations, named once", async () => {
   // mic's pulse, which is a breathing loop rather than a transition and cannot
   // be either of them.
   // Past the line that declares them, which is where the numbers live.
-  const after = body.slice(body.indexOf("\n", body.indexOf("--bmq-slow")));
+  const after = body.slice(body.indexOf("\n", body.indexOf("--annot-slow")));
   const times = [...after.matchAll(/[ (]([0-9]*\.?[0-9]+m?s)\b/g)].map((m) => m[1]);
   expect(
     times.filter((t) => t !== "1.2s"),
@@ -27,8 +27,8 @@ test("the stylesheet has one curve and two durations, named once", async () => {
   );
   expect(curves, `curves in the stylesheet: ${curves.join(", ")}`).toEqual(["cubic-bezier(.22,.9,.3,1)"]);
 
-  expect(body).toContain("--bmq-fast: 120ms");
-  expect(body).toContain("--bmq-slow: 200ms");
+  expect(body).toContain("--annot-fast: 120ms");
+  expect(body).toContain("--annot-slow: 200ms");
 });
 
 test("what the browser actually computes is one curve and two durations", async ({ demo, seed }) => {
@@ -40,7 +40,7 @@ test("what the browser actually computes is one curve and two durations", async 
   await expect(host(page).locator(".panel")).toBeVisible();
 
   const seen = await page.evaluate(() => {
-    const root = document.getElementById("bmq-host").shadowRoot;
+    const root = document.getElementById("annot-host").shadowRoot;
     const times = new Set();
     const curves = new Set();
     for (const el of root.querySelectorAll("*")) {
@@ -88,7 +88,7 @@ test("with reduced motion nothing in the overlay animates or transitions", async
   await expect(host(page).locator(".panel")).toBeVisible();
 
   const moving = await page.evaluate(() => {
-    const root = document.getElementById("bmq-host").shadowRoot;
+    const root = document.getElementById("annot-host").shadowRoot;
     const out = [];
     for (const el of root.querySelectorAll("*")) {
       const s = getComputedStyle(el);

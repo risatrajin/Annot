@@ -6,7 +6,7 @@
 // loop, because the document does not exist until the first press.
 (() => {
   const want = new URLSearchParams(location.search).get("voice") || "record";
-  const tell = () => chrome.runtime.sendMessage({ bmqVoice: want }).catch(() => {});
+  const tell = () => chrome.runtime.sendMessage({ annotVoice: want }).catch(() => {});
   tell();
   setInterval(tell, 50);
 })();

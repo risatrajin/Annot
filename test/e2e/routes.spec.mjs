@@ -3,7 +3,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 async function write(page, target, title) {
   const rows = host(page).locator(".panel .note-row");
@@ -105,7 +105,7 @@ test("an embedded prototype says what can and cannot be done with it", async ({ 
   await seed();
   const page = await demo();
 
-  // A pointer over an iframe never reaches the top frame at all, so BMQ puts
+  // A pointer over an iframe never reaches the top frame at all, so Annot puts
   // its own cover over it rather than pretending it can see inside.
   const cover = host(page).locator(".frame");
   await expect(cover).toHaveCount(1);
@@ -114,7 +114,7 @@ test("an embedded prototype says what can and cannot be done with it", async ({ 
 
   await cover.click({ position: { x: 40, y: 90 } });
   const card = host(page).locator(".card");
-  await expect(card.locator(".note-embed")).toContainText("BMQ cannot see inside an embedded page");
+  await expect(card.locator(".note-embed")).toContainText("Annot cannot see inside an embedded page");
 
   // A note about the frame itself is a perfectly good note.
   await card.locator("#t").fill("This embed is too short");

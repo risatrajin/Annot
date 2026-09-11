@@ -1,4 +1,4 @@
-// The hot path. Hovering is the one thing BMQ does continuously, on a page it
+// The hot path. Hovering is the one thing Annot does continuously, on a page it
 // did not write, while the reviewer is trying to read that page — so it has to
 // cost almost nothing.
 //
@@ -20,7 +20,7 @@ test("the highlight is painted once a frame, not once a mouse move", async ({ op
   // build opens the shadow root — so a watcher in the page can count paints
   // without the overlay knowing it is counted.
   await page.evaluate(() => {
-    const hover = document.getElementById("bmq-host").shadowRoot.querySelector(".hover");
+    const hover = document.getElementById("annot-host").shadowRoot.querySelector(".hover");
     window.__paints = 0;
     window.__frames = 0;
     const tick = () => {

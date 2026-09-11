@@ -1,4 +1,4 @@
-// npm run package → bmq-<version>.zip, with manifest.json at the zip root.
+// npm run package → annot-<version>.zip, with manifest.json at the zip root.
 //
 // What goes in is extension/ and nothing else: the tests, the docs, the build
 // scripts and the private key all live outside it, so the rule is "copy that
@@ -95,11 +95,11 @@ for (const file of await walk(SRC)) {
   if (/localhost|127\.0\.0\.1/.test(text)) die(`${file} names a local server`);
 }
 
-const stage = await mkdtemp(join(tmpdir(), "bmq-package-"));
+const stage = await mkdtemp(join(tmpdir(), "annot-package-"));
 await cp(SRC, stage, { recursive: true });
 await prune(stage);
 
-const out = join(ROOT, `bmq-${version}.zip`);
+const out = join(ROOT, `annot-${version}.zip`);
 await rm(out, { force: true });
 // -X drops the extra file attributes, so the same input gives the same zip.
 await run("zip", ["-q", "-r", "-X", out, "."], { cwd: stage });
@@ -108,5 +108,5 @@ await rm(stage, { recursive: true, force: true });
 
 if (!files.includes("manifest.json")) die("manifest.json is not at the root of the zip");
 const { size } = await stat(out);
-console.log(`bmq-${version}.zip — ${files.length} files, ${(size / 1024).toFixed(0)} KB`);
+console.log(`annot-${version}.zip — ${files.length} files, ${(size / 1024).toFixed(0)} KB`);
 console.log(files.map((f) => `  ${f}`).join("\n"));

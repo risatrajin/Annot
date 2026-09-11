@@ -77,7 +77,7 @@ for (const zoom of [1.5, 0.67]) {
       const hover = await host(page).locator(".hover").boundingBox();
       // The highlight is a ring 2px outside the element, so it sits 2px up and
       // left of it and is 4px bigger each way. Anything else is the page's
-      // scaling leaking into coordinates BMQ read in the scaled space already.
+      // scaling leaking into coordinates Annot read in the scaled space already.
       expect(Math.abs(hover.x - (box.x - 2)), `${id} highlight x`).toBeLessThan(1.5);
       expect(Math.abs(hover.y - (box.y - 2)), `${id} highlight y`).toBeLessThan(1.5);
       expect(Math.abs(hover.width - (box.width + 4)), `${id} highlight width`).toBeLessThan(1.5);
@@ -129,18 +129,18 @@ test("a page that swallows every event, hides things under a veil, and has its o
 }) => {
   const page = await open("hostile.html");
 
-  // stopPropagation and preventDefault in the capture phase do not reach BMQ:
+  // stopPropagation and preventDefault in the capture phase do not reach Annot:
   // the overlay listens on the document in its own world, at capture, and the
   // page's listeners are the page's.
   await write(page, '[data-testid="h-swallowed"]', "Even this one can be written about", { force: true });
 
   // A full-screen transparent div is what the pointer is actually over, and
-  // BMQ says so rather than pretending to be over what is behind it.
+  // Annot says so rather than pretending to be over what is behind it.
   await page.mouse.move(400, 300);
   await expect(host(page).locator(".hover")).toBeVisible();
 
   // With the veil gone, the page's own shadow DOM component is reachable and
-  // the note records the host element, because a closed root is not BMQ's to
+  // the note records the host element, because a closed root is not Annot's to
   // reach into and an open one is still the page's.
   await page.evaluate(() => window.__veilOff());
   await write(page, "#h-widget", "Something inside the page's own component");

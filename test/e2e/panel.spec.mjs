@@ -4,7 +4,7 @@
 
 import { test, expect, sift, siftMenu } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 const rows = (p) => host(p).locator(".panel .note-row");
 const titles = (p) => host(p).locator(".panel .note-row .t");
 

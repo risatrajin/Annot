@@ -34,7 +34,7 @@ Unlisted + PAT দিয়ে চালালে এই ধাপ বাদ দ
 1. https://app.asana.com/0/my-apps → **Create new app**। নাম Annot, ধরন "Chrome extension"/OAuth।
 2. **Redirect URL** এ দাও: `https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/`
    manifest এ `key` থাকায় unpacked আর Store দুই জায়গাতেই ID এক, তাই একটা URL ই যথেষ্ট (উপরে ০.৫ দেখো)।
-3. Client ID কপি করে `extension/background.js` এর `bmq:config` ব্লকে `oauthClientId` তে বসাও।
+3. Client ID কপি করে `extension/background.js` এর `annot:config` ব্লকে `oauthClientId` তে বসাও।
 4. Client **secret** লাগবে না, বসানোও যাবে না — extension এর ভেতরে secret রাখা মানে সেটা পাবলিক। Annot PKCE (S256) ব্যবহার করে, তাই secret ছাড়াই টোকেন এক্সচেঞ্জ হয়। Asana অ্যাপে PKCE চালু আছে কিনা দেখে নাও।
 5. Scope: ডিফল্ট (`default`) যথেষ্ট — টাস্ক তৈরি, ট্যাগ, অ্যাটাচমেন্ট সব এতেই হয়।
 6. ইনস্টল করে popup এ **Connect with Asana** চেপে পুরো ফ্লো একবার নিজে টেস্ট করো। ভুল Redirect URL হলে Asana "redirect_uri mismatch" দেখাবে।
@@ -47,7 +47,7 @@ Unlisted + PAT দিয়ে চালালে এই ধাপ বাদ দ
 npm run package
 ```
 
-`bmq-<version>.zip` বানায়, `manifest.json` zip এর গোড়ায়। শুধু `extension/` যায় — টেস্ট, docs, `.DS_Store`, `.map`, `.pem` কিছুই না।
+`annot-<version>.zip` বানায়, `manifest.json` zip এর গোড়ায়। শুধু `extension/` যায় — টেস্ট, docs, `.DS_Store`, `.map`, `.pem` কিছুই না।
 
 আগে থামায় যদি: manifest আর package.json এর version আলাদা হয়, version টা x.y.z না হয়, ওই version এর tag আগেই থাকে (মানে রিলিজ হয়ে গেছে — version বাড়াও), অথবা `extension/` এ test-only config, `debugger`, `console.log` বা localhost পাওয়া যায়।
 

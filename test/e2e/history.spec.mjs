@@ -4,7 +4,7 @@
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 const note = (over) => ({
   id: "n" + Math.random().toString(36).slice(2),
@@ -144,7 +144,7 @@ test("the card that has to be answered is not pushed aside by history", async ({
 
   // Even asked for directly, history gives way to it rather than removing it.
   await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
+    const r = document.getElementById("annot-host").shadowRoot;
     r.querySelector(".modal").dataset.probe = "1";
   });
   await host(page).locator(".modal #who").fill("Rajin");

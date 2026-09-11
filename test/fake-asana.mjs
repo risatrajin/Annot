@@ -1,4 +1,4 @@
-// Fake Asana API for BMQ's end-to-end tests. No real Asana account is ever touched.
+// Fake Asana API for Annot's end-to-end tests. No real Asana account is ever touched.
 //
 // Serves four things on one origin:
 //   /api/1.0/*   the Asana REST endpoints background.js calls

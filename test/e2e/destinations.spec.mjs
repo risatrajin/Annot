@@ -8,7 +8,7 @@
 
 import { test, expect, PAT, SHIM_KEY, sendNow } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /** Adds a note and waits for it to be in the list, not just for the composer
  *  to start hiding: the screenshot is still being captured at that point. */

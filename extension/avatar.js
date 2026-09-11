@@ -2,13 +2,13 @@
 //
 // The artwork is DiceBear's "Loops" style, vendored in loops.js under CC0.
 // DiceBear's own runtime is not used: its HTTP API would be a third-party
-// request and BMQ makes none, and its npm build needs a bundler this codebase
+// request and Annot makes none, and its npm build needs a bundler this codebase
 // does not have. What is here is a renderer for the style definition — a
 // canvas of elements, components that can nest and extend one another, and
 // colour slots. Same name, same avatar, on every machine, offline.
 
 (function (root) {
-  const DEF = root.BMQLoopsDefinition;
+  const DEF = root.AnnotLoopsDefinition;
 
   /** FNV-1a: small, fast, and stable across browsers and versions. */
   function hash(text) {
@@ -192,7 +192,7 @@
     const colors = pickColors(rand);
     const components = pickComponents(rand);
     const canvas = DEF.canvas;
-    const prefix = `bmq${h.toString(36)}-`;
+    const prefix = `annot${h.toString(36)}-`;
 
     const base = Object.entries(DEF.attributes || {})
       .map(([k, v]) => attr(k, v))
@@ -231,5 +231,5 @@
     };
   }
 
-  root.BMQAvatar = { avatarSvg, pick, hash };
+  root.AnnotAvatar = { avatarSvg, pick, hash };
 })(typeof globalThis !== "undefined" ? globalThis : self);

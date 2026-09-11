@@ -1,11 +1,11 @@
-// What BMQ does when the browser will not do what it asked. Every one of these
+// What Annot does when the browser will not do what it asked. Every one of these
 // used to be a silence: a toolbar press with no overlay, a hint that could not
 // be written down taking the whole first run with it, or Chrome's own wording
 // handed to a reviewer who cannot act on it.
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 test("notes that cannot be read still give a working overlay, and say why", async ({ demo, seed }) => {
   await seed();
@@ -15,7 +15,7 @@ test("notes that cannot be read still give a working overlay, and say why", asyn
   // The overlay is here. It used to not be: the failed read rejected the whole
   // mount, so the toolbar press did nothing and said nothing.
   await expect(host(page).locator(".bar")).toBeVisible();
-  await expect(host(page).locator(".toast, .panel #hint.err").first()).toContainText("would not read the notes", {
+  await expect(host(page).locator(".toast, .panel #hint.err").first()).toContainText("would not read the annotations", {
     timeout: 10_000,
   });
 

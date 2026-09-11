@@ -4,7 +4,7 @@
 import { test, expect, callPaths, sendNow } from "../fixtures.mjs";
 
 async function addNote(page, { target, title, desc, label }) {
-  const host = page.locator("#bmq-host");
+  const host = page.locator("#annot-host");
   await page.locator(target).hover();
   await expect(host.locator(".hover .tag")).toContainText("click to add a note");
   await page.locator(target).click();
@@ -23,7 +23,7 @@ async function addNote(page, { target, title, desc, label }) {
 test("add two notes, send them to Asana, then export the report", async ({ demo, seed, fake }) => {
   await seed();
   const page = await demo();
-  const host = page.locator("#bmq-host");
+  const host = page.locator("#annot-host");
 
   await addNote(page, {
     target: '[data-testid="hero-heading"]',
@@ -86,7 +86,7 @@ test("notes stay in the browser until Send is pressed", async ({ demo, seed, fak
 test("the composer and the detail card both close from their ✕", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const host = page.locator("#bmq-host");
+  const host = page.locator("#annot-host");
 
   // ✕ on the composer.
   await page.locator('[data-testid="hero-heading"]').click();

@@ -1,4 +1,4 @@
-// Every destination BMQ can send to, plus the ones it cannot yet.
+// Every destination Annot can send to, plus the ones it cannot yet.
 //
 // ADAPTERS holds the ones that work. CATALOG is what Connect lists, so a
 // destination that is planned appears greyed out instead of invisible.

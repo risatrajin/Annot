@@ -1,11 +1,11 @@
 // Where a note is anchored when the element it was written on cannot be found
-// by its selector any more. Within one page BMQ still holds the element it was
+// by its selector any more. Within one page Annot still holds the element it was
 // clicked on, so this is about the reviewer coming back: a reload, another
 // tab, the next build of the prototype.
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /** A note as storage holds it, with no live element behind it. */
 const note = (fake, over) => ({

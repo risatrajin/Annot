@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 import { basename, dirname, join } from "node:path";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const START = "// --- bmq:config ---";
-const END = "// --- bmq:config:end ---";
+const START = "// --- annot:config ---";
+const END = "// --- annot:config:end ---";
 
 const isObject = (v) => v && typeof v === "object" && !Array.isArray(v);
 
@@ -39,14 +39,14 @@ function mergeSource(overrides) {
  *            stand-in has to go there too — a content script never reaches it.
  */
 export async function buildExtension(config, { adapters = [], shims = [], offscreen = [] } = {}) {
-  const dir = await mkdtemp(join(tmpdir(), "bmq-build-"));
+  const dir = await mkdtemp(join(tmpdir(), "annot-build-"));
   await cp(join(ROOT, "extension"), dir, { recursive: true });
 
   const file = join(dir, "background.js");
   const src = await readFile(file, "utf8");
   const start = src.indexOf(START);
   const end = src.indexOf(END);
-  if (start === -1 || end === -1) throw new Error("background.js is missing the bmq:config markers");
+  if (start === -1 || end === -1) throw new Error("background.js is missing the annot:config markers");
 
   const original = src.slice(start, end);
   const override = `deepMerge(CONFIG, ${mergeSource(config)}); // test/build.mjs

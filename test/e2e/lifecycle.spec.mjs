@@ -3,7 +3,7 @@
 
 import { test, expect, sendNow, openSettings, sift, siftMenu } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 async function addNote(page, { target, title, priority }) {
   const rows = host(page).locator(".panel .note-row");

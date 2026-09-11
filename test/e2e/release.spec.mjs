@@ -1,4 +1,4 @@
-// The walk a first user takes, on a profile that has never seen BMQ, with
+// The walk a first user takes, on a profile that has never seen Annot, with
 // every console in the browser being watched. A warning here is a bug: this is
 // the run a Chrome Web Store reviewer makes, and the one nobody is standing
 // beside to explain away a red line.
@@ -6,11 +6,11 @@
 import { test, expect, PAT, sendNow } from "../fixtures.mjs";
 import { asana } from "../../extension/destinations/asana.js";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /**
  * Everything any page, worker or extension document says. Chrome's own noise
- * is not BMQ's to fix, so the few lines it always prints on a fresh profile
+ * is not Annot's to fix, so the few lines it always prints on a fresh profile
  * are named here rather than lowering the bar to "errors only".
  */
 const NOT_OURS = [
@@ -50,13 +50,13 @@ test("a fresh profile walks the whole flow without a word in the console", async
   extensionId,
 }) => {
   const said = watch(context);
-  // A profile that has never seen BMQ: no name, no destination, no site
+  // A profile that has never seen Annot: no name, no destination, no site
   // switched on, and no hint or tour step already marked as seen.
   await seed({ replace: true, sync: {}, local: { activeOrigins: [], hints: {} } });
 
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(fake.demoUrl);
-  await expect(page.locator("#bmq-host")).toHaveCount(0);
+  await expect(page.locator("#annot-host")).toHaveCount(0);
 
   // 1. The toolbar button switches review on, and the first run asks who it is.
   await worker.evaluate(async () => {

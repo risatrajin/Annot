@@ -3,7 +3,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 const wall = (p) => host(p).locator(".wall");
 
 async function openWall(page) {
@@ -44,7 +44,7 @@ test("a note written on a side-on device says which way round it was", async ({ 
 
   await page.waitForTimeout(800);
   // Dispatched inside the frame: the wall is over the page, and it is the
-  // frame's own document that BMQ listens to.
+  // frame's own document that Annot listens to.
   const frame = await (await w.locator('.dev[data-id="ip15"] iframe').elementHandle()).contentFrame();
   await frame.evaluate(() => {
     const n = document.querySelector('[data-testid="hero-heading"]');

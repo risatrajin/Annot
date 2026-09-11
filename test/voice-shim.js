@@ -19,8 +19,8 @@
     heard = resolve;
   });
   add((msg) => {
-    if (typeof msg?.bmqVoice !== "string") return false;
-    want = msg.bmqVoice;
+    if (typeof msg?.annotVoice !== "string") return false;
+    want = msg.annotVoice;
     heard();
     return false;
   });

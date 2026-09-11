@@ -19,7 +19,7 @@ Run it before every commit.
 | File | What it is |
 | --- | --- |
 | `test/fake-asana.mjs` | Node HTTP server: the Asana REST endpoints `background.js` calls, the OAuth authorize/token endpoints, a static prototype page at `/demo/`, and a `/__test/*` control plane, `?noframe=1` on the demo page for the X-Frame-Options case. Records every request. Rejects anything without a known `Authorization: Bearer` token. |
-| `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- bmq:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
+| `test/build.mjs` | Copies `extension/` to a temp dir and rewrites the `// --- annot:config ---` block in `background.js` so the copy points at the fake server. The real source is never modified. |
 | `test/fixtures.mjs` | Playwright fixtures: fake server + built extension per worker, a fresh Chrome profile per test, `seed()` for `chrome.storage`, `demo()` for the prototype page. |
 | `test/demo/index.html` | The prototype under review. Stable ids and `data-testid`s, a tall section so scrolling can be tested, an iframe of itself so embedded prototypes can be tested, and `#closing-copy` below it — out of sight until you scroll, which is what a retake has to handle. |
 | The fake also answers `/ai/v1/messages`, shaped like Anthropic's, so the writing-help key path is exercised without a real account. |  |
@@ -44,8 +44,8 @@ Run it before every commit.
    `context.serviceWorkers()[0]` (or the `serviceworker` event), and
    `chrome.storage` is seeded from inside it.
 4. **The overlay** lives in a shadow root that is `closed` in production. Tests
-   seed `local.bmqDebug = true`, which opens it, so ordinary Playwright
-   selectors reach inside: `page.locator("#bmq-host").locator(".fab")`.
+   seed `local.annotDebug = true`, which opens it, so ordinary Playwright
+   selectors reach inside: `page.locator("#annot-host").locator(".fab")`.
 
 ## Control plane
 

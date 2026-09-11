@@ -4,7 +4,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 const coach = (p) => host(p).locator(".coach");
 
 /** A reviewer who has never been here: no name, no hints. */

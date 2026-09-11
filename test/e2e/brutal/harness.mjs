@@ -2,7 +2,7 @@
 //
 // Every test in this folder watches every console in the browser — the page,
 // the service worker, the report tab, any extension page — and fails on an
-// error or a warning from BMQ. A release is the one moment nobody is standing
+// error or a warning from Annot. A release is the one moment nobody is standing
 // beside the extension to explain a red line away.
 
 import { test as base, expect } from "../../fixtures.mjs";
@@ -10,7 +10,7 @@ import { test as base, expect } from "../../fixtures.mjs";
 export { expect };
 
 /**
- * Not BMQ's, and not fixable from here: Chrome's own noise, and the fake
+ * Not Annot's, and not fixable from here: Chrome's own noise, and the fake
  * server's missing favicon. Everything else is a bug until it is explained.
  */
 const NOT_OURS = [
@@ -83,16 +83,16 @@ export const test = base.extend({
       // tests want: what is hostile is the input, not the page.
       const path = file.startsWith("../") ? file.slice(3) : `brutal/${file}`;
       await page.goto(`${fake.url}/demo/${path}${query}`);
-      await page.locator("#bmq-host .bar").waitFor();
+      await page.locator("#annot-host .bar").waitFor();
       return page;
     });
   },
 });
 
-// Storage written by every earlier shape of BMQ is seeded and opened in
+// Storage written by every earlier shape of Annot is seeded and opened in
 // migrate.spec.mjs, which owns loading old data. It is not repeated here.
 
-export const host = (p) => p.locator("#bmq-host");
+export const host = (p) => p.locator("#annot-host");
 
 /**
  * Writes a note on whatever is at `target`. Waiting for the composer to close

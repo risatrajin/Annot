@@ -2,7 +2,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 async function write(page, target, title) {
   await page.locator(target).click();

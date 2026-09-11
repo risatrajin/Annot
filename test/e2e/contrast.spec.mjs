@@ -8,7 +8,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 /** In the page, because it has to resolve computed styles. */
 const MEASURE = `(root) => {
@@ -75,7 +75,7 @@ const MEASURE = `(root) => {
 
 const measure = (page, sel) =>
   page.evaluate(
-    ([code, s]) => new Function("return " + code)()(document.getElementById("bmq-host").shadowRoot.querySelector(s)),
+    ([code, s]) => new Function("return " + code)()(document.getElementById("annot-host").shadowRoot.querySelector(s)),
     [MEASURE, sel],
   );
 

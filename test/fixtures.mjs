@@ -19,7 +19,7 @@ export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
  * it happens to sit.
  */
 export async function sift(page, id) {
-  const host = page.locator("#bmq-host");
+  const host = page.locator("#annot-host");
   await host.locator('.panel [data-act="sift"]').click();
   await host.locator(`.pmenu [data-f="${id}"], .pmenu [data-o="${id}"]`).click();
   await expect(host.locator(".pmenu")).toHaveCount(0);
@@ -32,7 +32,7 @@ export async function sift(page, id) {
  * front of it, so `textContent` alone says "✓Not sent3".
  */
 export async function siftMenu(page) {
-  const host = page.locator("#bmq-host");
+  const host = page.locator("#annot-host");
   await host.locator('.panel [data-act="sift"]').click();
   const out = await host.locator(".pmenu > *").evaluateAll((ns) =>
     ns.map((n) =>
@@ -123,11 +123,11 @@ export const test = base.extend({
     fake.state.emptyProjects = false;
     fake.state.oauthOutcome = "code";
 
-    const profile = await mkdtemp(join(tmpdir(), "bmq-profile-"));
+    const profile = await mkdtemp(join(tmpdir(), "annot-profile-"));
     const context = await chromium.launchPersistentContext(profile, {
-      // New headless mode; the old one cannot load extensions. BMQ_CHROMIUM
+      // New headless mode; the old one cannot load extensions. ANNOT_CHROMIUM
       // points at a binary on machines without the Playwright-managed one.
-      ...(process.env.BMQ_CHROMIUM ? { executablePath: process.env.BMQ_CHROMIUM } : { channel: "chromium" }),
+      ...(process.env.ANNOT_CHROMIUM ? { executablePath: process.env.ANNOT_CHROMIUM } : { channel: "chromium" }),
       headless: true,
       // Retina, like the machines this is actually used on. Rendering faults
       // that only show at 2x — soft edges, seams — are invisible at 1x.
@@ -170,11 +170,11 @@ export const test = base.extend({
               },
               ...sync,
             },
-        // bmqDebug opens the shadow root so Playwright selectors can reach inside.
+        // annotDebug opens the shadow root so Playwright selectors can reach inside.
         // The first run's four steps are marked done: a coach card over every
         // test is noise, and a step that repaints while a test is typing is a
         // flake. The tour's own spec passes `hints: {}` to get them back.
-        local: { activeOrigins: [fake.url], bmqDebug: true, hints: { tour: 1 }, ...local },
+        local: { activeOrigins: [fake.url], annotDebug: true, hints: { tour: 1 }, ...local },
       };
       await worker.evaluate(async ({ sync, local }) => {
         await chrome.storage.sync.clear();
@@ -206,7 +206,7 @@ export const test = base.extend({
     await use(async (search = "") => {
       const page = context.pages()[0] ?? (await context.newPage());
       await page.goto(fake.demoUrl + search);
-      await page.locator("#bmq-host .bar").waitFor();
+      await page.locator("#annot-host .bar").waitFor();
       return page;
     });
   },
@@ -244,7 +244,7 @@ export async function sendNow(scope) {
  * header's, and the panel is what pressing Feedback brings up.
  */
 export async function openSettings(page) {
-  const host = page.locator("#bmq-host");
+  const host = page.locator("#annot-host");
   if (!(await host.locator(".panel").count())) await host.locator('.bar [data-act="feedback"]').click();
   await host.locator('.panel [data-act="settings"]').click();
   await expect(host.locator(".modal h2")).toHaveText("Settings");

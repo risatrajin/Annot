@@ -186,5 +186,5 @@
   // Handed over at the bottom, after everything it names exists. A const read
   // before its declaration is a temporal dead zone, and that is exactly how an
   // earlier split of this codebase broke.
-  root.BMQAnchor = { textOf, STABLE, attrSel, selectorFor, clicked, writtenRect, nodeFor, findByText, ANCHOR_WHY };
+  root.AnnotAnchor = { textOf, STABLE, attrSel, selectorFor, clicked, writtenRect, nodeFor, findByText, ANCHOR_WHY };
 })(globalThis);

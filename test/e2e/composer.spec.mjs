@@ -3,7 +3,7 @@
 
 import { test, expect } from "../fixtures.mjs";
 
-const host = (p) => p.locator("#bmq-host");
+const host = (p) => p.locator("#annot-host");
 
 async function compose(page, target) {
   await page.locator(target).click();
@@ -49,7 +49,7 @@ async function pasteImage(page, card, field = "#t") {
         canvas.toBlob((blob) => {
           const dt = new DataTransfer();
           dt.items.add(new File([blob], "design.png", { type: "image/png" }));
-          const root = document.getElementById("bmq-host").shadowRoot;
+          const root = document.getElementById("annot-host").shadowRoot;
           root
             .querySelector(`.card ${sel}`)
             .dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
