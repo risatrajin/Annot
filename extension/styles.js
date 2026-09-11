@@ -674,6 +674,10 @@
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--bmq-font); color: #696969; text-align: center; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--bmq-font); color: #454745; }
+    /* Whose this is, once, at the end — the last line of the settings rather
+       than a section of its own. */
+    .modal .about { margin: 22px 0 0; text-align: center; color: #8a8d86; }
+    .modal .about a { color: #0e0f0c; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
     /* A toast is something to read, never something to press — and a sticky
        one sits over the page for as long as the reviewer is pointing at

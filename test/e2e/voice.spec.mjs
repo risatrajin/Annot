@@ -525,7 +525,7 @@ test("a microphone that was taken away points at where to give it back", async (
   const card = await compose(page);
 
   await card.locator(".mic").click();
-  await expect(card.locator("#micNote")).toContainText("BMQ does not have the microphone");
+  await expect(card.locator("#micNote")).toContainText("Annot does not have the microphone");
   await expect(card.locator("#micNote")).toContainText("Site settings → Microphone");
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
 });
@@ -719,7 +719,7 @@ test("a second note cannot take the first one's microphone", async ({ demo, seed
   await other.locator('[data-testid="hero-cta"]').click();
   const second = other.locator("#bmq-host .card");
   await second.locator(".mic").click();
-  await expect(second.locator("#micNote")).toContainText("Another note is already recording");
+  await expect(second.locator("#micNote")).toContainText("Another annotation is already recording");
   await expect(second.locator(".mic")).not.toHaveClass(/on/);
   await other.close();
 });
@@ -752,7 +752,7 @@ test("dictation stops at the same limit typing does", async ({ demo, seed }) => 
 
   // The words arrive from the provider, so this waits for them rather than
   // reading the field the instant the press returns.
-  await expect(card.locator("#micNote")).toContainText("as far as the note has room for");
+  await expect(card.locator("#micNote")).toContainText("as far as the annotation has room for");
   const max = await card.locator("#t").evaluate((el) => el.maxLength);
   expect(await card.locator("#t").inputValue()).toHaveLength(max);
 });

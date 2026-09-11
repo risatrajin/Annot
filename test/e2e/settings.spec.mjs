@@ -335,3 +335,43 @@ test("disconnecting stops the copy naming the tool that has gone", async ({ demo
   await expect(foot).not.toContainText("Asana");
   await expect(foot.locator(".btn-p")).toHaveText("Report with screenshots (PDF)");
 });
+
+test("one line at the end says whose this is, and links out to them", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  const about = modal.locator(".about");
+  await expect(about).toHaveCount(1);
+  await expect(about).toContainText("made by Risat Rajin");
+  // The build, so a bug report can say which one.
+  await expect(about).toContainText(/Annot \d+\.\d+\.\d+/);
+
+  const link = about.locator("a");
+  await expect(link).toHaveText(/About Me/);
+  await expect(link).toHaveAttribute("href", "https://risatrajin.com");
+  // It opens away from the prototype, and carries nothing with it.
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+
+  // Last thing in the modal: everything above it is a setting, and this is not.
+  const last = await modal.evaluate((m) => m.querySelector(".box").lastElementChild.className);
+  expect(last).toContain("about");
+});
+
+test("Voice says where dictation itself is turned on, for anyone whose keys do nothing", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  // Annot starts nothing: the keys are the machine's, and so is the switch.
+  const said = await modal.innerText();
+  expect(said).toContain("Press the keys and nothing happens?");
+  const platform = await page.evaluate(() => String(navigator.userAgentData?.platform || navigator.userAgent || ""));
+  const where = /mac|iphone|ipad|ipod/i.test(platform)
+    ? "System Settings → Keyboard → Dictation"
+    : /win/i.test(platform)
+      ? "Settings → Accessibility → Speech"
+      : "your keyboard settings";
+  expect(said).toContain(where);
+});

@@ -55,6 +55,15 @@
   const priorityName = (id) => PRIORITIES.find((p) => p.id === id)?.name || "";
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   const SITE = location.hostname;
+  // Which build of Annot this is, for the one line that says so. Read once and
+  // guarded: an overlay left behind by a reload has no runtime to ask.
+  const VERSION = (() => {
+    try {
+      return chrome.runtime.getManifest().version;
+    } catch {
+      return "";
+    }
+  })();
   const KEY = "notes:" + location.origin;
   /**
    * Every message to background.js. chrome.runtime.sendMessage rejects when
@@ -203,6 +212,15 @@
   };
   const HINT_MS = 6000;
 
+  /**
+   * Where dictation is switched on and its keys are set — which is never here.
+   * Said in three places, so it is written once: the card the mic opens, the
+   * Voice section, and anyone who presses the keys and gets nothing.
+   */
+  const dictationSwitch = () =>
+    ({ mac: "System Settings → Keyboard → Dictation", windows: "Settings → Accessibility → Speech" })[platformKind()] ||
+    "your keyboard settings";
+
   /** Mac, Windows or neither. userAgentData where there is one, the UA string where there is not. */
   function platformKind() {
     const platform = String(navigator.userAgentData?.platform || navigator.userAgent || "");
@@ -274,12 +292,8 @@
     // Where the shortcut actually lives. Choosing one here changes nothing on
     // the machine — a reviewer who reads this picker as a setting will pick
     // the keys they want, press them, and get nothing.
-    const where =
-      kind === "mac"
-        ? "Picking here does not change your Mac — it only tells Annot what to remind you of. The real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on in the first place."
-        : kind === "windows"
-          ? "Picking here does not change Windows — it only tells Annot what to remind you of. The real switch is Settings → Accessibility → Speech."
-          : "Picking here does not change your system — it only tells Annot what to remind you of. The real switch is in your keyboard settings.";
+    const whose = kind === "mac" ? "your Mac" : kind === "windows" ? "Windows" : "your system";
+    const where = `Picking here does not change ${whose} — it only tells Annot what to remind you of. The real switch is ${dictationSwitch()}, which is also where dictation is turned on in the first place.`;
 
     const m = el(
       "div",
@@ -1774,7 +1788,7 @@
           <label for="setKeys">Which keys?</label>
           <input type="text" id="setKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
         </div>
-        <p class="fine">The mic in a note does not record and does not start anything: your computer does the listening, you start it with your own keys, and Annot never sees the audio. This is the reminder it shows you, so correct it when it is wrong — but it is only a reminder. ${platformKind() === "mac" ? "Choosing here does not change your Mac: the real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on." : "Choosing here does not change your system: the real switch is in your keyboard settings."}</p>
+        <p class="fine">The mic in a note does not record and does not start anything: your computer does the listening, you start it with your own keys, and Annot never sees the audio. This is the reminder it shows you, so correct it when it is wrong — but it is only a reminder. Choosing here does not change ${platformKind() === "mac" ? "your Mac" : platformKind() === "windows" ? "Windows" : "your system"}: the real switch is ${dictationSwitch()}, which is also where dictation is turned on. Press the keys and nothing happens? That is where to look — Annot starts nothing.</p>
       </section>
 
       <section class="sec">
@@ -1809,6 +1823,8 @@
         <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
         <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>
       </section>
+
+      <p class="fine about">Annot${VERSION ? ` ${esc(VERSION)}` : ""} — made by Risat Rajin. <a href="https://risatrajin.com" target="_blank" rel="noopener noreferrer">About Me ↗</a></p>
     </div>`,
     );
     root.appendChild(m);
