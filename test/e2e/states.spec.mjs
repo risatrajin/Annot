@@ -12,9 +12,27 @@ test("the panel: empty, narrowed to nothing, and done", async ({ demo, seed }) =
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
 
-  // Empty says what to do, not that something is missing.
+  // Empty says what to do, not that something is missing — a picture, one
+  // line, and what to do under it, in the middle of the space it has.
   await expect(host(page).locator(".panel .empty")).toContainText("No notes yet");
   await expect(host(page).locator(".panel .empty")).toContainText("Hover the page");
+  await expect(host(page).locator(".panel .empty .art")).toBeVisible();
+
+  // The picture is masked, so it is one colour from the overlay rather than
+  // whatever black the file was drawn in.
+  const art = await host(page)
+    .locator(".panel .empty .art")
+    .evaluate((n) => {
+      const s = getComputedStyle(n);
+      return { colour: s.backgroundColor, masked: (s.maskImage || s.webkitMaskImage || "").includes("empty.svg") };
+    });
+  expect(art.masked, "the illustration is a mask, not an image").toBe(true);
+  expect(art.colour).toBe("rgb(217, 217, 217)");
+
+  // And it is centred in the list rather than sitting in a box at the top.
+  const box = await host(page).locator(".panel .empty").boundingBox();
+  const list = await host(page).locator(".panel .list").boundingBox();
+  expect(Math.abs(box.y + box.height / 2 - (list.y + list.height / 2))).toBeLessThan(4);
   // And nothing can be made from nothing: the report is not offered.
   await expect(host(page).locator('.panel [data-act="report"]')).toBeDisabled();
   // Nothing to search or narrow either.
@@ -31,6 +49,9 @@ test("the panel: empty, narrowed to nothing, and done", async ({ demo, seed }) =
   await host(page).locator(".panel #q").fill("nothing matches this");
   await expect(host(page).locator(".panel .empty")).toContainText("No note says");
   await expect(host(page).locator(".panel .empty")).toContainText("nothing matches this");
+  // No picture for this one: a filter is on, and taking it off is one press
+  // away. An illustration here would be making a moment out of a search.
+  await expect(host(page).locator(".panel .empty .art")).toHaveCount(0);
   await host(page).locator(".panel #q").fill("");
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 });

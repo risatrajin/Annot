@@ -4938,12 +4938,13 @@
           notes.length
             ? shown.length
               ? panelList(shown)
-              : `<div class="empty"><b>Nothing here</b>${
+              : `<div class="empty narrowed"><b>Nothing here</b><span>${
                   words.length
                     ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
                     : "Nothing matches that filter. Pick another one, or All."
-                }</div>`
-            : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`
+                }</span></div>`
+            : `<div class="empty"><i class="art" style="--art:url(${iconUrl("empty")})" aria-hidden="true"></i>
+              <b>No notes yet</b><span>Hover the page, click anything, write what should change.</span></div>`
         }</div>
         <div class="foot">
           ${

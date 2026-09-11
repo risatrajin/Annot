@@ -463,8 +463,24 @@
     .pmenu .pmenu-t { font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #696969; padding: 8px 8px 4px; }
     .pill.where { background: #fff; color: #454745; border: 1px solid #e8ebe6; }
     .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
-    .empty { padding: 36px 24px; text-align: center; background: #f8f8f8; border-radius: 10px; color: #696969; font: 400 14px/20px var(--bmq-font); }
-    .empty b { display: block; font: 500 16px/24px var(--bmq-font); color: #000; margin-bottom: 4px; }
+    /* Nothing in the list is not a problem to be boxed off and explained at
+       length — it is the ordinary state of a review nobody has started. So it
+       sits in the middle of the space it has, says one thing, and says what to
+       do under it. The panel card is the box; a second one inside it was a
+       panel drawn twice. */
+    /* The list is a plain block, so filling it is a min-height of 100% rather
+       than a flex grow with nothing around it to grow against. */
+    .empty { box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 4px; padding: 24px; text-align: center; color: #696969; font: 400 13px/18px var(--bmq-font); }
+    .empty b { font: 500 15px/22px var(--bmq-font); color: #000; }
+    /* Masked, like every other picture in the overlay, so it takes one colour
+       from here rather than bringing its own black in with it. */
+    .empty .art { width: 132px; height: 132px; margin-bottom: 10px; flex: none; background: #d9d9d9;
+      -webkit-mask: var(--art) center / contain no-repeat; mask: var(--art) center / contain no-repeat; }
+    /* Narrowed to nothing is a smaller moment than an empty review: a filter
+       is on, and taking it off is one press away. No picture for that. */
+    .empty.narrowed { justify-content: flex-start; padding-top: 48px; }
     /* Black is the primary here, as on the composer and the note card: the
        design this panel follows has no lime in it. */
     .foot { flex: none; padding: 0; border-top: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
