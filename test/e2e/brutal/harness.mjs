@@ -1,0 +1,84 @@
+// The brutal pass: pages, input, networks and lifecycles that fight back.
+//
+// Every test in this folder watches every console in the browser — the page,
+// the service worker, the report tab, any extension page — and fails on an
+// error or a warning from BMQ. A release is the one moment nobody is standing
+// beside the extension to explain a red line away.
+
+import { test as base, expect } from "../../fixtures.mjs";
+
+export { expect };
+
+/**
+ * Not BMQ's, and not fixable from here: Chrome's own noise, and the fake
+ * server's missing favicon. Everything else is a bug until it is explained.
+ */
+const NOT_OURS = [
+  /Unchecked runtime\.lastError/,
+  /favicon\.ico/,
+  // A page under test that deliberately refuses to load something is being
+  // hostile on purpose; each test that wants one says so by name instead.
+];
+
+/** Whatever the whole browser said, with the noise taken out. */
+export function watchConsoles(context, { allow = [] } = {}) {
+  const said = [];
+  const ignore = [...NOT_OURS, ...allow];
+  const ours = (line) => !ignore.some((re) => re.test(line));
+  const listen = (where, target) => {
+    target.on("console", (m) => {
+      const type = m.type();
+      if (type !== "error" && type !== "warning") return;
+      const line = `${where} ${type}: ${m.text()}${m.location()?.url ? ` [${m.location().url}]` : ""}`;
+      if (ours(line)) said.push(line);
+    });
+    target.on("pageerror", (e) => { const line = `${where} pageerror: ${e.message}`; if (ours(line)) said.push(line); });
+  };
+  for (const p of context.pages()) listen("page", p);
+  for (const w of context.serviceWorkers()) listen("worker", w);
+  context.on("page", (p) => listen("page", p));
+  context.on("serviceworker", (w) => listen("worker", w));
+  return said;
+}
+
+/**
+ * `said` is armed for every test in this folder, and checked when it ends, so
+ * no test can forget to. `open(path, opts)` puts a brutal fixture page on
+ * screen with review already switched on for it.
+ */
+export const test = base.extend({
+  said: async ({ context }, use) => {
+    const said = watchConsoles(context);
+    await use(said);
+    expect(said, "the browser said something").toEqual([]);
+  },
+
+  open: async ({ context, fake, seed, said }, use) => {
+    void said; // arm the watcher before anything is loaded
+    await use(async (file, { query = "", sync = {}, local = {} } = {}) => {
+      await seed({ sync, local });
+      const page = context.pages()[0] ?? (await context.newPage());
+      await page.goto(`${fake.url}/demo/brutal/${file}${query}`);
+      await page.locator("#bmq-host .bar").waitFor();
+      return page;
+    });
+  },
+});
+
+export const host = (p) => p.locator("#bmq-host");
+
+/** Writes a note on whatever is at `target`, and waits for it to be in the list. */
+export async function write(page, target, title, { openPanel = false } = {}) {
+  const rows = host(page).locator(".panel .item");
+  const before = openPanel ? await rows.count() : null;
+  await page.locator(target).click();
+  await expect(host(page).locator(".card #t")).toBeVisible();
+  await host(page).locator(".card #t").fill(title);
+  await host(page).locator('.card [data-act="add"]').click();
+  if (before !== null) await expect(rows).toHaveCount(before + 1);
+  return rows;
+}
+
+/** The notes as storage holds them, which is the only copy that matters. */
+export const stored = (worker) => worker.evaluate(() =>
+  chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));

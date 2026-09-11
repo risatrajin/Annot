@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Zoomed body, hidden overflow</title>
+<style>body{font:16px/1.5 system-ui;padding:24px;zoom:1.5;overflow:hidden}
+.block{border:1px solid #ccc;border-radius:8px;padding:20px;margin:16px 0}</style>
+<body>
+<h1 id="sq-title" data-testid="sq-title">The body itself is zoomed</h1>
+<div class="block" id="sq-box" data-testid="sq-box">And overflow is hidden, so the document cannot be scrolled</div>
+<div class="block" style="height:1500px" id="sq-tall">Tall enough to need scrolling it cannot do</div>
+<div class="block" id="sq-low" data-testid="sq-low">Below the fold, behind hidden overflow</div>

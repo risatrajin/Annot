@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Things that disappear</title>
+<style>body{font:16px/1.5 system-ui;padding:24px}
+.toast{position:fixed;right:24px;bottom:24px;background:#123;color:#fff;padding:14px 18px;border-radius:8px}
+.menu{border:1px solid #ccc;border-radius:8px;padding:12px;width:220px}</style>
+<body>
+<h1 id="v-title">A page whose parts leave</h1>
+<div class="toast" id="v-toast" data-testid="v-toast">Saved. This toast goes in 500 ms.</div>
+<div class="menu" id="v-menu" data-testid="v-menu">A dropdown that closes on the next click</div>
+<p id="v-stays">This one stays put.</p>
+<script>
+  // Both go 500 ms after the first click anywhere — which is what a real
+  // toast and a real dropdown do, and is long enough for BMQ's composer to
+  // have opened on one of them.
+  addEventListener("click", () => {
+    setTimeout(() => {
+      document.getElementById("v-toast")?.remove();
+      document.getElementById("v-menu")?.remove();
+    }, 500);
+  }, { once: true, capture: true });
+</script>

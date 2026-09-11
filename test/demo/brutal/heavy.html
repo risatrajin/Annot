@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Three thousand nodes, twenty thousand pixels</title>
+<style>body{font:14px/1.4 system-ui;margin:0;padding:16px}
+.row{border-bottom:1px solid #eee;padding:6px 8px;display:flex;gap:8px}
+.row b{width:60px}</style>
+<body>
+<h1 id="heavy-title" data-testid="heavy-title">Heavy page</h1>
+<div id="heavy-list"></div>
+<div id="heavy-bottom" data-testid="heavy-bottom" style="padding:40px;border:2px solid #333">The very bottom, 20 000 px down</div>
+<script>
+  // 3000 nodes, and a body tall enough that nothing is on screen at once.
+  const list = document.getElementById("heavy-list");
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < 1000; i++) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.id = `row-${i}`;
+    row.innerHTML = `<b>#${i}</b><span data-testid="cell-${i}">Row number ${i} of a thousand</span>`;
+    frag.appendChild(row);
+  }
+  list.appendChild(frag);
+  document.getElementById("heavy-bottom").style.marginTop = `${Math.max(0, 20000 - list.scrollHeight)}px`;
+</script>

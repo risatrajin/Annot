@@ -73,7 +73,10 @@ export function createFakeAsana() {
     attachments: [],
     tokens: new Map(), // access token -> { kind, expires_at }
     refreshTokens: new Map(), // refresh token -> access token issued last
-    // Scripted failures: [{ method, path (substring), status, times, retryAfter }]
+    // Scripted failures: [{ method, path (suffix), status, times, retryAfter,
+    // delayMs, drop }]. delayMs holds the request open without answering;
+    // drop kills the socket, which is what a connection lost mid-batch looks
+    // like from the extension's side.
     failures: [],
     accessTokenTtl: 3600,
     // Test knobs for paths that are otherwise hard to reach.
@@ -92,6 +95,17 @@ export function createFakeAsana() {
     { gid: "701", name: "Website rebuild", team: { name: "Design" }, modified_at: new Date(Date.now() - 3 * 864e5).toISOString() },
     { gid: "700", name: "Prototype feedback", team: { name: "Design" }, modified_at: new Date(Date.now() - 60e3).toISOString() },
   ];
+
+  /**
+   * Carries out a scripted failure that is not just a status code: a hang, or
+   * a connection dropped on the floor. Returns true when it has answered (or
+   * deliberately not answered) the request, so the caller stops.
+   */
+  async function actOut(failure, res) {
+    if (failure.delayMs) await new Promise((r) => setTimeout(r, failure.delayMs));
+    if (failure.drop) { res.socket?.destroy(); return true; }
+    return false;
+  }
 
   function takeFailure(method, path) {
     // endsWith, not includes: scripting "/items" must hit item creation without
@@ -135,7 +149,11 @@ export function createFakeAsana() {
     }
     if (path === "/__test/fail" && method === "POST") {
       const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
-      state.failures.push({ method: body.method || null, path: body.path, status: body.status || 500, times: body.times ?? 1, retryAfter: body.retryAfter ?? null });
+      state.failures.push({
+        method: body.method || null, path: body.path, status: body.status || 500,
+        times: body.times ?? 1, retryAfter: body.retryAfter ?? null,
+        delayMs: body.delayMs ?? 0, drop: !!body.drop,
+      });
       return json(res, 200, { ok: true, failures: state.failures });
     }
     if (path === "/__test/reset" && method === "POST") {
@@ -163,6 +181,10 @@ export function createFakeAsana() {
         // does, which is what the device wall has to notice and say.
         const headers = { "Content-Type": `${type}; charset=utf-8` };
         if (url.searchParams.has("noframe")) headers["X-Frame-Options"] = "DENY";
+        if (url.searchParams.has("csp")) {
+          headers["Content-Security-Policy"] =
+            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'";
+        }
         res.writeHead(200, headers);
         return res.end(file);
       } catch {
@@ -195,6 +217,7 @@ export function createFakeAsana() {
       const form = Object.fromEntries(new URLSearchParams(raw));
       state.calls.push({ method, path, form: { ...form, code_verifier: form.code_verifier ? "<present>" : undefined } });
       const failure = takeFailure(method, path);
+      if (failure && await actOut(failure, res)) return;
       if (failure) return json(res, failure.status, { error: "scripted_failure" }, failure.retryAfter ? { "Retry-After": String(failure.retryAfter) } : {});
 
       if (form.grant_type === "authorization_code") {
@@ -283,6 +306,7 @@ export function createFakeAsana() {
         return json(res, 401, { detail: "Unknown key" });
       }
       const failure = takeFailure(method, route);
+      if (failure && await actOut(failure, res)) { call.status = "dropped"; return; }
       if (failure) {
         call.status = failure.status;
         call.scriptedFailure = true;
@@ -371,6 +395,7 @@ export function createFakeAsana() {
     }
 
     const failure = takeFailure(method, api);
+    if (failure && await actOut(failure, res)) { call.status = "dropped"; return; }
     if (failure) {
       call.status = failure.status;
       call.scriptedFailure = true;

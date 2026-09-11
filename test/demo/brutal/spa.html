@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>SPA that rewrites itself</title>
+<style>body{font:16px/1.5 system-ui;margin:0;padding:24px}h1{font-size:28px}
+.card{border:1px solid #ddd;border-radius:8px;padding:16px;margin:12px 0}</style>
+<body>
+<div id="app"></div>
+<script>
+  // Every two seconds the whole body is thrown away and written again, and the
+  // address changes with pushState — which a content script cannot see, so
+  // this is what BMQ's route polling is for. The ids are stable across
+  // rewrites; the nodes are not.
+  const SCREENS = ["/brutal/spa.html#/home", "/brutal/spa.html#/pricing", "/brutal/spa.html#/about"];
+  let tick = 0;
+  function paint() {
+    const n = tick++;
+    document.getElementById("app").innerHTML = `
+      <h1 id="spa-title" data-testid="spa-title">Screen ${n % 3} — rewrite ${n}</h1>
+      <p class="card" id="spa-copy" data-testid="spa-copy">This paragraph is replaced every two seconds.</p>
+      <p class="card" id="spa-stable">This one keeps its id but is a new node each time.</p>
+      <button class="card" id="spa-go">Go somewhere</button>`;
+    document.getElementById("spa-go").onclick = () => {
+      history.pushState({}, "", SCREENS[n % SCREENS.length]);
+    };
+    document.title = `SPA screen ${n % 3}`;
+  }
+  paint();
+  window.__spaTimer = setInterval(paint, 2000);
+  window.__spaStop = () => clearInterval(window.__spaTimer);
+  window.__spaPaint = paint;
+  window.__spaGo = (i) => history.pushState({}, "", SCREENS[i % SCREENS.length]);
+</script>
