@@ -1718,7 +1718,7 @@
     placeBar();
   }
 
-  function onResize() { holdScale(); renderMarkers(); renderFrames(); placeBar(); }
+  function onResize() { if (orphaned()) return; holdScale(); renderMarkers(); renderFrames(); placeBar(); }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -1761,6 +1761,27 @@
     removeEventListener("popstate", onRoute);
     removeEventListener("hashchange", onRoute);
     try { window.navigation?.removeEventListener?.("navigatesuccess", onRoute); } catch { /* same */ }
+  }
+
+  /**
+   * The extension was reloaded, updated or switched off under this page. The
+   * overlay's own world is still running, but everything it talks to has gone:
+   * chrome.runtime.getURL throws from then on, and it is called from every
+   * repaint — so a mousemove handler turns into an error a second for as long
+   * as the tab stays open. Fifty-five of them in two seconds is what this
+   * used to be.
+   *
+   * Saying it once is right; saying it for ever is not. The overlay stands
+   * down instead, leaving the page as it was before BMQ was on it, and the
+   * next load of the page brings a working one back.
+   */
+  function orphaned() {
+    if (chrome.runtime?.id) return false;
+    // Standing down touches the same dead API in places, and there is nothing
+    // useful to do about that at this point: what matters is that it stops.
+    try { unmount(); } catch { /* already going */ }
+    review = false;
+    return true;
   }
 
   function unmount() {
@@ -2468,6 +2489,7 @@
   // takes it before the composer does, and keeps it from travelling on.
   function onKey(e) {
     if (e.key !== "Escape") return;
+    if (orphaned()) return;
     // Whatever is on top answers first. A dialog handles its own Escape while
     // the focus is inside it; when it is not — the focus can be anywhere after
     // a click — this closes it rather than reaching past it to the wall.
@@ -2527,6 +2549,7 @@
     return n;
   }
   function onMove(e) {
+    if (orphaned()) return;
     if (!root || !review || card || inHost(e.target)) { if (ui.hover) ui.hover.hidden = true; return; }
     // A page can set its zoom at any moment; the pointer is the one thing that
     // is always moving, so it is where the overlay notices.
@@ -2566,10 +2589,15 @@
   function relayClick(e) {
     if (e.bmqRelayed) return;
     const seq = ++clickSeq;
+    // What was under the pointer when the press happened, read now. A handler
+    // in the capture phase can take its own element away — closing a dropdown
+    // is exactly that — and a click relayed onto whatever moved into those
+    // pixels afterwards would press something nobody aimed at.
+    const aimed = root.elementFromPoint?.(e.clientX, e.clientY);
     setTimeout(() => {
-      if (clickLanded === seq || !root) return;
+      if (clickLanded === seq || !root || !aimed?.isConnected) return;
       const at = root.elementFromPoint?.(e.clientX, e.clientY);
-      if (!at || at === root.host) return;
+      if (!at || at === root.host || at !== aimed) return;
       // Not composed, deliberately. A composed event dispatched inside the
       // shadow tree still runs its capture phase from the window down, so the
       // page would swallow the second click exactly as it swallowed the first.
@@ -2588,6 +2616,7 @@
   }
 
   function onClick(e) {
+    if (orphaned()) return;
     if (dragged) return; // the release at the end of a drag is not a click
     // Whether the click was inside the dropdown is a question of geometry, not
     // of the event's target: in production the shadow root is closed, so both
@@ -4161,7 +4190,7 @@
     if ((Number(root.host.style.zoom) || 1) !== undo) root.host.style.zoom = undo === 1 ? "1" : String(undo);
   }
 
-  function render() { holdScale(); renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  function render() { if (orphaned()) return; holdScale(); renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
    * pointer never reaches BMQ while it is over an iframe: no highlight, no

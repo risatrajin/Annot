@@ -21,9 +21,12 @@ const NOT_OURS = [
 ];
 
 /** Whatever the whole browser said, with the noise taken out. */
-export function watchConsoles(context, { allow = [] } = {}) {
+export function watchConsoles(context, { allow } = {}) {
   const said = [];
-  const ignore = [...NOT_OURS, ...allow];
+  // Playwright hands an option whose value is an array back as the tuple it
+  // was declared with, so what arrives here is normalised rather than trusted.
+  const extra = Array.isArray(allow) ? allow.filter((a) => a instanceof RegExp) : [];
+  const ignore = [...NOT_OURS, ...extra];
   const ours = (line) => !ignore.some((re) => re.test(line));
   const listen = (where, target) => {
     target.on("console", (m) => {
@@ -47,8 +50,21 @@ export function watchConsoles(context, { allow = [] } = {}) {
  * screen with review already switched on for it.
  */
 export const test = base.extend({
-  said: async ({ context }, use) => {
-    const said = watchConsoles(context);
+  /**
+   * Lines a test has a reason to expect, as regexes. A spec that has one
+   * overrides this fixture — `test.extend({ allowSaid: ... })` — rather than
+   * declaring it an option, because Playwright reads an option whose value is
+   * an array as the tuple an option is declared with.
+   *
+   * Reloading the extension under an open page is the case that needs it: the
+   * old content script is talking to something that is gone, and saying so
+   * once is correct. What those tests measure is that it is said once, and not
+   * again on every mouse move.
+   */
+  allowSaid: async ({}, use) => { await use([]); },
+
+  said: async ({ context, allowSaid }, use) => {
+    const said = watchConsoles(context, { allow: allowSaid });
     await use(said);
     expect(said, "the browser said something").toEqual([]);
   },
@@ -67,6 +83,9 @@ export const test = base.extend({
     });
   },
 });
+
+// Storage written by every earlier shape of BMQ is seeded and opened in
+// migrate.spec.mjs, which owns loading old data. It is not repeated here.
 
 export const host = (p) => p.locator("#bmq-host");
 

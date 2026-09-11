@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+- A page that sets CSS `zoom` on `<html>` no longer moves the overlay with it:
+  the highlight, the markers and the crop landed off by the zoom factor.
+- The overlay no longer inherits a page's `dir="rtl"`. `all: initial` is
+  specified not to reset direction, so on an RTL page the whole bar and panel
+  flipped.
+- A page that stops every event at the document — some do, to drive their own
+  menus — no longer leaves the overlay looking alive and doing nothing. The
+  click reaches BMQ's own buttons again.
+- After a 401 the panel says the sign-in has to be renewed, instead of offering
+  to try a batch again that cannot succeed until it is.
+- When the extension is reloaded or updated under an open page, the overlay
+  stands itself down and leaves the page as it found it.
+
 ## 0.1.0 — 2026-09-11
 
 First release, unlisted on the Chrome Web Store.
