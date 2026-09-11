@@ -1,4 +1,4 @@
-# BMQ: Chrome Web Store এ পাবলিশ
+# Annot: Chrome Web Store এ পাবলিশ
 
 ## ০.৫. Extension ID — বসানো আছে, বদলাবে না
 
@@ -31,11 +31,11 @@ https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/
 
 Unlisted + PAT দিয়ে চালালে এই ধাপ বাদ দেওয়া যায়। Public এ OAuth লাগবেই।
 
-1. https://app.asana.com/0/my-apps → **Create new app**। নাম BMQ, ধরন "Chrome extension"/OAuth।
+1. https://app.asana.com/0/my-apps → **Create new app**। নাম Annot, ধরন "Chrome extension"/OAuth।
 2. **Redirect URL** এ দাও: `https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/`
    manifest এ `key` থাকায় unpacked আর Store দুই জায়গাতেই ID এক, তাই একটা URL ই যথেষ্ট (উপরে ০.৫ দেখো)।
 3. Client ID কপি করে `extension/background.js` এর `bmq:config` ব্লকে `oauthClientId` তে বসাও।
-4. Client **secret** লাগবে না, বসানোও যাবে না — extension এর ভেতরে secret রাখা মানে সেটা পাবলিক। BMQ PKCE (S256) ব্যবহার করে, তাই secret ছাড়াই টোকেন এক্সচেঞ্জ হয়। Asana অ্যাপে PKCE চালু আছে কিনা দেখে নাও।
+4. Client **secret** লাগবে না, বসানোও যাবে না — extension এর ভেতরে secret রাখা মানে সেটা পাবলিক। Annot PKCE (S256) ব্যবহার করে, তাই secret ছাড়াই টোকেন এক্সচেঞ্জ হয়। Asana অ্যাপে PKCE চালু আছে কিনা দেখে নাও।
 5. Scope: ডিফল্ট (`default`) যথেষ্ট — টাস্ক তৈরি, ট্যাগ, অ্যাটাচমেন্ট সব এতেই হয়।
 6. ইনস্টল করে popup এ **Connect with Asana** চেপে পুরো ফ্লো একবার নিজে টেস্ট করো। ভুল Redirect URL হলে Asana "redirect_uri mismatch" দেখাবে।
 
@@ -58,7 +58,7 @@ version বাড়াতে হলে `extension/manifest.json` **আর** `pa
 Developer Dashboard → **New item** → zip আপলোড। তারপর ট্যাবগুলো:
 
 **Store listing**
-- Title: BMQ
+- Title: Annot
 - Summary (132 অক্ষর): Review live prototypes. Click anything, write what should change, send the list to Asana with screenshots.
 - Description: কী করে, কার জন্য, কীভাবে (৩-৪ প্যারা)। কোনো "best", "#1" জাতীয় দাবি না।
 - Category: Developer Tools (বা Productivity)
@@ -97,7 +97,7 @@ manifest এ version বাড়াও → নতুন zip → Dashboard এ �
 
 - fresh Chrome profile এ zip থেকে ইনস্টল করে পুরো ফ্লো (connect → project → note → send → report)
 - console এ কোনো error নেই
-- extension এর নাম, আইকন, description সব জায়গায় BMQ
+- extension এর নাম, আইকন, description সব জায়গায় Annot
 - টোকেন কোথাও লগ হচ্ছে না (`grep -rn "console.log" extension/`)
 - `npm test` পুরোটা সবুজ
 - `manifest.json` এ `version` বেড়েছে

@@ -1,4 +1,4 @@
-# Testing BMQ without touching real Asana
+# Testing Annot without touching real Asana
 
 The suite lives in `test/` and never talks to Asana. It loads the real
 extension into a headless Chromium against a fake Asana server, and asserts on
@@ -34,7 +34,7 @@ Run it before every commit.
 2. **Test build**: `buildExtension()` deep-merges the fake's URLs into the
    shipped `CONFIG`, and copies `test/shim/shim.js` into `destinations/` as a
    second adapter, registered the same way a real one would be.
-3. **Chromium** runs at `deviceScaleFactor: 2`, like the machines BMQ is used
+3. **Chromium** runs at `deviceScaleFactor: 2`, like the machines Annot is used
    on. Rendering faults that only appear at 2x — soft edges, a seam down a
    join — are invisible at 1x, which is how a stray 1px border on the bar went
    unnoticed. It is launched with `chromium.launchPersistentContext(profile, {
@@ -105,7 +105,7 @@ In-process tests reach the same state directly through the `fake` fixture
   a press and writing what was said into the note after whatever was typed, the
   audio reaching the provider's own transcription endpoint with the key, a
   recording nobody spoke into saying so without losing what was typed, the
-  first press opening BMQ's permission tab, a microphone taken away pointing at
+  first press opening Annot's permission tab, a microphone taken away pointing at
   where to give it back, Escape throwing a recording away rather than spending
   a transcription on it, every provider being offered with the ones that can
   hear marked, Groq recording the same way OpenAI does, and Kimi tidying
@@ -164,10 +164,10 @@ In-process tests reach the same state directly through the `fake` fixture
 - `keeps.spec.mjs` — nothing written is thrown away: a click elsewhere keeps
   a written composer, Escape and ✕ ask first (and do not ask on an empty one),
   a label or priority counts as work, the empty-title message, undo for
-  Remove and Clear list, the grip dragging the card (and refusing to drag it
+  Remove, emptying the list by ticking it, the grip dragging the card (and refusing to drag it
   off the screen), editing a note after the fact (including an edit in
-  progress surviving a stray click), "Clear sent" leaving the rest, Browse
-  closing the panel rather than stranding it, and "Remove everything BMQ has
+  progress surviving a stray click), the preview laying every annotation out side by side, Browse
+  closing the panel rather than stranding it, and "Remove everything Annot has
   stored" emptying both storages and taking the overlay with it.
 - `failures.spec.mjs` — nothing fails in silence: a refused screenshot (said,
   and shown on the note with a retake offered), a note the browser will not
@@ -176,12 +176,12 @@ In-process tests reach the same state directly through the `fake` fixture
 - `hardening.spec.mjs` — an element outside `<body>` still being notable
   (walking up from one reaches `<html>`, which has no parent), a label being
   text rather than markup (and not
-  borrowing another pill's colour), the report rendering only pictures BMQ
+  borrowing another pill's colour), the report rendering only pictures Annot
   made, links out carrying rel="noopener noreferrer", and a frame whose src is
   not http(s) getting no link at all.
 - `ui.spec.mjs` — the bar keeping clear of the panel (and the notes chip
   staying the thing under the pointer), opening a note from the list with a
-  keyboard, BMQ's own focus ring, a toast that keeps out of the panel, every
+  keyboard, Annot's own focus ring, a toast that keeps out of the panel, every
   surface's arrival animation (and a repaint not replaying the panel's), the
   hover highlight travelling but not flying in, and reduced motion turning all
   of it off.
@@ -205,7 +205,7 @@ In-process tests reach the same state directly through the `fake` fixture
   row staying away until there are notes.
 - `destinations.spec.mjs` — the adapter contract, run against Asana and against
   the shim by the same destination-blind driver: interface shape, connect,
-  containers, an idempotent parent, an item whose `BMQ ref:` survives a
+  containers, an idempotent parent, an item whose `Annot ref:` (or the `BMQ ref:` of anything sent before the rename) survives a
   round trip, tag and attach. Then a whole batch sent through the shim, retry
   and resume through the shim, and a catalogued destination being offered on
   its own.

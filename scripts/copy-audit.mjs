@@ -49,7 +49,7 @@ for (const f of FILES) {
   }
 }
 
-console.log("# BMQ copy\n");
+console.log("# Annot copy\n");
 console.log(`Every user-visible string, read out of the source by \`npm run copy\`.`);
 console.log(`${rows.length} strings, ${new Set(rows.map((r) => r.file)).size} files. Generated — do not edit.\n`);
 let file = null;

@@ -5,8 +5,8 @@ what the code actually does, checked by `test/e2e/states.spec.mjs`.
 
 There is no popup: the bar replaced it, and everything it held is on the bar or
 in Settings. The surfaces are the bar, the panel, the composer, a note's card,
-the report, Settings, Connect, the first-run modal, the history and the device
-wall.
+the report, Settings, Connect, the first-run modal, the history, the device
+wall and Preview all.
 
 | Screen | Empty | Loading | Error | Done |
 | --- | --- | --- | --- | --- |
@@ -21,6 +21,7 @@ wall.
 | **Connect → project** | "There is nothing to send to yet." with a link to make one. | **Loading…** in the list. | The error in place of the list. | The chosen project, and what will appear in it. |
 | **First run** | The one field, empty, with *Start reviewing* disabled until it holds a name that is not just spaces. | The button is disabled again while the name is saved. | "That name did not save… Try it again." | The bar it was already over, and the first step of the tour. |
 | **History** | "Nothing yet. Notes you write show up here, per prototype." | Read from storage in one pass. | An unreadable entry is skipped rather than taking the list down with it. | One row per prototype, newest first, with counts and the builds it was reviewed at. |
+| **Preview all** | Nothing showing is nothing to preview: the button is disabled, so the empty screen cannot be reached, and taking the last annotation away in there closes it. | Drawn from what is in memory. A picture still being taken fills in behind its card when it lands. | A card whose capture was refused says so, the same as it does over the page. | Every annotation side by side from #1, each in the card a marker opens. |
 | **Device wall** | Every device is on by default, so it cannot open empty; turning them all off leaves the dropdown, which is where they come back. | Each frame is a real page load, and each shows its own until it lands. | A site that refuses to be framed says so in that cell instead of showing an empty box. | The devices, at their own sizes, with the page in them. |
 
 ## What was missing

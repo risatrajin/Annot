@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- **Preview all**: every annotation on one screen, side by side from #1, each
+  in the same card a marker opens. It is of what the panel is showing, the way
+  the report is.
+- "Clear list" and "Clear sent" are gone, and so is Clear on the selection bar.
+  Ticking rows and pressing Remove is how a list is emptied, and that one is
+  undoable.
+- The panel's markers toggle shows the state it is in: a closed eye while they
+  are hidden, an open one while they are shown.
+- "Annotations stay in this browser until you make a report." is above the
+  button it is about rather than under it.
+- Settings ends with one line saying which build this is, who made it, and a
+  link out to them.
+- Settings → Voice says where dictation itself is switched on — on Windows as
+  well as on a Mac — for anyone who presses the keys and gets nothing. Annot
+  starts no dictation and never could.
 - A page that sets CSS `zoom` on `<html>` no longer moves the overlay with it:
   the highlight, the markers and the crop landed off by the zoom factor.
 - The overlay no longer inherits a page's `dir="rtl"`. `all: initial` is
