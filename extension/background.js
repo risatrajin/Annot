@@ -646,7 +646,7 @@ async function sendBatch({ notes, host, origin }, report) {
           warnings.push(`screenshot (${e.message})`);
         }
       }
-      result.warning = warnings.length ? `In ${adapter.name}, but could not attach ${warnings.join(" and ")}.` : null;
+      result.warning = warnings.length ? `In ${adapter.name}, but could not attach ${warnings.join(" and ")}. Press Send again to try the attachment on its own.` : null;
       report({ ...result, status: "sent", at: Date.now() });
     } catch (e) {
       failed += 1;
@@ -743,7 +743,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await chrome.tabs.create({ url: chrome.runtime.getURL("report.html") });
         return sendResponse({ ok: true });
       }
-      default: return sendResponse({ ok: false, error: "unknown message" });
+      default: return sendResponse({ ok: false, error: `BMQ does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.` });
     }
   })().catch((err) => sendResponse({ ok: false, error: err.message, code: err.code || null }));
   return true;

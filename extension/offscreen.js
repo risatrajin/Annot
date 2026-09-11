@@ -134,7 +134,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       // What the idle timer asks before it closes this document: a recording
       // sends nothing while it runs, and quiet is not the same as finished.
       case "voice-state": return reply({ ok: true, recording: !!recorder });
-      default: return reply({ ok: false, error: "unknown message" });
+      default: return reply({ ok: false, error: `The recorder does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.` });
     }
   })().catch((err) => { tearDown(); reply({ ok: false, code: "mic", name: err?.name || "AbortError" }); });
   return true;

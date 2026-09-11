@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "pretest": "eslint .",
     "unused-css": "node scripts/unused-css.mjs",
-    "dupes": "node scripts/duplicate-helpers.mjs"
+    "dupes": "node scripts/duplicate-helpers.mjs",
+    "copy": "node scripts/copy-audit.mjs > docs/COPY.md"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

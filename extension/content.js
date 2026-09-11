@@ -1271,7 +1271,7 @@
   function cropToCircle(file, size = 96) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error("That file could not be read."));
+      reader.onerror = () => reject(new Error("That file could not be read. Pick a JPEG or a PNG."));
       reader.onload = () => {
         const img = new Image();
         img.onerror = () => reject(new Error("That file is not an image."));
@@ -1299,7 +1299,7 @@
   const savePrefs = async (patch) => {
     const r = await send({ type: "prefs-set", patch }).catch((err) => ({ ok: false, error: err.message }));
     // A setting that silently does not stick is worse than one that refuses.
-    if (!r?.ok) { warn(`Chrome would not save that setting: ${r?.error || "unknown error"}`); return prefs; }
+    if (!r?.ok) { warn(`That setting did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`); return prefs; }
     prefs = r.prefs;
     return r;
   };
@@ -1494,7 +1494,7 @@
       if (!value || value === me?.name) return;
       const r = await send({ type: "set-reviewer", name: value }).catch((err) => ({ ok: false, error: err.message }));
       if (r?.ok) { me = r.me; render(); }
-      else fail.textContent = `That name could not be saved: ${r?.error || "unknown error"}`;
+      else fail.textContent = `That name did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`;
     });
 
     $('[data-act="pick"]', m).onclick = () => $("#setFile", m).click();
@@ -1566,7 +1566,7 @@
       yes: "Remove everything",
       onYes: async (row) => {
         const r = await send({ type: "forget-everything" });
-        if (!r?.ok) { row.innerHTML = `<span class="grow">That could not be done: ${esc(r?.error || "unknown error")}</span>`; return; }
+        if (!r?.ok) { row.innerHTML = `<span class="grow">Nothing was removed${r?.error ? `: ${esc(r.error)}` : ", and Chrome did not say why"}. Everything is still here — try again.</span>`; return; }
         // Nothing is left to show, so the overlay goes with it.
         $(".box", m).innerHTML = `<h2>All gone</h2>
           <p class="lede">BMQ has forgotten everything on this machine. Press the toolbar icon to start again.</p>
@@ -2441,7 +2441,7 @@
   function shrinkPasted(file, max = 1400) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error("That picture could not be read."));
+      reader.onerror = () => reject(new Error("That picture could not be read. Copy it again, or paste a JPEG or a PNG."));
       reader.onload = () => {
         const img = new Image();
         img.onerror = () => reject(new Error("That is not a picture."));
@@ -2781,7 +2781,7 @@
         }
         if (r?.code === "silence") return trouble("Nothing was recorded. Press the mic and speak again.");
         if (r?.code === "idle") return trouble("That recording is no longer there. Press the mic and speak again.");
-        trouble(r?.error || `${providerName()} could not write that down.`);
+        trouble(r?.error || `${providerName()} could not write that down. Say it again, or type it.`);
       } finally {
         writing = false;
       }

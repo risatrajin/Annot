@@ -189,7 +189,7 @@ export async function transcribe(writing, config, audio) {
  * Throws with something a reviewer can act on; never logs the key.
  */
 export async function rewrite(writing, config, kind, text) {
-  if (!PROMPTS[kind]) throw new Error("Unknown request.");
+  if (!PROMPTS[kind]) throw new Error("BMQ asked its writing helper for something it does not do. This is a bug.");
   if (!text?.trim()) throw new Error("Nothing to rewrite.");
   if (writing.mode !== "key") throw new Error("Writing help is off. Turn it on in Settings.");
   return runProvider(writing.provider, config[writing.provider] || {}, writing.key, kind, text);
