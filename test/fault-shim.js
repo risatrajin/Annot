@@ -6,9 +6,22 @@
 //   ?fail=notes        chrome.storage.local.set refuses to write notes
 //   ?fail=read-notes   chrome.storage.local.get refuses to read them back
 //   ?fail=hints        chrome.storage.local.set refuses to write `hints`
+//   ?fail=capture      the screenshot is refused, the way Chrome refuses one
 (() => {
   const want = new URLSearchParams(location.search).get("fail");
   if (!want) return;
+
+  if (want === "capture") {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (msg, cb) => {
+      if (msg && msg.type === "capture") {
+        const refused = { ok: false, error: "Chrome would not photograph this tab." };
+        if (cb) { cb(refused); return; }
+        return Promise.resolve(refused);
+      }
+      return real(msg, cb);
+    };
+  }
 
   if (want === "read-notes") {
     const real = chrome.storage.local.get.bind(chrome.storage.local);
