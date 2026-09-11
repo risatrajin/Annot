@@ -93,7 +93,12 @@ test("a dead refresh token disconnects with an instruction, not a stack trace", 
     sync: {
       destination: {
         kind: "asana",
-        auth: { method: "oauth", token: "stale", refresh_token: "not-a-real-refresh-token", expires_at: Date.now() - 1000 },
+        auth: {
+          method: "oauth",
+          token: "stale",
+          refresh_token: "not-a-real-refresh-token",
+          expires_at: Date.now() - 1000,
+        },
         container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "Test Workspace" } },
       },
       me: { id: "42", name: "Test Reviewer", groups: [{ id: "900", name: "Test Workspace" }] },
@@ -117,7 +122,14 @@ test("a 0.1.0 personal access token in storage still works", async ({ seed, work
   // Old installs kept a bare string under "token", with the project alongside.
   await seed({
     replace: true,
-    sync: { token: PAT, me: { gid: "42", name: "Test Reviewer" }, workspace: "900", workspaces: [{ gid: "900", name: "Test Workspace" }], project: "700", projectName: "Prototype feedback" },
+    sync: {
+      token: PAT,
+      me: { gid: "42", name: "Test Reviewer" },
+      workspace: "900",
+      workspaces: [{ gid: "900", name: "Test Workspace" }],
+      project: "700",
+      projectName: "Prototype feedback",
+    },
   });
 
   const r = await bg({ type: "containers" });
@@ -138,7 +150,14 @@ test("a 0.1.0 personal access token in storage still works", async ({ seed, work
 test("a 0.2.0 sync.auth in storage is migrated too", async ({ seed, worker, bg }) => {
   await seed({
     replace: true,
-    sync: { auth: { kind: "pat", token: PAT }, me: { gid: "42", name: "Test Reviewer" }, workspace: "900", workspaces: [{ gid: "900", name: "Test Workspace" }], project: "700", projectName: "Prototype feedback" },
+    sync: {
+      auth: { kind: "pat", token: PAT },
+      me: { gid: "42", name: "Test Reviewer" },
+      workspace: "900",
+      workspaces: [{ gid: "900", name: "Test Workspace" }],
+      project: "700",
+      projectName: "Prototype feedback",
+    },
   });
 
   expect((await bg({ type: "containers" })).ok).toBe(true);

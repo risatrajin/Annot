@@ -50,7 +50,8 @@
 
   // ---- colour -------------------------------------------------------------
   const luminance = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
       .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
@@ -98,8 +99,7 @@
 
   /** Does a variant blend layers, rather than just drawing them? */
   function blends(variant) {
-    const walk = (node) =>
-      /mix-blend-mode/.test(node?.attributes?.style || "") || (node?.children || []).some(walk);
+    const walk = (node) => /mix-blend-mode/.test(node?.attributes?.style || "") || (node?.children || []).some(walk);
     return (variant.elements || []).some(walk);
   }
 
@@ -128,13 +128,20 @@
         const steps = Math.floor((max - min) / (step || 1)) + 1;
         rotate = min + Math.floor(rand() * steps) * (step || 1);
       }
-      picked[name] = { variant, elements: def.variants[variant].elements || [], rotate, width: def.width, height: def.height };
+      picked[name] = {
+        variant,
+        elements: def.variants[variant].elements || [],
+        rotate,
+        width: def.width,
+        height: def.height,
+      };
     }
     return picked;
   }
 
   // ---- rendering ----------------------------------------------------------
-  const escapeText = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const escapeText = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const attr = (k, v) => `${k}="${escapeText(v)}"`;
 
   function renderElement(node, colors, components, prefix) {
@@ -145,12 +152,15 @@
       if (!c) return "";
       const inner = c.elements.map((child) => renderElement(child, colors, components, prefix)).join("");
       const own = { ...(node.attributes || {}) };
-      if (c.rotate) { // a turn of zero is a no-op, so it is left off
+      if (c.rotate) {
+        // a turn of zero is a no-op, so it is left off
         // Turned about its own middle, so a rotated tile still tiles.
         const spin = `rotate(${c.rotate} ${(c.width || 0) / 2} ${(c.height || 0) / 2})`;
         own.transform = own.transform ? `${own.transform} ${spin}` : spin;
       }
-      const wrap = Object.entries(own).map(([k, v]) => attr(k, v)).join(" ");
+      const wrap = Object.entries(own)
+        .map(([k, v]) => attr(k, v))
+        .join(" ");
       return `<g ${wrap}>${inner}</g>`;
     }
 
@@ -159,7 +169,8 @@
         if (v && typeof v === "object" && v.type === "color") return attr(k, colors[v.name]);
         // Ids are namespaced so two avatars in one document cannot collide.
         if (k === "id") return attr(k, `${prefix}${v}`);
-        if (typeof v === "string" && v.includes("url(#")) return attr(k, v.replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`));
+        if (typeof v === "string" && v.includes("url(#"))
+          return attr(k, v.replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`));
         return attr(k, v);
       })
       .join(" ");
@@ -172,7 +183,9 @@
    * The name is the seed and the accessible label, never markup.
    */
   function avatarSvg(name) {
-    const seed = String(name || "").trim().toLowerCase();
+    const seed = String(name || "")
+      .trim()
+      .toLowerCase();
     const h = hash(seed);
     const rand = rng(h);
 
@@ -181,19 +194,29 @@
     const canvas = DEF.canvas;
     const prefix = `bmq${h.toString(36)}-`;
 
-    const base = Object.entries(DEF.attributes || {}).map(([k, v]) => attr(k, v)).join(" ");
+    const base = Object.entries(DEF.attributes || {})
+      .map(([k, v]) => attr(k, v))
+      .join(" ");
     // The style paints no ground of its own — DiceBear applies the background
     // as an option — and its pattern blends against it, so it is drawn here.
     const ground = `<rect width="${canvas.width}" height="${canvas.height}" fill="${escapeText(colors.background)}"/>`;
     const body = canvas.elements.map((e) => renderElement(e, colors, components, prefix)).join("");
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" ${base}` +
-      ` role="img" aria-label="${escapeText(name || "Reviewer")}" focusable="false">${ground}${body}</svg>`;
+    return (
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" ${base}` +
+      ` role="img" aria-label="${escapeText(name || "Reviewer")}" focusable="false">${ground}${body}</svg>`
+    );
   }
 
   /** What a name lands on. Handy for tests. */
   function pick(name) {
-    const rand = rng(hash(String(name || "").trim().toLowerCase()));
+    const rand = rng(
+      hash(
+        String(name || "")
+          .trim()
+          .toLowerCase(),
+      ),
+    );
     const colors = pickColors(rand);
     const components = pickComponents(rand);
     return {
@@ -202,7 +225,9 @@
       // "default" lays an overlay pass over a plain one, so it draws each tile
       // twice; "alt" draws them once.
       pattern: components.pattern?.variant,
-      rotations: Object.entries(components).filter(([, c]) => c.width === 28).map(([, c]) => c.rotate),
+      rotations: Object.entries(components)
+        .filter(([, c]) => c.width === 28)
+        .map(([, c]) => c.rotate),
     };
   }
 

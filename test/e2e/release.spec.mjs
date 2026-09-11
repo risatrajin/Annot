@@ -31,7 +31,9 @@ function watch(context) {
       if (ours(line)) said.push(line);
     });
     target.on("pageerror", (e) => said.push(`${where} pageerror: ${e.message}`));
-    target.on?.("response", (r) => { if (r.status() >= 400 && ours(r.url())) said.push(`${where} http ${r.status()} ${r.url()}`); });
+    target.on?.("response", (r) => {
+      if (r.status() >= 400 && ours(r.url())) said.push(`${where} http ${r.status()} ${r.url()}`);
+    });
   };
   context.on("page", (p) => listen(`page(${new URL(p.url() || "about:blank").pathname})`, p));
   for (const p of context.pages()) listen("page", p);
@@ -40,7 +42,13 @@ function watch(context) {
   return said;
 }
 
-test("a fresh profile walks the whole flow without a word in the console", async ({ context, fake, seed, worker, extensionId }) => {
+test("a fresh profile walks the whole flow without a word in the console", async ({
+  context,
+  fake,
+  seed,
+  worker,
+  extensionId,
+}) => {
   const said = watch(context);
   // A profile that has never seen BMQ: no name, no destination, no site
   // switched on, and no hint or tour step already marked as seen.
@@ -135,7 +143,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
   // The report is the primary again. The status line still carries the link to
   // what was sent a moment ago, which is a record of what happened rather than
   // copy assuming a connection, so it is left alone.
-  await expect(host(page).locator('.panel .foot .btn-p')).toContainText("Report");
+  await expect(host(page).locator(".panel .foot .btn-p")).toContainText("Report");
 
   // The extension's own pages, opened the way a reviewer would.
   const options = await context.newPage();

@@ -9,14 +9,30 @@ const host = (p) => p.locator("#bmq-host");
 
 /** A note as storage holds it, with no live element behind it. */
 const note = (fake, over) => ({
-  id: "n-1", title: "Middle tier is wrong", desc: "", labels: [], priority: null,
-  resolved: false, resolvedBy: null, resolvedAt: null,
-  element: "Paragraph", selector: "#gone-in-the-rebuild",
-  tag: "p", anchorText: "Three tiers, one of which is wrong.",
-  rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40, screenshot: null,
+  id: "n-1",
+  title: "Middle tier is wrong",
+  desc: "",
+  labels: [],
+  priority: null,
+  resolved: false,
+  resolvedBy: null,
+  resolvedAt: null,
+  element: "Paragraph",
+  selector: "#gone-in-the-rebuild",
+  tag: "p",
+  anchorText: "Three tiers, one of which is wrong.",
+  rel_x: 0.5,
+  rel_y: 0.5,
+  abs_x: 40,
+  abs_y: 40,
+  screenshot: null,
   meta: { browser: "Chrome/1", viewport: "800x600" },
-  page_url: `${fake.url}/demo/index.html`, page_title: "Acme",
-  author_name: "Test Reviewer", created: Date.now(), sent: null, ...over,
+  page_url: `${fake.url}/demo/index.html`,
+  page_title: "Acme",
+  author_name: "Test Reviewer",
+  created: Date.now(),
+  sent: null,
+  ...over,
 });
 
 test("when the selector misses, the note is found by what the element said", async ({ demo, seed, fake }) => {
@@ -29,10 +45,7 @@ test("when the selector misses, the note is found by what the element said", asy
   await expect(marker).toHaveClass(/approx/);
   await expect(marker).toHaveAttribute("title", /found by its wording/);
 
-  const [at, want] = await Promise.all([
-    marker.boundingBox(),
-    page.locator("#pricing-copy").boundingBox(),
-  ]);
+  const [at, want] = await Promise.all([marker.boundingBox(), page.locator("#pricing-copy").boundingBox()]);
   expect(at.y).toBeGreaterThan(want.y - 40);
   expect(at.y).toBeLessThan(want.y + want.height + 40);
 
@@ -81,7 +94,9 @@ test("a note whose element is gone can be pointed at one again", async ({ demo, 
   await expect(host(page).locator(".card .fine").first()).not.toContainText("Approximate");
   await expect(host(page).locator(".marker").first()).not.toHaveClass(/approx/);
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].selector).toBe("#closing-copy");
   expect(saved[0].anchorText).toContain("last thing on the page");
   // What the note says is a record of the moment, and moving its anchor does
@@ -106,7 +121,9 @@ test("pointing again can be called off, and the note is left alone", async ({ de
   await expect(host(page).locator(".card #t")).toBeVisible();
   await host(page).locator('.card [data-act="cancel"]').first().click();
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved).toHaveLength(1);
   expect(saved[0].selector).toBe("#gone-in-the-rebuild");
   expect(saved[0].edited).toBeUndefined();

@@ -14,11 +14,23 @@ const host = (p) => p.locator("#bmq-host");
  */
 const SHAPES = (url) => {
   const base = (title) => ({
-    id: "n-" + title.toLowerCase().replace(/\W+/g, "-"), title, desc: "Written by that build.",
-    labels: ["Bug"], element: "Heading", selector: '[data-testid="hero-heading"]',
-    rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40, screenshot: null,
+    id: "n-" + title.toLowerCase().replace(/\W+/g, "-"),
+    title,
+    desc: "Written by that build.",
+    labels: ["Bug"],
+    element: "Heading",
+    selector: '[data-testid="hero-heading"]',
+    rel_x: 0.5,
+    rel_y: 0.5,
+    abs_x: 40,
+    abs_y: 40,
+    screenshot: null,
     meta: { browser: "Chrome/1", viewport: "1280x720" },
-    page_url: url, page_title: "Acme", author_name: "Rajin", created: Date.now() - 9e5, sent: null,
+    page_url: url,
+    page_title: "Acme",
+    author_name: "Rajin",
+    created: Date.now() - 9e5,
+    sent: null,
   });
   return [
     // 3c59934 — the first shape. Everything after labels[] arrived later.
@@ -26,7 +38,15 @@ const SHAPES = (url) => {
     // a100d63 — priority and the resolve fields.
     { ...base("With priority"), priority: "must", resolved: false, resolvedBy: null, resolvedAt: null },
     // efbbd58 — a second screenshot taken later.
-    { ...base("With a retake"), priority: null, resolved: true, resolvedBy: "Someone", resolvedAt: Date.now() - 8e5, after: null, afterAt: null },
+    {
+      ...base("With a retake"),
+      priority: null,
+      resolved: true,
+      resolvedBy: "Someone",
+      resolvedAt: Date.now() - 8e5,
+      after: null,
+      afterAt: null,
+    },
     // 289a72b — when it was last edited.
     { ...base("With an edit"), priority: "nice", resolved: false, edited: Date.now() - 7e5 },
     // 554e3bc — the device it was written on.
@@ -36,11 +56,30 @@ const SHAPES = (url) => {
     { ...base("With a pasted picture"), ref: null, crop: "screen", device: null, priority: null, resolved: false },
     // aef40b1 — the box the element had, so copies of a screen can be told
     // apart, plus the wording it was anchored by.
-    { ...base("With an anchor"), priority: null, resolved: false, abs_w: 220, abs_h: 40, tag: "H1", anchorText: "Ship faster" },
+    {
+      ...base("With an anchor"),
+      priority: null,
+      resolved: false,
+      abs_w: 220,
+      abs_h: 40,
+      tag: "H1",
+      anchorText: "Ship faster",
+    },
     // 0238df9 — the build it was written against.
     { ...base("With a version"), priority: null, resolved: false, version: "v3", abs_w: 220, abs_h: 40 },
     // ffbb5b5 — resolving comes out. This is today's shape.
-    { ...base("Today's shape"), ref: null, device: null, priority: "should", version: "v4", tag: "H1", anchorText: "Ship faster", abs_w: 220, abs_h: 40, after: null },
+    {
+      ...base("Today's shape"),
+      ref: null,
+      device: null,
+      priority: "should",
+      version: "v4",
+      tag: "H1",
+      anchorText: "Ship faster",
+      abs_w: 220,
+      abs_h: 40,
+      after: null,
+    },
   ];
 };
 
@@ -52,7 +91,9 @@ test("a note from every shape this project has written still loads", async ({ de
 
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
 
   await host(page).locator('.bar [data-act="feedback"]').click();
   const rows = host(page).locator(".panel .note-row");
@@ -83,7 +124,12 @@ test("a note from every shape this project has written still loads", async ({ de
   expect(errors).toEqual([]);
 });
 
-test("a note an older build labelled is still labelled, and can be relabelled", async ({ demo, seed, fake, worker }) => {
+test("a note an older build labelled is still labelled, and can be relabelled", async ({
+  demo,
+  seed,
+  fake,
+  worker,
+}) => {
   const url = `${fake.url}/demo/index.html`;
   await seed({ local: { [`notes:${fake.url}`]: [SHAPES(url)[0]] } });
   const page = await demo();
@@ -95,7 +141,9 @@ test("a note an older build labelled is still labelled, and can be relabelled", 
   await expect(host(page).locator('.pmenu [data-l="Bug"]')).toHaveAttribute("aria-checked", "true");
   await host(page).locator('.pmenu [data-l="Idea"]').click();
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].labels).toEqual(["Bug", "Idea"]);
   // Writing to it does not invent the fields that build never had.
   expect("priority" in saved[0]).toBe(false);

@@ -47,7 +47,6 @@ test("the overlay answers within the time a reviewer would notice", async ({ dem
     () => expect(host(page).locator(".panel .note-row")).toBeVisible({ timeout: 2000 }),
   );
 
-   
   console.log(`  highlight ${highlight}ms · composer ${composer}ms · add → row ${added}ms · panel ${panel}ms`);
   expect(highlight, `the highlight took ${highlight}ms`).toBeLessThan(120);
   expect(composer, `the composer took ${composer}ms`).toBeLessThan(100);
@@ -66,10 +65,17 @@ test("the marker is there before the picture is", async ({ demo, seed, worker })
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1, { timeout: 3000 });
   await expect(host(page).locator(".marker")).toHaveCount(1);
 
-  await expect.poll(async () => {
-    const notes = await worker.evaluate(() => chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))] || []));
-    return notes[0]?.screenshot?.startsWith("data:image/jpeg") || false;
-  }, { timeout: 10_000 }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const notes = await worker.evaluate(() =>
+          chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))] || []),
+        );
+        return notes[0]?.screenshot?.startsWith("data:image/jpeg") || false;
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
 });
 
 test("a first-time hint is shown once and never again", async ({ demo, seed, worker }) => {
@@ -140,7 +146,9 @@ test("Tab reaches everything in the composer, and Escape closes one thing at a t
     if (at && !reached.includes(at)) reached.push(at);
     await page.keyboard.press("Tab");
   }
-  expect(reached, `tab order: ${reached.join(" → ")}`).toEqual(expect.arrayContaining(["t", "labels", "priority", "add"]));
+  expect(reached, `tab order: ${reached.join(" → ")}`).toEqual(
+    expect.arrayContaining(["t", "labels", "priority", "add"]),
+  );
 
   // A menu opened over the composer takes Escape; the composer keeps its own.
   await host(page).locator('.card [data-act="labels"]').click();

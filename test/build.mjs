@@ -74,7 +74,10 @@ function deepMerge(target, patch) {
     // The toolbar path injects by hand, so it needs the same list.
     await writeFile(
       file,
-      (await readFile(file, "utf8")).replace('files: ["loops.js"', `files: [${names.map((n) => JSON.stringify(n)).join(", ")}, "loops.js"`),
+      (await readFile(file, "utf8")).replace(
+        'files: ["loops.js"',
+        `files: [${names.map((n) => JSON.stringify(n)).join(", ")}, "loops.js"`,
+      ),
       "utf8",
     );
   }
@@ -85,7 +88,10 @@ function deepMerge(target, patch) {
     for (const shim of offscreen) {
       const name = basename(shim);
       await cp(shim, join(dir, name));
-      html = html.replace('<script src="offscreen.js">', `<script src="${name}"></script>\n<script src="offscreen.js">`);
+      html = html.replace(
+        '<script src="offscreen.js">',
+        `<script src="${name}"></script>\n<script src="offscreen.js">`,
+      );
     }
     await writeFile(page, html, "utf8");
   }

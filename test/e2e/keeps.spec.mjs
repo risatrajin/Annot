@@ -109,7 +109,9 @@ test("Remove offers an undo, and the undo puts the note back", async ({ demo, se
   await expect(host(page).locator(".panel .note-row .t").first()).toHaveText("Headline is too long");
 
   // And the storage agrees, so a reload does not bring the deletion back.
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved).toHaveLength(2);
 });
 
@@ -157,7 +159,9 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   await expect(card.locator(".d-who")).toContainText("edited");
   await expect(host(page).locator(".panel .note-row .t")).toHaveText("Headline is three words too long");
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].title).toBe("Headline is three words too long");
   expect(saved[0].desc).toBe("Cut it to six.");
   expect(saved[0].labels).toEqual(["Copy"]);

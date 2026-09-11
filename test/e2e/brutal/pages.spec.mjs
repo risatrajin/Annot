@@ -14,7 +14,8 @@ test("an SPA that rewrites its body every two seconds keeps its notes", async ({
   // answering the selector does — so the marker moves onto that one rather
   // than being lost or drawn twice.
   await page.waitForFunction(() => document.title && window.__spaTimer, null, { timeout: 5000 });
-  await expect.poll(() => page.evaluate(() => document.querySelector("#spa-title").textContent), { timeout: 8000 })
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector("#spa-title").textContent), { timeout: 8000 })
     .toMatch(/rewrite [2-9]/);
   await expect(host(page).locator(".marker")).toHaveCount(1);
 
@@ -53,9 +54,14 @@ test("a note survives a reload of a page that rewrites itself", async ({ open, w
 });
 
 for (const zoom of [1.5, 0.67]) {
-  test(`a sticky header, a scaled wrapper and a zoomed one at ${zoom * 100}% browser zoom`, async ({ open, worker }) => {
+  test(`a sticky header, a scaled wrapper and a zoomed one at ${zoom * 100}% browser zoom`, async ({
+    open,
+    worker,
+  }) => {
     const page = await open("zoom.html");
-    await page.evaluate((z) => { document.documentElement.style.zoom = String(z); }, zoom);
+    await page.evaluate((z) => {
+      document.documentElement.style.zoom = String(z);
+    }, zoom);
     await page.waitForTimeout(150);
 
     for (const id of ["scaled-box", "zoomed-box", "low-box"]) {
@@ -87,7 +93,9 @@ for (const zoom of [1.5, 0.67]) {
     const notes = await settled(worker, 3);
     // The crop was taken on each one, and is a picture rather than nothing.
     for (const n of notes) expect(n.screenshot?.startsWith("data:image/jpeg")).toBe(true);
-    await page.evaluate(() => { document.documentElement.style.zoom = ""; });
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = "";
+    });
   });
 }
 
@@ -115,7 +123,10 @@ test("an element that leaves 500 ms after the click keeps the note being written
   await expect(marker).toHaveAttribute("title", /approximate|guess|moved|gone/i);
 });
 
-test("a page that swallows every event, hides things under a veil, and has its own shadow DOM", async ({ open, worker }) => {
+test("a page that swallows every event, hides things under a veil, and has its own shadow DOM", async ({
+  open,
+  worker,
+}) => {
   const page = await open("hostile.html");
 
   // stopPropagation and preventDefault in the capture phase do not reach BMQ:
@@ -246,11 +257,14 @@ test("two tabs on one origin, notes in both, and a reload of each", async ({ ope
 
   // Neither tab wrote over the other: a blind set of one tab's array is what
   // commit() exists to prevent.
-  await expect.poll(async () => (await stored(worker)).map((n) => n.title))
+  await expect
+    .poll(async () => (await stored(worker)).map((n) => n.title))
     .toEqual(["Written in tab A", "Written in tab B"]);
 
-  await a.reload(); await host(a).locator(".bar").waitFor();
-  await b.reload(); await host(b).locator(".bar").waitFor();
+  await a.reload();
+  await host(a).locator(".bar").waitFor();
+  await b.reload();
+  await host(b).locator(".bar").waitFor();
   await a.evaluate(() => window.__spaStop());
   await b.evaluate(() => window.__spaStop());
 

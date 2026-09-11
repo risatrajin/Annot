@@ -1,21 +1,48 @@
-<!doctype html><meta charset="utf-8"><title>Sticky, scaled and zoomed</title>
+<!doctype html><meta charset="utf-8" /><title>Sticky, scaled and zoomed</title>
 <style>
-  body{font:16px/1.5 system-ui;margin:0}
-  header{position:sticky;top:0;height:72px;background:#123;color:#fff;display:flex;align-items:center;padding:0 24px;z-index:5}
+  body {
+    font: 16px/1.5 system-ui;
+    margin: 0;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    height: 72px;
+    background: #123;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    z-index: 5;
+  }
   /* A wrapper the page has scaled, which moves every box under it. */
-  .scaled{transform:scale(.8);transform-origin:top left;width:125%}
+  .scaled {
+    transform: scale(0.8);
+    transform-origin: top left;
+    width: 125%;
+  }
   /* And one the page has zoomed, which is a different lie again. */
-  .zoomed{zoom:1.25}
-  .block{border:1px solid #ccc;border-radius:8px;padding:20px;margin:24px}
-  .tall{height:1200px}
+  .zoomed {
+    zoom: 1.25;
+  }
+  .block {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 24px;
+  }
+  .tall {
+    height: 1200px;
+  }
 </style>
 <body>
-<header id="sticky-head">Sticky header</header>
-<div class="scaled">
-  <div class="block" id="scaled-box" data-testid="scaled-box">Inside a transform: scale(.8) wrapper</div>
-  <div class="zoomed">
-    <div class="block" id="zoomed-box" data-testid="zoomed-box">Inside a zoom: 1.25 wrapper as well</div>
+  <header id="sticky-head">Sticky header</header>
+  <div class="scaled">
+    <div class="block" id="scaled-box" data-testid="scaled-box">Inside a transform: scale(.8) wrapper</div>
+    <div class="zoomed">
+      <div class="block" id="zoomed-box" data-testid="zoomed-box">Inside a zoom: 1.25 wrapper as well</div>
+    </div>
+    <div class="block tall" id="tall-box">Something tall, so the page scrolls</div>
+    <div class="block" id="low-box" data-testid="low-box">Far down the page</div>
   </div>
-  <div class="block tall" id="tall-box">Something tall, so the page scrolls</div>
-  <div class="block" id="low-box" data-testid="low-box">Far down the page</div>
-</div>
+</body>

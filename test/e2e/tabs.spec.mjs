@@ -41,7 +41,9 @@ test("the second tab does not save over the first tab's notes", async ({ demo, s
   await expect(host(b).locator(".panel .note-row")).toHaveCount(2);
 
   // Both notes are on disk, and both tabs agree about them.
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved.map((n) => n.title)).toEqual(["Written in tab A", "Written in tab B"]);
   await expect(host(a).locator(".panel .note-row")).toHaveCount(2);
 

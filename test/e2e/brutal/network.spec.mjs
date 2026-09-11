@@ -5,17 +5,29 @@
 import { test, expect, host, stored, settled } from "./harness.mjs";
 
 /** Scripts a failure into the fake server. */
-const breaks = (fake, body) => fetch(`${fake.url}/__test/fail`, {
-  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-});
+const breaks = (fake, body) =>
+  fetch(`${fake.url}/__test/fail`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
 /** Writes `n` notes on the plain demo page, each on its own element. */
 async function notes(page, n) {
-  const TARGETS = ['[data-testid="hero-heading"]', "#hero-copy", "#pricing-copy", "#deep-copy", "#closing-copy", "#site-title"];
+  const TARGETS = [
+    '[data-testid="hero-heading"]',
+    "#hero-copy",
+    "#pricing-copy",
+    "#deep-copy",
+    "#closing-copy",
+    "#site-title",
+  ];
   for (let i = 0; i < n; i++) {
     await page.locator(TARGETS[i % TARGETS.length]).scrollIntoViewIfNeeded();
     await page.locator(TARGETS[i % TARGETS.length]).click({ position: { x: 6, y: 6 } });
-    await host(page).locator(".card #t").fill(`Note ${i + 1} of ${n}`);
+    await host(page)
+      .locator(".card #t")
+      .fill(`Note ${i + 1} of ${n}`);
     await host(page).locator('.card [data-act="add"]').click();
     await expect(host(page).locator(".card")).toHaveCount(0);
     if (i === 0) await host(page).locator('.panel [data-act="marks"]').click();
@@ -67,7 +79,9 @@ test("a 401 in the middle of a batch stops it, says why, and keeps the rest", as
   await send(page);
 
   // It says what happened and where to fix it, rather than failing quietly.
-  await expect(host(page).locator(".panel #hint")).toContainText(/Settings|credential|sign-in|connect/i, { timeout: 40_000 });
+  await expect(host(page).locator(".panel #hint")).toContainText(/Settings|credential|sign-in|connect/i, {
+    timeout: 40_000,
+  });
 
   // Whatever did not land is still pending, and nothing is marked sent that
   // is not actually there.
@@ -106,7 +120,9 @@ test("a connection dropped after the subtask exists does not make a second one",
   // then, so a retry that starts again from the top would duplicate it.
   await breaks(fake, { method: "POST", path: "/attachments", status: 500, times: 1, drop: true });
   await send(page);
-  await expect(host(page).locator(".panel .note-row.sent, .panel .note-row .pill.failed")).toHaveCount(1, { timeout: 40_000 });
+  await expect(host(page).locator(".panel .note-row.sent, .panel .note-row .pill.failed")).toHaveCount(1, {
+    timeout: 40_000,
+  });
 
   const after = landed(fake);
   expect(after).toBe(1);
@@ -137,9 +153,16 @@ test("a refresh that cannot be renewed asks for a sign-in, and keeps the rest", 
   const page = await open("../index.html");
   void page;
   // A credential that is dead and cannot be renewed.
-  await worker.evaluate(() => chrome.storage.sync.get("destination").then((r) => chrome.storage.sync.set({
-    destination: { ...r.destination, auth: { method: "oauth", token: "dead", refresh_token: "dead", expires_at: Date.now() - 1 } },
-  })));
+  await worker.evaluate(() =>
+    chrome.storage.sync.get("destination").then((r) =>
+      chrome.storage.sync.set({
+        destination: {
+          ...r.destination,
+          auth: { method: "oauth", token: "dead", refresh_token: "dead", expires_at: Date.now() - 1 },
+        },
+      }),
+    ),
+  );
   await breaks(fake, { method: "POST", path: "/-/oauth_token", status: 400, times: 8 });
 
   const r = await bg({ type: "containers" });
@@ -172,8 +195,9 @@ test("a project deleted between choosing it and sending says so", async ({ open,
   await breaks(fake, { method: "POST", path: "/tasks", status: 404, times: 8 });
   await send(page);
 
-  await expect(host(page).locator(".panel #hint.err, .panel .note-row .pill.failed").first())
-    .toBeVisible({ timeout: 40_000 });
+  await expect(host(page).locator(".panel #hint.err, .panel .note-row .pill.failed").first()).toBeVisible({
+    timeout: 40_000,
+  });
   // Nothing is marked as having landed somewhere it did not.
   expect((await stored(worker)).filter((n) => n.sent?.gid).length).toBe(0);
 });

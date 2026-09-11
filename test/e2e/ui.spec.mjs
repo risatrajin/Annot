@@ -87,10 +87,11 @@ test("a toast keeps clear of the panel", async ({ demo, seed }) => {
 test("things arrive rather than appearing", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const animation = (sel) => page.evaluate((s) => {
-    const n = document.getElementById("bmq-host").shadowRoot.querySelector(s);
-    return n ? getComputedStyle(n).animationName : "missing";
-  }, sel);
+  const animation = (sel) =>
+    page.evaluate((s) => {
+      const n = document.getElementById("bmq-host").shadowRoot.querySelector(s);
+      return n ? getComputedStyle(n).animationName : "missing";
+    }, sel);
 
   expect(await animation(".bar")).toBe("bmq-rise");
 
@@ -132,10 +133,11 @@ test("the highlight travels, but does not fly in from the last thing it was on",
   await seed();
   const page = await demo();
 
-  const box = () => page.evaluate(() => {
-    const h = document.getElementById("bmq-host").shadowRoot.querySelector(".hover");
-    return { hidden: h.hidden, top: parseFloat(h.style.top), transition: getComputedStyle(h).transitionDuration };
-  });
+  const box = () =>
+    page.evaluate(() => {
+      const h = document.getElementById("bmq-host").shadowRoot.querySelector(".hover");
+      return { hidden: h.hidden, top: parseFloat(h.style.top), transition: getComputedStyle(h).transitionDuration };
+    });
 
   await page.locator('[data-testid="hero-heading"]').hover();
   await expect(host(page).locator(".hover")).toBeVisible();
@@ -151,7 +153,7 @@ test("the highlight travels, but does not fly in from the last thing it was on",
   await page.locator("#deep-copy").hover();
   const back = await box();
   const target = await page.locator("#deep-copy").boundingBox();
-  expect(Math.abs(back.top - (target.y + await page.evaluate(() => scrollY) - 2))).toBeLessThan(3);
+  expect(Math.abs(back.top - (target.y + (await page.evaluate(() => scrollY)) - 2))).toBeLessThan(3);
 });
 
 test("with reduced motion, nothing moves", async ({ demo, seed, context }) => {
@@ -164,7 +166,10 @@ test("with reduced motion, nothing moves", async ({ demo, seed, context }) => {
   await page.locator('[data-testid="hero-heading"]').click();
   const still = await page.evaluate(() => {
     const r = document.getElementById("bmq-host").shadowRoot;
-    const name = (s) => { const n = r.querySelector(s); return n ? getComputedStyle(n).animationName : "missing"; };
+    const name = (s) => {
+      const n = r.querySelector(s);
+      return n ? getComputedStyle(n).animationName : "missing";
+    };
     return { bar: name(".bar"), card: name(".card") };
   });
   expect(still.bar).toBe("none");

@@ -13,9 +13,15 @@ const host = (p) => p.locator("#bmq-host");
  */
 async function brightness(page, dataUrl) {
   return page.evaluate(async (src) => {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = src;
+    });
     const c = document.createElement("canvas");
-    c.width = img.width; c.height = img.height;
+    c.width = img.width;
+    c.height = img.height;
     const ctx = c.getContext("2d");
     ctx.drawImage(img, 0, 0);
     const brightest = (x, y, w, h) => {
@@ -37,7 +43,10 @@ async function brightness(page, dataUrl) {
   }, dataUrl);
 }
 
-const noteOf = (worker) => worker.evaluate(() => chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))][0]));
+const noteOf = (worker) =>
+  worker.evaluate(() =>
+    chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))][0]),
+  );
 
 async function write(page, target, title) {
   await page.locator(target).click();
@@ -59,7 +68,11 @@ test("the element is lit and the rest of the page is dimmed around it", async ({
   expect(light.corner).toBeLessThan(190);
 });
 
-test("an element below the fold is scrolled to, photographed, and the page put back", async ({ demo, seed, worker }) => {
+test("an element below the fold is scrolled to, photographed, and the page put back", async ({
+  demo,
+  seed,
+  worker,
+}) => {
   await seed();
   const page = await demo();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
@@ -102,14 +115,21 @@ test("the element sits on white, so it is found at a glance", async ({ demo, see
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
 
   // Read the row through the middle of the picture. The button is the dark run
   // in it; what this is about is what sits on either side of that run.
   const row = await page.evaluate(async (url) => {
-    const img = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = url; });
+    const img = await new Promise((r) => {
+      const i = new Image();
+      i.onload = () => r(i);
+      i.src = url;
+    });
     const c = document.createElement("canvas");
-    c.width = img.width; c.height = img.height;
+    c.width = img.width;
+    c.height = img.height;
     c.getContext("2d").drawImage(img, 0, 0);
     const px = c.getContext("2d").getImageData(0, Math.round(img.height / 2), img.width, 1).data;
     const lum = [];
@@ -121,7 +141,8 @@ test("the element sits on white, so it is found at a glance", async ({ demo, see
   // is bracketed by the first and last dark pixel rather than being one run.
   const dark = row.map((v, i) => (v < 90 ? i : -1)).filter((i) => i >= 0);
   expect(dark.length).toBeGreaterThan(20);
-  const left = dark[0], right = dark[dark.length - 1];
+  const left = dark[0],
+    right = dark[dark.length - 1];
   expect(right - left).toBeGreaterThan(50);
 
   // Immediately outside it: white. The dim over this page is about 146, so
@@ -145,12 +166,18 @@ test("how much page a picture holds is a setting, and every picture answers it",
     await host(page).locator(".card #t").fill(`Note ${n}`);
     await host(page).locator('.card [data-act="add"]').click();
     await expect(host(page).locator(".panel .note-row")).toHaveCount(n);
-    const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
-    return page.evaluate((url) => new Promise((r) => {
-      const i = new Image();
-      i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight });
-      i.src = url;
-    }), saved[n - 1].screenshot);
+    const saved = await worker.evaluate(() =>
+      chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+    );
+    return page.evaluate(
+      (url) =>
+        new Promise((r) => {
+          const i = new Image();
+          i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight });
+          i.src = url;
+        }),
+      saved[n - 1].screenshot,
+    );
   };
 
   const pick = async (crop) => {

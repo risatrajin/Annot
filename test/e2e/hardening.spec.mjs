@@ -17,7 +17,9 @@ test("a label is text, never markup", async ({ demo, seed }) => {
   // Nothing was smuggled in as an element, and nothing ran.
   await expect(card.locator("img")).toHaveCount(0);
   expect(await page.title()).not.toBe("PWNED");
-  await expect(card.locator(".note-menu [data-l]").nth(1)).toHaveText(new RegExp(NASTY.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  await expect(card.locator(".note-menu [data-l]").nth(1)).toHaveText(
+    new RegExp(NASTY.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+  );
 
   // The same label on a note, in the panel and on its detail card.
   await card.locator(".note-menu [data-l]").nth(1).click();
@@ -63,16 +65,32 @@ test("a label does not borrow another label's picture, or any class", async ({ d
 test("the report only carries pictures BMQ made", async ({ demo, seed, worker, fake }) => {
   await seed({
     local: {
-      [`notes:${fake.url}`]: [{
-        id: "n-1", title: "Planted", desc: "", labels: [], priority: null,
-        resolved: false, resolvedBy: null, resolvedAt: null, element: "Heading", selector: "h1",
-        rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40,
-        // Not a picture: what a tampered store could hold.
-        screenshot: 'data:text/html,<img src=x onerror="document.title=\'PWNED\'">',
-        meta: { browser: "Chrome/1", viewport: "800x600" },
-        page_url: `${fake.url}/demo/index.html`, page_title: "Acme",
-        author_name: "Test Reviewer", created: Date.now(), sent: null,
-      }],
+      [`notes:${fake.url}`]: [
+        {
+          id: "n-1",
+          title: "Planted",
+          desc: "",
+          labels: [],
+          priority: null,
+          resolved: false,
+          resolvedBy: null,
+          resolvedAt: null,
+          element: "Heading",
+          selector: "h1",
+          rel_x: 0.5,
+          rel_y: 0.5,
+          abs_x: 40,
+          abs_y: 40,
+          // Not a picture: what a tampered store could hold.
+          screenshot: "data:text/html,<img src=x onerror=\"document.title='PWNED'\">",
+          meta: { browser: "Chrome/1", viewport: "800x600" },
+          page_url: `${fake.url}/demo/index.html`,
+          page_title: "Acme",
+          author_name: "Test Reviewer",
+          created: Date.now(),
+          sent: null,
+        },
+      ],
     },
   });
   const page = await demo();
@@ -150,7 +168,9 @@ test("an element outside the body can still be noted", async ({ demo, seed, work
 
   // It is written down with what could be worked out about it, and nothing
   // pretends to a selector that would find the wrong thing later.
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].element).toBe("Section");
   expect(saved[0].abs_x).toBeGreaterThan(0);
   // The selector stops at <html> rather than walking past it, and still finds

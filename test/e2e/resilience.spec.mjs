@@ -17,7 +17,9 @@ async function addNote(page, target, title) {
   await expect(host(page).locator(".panel .note-row")).toHaveCount(++added);
 }
 
-test.beforeEach(() => { added = 0; });
+test.beforeEach(() => {
+  added = 0;
+});
 
 const subtasks = (fake) => [...fake.state.tasks.values()].filter((t) => t.parent);
 
@@ -98,7 +100,9 @@ test("pressing Send again finishes the batch without duplicating anything", asyn
 
   expect(subtasks(fake)).toHaveLength(2);
   expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);
-  const titles = subtasks(fake).map((t) => t.name).sort();
+  const titles = subtasks(fake)
+    .map((t) => t.name)
+    .sort();
   expect(titles).toEqual(["First note", "Second note"]);
 });
 
@@ -115,12 +119,15 @@ test("a subtask created before the tab lost the answer is not created twice", as
   await worker.evaluate(async (origin) => {
     const key = "notes:" + origin;
     const { [key]: notes } = await chrome.storage.local.get(key);
-    notes.forEach((n) => { n.sent = null; n.lastError = null; });
+    notes.forEach((n) => {
+      n.sent = null;
+      n.lastError = null;
+    });
     await chrome.storage.local.set({ [key]: notes });
   }, fake.url);
   await page.reload();
   await page.locator("#bmq-host .bar").waitFor();
-  await host(page).locator(".bar [data-act=\"feedback\"]").click();
+  await host(page).locator('.bar [data-act="feedback"]').click();
   await expect(host(page).locator('.panel [data-act="send"]')).toHaveText("Send 1 to Asana");
 
   await sendNow(host(page).locator(".panel"));

@@ -119,11 +119,12 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
   // Dispatched rather than pointed: Playwright hit-tests a frame that lives
   // inside a shadow root as if the host covered it. A real pointer does reach
   // it, which is what the listeners below are for.
-  const at = (type) => frame.evaluate((t) => {
-    const n = document.querySelector('[data-testid="hero-heading"]');
-    const r = n.getBoundingClientRect();
-    n.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
-  }, type);
+  const at = (type) =>
+    frame.evaluate((t) => {
+      const n = document.querySelector('[data-testid="hero-heading"]');
+      const r = n.getBoundingClientRect();
+      n.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+    }, type);
 
   await at("mousemove");
   // The highlight follows into the frame, and says which device it is over.
@@ -139,7 +140,9 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // The note remembers the screen it was written on.
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].device).toBe("Galaxy S24 360×780");
   expect(saved[0].meta.viewport).toBe("360x780 Galaxy S24 (device frame)");
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
@@ -159,7 +162,10 @@ test("the devices are chosen from the wall's own dropdown", async ({ demo, seed,
   // The list scrolls inside the dropdown rather than running off the screen.
   const fits = await picks.evaluate((n) => {
     const list = n.querySelector(".picks-list");
-    return { scrolls: list.scrollHeight > list.clientHeight + 1, inWindow: n.getBoundingClientRect().bottom <= innerHeight + 1 };
+    return {
+      scrolls: list.scrollHeight > list.clientHeight + 1,
+      inWindow: n.getBoundingClientRect().bottom <= innerHeight + 1,
+    };
   });
   expect(fits).toEqual({ scrolls: true, inWindow: true });
 
@@ -236,12 +242,16 @@ test("a device arriving on the wall is animated, and so is one leaving", async (
 
   // The class is on for the length of the animation only, so it is recorded
   // as it happens rather than looked for afterwards.
-  const watch = (id) => page.evaluate((deviceId) => {
-    const r = document.getElementById("bmq-host").shadowRoot;
-    const dev = r.querySelector(`.wall .dev[data-id="${deviceId}"]`);
-    window.__seen = [];
-    new MutationObserver(() => window.__seen.push(dev.className)).observe(dev, { attributes: true, attributeFilter: ["class"] });
-  }, id);
+  const watch = (id) =>
+    page.evaluate((deviceId) => {
+      const r = document.getElementById("bmq-host").shadowRoot;
+      const dev = r.querySelector(`.wall .dev[data-id="${deviceId}"]`);
+      window.__seen = [];
+      new MutationObserver(() => window.__seen.push(dev.className)).observe(dev, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }, id);
   const seen = () => page.evaluate(() => window.__seen.join(" "));
 
   await watch("se");
@@ -266,7 +276,9 @@ test("a note's marker stays on the device it was written on", async ({ demo, see
   await frame.evaluate(() => {
     const n = document.querySelector("#pricing-copy");
     const r = n.getBoundingClientRect();
-    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+    n.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }),
+    );
   });
   await host(page).locator(".card #t").fill("Cramped here");
   await host(page).locator('.card [data-act="add"]').click();
@@ -274,9 +286,11 @@ test("a note's marker stays on the device it was written on", async ({ demo, see
 
   // On its own device, and on no other — it used to be drawn on the page
   // behind the wall, which put it over whichever frame was at those pixels.
-  const marks = await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
-    .map((f) => ({ id: f.dataset.id, n: f.querySelectorAll(".marks .marker").length }))
-    .filter((x) => x.n));
+  const marks = await wall.evaluate((w) =>
+    [...w.querySelectorAll(".dev")]
+      .map((f) => ({ id: f.dataset.id, n: f.querySelectorAll(".marks .marker").length }))
+      .filter((x) => x.n),
+  );
   expect(marks).toEqual([{ id: "s24", n: 1 }]);
 
   // And it sits where the click was, inside that frame's own coordinates.
@@ -317,7 +331,9 @@ test("the marks scroll with the frame they are in", async ({ demo, seed }) => {
   await frame.evaluate(() => {
     const n = document.querySelector("#pricing-copy");
     const r = n.getBoundingClientRect();
-    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+    n.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }),
+    );
   });
   await host(page).locator(".card #t").fill("Scrolls with it");
   await host(page).locator('.card [data-act="add"]').click();
@@ -340,7 +356,9 @@ test("a note on a device opens beside its marker, not across the wall", async ({
   await frame.evaluate(() => {
     const n = document.querySelector("#pricing-copy");
     const r = n.getBoundingClientRect();
-    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+    n.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }),
+    );
   });
   await host(page).locator(".card #t").fill("Cramped");
   await host(page).locator('.card [data-act="add"]').click();
@@ -370,7 +388,7 @@ test("a note on a device opens beside its marker, not across the wall", async ({
 async function deviceFrame(frames, id) {
   for (const f of frames) {
     const handle = await f.frameElement();
-    if (await handle.evaluate((n) => n.closest(".dev").dataset.id) === id) return f;
+    if ((await handle.evaluate((n) => n.closest(".dev").dataset.id)) === id) return f;
   }
   throw new Error(`no frame for ${id}`);
 }
@@ -390,45 +408,63 @@ test("a note written in the fourth frame is marked in the fourth frame", async (
   await ip15.evaluate(() => {
     const n = document.querySelector("#pricing-copy");
     const r = n.getBoundingClientRect();
-    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+    n.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }),
+    );
   });
   await host(page).locator(".card #t").fill("Cramped on the iPhone 15");
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  const marks = await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
-    .map((f) => ({ id: f.dataset.id, n: f.querySelectorAll(".marks .marker").length }))
-    .filter((x) => x.n));
+  const marks = await wall.evaluate((w) =>
+    [...w.querySelectorAll(".dev")]
+      .map((f) => ({ id: f.dataset.id, n: f.querySelectorAll(".marks .marker").length }))
+      .filter((x) => x.n),
+  );
   expect(marks).toEqual([{ id: "ip15", n: 1 }]);
 
-  const [it] = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
+  const [it] = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []),
+  );
   expect(it.device).toBe("iPhone 15 393×852");
 });
 
 /** Where a marker sits inside a frame: which device, and which copy in it. */
 async function frameMarks(page) {
-  return host(page).locator(".wall").evaluate((w) => {
-    const zoom = Number(getComputedStyle(w).getPropertyValue("--z")) || 1;
-    const out = [];
-    for (const dev of w.querySelectorAll(".dev")) {
-      const screen = dev.querySelector(".screen").getBoundingClientRect();
-      let doc = null;
-      try { doc = dev.querySelector("iframe").contentDocument; } catch { doc = null; }
-      for (const m of dev.querySelectorAll(".marks .marker")) {
-        const box = m.getBoundingClientRect();
-        // Back out of the wall's zoom into the frame document's own pixels.
-        const x = (box.x + box.width / 2 - screen.x) / zoom + (doc?.defaultView?.scrollX || 0);
-        const y = (box.y + box.height / 2 - screen.y) / zoom + (doc?.defaultView?.scrollY || 0);
-        const copy = doc ? [...doc.querySelectorAll(".phone")].findIndex((p) => {
-          const r = p.getBoundingClientRect();
-          return x >= r.left + doc.defaultView.scrollX && x <= r.right + doc.defaultView.scrollX
-            && y >= r.top + doc.defaultView.scrollY && y <= r.bottom + doc.defaultView.scrollY;
-        }) + 1 : 0;
-        out.push({ dev: dev.dataset.id, copy, approx: m.classList.contains("approx") });
+  return host(page)
+    .locator(".wall")
+    .evaluate((w) => {
+      const zoom = Number(getComputedStyle(w).getPropertyValue("--z")) || 1;
+      const out = [];
+      for (const dev of w.querySelectorAll(".dev")) {
+        const screen = dev.querySelector(".screen").getBoundingClientRect();
+        let doc = null;
+        try {
+          doc = dev.querySelector("iframe").contentDocument;
+        } catch {
+          doc = null;
+        }
+        for (const m of dev.querySelectorAll(".marks .marker")) {
+          const box = m.getBoundingClientRect();
+          // Back out of the wall's zoom into the frame document's own pixels.
+          const x = (box.x + box.width / 2 - screen.x) / zoom + (doc?.defaultView?.scrollX || 0);
+          const y = (box.y + box.height / 2 - screen.y) / zoom + (doc?.defaultView?.scrollY || 0);
+          const copy = doc
+            ? [...doc.querySelectorAll(".phone")].findIndex((p) => {
+                const r = p.getBoundingClientRect();
+                return (
+                  x >= r.left + doc.defaultView.scrollX &&
+                  x <= r.right + doc.defaultView.scrollX &&
+                  y >= r.top + doc.defaultView.scrollY &&
+                  y <= r.bottom + doc.defaultView.scrollY
+                );
+              }) + 1
+            : 0;
+          out.push({ dev: dev.dataset.id, copy, approx: m.classList.contains("approx") });
+        }
       }
-    }
-    return out;
-  });
+      return out;
+    });
 }
 
 /** The wall, over a page that itself shows the same screen five times. */
@@ -444,7 +480,12 @@ async function wallOverRepeats(seed, demo, fake) {
   return { page, wall: host(page).locator(".wall") };
 }
 
-test("a note written on the fourth copy inside a frame stays there, and survives a reload of the frames", async ({ demo, seed, fake, worker }) => {
+test("a note written on the fourth copy inside a frame stays there, and survives a reload of the frames", async ({
+  demo,
+  seed,
+  fake,
+  worker,
+}) => {
   const { page, wall } = await wallOverRepeats(seed, demo, fake);
 
   // The wall holds five copies of a page that itself holds five phones. The
@@ -458,13 +499,19 @@ test("a note written on the fourth copy inside a frame stays there, and survives
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   expect(await frameMarks(page)).toEqual([{ dev: "ip15", copy: 4, approx: false }]);
-  const [it] = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
+  const [it] = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []),
+  );
   expect(it.device).toBe("iPhone 15 393×852");
   expect(it.abs_w).toBeGreaterThan(0);
   // One element in that frame answers to the selector, and it is in the
   // fourth phone.
   expect(await inner.locator(it.selector).count()).toBe(1);
-  expect(await inner.locator(it.selector).evaluate((n) => [...n.ownerDocument.querySelectorAll(".phone")].indexOf(n.closest(".phone")) + 1)).toBe(4);
+  expect(
+    await inner
+      .locator(it.selector)
+      .evaluate((n) => [...n.ownerDocument.querySelectorAll(".phone")].indexOf(n.closest(".phone")) + 1),
+  ).toBe(4);
 
   // Reload all: the element that was clicked is gone with the old document,
   // so this is the selector and the recorded box doing the work. (The panel
@@ -561,9 +608,15 @@ test("the page's own markers are not left over the wall", async ({ demo, seed })
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
   await expect(host(page).locator(".layer .marker")).toHaveCount(0);
-  expect(await host(page).locator(".wall").evaluate((w) => [...w.querySelectorAll(".dev")]
-    .map((d) => ({ id: d.dataset.id, n: d.querySelectorAll(".marks .marker").length })).filter((x) => x.n)))
-    .toEqual([{ id: "ip15", n: 1 }]);
+  expect(
+    await host(page)
+      .locator(".wall")
+      .evaluate((w) =>
+        [...w.querySelectorAll(".dev")]
+          .map((d) => ({ id: d.dataset.id, n: d.querySelectorAll(".marks .marker").length }))
+          .filter((x) => x.n),
+      ),
+  ).toEqual([{ id: "ip15", n: 1 }]);
 
   // Closing it gives the page back, markers and all.
   await host(page).locator('.bar [data-act="desktop"]').click();
@@ -591,8 +644,9 @@ test("the composer's own marker is not drawn over the wall", async ({ demo, seed
   await inner.locator("#pricing-copy").click();
   await expect(host(page).locator(".card #t")).toBeVisible();
 
-  const shown = await host(page).locator(".layer").evaluate((l) => [...l.querySelectorAll(".marker")]
-    .filter((m) => getComputedStyle(m).display !== "none").length);
+  const shown = await host(page)
+    .locator(".layer")
+    .evaluate((l) => [...l.querySelectorAll(".marker")].filter((m) => getComputedStyle(m).display !== "none").length);
   expect(shown).toBe(0);
   expect(await host(page).locator(".wall .marks .marker").count()).toBe(0);
 
@@ -600,7 +654,11 @@ test("the composer's own marker is not drawn over the wall", async ({ demo, seed
   await host(page).locator(".card #t").fill("Three, on the iPhone 16 Pro");
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
-  expect(await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
-    .map((d) => ({ id: d.dataset.id, marks: [...d.querySelectorAll(".marks .marker")].map((m) => m.textContent) }))
-    .filter((x) => x.marks.length))).toEqual([{ id: "ip16p", marks: ["3"] }]);
+  expect(
+    await wall.evaluate((w) =>
+      [...w.querySelectorAll(".dev")]
+        .map((d) => ({ id: d.dataset.id, marks: [...d.querySelectorAll(".marks .marker")].map((m) => m.textContent) }))
+        .filter((x) => x.marks.length),
+    ),
+  ).toEqual([{ id: "ip16p", marks: ["3"] }]);
 });

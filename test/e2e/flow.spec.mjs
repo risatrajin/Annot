@@ -25,7 +25,12 @@ test("add two notes, send them to Asana, then export the report", async ({ demo,
   const page = await demo();
   const host = page.locator("#bmq-host");
 
-  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long", desc: "Cut it to six words.", label: "Copy" });
+  await addNote(page, {
+    target: '[data-testid="hero-heading"]',
+    title: "Headline is too long",
+    desc: "Cut it to six words.",
+    label: "Copy",
+  });
   await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong", label: "Bug" });
 
   // Both notes show as markers on the page and rows in the panel.
@@ -86,7 +91,7 @@ test("the composer and the detail card both close from their ✕", async ({ demo
   // ✕ on the composer.
   await page.locator('[data-testid="hero-heading"]').click();
   await expect(host.locator(".card")).toBeVisible();
-  await host.locator('.card .note-x').click();
+  await host.locator(".card .note-x").click();
   await expect(host.locator(".card")).toHaveCount(0);
   // The pending marker goes with it, rather than being left on the page.
   await expect(host.locator(".marker")).toHaveCount(0);

@@ -4,7 +4,11 @@
 // resumability, no panel state. Those live in background.js and work the same
 // whatever the destination is. See "Adding a destination" in CLAUDE.md.
 
-const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64url = (bytes) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 const randomString = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
 
 async function pkcePair() {
@@ -45,7 +49,8 @@ const fromTokens = (tokens, previous) => ({
 
 async function oauthConnect(ctx) {
   const config = ctx.config;
-  if (!config.oauthClientId) throw new Error("This build has no Asana app configured. Use a personal access token instead.");
+  if (!config.oauthClientId)
+    throw new Error("This build has no Asana app configured. Use a personal access token instead.");
   const redirect_uri = chrome.identity.getRedirectURL();
   const { verifier, challenge } = await pkcePair();
   const state = randomString();
@@ -83,7 +88,9 @@ async function oauthConnect(ctx) {
   const code = params.get("code");
   if (!code) throw new Error("Asana did not return an authorization code. Try again.");
 
-  return fromTokens(await exchange(config, { grant_type: "authorization_code", code, redirect_uri, code_verifier: verifier }));
+  return fromTokens(
+    await exchange(config, { grant_type: "authorization_code", code, redirect_uri, code_verifier: verifier }),
+  );
 }
 
 /** Follows Asana's next_page links. */
@@ -158,7 +165,9 @@ export const asana = {
 
   async connect(ctx, { method, token }) {
     const auth = method === "oauth" ? await oauthConnect(ctx) : { method: "pat", token };
-    const { data } = await ctx.with({ auth }).http({ method: "GET", path: "/users/me?opt_fields=name,email,workspaces.name" });
+    const { data } = await ctx
+      .with({ auth })
+      .http({ method: "GET", path: "/users/me?opt_fields=name,email,workspaces.name" });
     return {
       auth,
       identity: {
@@ -175,7 +184,10 @@ export const asana = {
     const auth = ctx.auth;
     if (auth?.method !== "oauth" || !auth.refresh_token) return null;
     try {
-      return fromTokens(await exchange(ctx.config, { grant_type: "refresh_token", refresh_token: auth.refresh_token }), auth);
+      return fromTokens(
+        await exchange(ctx.config, { grant_type: "refresh_token", refresh_token: auth.refresh_token }),
+        auth,
+      );
     } catch (e) {
       // 4xx means the refresh token is dead. Anything else may be transient.
       if (!e.status || (e.status >= 400 && e.status < 500)) return null;
@@ -197,7 +209,10 @@ export const asana = {
   async listContainers(ctx) {
     const out = [];
     for (const group of ctx.identity?.groups || []) {
-      const projects = await paged(ctx, `/workspaces/${group.id}/projects?archived=false&limit=100&opt_fields=name,modified_at`);
+      const projects = await paged(
+        ctx,
+        `/workspaces/${group.id}/projects?archived=false&limit=100&opt_fields=name,modified_at`,
+      );
       out.push(...projects.map((p) => ({ id: p.gid, name: p.name, group, modified_at: p.modified_at || null })));
     }
     return out.sort((a, b) => (b.modified_at || "").localeCompare(a.modified_at || "") || a.name.localeCompare(b.name));
@@ -205,7 +220,10 @@ export const asana = {
 
   async findOrCreateParent(ctx, { host, origin, reporter }) {
     const name = `Prototype review: ${host}`;
-    const tasks = await paged(ctx, `/tasks?project=${ctx.container.id}&opt_fields=name,completed,permalink_url&limit=100`);
+    const tasks = await paged(
+      ctx,
+      `/tasks?project=${ctx.container.id}&opt_fields=name,completed,permalink_url&limit=100`,
+    );
     const found = tasks.find((t) => t.name === name && !t.completed);
     if (found) return { id: found.gid, url: found.permalink_url, name: found.name };
 
@@ -230,7 +248,11 @@ export const asana = {
   },
 
   async createItem(ctx, { parent, title, body }) {
-    const { data } = await ctx.http({ method: "POST", path: `/tasks/${parent.id}/subtasks`, body: { data: { name: title, notes: body } } });
+    const { data } = await ctx.http({
+      method: "POST",
+      path: `/tasks/${parent.id}/subtasks`,
+      body: { data: { name: title, notes: body } },
+    });
     return { id: data.gid, url: data.permalink_url };
   },
 

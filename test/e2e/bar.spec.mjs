@@ -26,10 +26,11 @@ test("the toolbar button opens the bar, and closes it again", async ({ context, 
   expect(manifest.action.default_popup).toBeUndefined();
 
   // The real handler, not a stand-in for it.
-  const click = () => worker.evaluate(async () => {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    await self.BMQ.toggleReview(tab);
-  });
+  const click = () =>
+    worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      await self.BMQ.toggleReview(tab);
+    });
 
   await click();
   await expect(page.locator("#bmq-host .bar")).toBeVisible();
@@ -79,7 +80,10 @@ test("the switch is the designed one: the knob travels and the indicator morphs"
   // Measured inside the switch: hiding the count re-lays the bar out, so page
   // coordinates are not comparable between the two states.
   const box = async (sel) => {
-    const [outer, inner] = await Promise.all([sw.boundingBox(), page.locator(`#bmq-host [data-act="mode"] ${sel}`).boundingBox()]);
+    const [outer, inner] = await Promise.all([
+      sw.boundingBox(),
+      page.locator(`#bmq-host [data-act="mode"] ${sel}`).boundingBox(),
+    ]);
     return { ...inner, offset: inner.x - outer.x };
   };
 
@@ -142,7 +146,9 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
   const page = context.pages()[0] ?? (await context.newPage());
 
   const offsite = [];
-  page.on("request", (r) => { if (!r.url().startsWith(fake.url) && !r.url().startsWith("chrome-extension://")) offsite.push(r.url()); });
+  page.on("request", (r) => {
+    if (!r.url().startsWith(fake.url) && !r.url().startsWith("chrome-extension://")) offsite.push(r.url());
+  });
 
   await page.goto(fake.demoUrl);
   await expect(page.locator("#bmq-host .bar")).toBeVisible();
@@ -168,7 +174,9 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
 });
 
 test("the bar's text is centred on its cap height, not its line box", async ({ demo, seed }) => {
-  await seed({ sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } } });
+  await seed({
+    sync: { me: { id: "42", name: "Rajin", email: "r@example.com", groups: [{ id: "900", name: "Test Workspace" }] } },
+  });
   const page = await demo();
   await expect(page.locator("#bmq-host .bar")).toBeVisible();
 
@@ -234,7 +242,10 @@ test("two mounts at once still make one bar", async ({ context, seed, worker, fa
   // commit, not load: the content script is still mounting itself from
   // activeOrigins while the messages below arrive.
   await page.goto(fake.demoUrl, { waitUntil: "commit" });
-  const tabId = await worker.evaluate(async (url) => (await chrome.tabs.query({})).find((t) => t.url?.startsWith(url)).id, fake.url);
+  const tabId = await worker.evaluate(
+    async (url) => (await chrome.tabs.query({})).find((t) => t.url?.startsWith(url)).id,
+    fake.url,
+  );
 
   // What a click on the toolbar icon during page load sends.
   for (let i = 0; i < 6; i++) {
@@ -244,8 +255,12 @@ test("two mounts at once still make one bar", async ({ context, seed, worker, fa
   await page.waitForTimeout(400);
 
   await expect(page.locator("#bmq-host")).toHaveCount(1);
-  const bars = await page.evaluate(() => [...document.querySelectorAll("#bmq-host")]
-    .reduce((n, h) => n + (h.shadowRoot?.querySelectorAll(".bar").length || 0), 0));
+  const bars = await page.evaluate(() =>
+    [...document.querySelectorAll("#bmq-host")].reduce(
+      (n, h) => n + (h.shadowRoot?.querySelectorAll(".bar").length || 0),
+      0,
+    ),
+  );
   expect(bars).toBe(1);
 });
 
@@ -365,7 +380,8 @@ test("the bar is one pill on the bottom edge, with a tail at each corner", async
     const pill = r.querySelector(".bar .pill");
     const tails = [...r.querySelectorAll(".bar .tail")];
     const cs = getComputedStyle(pill);
-    const b = bar.getBoundingClientRect(), p = pill.getBoundingClientRect();
+    const b = bar.getBoundingClientRect(),
+      p = pill.getBoundingClientRect();
     return {
       plates: r.querySelectorAll(".bar .plate").length,
       chain: r.querySelectorAll(".bar .chain").length,
@@ -400,12 +416,13 @@ test("an icon lights and takes a disc under it, and the viewport that is on keep
   const page = await demo();
   const bar = host(page).locator(".bar");
 
-  const disc = (act) => page.evaluate((a) => {
-    const r = document.getElementById("bmq-host").shadowRoot;
-    const el = r.querySelector(`.bar [data-act="${a}"]`);
-    const before = getComputedStyle(el, "::before");
-    return { size: before.width, opacity: Number(before.opacity), colour: getComputedStyle(el).color };
-  }, act);
+  const disc = (act) =>
+    page.evaluate((a) => {
+      const r = document.getElementById("bmq-host").shadowRoot;
+      const el = r.querySelector(`.bar [data-act="${a}"]`);
+      const before = getComputedStyle(el, "::before");
+      return { size: before.width, opacity: Number(before.opacity), colour: getComputedStyle(el).color };
+    }, act);
 
   // Desktop is the viewport review starts in: it keeps a quieter disc, and it
   // is white rather than lime — the overlay has one accent and this is not it.
@@ -431,21 +448,33 @@ test("the bar holds its ground when the window is too narrow for it and the pane
   // in: 200% on a 1280 window is 640 CSS pixels. The bar used to be centred in
   // what was left without being held there, so it went off the left edge and
   // under the panel.
-  const measure = () => page.evaluate(async () => {
-    await new Promise((r) => setTimeout(r, 400));
-    const r = document.getElementById("bmq-host").shadowRoot;
-    await Promise.all([...r.querySelectorAll(".bar, .panel")].flatMap((e) => e.getAnimations()).map((a) => a.finished.catch(() => {})));
-    const bar = r.querySelector(".bar").getBoundingClientRect();
-    const panel = r.querySelector(".panel").getBoundingClientRect();
-    return {
-      left: Math.round(bar.left), right: Math.round(bar.right), panelLeft: Math.round(panel.left),
-      panelWidth: Math.round(panel.width),
-      browse: Math.round(r.querySelector("#browseLabel").getBoundingClientRect().width),
-      feedback: r.querySelector("#feedbackLabel").textContent,
-    };
-  });
+  const measure = () =>
+    page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+      const r = document.getElementById("bmq-host").shadowRoot;
+      await Promise.all(
+        [...r.querySelectorAll(".bar, .panel")]
+          .flatMap((e) => e.getAnimations())
+          .map((a) => a.finished.catch(() => {})),
+      );
+      const bar = r.querySelector(".bar").getBoundingClientRect();
+      const panel = r.querySelector(".panel").getBoundingClientRect();
+      return {
+        left: Math.round(bar.left),
+        right: Math.round(bar.right),
+        panelLeft: Math.round(panel.left),
+        panelWidth: Math.round(panel.width),
+        browse: Math.round(r.querySelector("#browseLabel").getBoundingClientRect().width),
+        feedback: r.querySelector("#feedbackLabel").textContent,
+      };
+    });
 
-  for (const [w, h] of [[1280, 720], [853, 480], [640, 360], [427, 240]]) {
+  for (const [w, h] of [
+    [1280, 720],
+    [853, 480],
+    [640, 360],
+    [427, 240],
+  ]) {
     await page.setViewportSize({ width: w, height: h });
     const m = await measure();
     expect(m.left, `left edge at ${w}px`).toBeGreaterThanOrEqual(0);
@@ -471,24 +500,31 @@ test("nothing in the bar spills out of it, however little room there is", async 
   await addNote(page, '[data-testid="hero-heading"]', "One");
   await expect(host(page).locator(".panel")).toBeVisible();
 
-  const fits = () => page.evaluate(async () => {
-    await new Promise((r) => setTimeout(r, 400));
-    const r = document.getElementById("bmq-host").shadowRoot;
-    const bar = r.querySelector(".bar");
-    const pill = r.querySelector(".bar .pill").getBoundingClientRect();
-    // A hidden control has a zero rect at 0,0; only what is drawn can spill.
-    const drawn = [...r.querySelectorAll(".bar .tools .ico, .bar .mode > *")]
-      .map((n) => n.getBoundingClientRect()).filter((b) => b.width);
-    return {
-      tight: bar.classList.contains("tight"),
-      out: drawn.filter((b) => b.right > pill.right + 1 || b.left < pill.left - 1).length,
-      // Whatever else goes, these two are what the bar is for.
-      hasSwitch: !!r.querySelector('.bar [data-act="mode"]')?.getBoundingClientRect().width,
-      hasOff: !!r.querySelector('.bar [data-act="off"]')?.getBoundingClientRect().width,
-    };
-  });
+  const fits = () =>
+    page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+      const r = document.getElementById("bmq-host").shadowRoot;
+      const bar = r.querySelector(".bar");
+      const pill = r.querySelector(".bar .pill").getBoundingClientRect();
+      // A hidden control has a zero rect at 0,0; only what is drawn can spill.
+      const drawn = [...r.querySelectorAll(".bar .tools .ico, .bar .mode > *")]
+        .map((n) => n.getBoundingClientRect())
+        .filter((b) => b.width);
+      return {
+        tight: bar.classList.contains("tight"),
+        out: drawn.filter((b) => b.right > pill.right + 1 || b.left < pill.left - 1).length,
+        // Whatever else goes, these two are what the bar is for.
+        hasSwitch: !!r.querySelector('.bar [data-act="mode"]')?.getBoundingClientRect().width,
+        hasOff: !!r.querySelector('.bar [data-act="off"]')?.getBoundingClientRect().width,
+      };
+    });
 
-  for (const [w, h] of [[1280, 720], [640, 360], [520, 400], [400, 320]]) {
+  for (const [w, h] of [
+    [1280, 720],
+    [640, 360],
+    [520, 400],
+    [400, 320],
+  ]) {
     await page.setViewportSize({ width: w, height: h });
     const m = await fits();
     // What spills out of the pill lands on the label and eats its clicks.
@@ -525,8 +561,13 @@ test("what has to keep clear of the panel reads its real width", async ({ demo, 
     r.appendChild(t);
     const toast = t.getBoundingClientRect();
     t.remove();
-    return { panel: Math.round(panel.width), panelLeft: Math.round(panel.left), said,
-             toastLeft: Math.round(toast.left), toastRight: Math.round(toast.right) };
+    return {
+      panel: Math.round(panel.width),
+      panelLeft: Math.round(panel.left),
+      said,
+      toastLeft: Math.round(toast.left),
+      toastRight: Math.round(toast.right),
+    };
   });
 
   // The panel gives way on a small window, so 380 is no longer the answer.

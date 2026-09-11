@@ -10,16 +10,8 @@
     "48": "icons/48.png",
     "128": "icons/128.png"
   },
-  "permissions": [
-    "identity",
-    "storage",
-    "unlimitedStorage",
-    "scripting",
-    "offscreen"
-  ],
-  "host_permissions": [
-    "<all_urls>"
-  ],
+  "permissions": ["identity", "storage", "unlimitedStorage", "scripting", "offscreen"],
+  "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
@@ -29,30 +21,15 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "http://*/*",
-        "https://*/*"
-      ],
-      "js": [
-        "loops.js",
-        "avatar.js",
-        "styles.js",
-        "anchor.js",
-        "content.js"
-      ],
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["loops.js", "avatar.js", "styles.js", "anchor.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": [
-        "report.html",
-        "icons/ui/*.svg",
-        "fonts/*.woff2"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
+      "resources": ["report.html", "icons/ui/*.svg", "fonts/*.woff2"],
+      "matches": ["<all_urls>"]
     }
   ]
 }

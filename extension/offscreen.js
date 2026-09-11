@@ -68,8 +68,14 @@ async function packageUp(rec) {
 
 /** Stops the recorder and waits for the last of the audio to arrive. */
 async function closeOff(rec) {
-  const done = new Promise((resolve) => { rec.onstop = resolve; });
-  try { rec.stop(); } catch { /* already stopping */ }
+  const done = new Promise((resolve) => {
+    rec.onstop = resolve;
+  });
+  try {
+    rec.stop();
+  } catch {
+    /* already stopping */
+  }
   await done;
   return packageUp(rec);
 }
@@ -100,7 +106,9 @@ async function start() {
     tearDown();
     return { ok: false, code: "mic", name: err?.name || "NotSupportedError" };
   }
-  recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+  recorder.ondataavailable = (e) => {
+    if (e.data?.size) chunks.push(e.data);
+  };
   recorder.start();
   capped = setTimeout(async () => {
     const rec = recorder;
@@ -116,7 +124,11 @@ async function start() {
 /** Hands back what was said as base64 — a blob cannot cross a message. */
 async function stopRecording() {
   // A recording the ceiling already closed off is collected as it stands.
-  if (pending) { const out = pending; pending = null; return out; }
+  if (pending) {
+    const out = pending;
+    pending = null;
+    return out;
+  }
   if (!recorder) return { ok: false, code: "idle" };
   const rec = recorder;
   const out = await closeOff(rec);
@@ -128,14 +140,34 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.to !== "offscreen") return false;
   (async () => {
     switch (msg.type) {
-      case "voice-start": return reply(await start());
-      case "voice-stop": return reply(await stopRecording());
-      case "voice-cancel": { try { recorder?.stop(); } catch { /* fine */ } chunks = []; pending = null; tearDown(); return reply({ ok: true }); }
+      case "voice-start":
+        return reply(await start());
+      case "voice-stop":
+        return reply(await stopRecording());
+      case "voice-cancel": {
+        try {
+          recorder?.stop();
+        } catch {
+          /* fine */
+        }
+        chunks = [];
+        pending = null;
+        tearDown();
+        return reply({ ok: true });
+      }
       // What the idle timer asks before it closes this document: a recording
       // sends nothing while it runs, and quiet is not the same as finished.
-      case "voice-state": return reply({ ok: true, recording: !!recorder });
-      default: return reply({ ok: false, error: `The recorder does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.` });
+      case "voice-state":
+        return reply({ ok: true, recording: !!recorder });
+      default:
+        return reply({
+          ok: false,
+          error: `The recorder does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.`,
+        });
     }
-  })().catch((err) => { tearDown(); reply({ ok: false, code: "mic", name: err?.name || "AbortError" }); });
+  })().catch((err) => {
+    tearDown();
+    reply({ ok: false, code: "mic", name: err?.name || "AbortError" });
+  });
   return true;
 });

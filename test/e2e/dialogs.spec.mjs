@@ -4,11 +4,12 @@
 import { test, expect, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
-const focused = (page) => page.evaluate(() => {
-  const r = document.getElementById("bmq-host").shadowRoot;
-  const n = r.activeElement;
-  return n ? n.id || n.getAttribute("data-act") || n.className : "outside the overlay";
-});
+const focused = (page) =>
+  page.evaluate(() => {
+    const r = document.getElementById("bmq-host").shadowRoot;
+    const n = r.activeElement;
+    return n ? n.id || n.getAttribute("data-act") || n.className : "outside the overlay";
+  });
 
 test("Escape closes a modal without anything inside being focused first", async ({ demo, seed }) => {
   await seed();
@@ -43,7 +44,9 @@ test("a modal takes the focus, keeps it, and gives it back", async ({ demo, seed
 
   // Shift+Tab from the first stop wraps to the last, instead of escaping into
   // the page behind the dialog.
-  await host(page).locator(".modal .box").evaluate((box) => box.querySelector("button, input").focus());
+  await host(page)
+    .locator(".modal .box")
+    .evaluate((box) => box.querySelector("button, input").focus());
   await page.keyboard.press("Shift+Tab");
   expect(await focused(page)).not.toBe("outside the overlay");
 
@@ -91,7 +94,9 @@ test("the connect modal closes the same ways", async ({ demo, seed }) => {
   // connected before it knows which of the three states to show.
   // Longer than the default: this step asks background.js what is connected,
   // and a sleeping service worker has to wake up first.
-  await expect(host(page).locator(".modal #cList, .modal .dests, .modal #cToken").first()).toBeVisible({ timeout: 20_000 });
+  await expect(host(page).locator(".modal #cList, .modal .dests, .modal #cToken").first()).toBeVisible({
+    timeout: 20_000,
+  });
 
   await page.keyboard.press("Escape");
   // Closing Connect goes back to Settings, which it was opened from.
@@ -141,8 +146,10 @@ test("the first run is the one card the gear cannot push aside", async ({ contex
 
   // There is no bar yet, but the guard is what matters: naming yourself comes
   // first, and nothing replaces that card.
-  await page.evaluate(() => {
-    const r = document.getElementById("bmq-host").shadowRoot;
-    return r.querySelector(".modal").dataset.kind;
-  }).then((kind) => expect(kind).toBe("first-run"));
+  await page
+    .evaluate(() => {
+      const r = document.getElementById("bmq-host").shadowRoot;
+      return r.querySelector(".modal").dataset.kind;
+    })
+    .then((kind) => expect(kind).toBe("first-run"));
 });

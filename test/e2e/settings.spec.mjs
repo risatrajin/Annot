@@ -7,7 +7,8 @@ const open = async (page) => {
 };
 
 // A 2x2 PNG, so the crop has something real to work on.
-const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF0lEQVQIW2P8z8Dwn4EIwDiqkL4hRZ0BAF8lB/1x0K6nAAAAAElFTkSuQmCC";
+const PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF0lEQVQIW2P8z8Dwn4EIwDiqkL4hRZ0BAF8lB/1x0K6nAAAAAElFTkSuQmCC";
 
 test("a picture round-trips through sync and shows up everywhere", async ({ demo, seed, worker }) => {
   await seed();
@@ -17,7 +18,9 @@ test("a picture round-trips through sync and shows up everywhere", async ({ demo
   // Before: the generated avatar, an inline SVG.
   await expect(modal.locator("#setAv svg")).toBeVisible();
 
-  await modal.locator("#setFile").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+  await modal
+    .locator("#setFile")
+    .setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
 
   // After: the picture, in Settings, and small enough to sync.
   await expect(page.locator("#bmq-host .modal #setAv img")).toBeVisible();

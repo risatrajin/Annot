@@ -34,54 +34,75 @@ async function addNote(page, target, title, count, label) {
  * back. Nothing here is destination-specific except the credential.
  */
 async function runContract(worker, kind, token) {
-  return worker.evaluate(async ({ kind, token }) => {
-    const { ADAPTERS, makeCtx, refOf } = self.BMQ;
-    const adapter = ADAPTERS[kind];
-    const report = { kind, shape: {}, steps: {} };
+  return worker.evaluate(
+    async ({ kind, token }) => {
+      const { ADAPTERS, makeCtx, refOf } = self.BMQ;
+      const adapter = ADAPTERS[kind];
+      const report = { kind, shape: {}, steps: {} };
 
-    for (const fn of ["connect", "authorize", "authMethods", "listContainers", "findOrCreateParent", "listItems", "createItem", "tag", "attach"]) {
-      report.shape[fn] = typeof adapter[fn];
-    }
-    report.shape.id = adapter.id;
-    report.shape.name = typeof adapter.name;
-    report.shape.words = Object.keys(adapter.words || {}).sort();
-    report.methodIds = adapter.authMethods({}).map((m) => m.id);
+      for (const fn of [
+        "connect",
+        "authorize",
+        "authMethods",
+        "listContainers",
+        "findOrCreateParent",
+        "listItems",
+        "createItem",
+        "tag",
+        "attach",
+      ]) {
+        report.shape[fn] = typeof adapter[fn];
+      }
+      report.shape.id = adapter.id;
+      report.shape.name = typeof adapter.name;
+      report.shape.words = Object.keys(adapter.words || {}).sort();
+      report.methodIds = adapter.authMethods({}).map((m) => m.id);
 
-    // 1. connect
-    const bare = makeCtx(adapter);
-    const { auth, identity } = await adapter.connect(bare, { method: "pat", token });
-    report.steps.connect = { hasAuth: !!auth?.token, identity };
+      // 1. connect
+      const bare = makeCtx(adapter);
+      const { auth, identity } = await adapter.connect(bare, { method: "pat", token });
+      report.steps.connect = { hasAuth: !!auth?.token, identity };
 
-    // 2. listContainers
-    let ctx = makeCtx(adapter, { auth, identity });
-    const containers = await adapter.listContainers(ctx);
-    report.steps.listContainers = containers;
+      // 2. listContainers
+      let ctx = makeCtx(adapter, { auth, identity });
+      const containers = await adapter.listContainers(ctx);
+      report.steps.listContainers = containers;
 
-    // 3. findOrCreateParent — and again, to prove it does not make a second one
-    ctx = makeCtx(adapter, { auth, identity, container: containers[0] });
-    const parent = await adapter.findOrCreateParent(ctx, { host: "example.test", origin: "https://example.test", reporter: identity.name });
-    const parentAgain = await adapter.findOrCreateParent(ctx, { host: "example.test", origin: "https://example.test", reporter: identity.name });
-    report.steps.findOrCreateParent = { parent, sameOnSecondCall: parent.id === parentAgain.id };
+      // 3. findOrCreateParent — and again, to prove it does not make a second one
+      ctx = makeCtx(adapter, { auth, identity, container: containers[0] });
+      const parent = await adapter.findOrCreateParent(ctx, {
+        host: "example.test",
+        origin: "https://example.test",
+        reporter: identity.name,
+      });
+      const parentAgain = await adapter.findOrCreateParent(ctx, {
+        host: "example.test",
+        origin: "https://example.test",
+        reporter: identity.name,
+      });
+      report.steps.findOrCreateParent = { parent, sameOnSecondCall: parent.id === parentAgain.id };
 
-    // 4. createItem, carrying the ref line the core uses to resume
-    const body = `Something to fix\n\nBMQ ref: note-1`;
-    const item = await adapter.createItem(ctx, { parent, title: "Contract note", body, ref: "note-1" });
-    report.steps.createItem = item;
+      // 4. createItem, carrying the ref line the core uses to resume
+      const body = `Something to fix\n\nBMQ ref: note-1`;
+      const item = await adapter.createItem(ctx, { parent, title: "Contract note", body, ref: "note-1" });
+      report.steps.createItem = item;
 
-    // 5. listItems — the core must be able to find that ref again
-    const items = await adapter.listItems(ctx, parent.id);
-    const found = items.find((i) => i.id === item.id);
-    report.steps.listItems = { count: items.length, ref: refOf(found?.body), hasUrl: !!found?.url };
+      // 5. listItems — the core must be able to find that ref again
+      const items = await adapter.listItems(ctx, parent.id);
+      const found = items.find((i) => i.id === item.id);
+      report.steps.listItems = { count: items.length, ref: refOf(found?.body), hasUrl: !!found?.url };
 
-    // 6. tag and attach
-    await adapter.tag(ctx, { itemId: item.id, label: "Copy" });
-    const blob = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 1, 2, 3, 4])], { type: "image/jpeg" });
-    await adapter.attach(ctx, { itemId: item.id, blob, filename: "note-1.jpg" });
-    report.steps.tagged = true;
-    report.steps.attached = true;
+      // 6. tag and attach
+      await adapter.tag(ctx, { itemId: item.id, label: "Copy" });
+      const blob = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 1, 2, 3, 4])], { type: "image/jpeg" });
+      await adapter.attach(ctx, { itemId: item.id, blob, filename: "note-1.jpg" });
+      report.steps.tagged = true;
+      report.steps.attached = true;
 
-    return report;
-  }, { kind, token });
+      return report;
+    },
+    { kind, token },
+  );
 }
 
 for (const [kind, token, words] of [
@@ -93,7 +114,17 @@ for (const [kind, token, words] of [
     const r = await runContract(worker, kind, token);
 
     // The interface is all there.
-    for (const fn of ["connect", "authorize", "authMethods", "listContainers", "findOrCreateParent", "listItems", "createItem", "tag", "attach"]) {
+    for (const fn of [
+      "connect",
+      "authorize",
+      "authMethods",
+      "listContainers",
+      "findOrCreateParent",
+      "listItems",
+      "createItem",
+      "tag",
+      "attach",
+    ]) {
       expect(r.shape[fn], `${kind}.${fn}`).toBe("function");
     }
     expect(r.shape.id).toBe(kind);
@@ -114,7 +145,10 @@ for (const [kind, token, words] of [
     }
 
     // The parent is found the second time, not created again.
-    expect(r.steps.findOrCreateParent.parent).toMatchObject({ id: expect.any(String), name: "Prototype review: example.test" });
+    expect(r.steps.findOrCreateParent.parent).toMatchObject({
+      id: expect.any(String),
+      name: "Prototype review: example.test",
+    });
     expect(r.steps.findOrCreateParent.parent.url).toBeTruthy();
     expect(r.steps.findOrCreateParent.sameOnSecondCall).toBe(true);
     expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);

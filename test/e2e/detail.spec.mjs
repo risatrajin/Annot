@@ -40,7 +40,13 @@ test("the note opens on a second press, and reads as the design does", async ({ 
   await expect(card.locator(".d-meta .tag").last()).toHaveText("# Bug");
   // Who wrote it sits above the number, not beside it.
   await expect(card.locator(".d-who")).toContainText("Test Reviewer");
-  expect(await card.evaluate((c) => c.querySelector(".d-who").compareDocumentPosition(c.querySelector(".d-meta")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+  expect(
+    await card.evaluate(
+      (c) =>
+        c.querySelector(".d-who").compareDocumentPosition(c.querySelector(".d-meta")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ),
+  ).toBeTruthy();
   await expect(card.locator("h4")).toHaveText("Headline is too long");
   await expect(card.locator(".d-desc")).toHaveText("Cut it to six words.");
   await expect(card.locator(".d-shot img")).toHaveCount(1);
@@ -51,7 +57,8 @@ test("the note opens on a second press, and reads as the design does", async ({ 
     const ico = c.querySelector('[data-act="del"]');
     const pill = c.querySelector(".d-retake");
     return {
-      width: px(c, "width"), radius: px(c, "borderTopLeftRadius"),
+      width: px(c, "width"),
+      radius: px(c, "borderTopLeftRadius"),
       shot: px(c.querySelector(".d-shot"), "height"),
       ico: [px(ico, "width"), px(ico, "height")],
       pill: [px(pill, "minWidth"), px(pill, "height")],
@@ -107,11 +114,17 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   await expect(host(page).locator(".panel #hint")).toContainText("Note removed.");
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].title).toBe("Headline is too long");
 });
 
-test("a note sent onward links to it, and a note with nothing to show has no picture", async ({ demo, seed, worker }) => {
+test("a note sent onward links to it, and a note with nothing to show has no picture", async ({
+  demo,
+  seed,
+  worker,
+}) => {
   await seed();
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "Headline is too long");
@@ -120,7 +133,13 @@ test("a note sent onward links to it, and a note with nothing to show has no pic
   await worker.evaluate(async () => {
     const key = Object.keys(await chrome.storage.local.get(null)).find((k) => k.startsWith("notes:"));
     const notes = (await chrome.storage.local.get(key))[key];
-    await chrome.storage.local.set({ [key]: notes.map((n) => ({ ...n, screenshot: null, sent: { gid: "9", url: "https://app.asana.com/0/1/9", at: Date.now() } })) });
+    await chrome.storage.local.set({
+      [key]: notes.map((n) => ({
+        ...n,
+        screenshot: null,
+        sent: { gid: "9", url: "https://app.asana.com/0/1/9", at: Date.now() },
+      })),
+    });
   });
   await page.reload();
   await host(page).locator(".bar").waitFor();
@@ -156,7 +175,9 @@ test("the picture opens full window, at its own pixels", async ({ demo, seed, wo
   const shown = await box.locator("img").evaluate((n) => ({ w: n.naturalWidth, h: n.naturalHeight, src: n.src }));
   expect(shown.w).toBeGreaterThan(700);
   expect(shown.w).toBeGreaterThan((await card.locator(".d-shot").boundingBox()).width * 2);
-  const it = await worker.evaluate(() => chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))][0]));
+  const it = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))][0]),
+  );
   expect(shown.src).toBe(it.screenshot);
 
   // Fitted first, its own pixels on a press, fitted again on the next.

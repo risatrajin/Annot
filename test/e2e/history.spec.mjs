@@ -7,12 +7,28 @@ import { test, expect, openSettings } from "../fixtures.mjs";
 const host = (p) => p.locator("#bmq-host");
 
 const note = (over) => ({
-  id: "n" + Math.random().toString(36).slice(2), title: "A note", desc: "", labels: [],
-  priority: null, resolved: false, resolvedBy: null, resolvedAt: null,
-  element: "Heading", selector: "h1", rel_x: 0.5, rel_y: 0.5, abs_x: 10, abs_y: 10,
-  screenshot: null, meta: { browser: "Chrome/1", viewport: "800x600" },
-  page_url: "https://acme.test/", page_title: "Acme", author_name: "Rajin",
-  created: Date.now(), sent: null, ...over,
+  id: "n" + Math.random().toString(36).slice(2),
+  title: "A note",
+  desc: "",
+  labels: [],
+  priority: null,
+  resolved: false,
+  resolvedBy: null,
+  resolvedAt: null,
+  element: "Heading",
+  selector: "h1",
+  rel_x: 0.5,
+  rel_y: 0.5,
+  abs_x: 10,
+  abs_y: 10,
+  screenshot: null,
+  meta: { browser: "Chrome/1", viewport: "800x600" },
+  page_url: "https://acme.test/",
+  page_title: "Acme",
+  author_name: "Rajin",
+  created: Date.now(),
+  sent: null,
+  ...over,
 });
 
 const DAY = 86_400_000;
@@ -23,7 +39,15 @@ const seenBefore = {
     // Written by an older build, back when a note could be resolved: the
     // fields are still on it, and `resolvedAt` is still one of the times that
     // note was touched.
-    note({ title: "Headline", created: Date.now() - DAY * 4, resolved: true, resolvedAt: Date.now() - DAY * 3, sent: { at: Date.now() - DAY * 3 }, version: "v2", page_url: "https://acme.test/pricing" }),
+    note({
+      title: "Headline",
+      created: Date.now() - DAY * 4,
+      resolved: true,
+      resolvedAt: Date.now() - DAY * 3,
+      sent: { at: Date.now() - DAY * 3 },
+      version: "v2",
+      page_url: "https://acme.test/pricing",
+    }),
     // Clearly the newest thing that happened there, so it is unambiguous
     // which page the list offers to pick up again.
     note({ title: "Button", created: Date.now() - DAY * 2, version: "v3" }),
@@ -127,7 +151,12 @@ test("the card that has to be answered is not pushed aside by history", async ({
   await expect(host(page).locator(".modal[data-probe]")).toHaveCount(1);
 });
 
-test("history is a reading of the notes, so another tab's change shows in it", async ({ demo, seed, context, fake }) => {
+test("history is a reading of the notes, so another tab's change shows in it", async ({
+  demo,
+  seed,
+  context,
+  fake,
+}) => {
   await seed();
   const a = await demo();
   await a.locator('[data-testid="hero-heading"]').click();

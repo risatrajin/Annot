@@ -4,3 +4,6 @@ playwright-report
 extension/loops.js
 extension/fonts
 *.zip
+
+# Prose. Prettier rewrites emphasis and reflows tables; the writing is the point.
+*.md

@@ -1,33 +1,54 @@
-<!doctype html><meta charset="utf-8"><title>A page that fights the pointer</title>
+<!doctype html><meta charset="utf-8" /><title>A page that fights the pointer</title>
 <style>
-  body{font:16px/1.5 system-ui;padding:24px}
-  .block{border:1px solid #ccc;border-radius:8px;padding:20px;margin:16px 0}
+  body {
+    font: 16px/1.5 system-ui;
+    padding: 24px;
+  }
+  .block {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 16px 0;
+  }
   /* A full-screen transparent div, the way a modal backdrop or a drag layer
      leaves one behind. Everything under it is unreachable by elementFromPoint
      unless something looks past it. */
-  #veil{position:fixed;inset:0;background:transparent;z-index:9999}
+  #veil {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    z-index: 9999;
+  }
 </style>
 <body>
-<h1 id="h-title" data-testid="h-title">Hostile page</h1>
-<div class="block" id="h-swallowed" data-testid="h-swallowed">Every event on this page is stopped and prevented</div>
-<x-widget id="h-widget"></x-widget>
-<div class="block" id="h-under" data-testid="h-under">Under the full-screen veil</div>
-<div id="veil"></div>
-<script>
-  // Its own open shadow DOM component. BMQ's own root is closed; this one is
-  // not, and the page's is not BMQ's to reach into either way.
-  class XWidget extends HTMLElement {
-    connectedCallback() {
-      const root = this.attachShadow({ mode: "open" });
-      root.innerHTML = `<style>.in{border:2px dashed #690;border-radius:8px;padding:18px;margin:16px 0}</style>
+  <h1 id="h-title" data-testid="h-title">Hostile page</h1>
+  <div class="block" id="h-swallowed" data-testid="h-swallowed">Every event on this page is stopped and prevented</div>
+  <x-widget id="h-widget"></x-widget>
+  <div class="block" id="h-under" data-testid="h-under">Under the full-screen veil</div>
+  <div id="veil"></div>
+  <script>
+    // Its own open shadow DOM component. BMQ's own root is closed; this one is
+    // not, and the page's is not BMQ's to reach into either way.
+    class XWidget extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({ mode: "open" });
+        root.innerHTML = `<style>.in{border:2px dashed #690;border-radius:8px;padding:18px;margin:16px 0}</style>
         <div class="in" id="shadow-box" data-testid="shadow-box">Inside the page's own shadow root</div>`;
+      }
     }
-  }
-  customElements.define("x-widget", XWidget);
+    customElements.define("x-widget", XWidget);
 
-  // Swallows everything, in the capture phase, before anything else sees it.
-  for (const type of ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "mousemove", "keydown"]) {
-    document.addEventListener(type, (e) => { e.stopPropagation(); e.preventDefault(); }, true);
-  }
-  window.__veilOff = () => document.getElementById("veil").remove();
-</script>
+    // Swallows everything, in the capture phase, before anything else sees it.
+    for (const type of ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "mousemove", "keydown"]) {
+      document.addEventListener(
+        type,
+        (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+        },
+        true,
+      );
+    }
+    window.__veilOff = () => document.getElementById("veil").remove();
+  </script>
+</body>

@@ -37,19 +37,28 @@ async function write(page, target, title, { priority, label } = {}) {
 /** Puts a small PNG on the clipboard and pastes it into the focused field. */
 async function pasteImage(page, card, field = "#t") {
   await card.locator(field).focus();
-  await page.evaluate(({ sel }) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 40; canvas.height = 30;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#9fe870"; ctx.fillRect(0, 0, 40, 30);
-    return new Promise((done) => canvas.toBlob((blob) => {
-      const dt = new DataTransfer();
-      dt.items.add(new File([blob], "design.png", { type: "image/png" }));
-      const root = document.getElementById("bmq-host").shadowRoot;
-      root.querySelector(`.card ${sel}`).dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
-      done();
-    }, "image/png"));
-  }, { sel: field });
+  await page.evaluate(
+    ({ sel }) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 40;
+      canvas.height = 30;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#9fe870";
+      ctx.fillRect(0, 0, 40, 30);
+      return new Promise((done) =>
+        canvas.toBlob((blob) => {
+          const dt = new DataTransfer();
+          dt.items.add(new File([blob], "design.png", { type: "image/png" }));
+          const root = document.getElementById("bmq-host").shadowRoot;
+          root
+            .querySelector(`.card ${sel}`)
+            .dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+          done();
+        }, "image/png"),
+      );
+    },
+    { sel: field },
+  );
 }
 
 test("a new note starts where the last one was filed", async ({ demo, seed, worker }) => {
@@ -70,7 +79,9 @@ test("a new note starts where the last one was filed", async ({ demo, seed, work
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[1].labels).toEqual(["Design"]);
   expect(saved[1].priority).toBe(null);
 });
@@ -128,7 +139,9 @@ test("a picture on the clipboard can be pasted into the note it is about", async
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].ref.startsWith("data:image/jpeg")).toBe(true);
   // Re-encoded rather than stored as it arrived.
   expect(saved[0].ref).not.toContain("image/png");
@@ -170,7 +183,9 @@ test("a picture can be pasted into a note that is already written", async ({ dem
   await card.locator('[data-act="save"]').click();
 
   await expect(host(page).locator(".card .ref img")).toBeVisible();
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].ref.startsWith("data:image/jpeg")).toBe(true);
   expect(saved[0].title).toBe("Headline is too long");
 });
@@ -191,8 +206,11 @@ test("a line written before can be put in again", async ({ demo, seed, worker })
   const again = card.locator('[data-act="again"]');
   await expect(again).toBeVisible();
   // It joins the row rather than replacing anything in it.
-  const order = await card.evaluate((c) => [...c.querySelector(".note-icons").children]
-    .map((n) => n.dataset.act || (n.classList.contains("mic") ? "mic" : n.className)));
+  const order = await card.evaluate((c) =>
+    [...c.querySelector(".note-icons").children].map(
+      (n) => n.dataset.act || (n.classList.contains("mic") ? "mic" : n.className),
+    ),
+  );
   expect(order).toEqual(["labels", "priority", "again", "mic"]);
 
   await again.click();
@@ -207,7 +225,9 @@ test("a line written before can be put in again", async ({ demo, seed, worker })
 
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[1].title).toBe("Spacing is off here too");
 });
 

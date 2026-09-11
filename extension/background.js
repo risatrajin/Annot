@@ -27,7 +27,11 @@ const CONFIG = {
     anthropic: { apiBase: "https://api.anthropic.com/v1", model: "claude-sonnet-5" },
     openai: { apiBase: "https://api.openai.com/v1", model: "gpt-4o-mini", hearModel: "whisper-1" },
     google: { apiBase: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.0-flash" },
-    groq: { apiBase: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", hearModel: "whisper-large-v3-turbo" },
+    groq: {
+      apiBase: "https://api.groq.com/openai/v1",
+      model: "llama-3.3-70b-versatile",
+      hearModel: "whisper-large-v3-turbo",
+    },
     mistral: { apiBase: "https://api.mistral.ai/v1", model: "mistral-small-latest", hearModel: "voxtral-mini-latest" },
     kimi: { apiBase: "https://api.moonshot.ai/v1", model: "kimi-k3" },
     deepseek: { apiBase: "https://api.deepseek.com/v1", model: "deepseek-chat" },
@@ -77,7 +81,11 @@ async function readDestination() {
 
   // 0.2.0 kept a bare Asana credential in sync.auth and the project alongside.
   // 0.1.0 kept a personal access token as a plain string in sync.token.
-  const auth = s.auth ? { ...s.auth, method: s.auth.method || s.auth.kind } : s.token ? { method: "pat", token: s.token } : null;
+  const auth = s.auth
+    ? { ...s.auth, method: s.auth.method || s.auth.kind }
+    : s.token
+      ? { method: "pat", token: s.token }
+      : null;
   if (!auth) return null;
   delete auth.kind;
 
@@ -86,7 +94,14 @@ async function readDestination() {
     auth,
     container: s.project ? { id: s.project, name: s.projectName || "", group: { id: s.workspace, name: "" } } : null,
   };
-  const me = s.me ? { id: s.me.gid || s.me.id, name: s.me.name, email: s.me.email, groups: (s.workspaces || []).map((w) => ({ id: w.gid, name: w.name })) } : null;
+  const me = s.me
+    ? {
+        id: s.me.gid || s.me.id,
+        name: s.me.name,
+        email: s.me.email,
+        groups: (s.workspaces || []).map((w) => ({ id: w.gid, name: w.name })),
+      }
+    : null;
 
   await chrome.storage.sync.set(me ? { [DEST_KEY]: migrated, me } : { [DEST_KEY]: migrated });
   await chrome.storage.sync.remove(LEGACY_KEYS);
@@ -111,7 +126,9 @@ async function forgetDestination(keepKind) {
  * A connected tool later replaces it with its own identity.
  */
 async function setReviewer(name) {
-  const clean = String(name || "").trim().slice(0, 80);
+  const clean = String(name || "")
+    .trim()
+    .slice(0, 80);
   if (!clean) throw new Error("Type your name first.");
   const { me } = await chrome.storage.sync.get("me");
   await chrome.storage.sync.set({ me: { ...(me || {}), name: clean } });
@@ -132,26 +149,36 @@ async function cannotReview(tabId, why) {
     await chrome.action.setBadgeText({ tabId, text: "—" });
     await chrome.action.setBadgeBackgroundColor({ tabId, color: "#a72027" });
     await chrome.action.setTitle({ tabId, title: `BMQ — ${why}` });
-  } catch { /* the tab went away; nothing to say it to */ }
+  } catch {
+    /* the tab went away; nothing to say it to */
+  }
 }
 
 async function clearBadge(tabId) {
   try {
     await chrome.action.setBadgeText({ tabId, text: "" });
     await chrome.action.setTitle({ tabId, title: "BMQ — review this page" });
-  } catch { /* same */ }
+  } catch {
+    /* same */
+  }
 }
 
 async function toggleReview(tab) {
   let origin;
-  try { origin = new URL(tab.url).origin; } catch { origin = null; }
+  try {
+    origin = new URL(tab.url).origin;
+  } catch {
+    origin = null;
+  }
   if (!origin || !/^https?:/.test(origin)) {
     return cannotReview(tab.id, "this page cannot be reviewed. Open the prototype at its http:// or https:// address.");
   }
 
   const { activeOrigins = [] } = await chrome.storage.local.get("activeOrigins");
   const on = activeOrigins.includes(origin);
-  await chrome.storage.local.set({ activeOrigins: on ? activeOrigins.filter((o) => o !== origin) : [...activeOrigins, origin] });
+  await chrome.storage.local.set({
+    activeOrigins: on ? activeOrigins.filter((o) => o !== origin) : [...activeOrigins, origin],
+  });
 
   try {
     await chrome.tabs.sendMessage(tab.id, { type: on ? "stop" : "start" });
@@ -159,7 +186,10 @@ async function toggleReview(tab) {
     // The content script is not in this tab yet — a page that was already open
     // when BMQ was installed, say.
     try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["loops.js", "avatar.js", "styles.js", "anchor.js", "content.js"] });
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ["loops.js", "avatar.js", "styles.js", "anchor.js", "content.js"],
+      });
       if (!on) await chrome.tabs.sendMessage(tab.id, { type: "start" });
     } catch (err) {
       // Injection refused: an extension gallery, a file:// page without
@@ -187,7 +217,13 @@ const DEFAULT_PREFS = {
   speech: { shortcut: "", keys: "" },
   // Which devices the wall shows. null means all of them.
   viewport: { devices: null },
-  reports: { labels: ["Bug", "Design", "Copy", "Question", "Idea"], pageSize: "A4", screenshots: true, reporter: true, crop: "context" },
+  reports: {
+    labels: ["Bug", "Design", "Copy", "Question", "Idea"],
+    pageSize: "A4",
+    screenshots: true,
+    reporter: true,
+    crop: "context",
+  },
   destinations: { autoSend: false },
 };
 
@@ -277,11 +313,14 @@ function retryAfterMs(res) {
   return Math.min(ms, 60_000);
 }
 
-const backoff = (attempt) => Math.min(CONFIG.maxBackoffMs, CONFIG.backoffMs * 2 ** attempt) * (0.75 + Math.random() / 2);
+const backoff = (attempt) =>
+  Math.min(CONFIG.maxBackoffMs, CONFIG.backoffMs * 2 ** attempt) * (0.75 + Math.random() / 2);
 
 function httpError(adapter, status, json) {
-  if (status === 429) return new Error(`${adapter.name} is rate limiting this account. Wait a minute and press Send again.`);
-  if (status >= 500) return new Error(`${adapter.name} had a server error (${status}). Nothing was lost — press Send again.`);
+  if (status === 429)
+    return new Error(`${adapter.name} is rate limiting this account. Wait a minute and press Send again.`);
+  if (status >= 500)
+    return new Error(`${adapter.name} had a server error (${status}). Nothing was lost — press Send again.`);
   return new Error(adapter.errorText?.(status, json) || `${status}`);
 }
 
@@ -296,7 +335,9 @@ async function renew(ctx) {
     await writeDestination(destination);
     return next;
   };
-  return (renewing ||= run().finally(() => { renewing = null; }));
+  return (renewing ||= run().finally(() => {
+    renewing = null;
+  }));
 }
 
 /**
@@ -338,7 +379,8 @@ function makeCtx(adapter, { auth = null, container = null, identity = null } = {
         });
       } catch {
         // Offline, DNS, a dropped connection: worth another try, then give up.
-        if (attempt >= CONFIG.retries) throw new Error(`Could not reach ${adapter.name}. Check your connection and press Send again.`);
+        if (attempt >= CONFIG.retries)
+          throw new Error(`Could not reach ${adapter.name}. Check your connection and press Send again.`);
         await sleep(backoff(attempt++));
         continue;
       }
@@ -346,7 +388,10 @@ function makeCtx(adapter, { auth = null, container = null, identity = null } = {
       if (res.status === 401 && !renewed) {
         renewed = true;
         const next = await renew(ctx);
-        if (next) { ctx.auth = next; continue; }
+        if (next) {
+          ctx.auth = next;
+          continue;
+        }
         await forgetDestination(adapter.id);
         throw authError(SIGN_IN_AGAIN(adapter.name));
       }
@@ -384,10 +429,14 @@ async function current({ needContainer = false } = {}) {
   // Renew a credential that is about to expire rather than eat a 401 first.
   if (ctx.auth.expires_at && ctx.auth.expires_at - Date.now() < 60_000) {
     const next = await renew(ctx);
-    if (!next) { await forgetDestination(adapter.id); throw authError(SIGN_IN_AGAIN(adapter.name)); }
+    if (!next) {
+      await forgetDestination(adapter.id);
+      throw authError(SIGN_IN_AGAIN(adapter.name));
+    }
     ctx.auth = next;
   }
-  if (needContainer && !ctx.container?.id) throw new Error(`Pick a ${adapter.words?.container || "destination"} in ${WHERE} first.`);
+  if (needContainer && !ctx.container?.id)
+    throw new Error(`Pick a ${adapter.words?.container || "destination"} in ${WHERE} first.`);
   return ctx;
 }
 
@@ -439,7 +488,9 @@ async function connect({ method, token }) {
     await forgetDestination(adapter.id);
     // "Connect again in Settings" is useless advice while connecting.
     const rejected = e.message === REJECTED(adapter.name) || e.message === SIGN_IN_AGAIN(adapter.name);
-    const wrapped = new Error(rejected ? `${adapter.name} did not accept that. Check the credential and try again.` : e.message);
+    const wrapped = new Error(
+      rejected ? `${adapter.name} did not accept that. Check the credential and try again.` : e.message,
+    );
     wrapped.code = e.code || null; // the connect modal branches on this, not on prose
     throw wrapped;
   }
@@ -454,7 +505,11 @@ async function disconnect() {
   if (adapter && destination?.auth) {
     // Best effort: if the destination never hears about it, the local copy is
     // gone anyway.
-    try { await adapter.revoke?.(makeCtx(adapter, { auth: destination.auth })); } catch { /* offline, or it is down */ }
+    try {
+      await adapter.revoke?.(makeCtx(adapter, { auth: destination.auth }));
+    } catch {
+      /* offline, or it is down */
+    }
   }
   // Everything goes, including which destination it was: Settings returns to
   // the picker, which is what "Disconnect" should mean.
@@ -487,9 +542,9 @@ async function pickContainer(container) {
 const OFFSCREEN_PAGE = "offscreen.html";
 const OFFSCREEN_IDLE_MS = 60000;
 
-let opening = null;   // in-flight createDocument, so two presses make one document
+let opening = null; // in-flight createDocument, so two presses make one document
 let idleTimer = null;
-let voiceTab = null;  // the tab whose note is being spoken into
+let voiceTab = null; // the tab whose note is being spoken into
 
 async function hasOffscreen() {
   try {
@@ -518,7 +573,9 @@ async function openOffscreen() {
       // told one already exists, which is the state it wanted anyway.
       if (!/single offscreen|already/i.test(err.message || "")) throw err;
     }
-  })().finally(() => { opening = null; });
+  })().finally(() => {
+    opening = null;
+  });
   return opening;
 }
 
@@ -526,7 +583,11 @@ async function closeOffscreen() {
   clearTimeout(idleTimer);
   idleTimer = null;
   if (!(await hasOffscreen())) return;
-  try { await chrome.offscreen.closeDocument(); } catch { /* already gone */ }
+  try {
+    await chrome.offscreen.closeDocument();
+  } catch {
+    /* already gone */
+  }
 }
 
 /**
@@ -569,7 +630,11 @@ async function askForMic() {
 
 // A service worker that woke for something else may find a document left over
 // from a recording whose timer died with the previous one.
-hasOffscreen().then((yes) => { if (yes) keepOffscreen(); }).catch(() => {});
+hasOffscreen()
+  .then((yes) => {
+    if (yes) keepOffscreen();
+  })
+  .catch(() => {});
 
 // ---- sending a batch ------------------------------------------------------
 const dataUrlToBlob = async (dataUrl) => (await fetch(dataUrl)).blob();
@@ -590,7 +655,9 @@ function bodyFor(n) {
     `Reported by: ${n.author_name}`,
     `Browser: ${n.meta?.browser} · Viewport: ${n.meta?.viewport}`,
     `${REF} ${n.id}`,
-  ].join("\n").trim();
+  ]
+    .join("\n")
+    .trim();
 }
 
 /** note id -> item, for items a previous run already created. */
@@ -623,7 +690,8 @@ async function sendBatch({ notes, host, origin }, report) {
     const n = notes[i];
     report({ id: n.id, status: "sending", text: `Sending ${i + 1} of ${notes.length}…` });
     try {
-      const item = seen.get(n.id) || (await adapter.createItem(ctx, { parent, title: n.title, body: bodyFor(n), ref: n.id }));
+      const item =
+        seen.get(n.id) || (await adapter.createItem(ctx, { parent, title: n.title, body: bodyFor(n), ref: n.id }));
 
       // The item exists, so the note counts as sent right now. Anything that
       // fails after this point is a warning on a sent note, not a lost note.
@@ -641,12 +709,18 @@ async function sendBatch({ notes, host, origin }, report) {
       }
       if (n.screenshot) {
         try {
-          await adapter.attach(ctx, { itemId: item.id, blob: await dataUrlToBlob(n.screenshot), filename: `note-${i + 1}.jpg` });
+          await adapter.attach(ctx, {
+            itemId: item.id,
+            blob: await dataUrlToBlob(n.screenshot),
+            filename: `note-${i + 1}.jpg`,
+          });
         } catch (e) {
           warnings.push(`screenshot (${e.message})`);
         }
       }
-      result.warning = warnings.length ? `In ${adapter.name}, but could not attach ${warnings.join(" and ")}. Press Send again to try the attachment on its own.` : null;
+      result.warning = warnings.length
+        ? `In ${adapter.name}, but could not attach ${warnings.join(" and ")}. Press Send again to try the attachment on its own.`
+        : null;
       report({ ...result, status: "sent", at: Date.now() });
     } catch (e) {
       failed += 1;
@@ -662,15 +736,30 @@ async function sendBatch({ notes, host, origin }, report) {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
-      case "settings": return sendResponse({ ok: true, ...(await settings()) });
-      case "choose": { await chooseDestination(msg.kind); return sendResponse({ ok: true }); }
-      case "connect": return sendResponse({ ok: true, me: await connect(msg) });
-      case "disconnect": { await disconnect(); return sendResponse({ ok: true }); }
-      case "containers": return sendResponse({ ok: true, containers: await listContainers() });
-      case "set-reviewer": return sendResponse({ ok: true, me: await setReviewer(msg.name) });
-      case "pick-container": { await pickContainer(msg.container); return sendResponse({ ok: true }); }
-      case "prefs-set": return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(msg.patch)) });
-      case "avatar-set": return sendResponse({ ok: true, me: await setAvatar(msg.dataUrl) });
+      case "settings":
+        return sendResponse({ ok: true, ...(await settings()) });
+      case "choose": {
+        await chooseDestination(msg.kind);
+        return sendResponse({ ok: true });
+      }
+      case "connect":
+        return sendResponse({ ok: true, me: await connect(msg) });
+      case "disconnect": {
+        await disconnect();
+        return sendResponse({ ok: true });
+      }
+      case "containers":
+        return sendResponse({ ok: true, containers: await listContainers() });
+      case "set-reviewer":
+        return sendResponse({ ok: true, me: await setReviewer(msg.name) });
+      case "pick-container": {
+        await pickContainer(msg.container);
+        return sendResponse({ ok: true });
+      }
+      case "prefs-set":
+        return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(msg.patch)) });
+      case "avatar-set":
+        return sendResponse({ ok: true, me: await setAvatar(msg.dataUrl) });
       case "ai-rewrite": {
         const prefs = await readPrefs();
         return sendResponse({ ok: true, text: await rewrite(prefs.writing, CONFIG.writing, msg.kind, msg.text) });
@@ -743,7 +832,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await chrome.tabs.create({ url: chrome.runtime.getURL("report.html") });
         return sendResponse({ ok: true });
       }
-      default: return sendResponse({ ok: false, error: `BMQ does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.` });
+      default:
+        return sendResponse({
+          ok: false,
+          error: `BMQ does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.`,
+        });
     }
   })().catch((err) => sendResponse({ ok: false, error: err.message, code: err.code || null }));
   return true;

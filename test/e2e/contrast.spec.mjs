@@ -73,17 +73,20 @@ const MEASURE = `(root) => {
   return out;
 }`;
 
-const measure = (page, sel) => page.evaluate(
-  ([code, s]) => new Function("return " + code)()(document.getElementById("bmq-host").shadowRoot.querySelector(s)),
-  [MEASURE, sel],
-);
+const measure = (page, sel) =>
+  page.evaluate(
+    ([code, s]) => new Function("return " + code)()(document.getElementById("bmq-host").shadowRoot.querySelector(s)),
+    [MEASURE, sel],
+  );
 
 /** Anything the overlay draws that a reader has to be able to read. */
 async function check(page, sel, label) {
   const rows = await measure(page, sel);
   expect(rows.length, `${label} had no text to measure`).toBeGreaterThan(0);
   const failing = rows.filter((r) => r.ratio < r.needs);
-  const said = failing.map((r) => `  ${r.ratio}:1 (needs ${r.needs}) ${r.colour} on ${r.on} — ${r.where} “${r.text}”`).join("\n");
+  const said = failing
+    .map((r) => `  ${r.ratio}:1 (needs ${r.needs}) ${r.colour} on ${r.on} — ${r.where} “${r.text}”`)
+    .join("\n");
   expect(failing, `${label}:\n${said}`).toEqual([]);
   return rows.length;
 }

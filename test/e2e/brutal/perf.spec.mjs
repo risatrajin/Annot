@@ -23,9 +23,14 @@ test("the highlight is painted once a frame, not once a mouse move", async ({ op
     const hover = document.getElementById("bmq-host").shadowRoot.querySelector(".hover");
     window.__paints = 0;
     window.__frames = 0;
-    const tick = () => { window.__frames++; requestAnimationFrame(tick); };
+    const tick = () => {
+      window.__frames++;
+      requestAnimationFrame(tick);
+    };
     requestAnimationFrame(tick);
-    new MutationObserver(() => { window.__paints++; }).observe(hover, { attributes: true, attributeFilter: ["style"] });
+    new MutationObserver(() => {
+      window.__paints++;
+    }).observe(hover, { attributes: true, attributeFilter: ["style"] });
   });
 
   const started = Date.now();
@@ -54,7 +59,11 @@ test("a paint asks the page for one hit test and one box, and nothing more", asy
   // overlay makes per paint, and what they cost on a page of this size is what
   // decides whether once a frame is affordable.
   const cost = await page.evaluate(() => {
-    const avg = (fn, n = 300) => { const t = performance.now(); for (let i = 0; i < n; i++) fn(i); return (performance.now() - t) / n; };
+    const avg = (fn, n = 300) => {
+      const t = performance.now();
+      for (let i = 0; i < n; i++) fn(i);
+      return (performance.now() - t) / n;
+    };
     const el = document.querySelector('[data-testid="cell-500"]');
     return {
       nodes: document.querySelectorAll("*").length,
@@ -62,12 +71,17 @@ test("a paint asks the page for one hit test and one box, and nothing more", asy
       hitTest: avg((i) => document.elementFromPoint(100 + (i % 40), 200 + (i % 40))),
       box: avg(() => el.getBoundingClientRect()),
       // What a write-then-read costs, which is the pattern a paint actually is.
-      paint: avg((i) => { el.style.outlineOffset = `${i % 3}px`; document.elementFromPoint(100, 200); }),
+      paint: avg((i) => {
+        el.style.outlineOffset = `${i % 3}px`;
+        document.elementFromPoint(100, 200);
+      }),
     };
   });
   const perSecond = cost.paint * 60;
-  console.log(`  ${cost.nodes} nodes, ${cost.height}px tall · hit test ${cost.hitTest.toFixed(3)}ms · box ${cost.box.toFixed(3)}ms`
-    + ` · a paint ${cost.paint.toFixed(3)}ms → ${perSecond.toFixed(2)} ms/s at 60fps`);
+  console.log(
+    `  ${cost.nodes} nodes, ${cost.height}px tall · hit test ${cost.hitTest.toFixed(3)}ms · box ${cost.box.toFixed(3)}ms` +
+      ` · a paint ${cost.paint.toFixed(3)}ms → ${perSecond.toFixed(2)} ms/s at 60fps`,
+  );
 
   expect(perSecond, `${perSecond.toFixed(2)} ms of main thread a second of hovering`).toBeLessThan(8);
 });
@@ -85,7 +99,9 @@ test("the page's zoom is watched, not asked for on every frame", async ({ open }
   await page.locator('[data-testid="scaled-box"]').hover();
   await expect(host(page).locator(".hover")).toBeVisible();
 
-  await page.evaluate(() => { document.documentElement.style.zoom = "1.5"; });
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = "1.5";
+  });
   await page.waitForTimeout(250);
   await page.locator('[data-testid="scaled-box"]').hover();
   await page.waitForTimeout(150);
@@ -93,5 +109,7 @@ test("the page's zoom is watched, not asked for on every frame", async ({ open }
   const box = await page.locator('[data-testid="scaled-box"]').boundingBox();
   const ring = await host(page).locator(".hover").boundingBox();
   expect(Math.abs(ring.x - (box.x - 2)), "the highlight followed the zoom").toBeLessThan(2);
-  await page.evaluate(() => { document.documentElement.style.zoom = ""; });
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = "";
+  });
 });

@@ -37,7 +37,9 @@ test("a hash route is a screen of its own", async ({ demo, seed }) => {
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "On the front screen");
 
-  await page.evaluate(() => { location.hash = "#/pricing"; });
+  await page.evaluate(() => {
+    location.hash = "#/pricing";
+  });
   await expect(host(page).locator(".marker")).toHaveCount(0);
 
   await write(page, "#pricing-copy", "On the pricing screen");
@@ -75,7 +77,9 @@ test("a note keeps the screen it was written on, even if the app routes away", a
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].page_url).toContain("/demo/index.html");
   expect(saved[0].page_url).not.toContain("somewhere-else");
 });
@@ -84,7 +88,9 @@ test("the report sections follow the screens, not just the paths", async ({ demo
   await seed();
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "Front screen note");
-  await page.evaluate(() => { location.hash = "#/pricing"; });
+  await page.evaluate(() => {
+    location.hash = "#/pricing";
+  });
   await write(page, "#pricing-copy", "Pricing screen note");
 
   const [report] = await Promise.all([
@@ -157,10 +163,14 @@ test("a cover follows the frame it is over", async ({ demo, seed }) => {
   const before = await cover.boundingBox();
 
   // The page grows its embed, the way a prototype does when its content loads.
-  await page.evaluate(() => { document.querySelector("#embedded-prototype").style.height = "420px"; });
+  await page.evaluate(() => {
+    document.querySelector("#embedded-prototype").style.height = "420px";
+  });
   // The cover is replaced as it is redrawn, so a measurement can land between
   // the two: poll past that rather than reading a detached node.
-  await expect.poll(async () => Math.round((await cover.boundingBox())?.height ?? 0)).toBeGreaterThan(before.height + 100);
+  await expect
+    .poll(async () => Math.round((await cover.boundingBox())?.height ?? 0))
+    .toBeGreaterThan(before.height + 100);
 
   const frame = await page.locator("#embedded-prototype").boundingBox();
   const after = await cover.boundingBox();

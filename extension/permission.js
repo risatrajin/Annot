@@ -8,7 +8,8 @@
 const ask = document.getElementById("ask");
 const said = document.getElementById("said");
 
-const DENIED = "Chrome refused. Open chrome://extensions → BMQ → Details → Site settings → Microphone and set it to Allow.";
+const DENIED =
+  "Chrome refused. Open chrome://extensions → BMQ → Details → Site settings → Microphone and set it to Allow.";
 const REASONS = {
   NotAllowedError: DENIED,
   SecurityError: DENIED,
@@ -32,7 +33,8 @@ ask.addEventListener("click", async () => {
   } catch (err) {
     ask.disabled = false;
     said.className = "warn";
-    said.textContent = REASONS[err?.name]
-      || `Chrome would not open the microphone${err?.name ? ` (${err.name})` : ""}. Check that a microphone is plugged in and that this browser is allowed to use it, then press the button again.`;
+    said.textContent =
+      REASONS[err?.name] ||
+      `Chrome would not open the microphone${err?.name ? ` (${err.name})` : ""}. Check that a microphone is plugged in and that this browser is allowed to use it, then press the button again.`;
   }
 });

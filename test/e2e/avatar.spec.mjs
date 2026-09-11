@@ -82,7 +82,9 @@ test("drawing an avatar makes no network request", async ({ context, fake, seed 
   const page = context.pages()[0] ?? (await context.newPage());
 
   const offsite = [];
-  page.on("request", (r) => { if (!r.url().startsWith(fake.url) && !r.url().startsWith("chrome-extension://")) offsite.push(r.url()); });
+  page.on("request", (r) => {
+    if (!r.url().startsWith(fake.url) && !r.url().startsWith("chrome-extension://")) offsite.push(r.url());
+  });
 
   await page.goto(fake.demoUrl);
   await host(page).locator("#who").fill("Rajin");
@@ -104,15 +106,20 @@ test("avatars are duotone in the design system's colours, and still", async ({ d
     return {
       ground: svg.querySelector("rect").getAttribute("fill"),
       strokes: [...svg.querySelectorAll("path[stroke]")].map((p) => p.getAttribute("stroke")),
-      rotations: [...svg.querySelectorAll("g[transform]")].map((g) => g.getAttribute("transform")).filter((t) => t.includes("rotate")),
-      positions: [...svg.querySelectorAll("g[transform]")].map((g) => (g.getAttribute("transform").match(/translate\([^)]*\)/) || [""])[0]).filter(Boolean),
+      rotations: [...svg.querySelectorAll("g[transform]")]
+        .map((g) => g.getAttribute("transform"))
+        .filter((t) => t.includes("rotate")),
+      positions: [...svg.querySelectorAll("g[transform]")]
+        .map((g) => (g.getAttribute("transform").match(/translate\([^)]*\)/) || [""])[0])
+        .filter(Boolean),
       // The "default" pattern lays an overlay pass over a plain one, so it
       // draws each tile twice; "alt" draws them once.
       overlay: !!svg.querySelector('g[style*="overlay"]'),
       animated: svg.outerHTML.includes("@keyframes"),
       contrast: (() => {
         const lum = (h) => {
-          const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+          const c = [1, 3, 5]
+            .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
             .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
           return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         };

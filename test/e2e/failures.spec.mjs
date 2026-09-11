@@ -26,7 +26,9 @@ test("a refused screenshot is said out loud, and the note says it too", async ({
   await expect(host(page).locator(".card .d-head")).toContainText("No screenshot");
   await expect(host(page).locator('.card [data-act="retake"]')).toBeVisible();
 
-  await worker.evaluate(() => { chrome.tabs.captureVisibleTab = globalThis.__realCapture; });
+  await worker.evaluate(() => {
+    chrome.tabs.captureVisibleTab = globalThis.__realCapture;
+  });
 });
 
 test("a note that cannot be saved says so instead of looking saved", async ({ demo, seed }) => {
@@ -81,7 +83,9 @@ test("a name that will not save says so", async ({ demo, seed, worker }) => {
 test("the toolbar icon says when a page cannot be reviewed", async ({ context, worker, extensionId }) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/report.html`);
-  const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id);
+  const tabId = await worker.evaluate(
+    async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id,
+  );
 
   await worker.evaluate(async (id) => {
     const tab = await chrome.tabs.get(id);

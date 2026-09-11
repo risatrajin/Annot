@@ -98,7 +98,7 @@ test("once the keys are settled the mic stops asking", async ({ demo, seed }) =>
   await expect(card.locator("#micNote")).toContainText("Press fn twice");
 
   // And the card is one press away when the keys change or the guess is wrong.
-  await card.locator('#micNote button').click();
+  await card.locator("#micNote button").click();
   await expect(host(page).locator(".modal .box")).toBeVisible();
 });
 
@@ -145,7 +145,9 @@ test("a wrong guess can be corrected, and the line follows", async ({ demo, seed
 
   // macOS lets the Globe key be rebound, so "press fn twice" can open the
   // emoji picker instead. BMQ cannot read that setting; it can be told.
-  const mac = await page.evaluate(() => /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")));
+  const mac = await page.evaluate(() =>
+    /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")),
+  );
   test.skip(!mac, "the shortcut only has alternatives on macOS");
 
   await openSettings(page);
@@ -222,7 +224,9 @@ test("a shortcut that means nothing on this machine falls back to its default", 
   await seed({ sync: { prefs: { speech: { shortcut: "winH" } } }, local: { hints: { dictation: 1 } } });
   const page = await demo();
   const card = await compose(page);
-  const mac = await page.evaluate(() => /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")));
+  const mac = await page.evaluate(() =>
+    /mac|iphone|ipad|ipod/i.test(String(navigator.userAgentData?.platform || navigator.userAgent || "")),
+  );
   test.skip(!mac, "Win + H is this platform's own answer, so nothing falls back");
 
   // A Windows shortcut on a Mac is not an answer this machine can act on, so
@@ -247,7 +251,9 @@ test("the keys are shown as keys, and the words are still there for a reader", a
 
   // A symbol read aloud is noise — "⌘" is "place of interest sign" to a screen
   // reader — so the caps are hidden from one and the sentence carries it.
-  const hidden = await line.locator("kbd.cap").evaluateAll((ns) => ns.every((n) => n.getAttribute("aria-hidden") === "true"));
+  const hidden = await line
+    .locator("kbd.cap")
+    .evaluateAll((ns) => ns.every((n) => n.getAttribute("aria-hidden") === "true"));
   expect(hidden).toBe(true);
 
   // The picker names the keys in words as well as symbols, for the same reason.
@@ -262,7 +268,10 @@ test("the keys are shown as keys, and the words are still there for a reader", a
 });
 
 test("typed keys become caps too, one for each key", async ({ demo, seed }) => {
-  await seed({ sync: { prefs: { speech: { shortcut: "custom", keys: "fn + K" } } }, local: { hints: { dictation: 1 } } });
+  await seed({
+    sync: { prefs: { speech: { shortcut: "custom", keys: "fn + K" } } },
+    local: { hints: { dictation: 1 } },
+  });
   const page = await demo();
   const card = await compose(page);
 
@@ -281,9 +290,8 @@ test("all three lines are written, and each names its own keys", async ({ demo, 
   // The chooser is what a test can reach without three machines: it is fed
   // each platform in turn and asked what it would say.
   const said = await card.evaluate(() => {
-    const pick = (platform) => (/mac|iphone|ipad|ipod/i.test(platform)
-      ? "mac"
-      : /win/i.test(platform) ? "windows" : "other");
+    const pick = (platform) =>
+      /mac|iphone|ipad|ipod/i.test(platform) ? "mac" : /win/i.test(platform) ? "windows" : "other";
     return {
       mac: pick("macOS"),
       macUA: pick("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"),
@@ -293,7 +301,14 @@ test("all three lines are written, and each names its own keys", async ({ demo, 
       linuxUA: pick("Mozilla/5.0 (X11; Linux x86_64)"),
     };
   });
-  expect(said).toEqual({ mac: "mac", macUA: "mac", windows: "windows", windowsUA: "windows", linux: "other", linuxUA: "other" });
+  expect(said).toEqual({
+    mac: "mac",
+    macUA: "mac",
+    windows: "windows",
+    windowsUA: "windows",
+    linux: "other",
+    linuxUA: "other",
+  });
 });
 
 test("typing takes the hint away", async ({ demo, seed }) => {
@@ -337,7 +352,9 @@ test("dictated text reaches the draft inside the shadow root", async ({ demo, se
   // And it saves as the note, first line and all.
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].title).toBe("The header is too big. And the button is hidden.");
 });
 
@@ -402,7 +419,13 @@ test("the editor has the same mic, and no first-time line of its own", async ({ 
 
   await editor.locator('[data-act="save"]').click();
   await expect
-    .poll(() => worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]?.[0]?.desc)))
+    .poll(() =>
+      worker.evaluate(() =>
+        chrome.storage.local
+          .get(null)
+          .then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]?.[0]?.desc),
+      ),
+    )
     .toBe("Dictated into the description.");
 });
 
@@ -418,9 +441,12 @@ test("the microphone is asked for only where a key can turn it into words", asyn
   const card = await compose(page);
   await card.locator(".mic").click();
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
-  expect(await worker.evaluate(() => chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] }).then((c) => c.length))).toBe(0);
+  expect(
+    await worker.evaluate(() =>
+      chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] }).then((c) => c.length),
+    ),
+  ).toBe(0);
 });
-
 
 // ---- with a key, the mic records ------------------------------------------
 // The path that works in every browser, because it never asks the browser to
@@ -524,7 +550,10 @@ test("Escape stops a recording without closing the note", async ({ demo, seed })
 
 test("a key that cannot hear leaves the mic as a signpost", async ({ demo, seed }) => {
   // Claude takes no audio, so the same switch buys Tidy but not the mic.
-  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY }, speech: { shortcut: "fn" } } }, local: { hints: { dictation: 1 } } });
+  await seed({
+    sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY }, speech: { shortcut: "fn" } } },
+    local: { hints: { dictation: 1 } },
+  });
   const page = await demo();
   const card = await compose(page);
 
@@ -552,7 +581,10 @@ test("the card without a key points at the mic that records", async ({ demo, see
 });
 
 test("with a key that cannot hear, the card says which half is missing", async ({ demo, seed }) => {
-  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY } } }, local: { hints: { dictation: 1 } } });
+  await seed({
+    sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY } } },
+    local: { hints: { dictation: 1 } },
+  });
   const page = await demo();
   const card = await compose(page);
 
@@ -575,8 +607,15 @@ test("every provider is offered, and the ones that can hear are the ones that re
   // does not reach its own listener — wrapping this in a catch is how the
   // assertion silently stopped running.
   const settings = await bg({ type: "settings" });
-  expect(Object.fromEntries(settings.providers.map((p) => [p.id, p.hears])))
-    .toEqual({ anthropic: false, openai: true, google: true, groq: true, mistral: true, kimi: false, deepseek: false });
+  expect(Object.fromEntries(settings.providers.map((p) => [p.id, p.hears]))).toEqual({
+    anthropic: false,
+    openai: true,
+    google: true,
+    groq: true,
+    mistral: true,
+    kimi: false,
+    deepseek: false,
+  });
 });
 
 test("Groq records into a note the same way OpenAI does", async ({ demo, seed, fake }) => {
@@ -595,7 +634,10 @@ test("Groq records into a note the same way OpenAI does", async ({ demo, seed, f
 });
 
 test("Kimi tidies but does not listen, and says which", async ({ demo, seed }) => {
-  await seed({ sync: { prefs: { writing: { mode: "key", provider: "kimi", key: AI_KEY } } }, local: { hints: { dictation: 1 } } });
+  await seed({
+    sync: { prefs: { writing: { mode: "key", provider: "kimi", key: AI_KEY } } },
+    local: { hints: { dictation: 1 } },
+  });
   const page = await demo();
   const card = await compose(page);
 
@@ -603,7 +645,6 @@ test("Kimi tidies but does not listen, and says which", async ({ demo, seed }) =
   await expect(card.locator(".mic")).not.toHaveClass(/on/);
   await expect(host(page).locator(".modal .box")).toContainText("Kimi (Moonshot) takes no audio");
 });
-
 
 // ---- what the audit found -------------------------------------------------
 // Every one of these was a way for a reviewer to speak and get nothing back.
@@ -619,7 +660,9 @@ test("Add to list while still speaking writes down what was said first", async (
   await card.locator('[data-act="add"]').click();
 
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].title).toBe("The header is too big.");
 });
 
@@ -701,7 +744,9 @@ test("dictation stops at the same limit typing does", async ({ demo, seed }) => 
   const card = await compose(page);
 
   // Right up against the field's own maximum, so the next words cannot fit.
-  await card.locator("#t").evaluate((el) => { el.value = "x".repeat(el.maxLength - 4); });
+  await card.locator("#t").evaluate((el) => {
+    el.value = "x".repeat(el.maxLength - 4);
+  });
   await card.locator(".mic").click();
   await card.locator(".mic").click();
 
@@ -723,7 +768,10 @@ test("a key added in another tab reaches this one", async ({ demo, seed, worker 
   await host(page).locator('.modal [data-act="close"]').click();
 
   // The key arrives the way another tab's Settings would deliver it.
-  await worker.evaluate((key) => chrome.storage.sync.set({ prefs: { writing: { mode: "key", provider: "openai", key } } }), AI_KEY);
+  await worker.evaluate(
+    (key) => chrome.storage.sync.set({ prefs: { writing: { mode: "key", provider: "openai", key } } }),
+    AI_KEY,
+  );
 
   // The mic says what it has become before it is pressed: waiting on that is
   // both the assertion and what makes this test deterministic.

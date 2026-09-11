@@ -18,7 +18,8 @@ for (const m of css.matchAll(/\.([a-zA-Z][\w-]*)/g)) classes.add(m[1]);
 const ids = new Set();
 for (const m of css.matchAll(/#([a-zA-Z][\w-]*)/g)) ids.add(m[1]);
 
-const usedClass = (c) => new RegExp(`["'\`\\s.]${c}(?=["'\`\\s.:\\[])|classList[^\\n]*["'\`]${c}["'\`]|class="[^"]*\\b${c}\\b`).test(rest);
+const usedClass = (c) =>
+  new RegExp(`["'\`\\s.]${c}(?=["'\`\\s.:\\[])|classList[^\\n]*["'\`]${c}["'\`]|class="[^"]*\\b${c}\\b`).test(rest);
 const usedId = (i) => new RegExp(`id="${i}"|#${i}\\b|getElementById\\(["'\`]${i}`).test(rest);
 
 const deadC = [...classes].filter((c) => !usedClass(c)).sort();

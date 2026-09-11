@@ -34,9 +34,16 @@ export async function sift(page, id) {
 export async function siftMenu(page) {
   const host = page.locator("#bmq-host");
   await host.locator('.panel [data-act="sift"]').click();
-  const out = await host.locator(".pmenu > *").evaluateAll((ns) => ns.map((n) => (n.classList.contains("pmenu-t")
-    ? n.textContent.trim()
-    : [...n.querySelectorAll("span")].filter((s) => !s.classList.contains("box")).map((s) => s.textContent.trim()).join(" "))));
+  const out = await host.locator(".pmenu > *").evaluateAll((ns) =>
+    ns.map((n) =>
+      n.classList.contains("pmenu-t")
+        ? n.textContent.trim()
+        : [...n.querySelectorAll("span")]
+            .filter((s) => !s.classList.contains("box"))
+            .map((s) => s.textContent.trim())
+            .join(" "),
+    ),
+  );
   await host.locator('.panel [data-act="sift"]').click();
   await expect(host.locator(".pmenu")).toHaveCount(0);
   return out;
@@ -125,10 +132,7 @@ export const test = base.extend({
       // Retina, like the machines this is actually used on. Rendering faults
       // that only show at 2x — soft edges, seams — are invisible at 1x.
       deviceScaleFactor: 2,
-      args: [
-        `--disable-extensions-except=${build}`,
-        `--load-extension=${build}`,
-      ],
+      args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`],
     });
     await use(context);
     await context.close();
@@ -150,15 +154,22 @@ export const test = base.extend({
   seed: async ({ worker, fake }, use) => {
     await use(async ({ sync = {}, local = {}, replace = false } = {}) => {
       const payload = {
-        sync: replace ? sync : {
-          destination: {
-            kind: "asana",
-            auth: { method: "pat", token: PAT },
-            container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "Test Workspace" } },
-          },
-          me: { id: "42", name: "Test Reviewer", email: "reviewer@example.com", groups: [{ id: "900", name: "Test Workspace" }] },
-          ...sync,
-        },
+        sync: replace
+          ? sync
+          : {
+              destination: {
+                kind: "asana",
+                auth: { method: "pat", token: PAT },
+                container: { id: "700", name: "Prototype feedback", group: { id: "900", name: "Test Workspace" } },
+              },
+              me: {
+                id: "42",
+                name: "Test Reviewer",
+                email: "reviewer@example.com",
+                groups: [{ id: "900", name: "Test Workspace" }],
+              },
+              ...sync,
+            },
         // bmqDebug opens the shadow root so Playwright selectors can reach inside.
         // The first run's four steps are marked done: a coach card over every
         // test is noise, and a step that repaints while a test is typing is a
@@ -214,7 +225,6 @@ export const test = base.extend({
     });
     await page?.close();
   },
-
 });
 
 /**

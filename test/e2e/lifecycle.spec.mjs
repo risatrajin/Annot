@@ -24,11 +24,13 @@ async function addNote(page, { target, title, priority }) {
 
 /** Waits for any smooth scroll to come to rest. */
 async function settle(page) {
-  await expect.poll(async () => {
-    const a = await page.evaluate(() => scrollY);
-    await page.waitForTimeout(120);
-    return (await page.evaluate(() => scrollY)) === a;
-  }).toBe(true);
+  await expect
+    .poll(async () => {
+      const a = await page.evaluate(() => scrollY);
+      await page.waitForTimeout(120);
+      return (await page.evaluate(() => scrollY)) === a;
+    })
+    .toBe(true);
 }
 
 async function openReport(page) {
@@ -46,14 +48,35 @@ async function openReport(page) {
 test("a note an older build resolved loads like any other note", async ({ demo, seed, fake }) => {
   await seed({
     local: {
-      [`notes:${fake.url}`]: [{
-        id: "n-old", title: "Written by a build that had a tick", desc: "", labels: [], priority: null,
-        resolved: true, resolvedBy: "Someone Else", resolvedAt: Date.now() - 6e5,
-        element: "Heading", selector: '[data-testid="hero-heading"]', tag: "H1", anchorText: "",
-        rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40, abs_w: 200, abs_h: 40,
-        screenshot: null, meta: { browser: "Chrome", viewport: "1280x720" },
-        page_url: `${fake.url}/demo/index.html`, page_title: "Acme", author_name: "Someone Else", created: Date.now() - 6e5, sent: null,
-      }],
+      [`notes:${fake.url}`]: [
+        {
+          id: "n-old",
+          title: "Written by a build that had a tick",
+          desc: "",
+          labels: [],
+          priority: null,
+          resolved: true,
+          resolvedBy: "Someone Else",
+          resolvedAt: Date.now() - 6e5,
+          element: "Heading",
+          selector: '[data-testid="hero-heading"]',
+          tag: "H1",
+          anchorText: "",
+          rel_x: 0.5,
+          rel_y: 0.5,
+          abs_x: 40,
+          abs_y: 40,
+          abs_w: 200,
+          abs_h: 40,
+          screenshot: null,
+          meta: { browser: "Chrome", viewport: "1280x720" },
+          page_url: `${fake.url}/demo/index.html`,
+          page_title: "Acme",
+          author_name: "Someone Else",
+          created: Date.now() - 6e5,
+          sent: null,
+        },
+      ],
     },
   });
   const page = await demo();
@@ -88,8 +111,19 @@ test("priority is one of three or none, and the panel filters by it", async ({ d
 
   // The counts are in the sift menu, beside what they count. Sent and Not
   // sent are there because this reviewer has somewhere to send to.
-  expect(await siftMenu(page)).toEqual(
-    ["Show", "All", "Not sent 3", "Sent 0", "Must 1", "Should 0", "Nice 1", "Order", "As written", "By priority", "By screen"]);
+  expect(await siftMenu(page)).toEqual([
+    "Show",
+    "All",
+    "Not sent 3",
+    "Sent 0",
+    "Must 1",
+    "Should 0",
+    "Nice 1",
+    "Order",
+    "As written",
+    "By priority",
+    "By screen",
+  ]);
 
   await sift(page, "must");
   await expect(rows).toHaveCount(1);
@@ -155,7 +189,9 @@ test("retaking a screenshot keeps the first one, and shows both", async ({ demo,
   await expect(card.locator(".shots img")).toHaveCount(1);
 
   // The page changes under the note, the way a prototype does.
-  await page.evaluate(() => { document.querySelector('[data-testid="hero-heading"]').textContent = "Send money, no drama"; });
+  await page.evaluate(() => {
+    document.querySelector('[data-testid="hero-heading"]').textContent = "Send money, no drama";
+  });
   await card.locator('[data-act="retake"]').click();
 
   card = host(page).locator(".card");
@@ -163,7 +199,9 @@ test("retaking a screenshot keeps the first one, and shows both", async ({ demo,
   await expect(card.locator(".shots figcaption")).toHaveText([/^Before/, /^After/]);
   await expect(card.locator('[data-act="retake"]')).toHaveText("Retake again");
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
   expect(saved[0].after.startsWith("data:image/jpeg")).toBe(true);
   // Two pictures of the same element, not the same picture twice.
@@ -188,7 +226,9 @@ test("a retake scrolls to the element and puts the page back", async ({ demo, se
 
   // The element is well below the fold from here, so the capture has to move
   // the page to get a picture of it at all.
-  expect(await page.evaluate(() => document.querySelector("#closing-copy").getBoundingClientRect().top > innerHeight)).toBe(true);
+  expect(
+    await page.evaluate(() => document.querySelector("#closing-copy").getBoundingClientRect().top > innerHeight),
+  ).toBe(true);
 
   // Dispatched, not clicked: a real click would scroll the button into view
   // first, and the point here is what the retake does to the scroll position.
@@ -275,10 +315,27 @@ test("a version typed once rides on every report from that site", async ({ demo,
 
 test("notes spread over pages come back as one section per page", async ({ demo, seed, fake }) => {
   const note = (id, title, path, priority = null) => ({
-    id, title, desc: "", labels: [], priority, resolved: false, resolvedBy: null, resolvedAt: null,
-    element: "Heading", selector: "h1", rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40,
-    screenshot: null, meta: { browser: "Chrome/1", viewport: "800x600" },
-    page_url: `${fake.url}${path}`, page_title: "Acme", author_name: "Test Reviewer", created: Date.now(), sent: null,
+    id,
+    title,
+    desc: "",
+    labels: [],
+    priority,
+    resolved: false,
+    resolvedBy: null,
+    resolvedAt: null,
+    element: "Heading",
+    selector: "h1",
+    rel_x: 0.5,
+    rel_y: 0.5,
+    abs_x: 40,
+    abs_y: 40,
+    screenshot: null,
+    meta: { browser: "Chrome/1", viewport: "800x600" },
+    page_url: `${fake.url}${path}`,
+    page_title: "Acme",
+    author_name: "Test Reviewer",
+    created: Date.now(),
+    sent: null,
   });
   await seed({
     local: {
@@ -332,14 +389,31 @@ test("the panel filters by sent and not sent once there is somewhere to send", a
 test("a note from another page says which one, and opening it says so too", async ({ demo, seed, fake }) => {
   await seed({
     local: {
-      [`notes:${fake.url}`]: [{
-        id: "n-1", title: "Pricing is wrong", desc: "", labels: [], priority: null,
-        resolved: false, resolvedBy: null, resolvedAt: null, element: "Heading", selector: "h1",
-        rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40, screenshot: null,
-        meta: { browser: "Chrome/1", viewport: "800x600" },
-        page_url: `${fake.url}/demo/pricing`, page_title: "Acme", author_name: "Test Reviewer",
-        created: Date.now(), sent: null,
-      }],
+      [`notes:${fake.url}`]: [
+        {
+          id: "n-1",
+          title: "Pricing is wrong",
+          desc: "",
+          labels: [],
+          priority: null,
+          resolved: false,
+          resolvedBy: null,
+          resolvedAt: null,
+          element: "Heading",
+          selector: "h1",
+          rel_x: 0.5,
+          rel_y: 0.5,
+          abs_x: 40,
+          abs_y: 40,
+          screenshot: null,
+          meta: { browser: "Chrome/1", viewport: "800x600" },
+          page_url: `${fake.url}/demo/pricing`,
+          page_title: "Acme",
+          author_name: "Test Reviewer",
+          created: Date.now(),
+          sent: null,
+        },
+      ],
     },
   });
   const page = await demo();

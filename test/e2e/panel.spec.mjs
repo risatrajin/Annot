@@ -134,8 +134,19 @@ test("the orders on offer are the ones a note can actually be sorted into", asyn
   // By version arrives only once the notes have seen more than one build, and
   // "Open first" is gone with resolving — an order over a state notes no
   // longer have would be an order that never changes anything.
-  expect(await siftMenu(page)).toEqual(
-    ["Show", "All", "Not sent 2", "Sent 0", "Must 0", "Should 0", "Nice 0", "Order", "As written", "By priority", "By screen"]);
+  expect(await siftMenu(page)).toEqual([
+    "Show",
+    "All",
+    "Not sent 2",
+    "Sent 0",
+    "Must 0",
+    "Should 0",
+    "Nice 0",
+    "Order",
+    "As written",
+    "By priority",
+    "By screen",
+  ]);
 });
 
 test("By screen keeps the screens in the order they were walked through", async ({ demo, seed }) => {
@@ -143,10 +154,10 @@ test("By screen keeps the screens in the order they were walked through", async 
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "On the first screen");
 
-  await page.evaluate(() => location.hash = "#/pricing");
+  await page.evaluate(() => (location.hash = "#/pricing"));
   await write(page, "#pricing-copy", "On the second screen");
 
-  await page.evaluate(() => location.hash = "");
+  await page.evaluate(() => (location.hash = ""));
   await write(page, "#hero-copy", "Back on the first screen");
 
   await sift(page, "screen");
@@ -183,14 +194,16 @@ test("notes can be ticked and handled together", async ({ demo, seed, worker }) 
   // Nothing ticked, nothing offered.
   await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
 
-  await host(page).locator('.panel [data-pick]').nth(0).click();
-  await host(page).locator('.panel [data-pick]').nth(1).click();
+  await host(page).locator(".panel [data-pick]").nth(0).click();
+  await host(page).locator(".panel [data-pick]").nth(1).click();
   await expect(host(page).locator(".panel .bulk .n")).toHaveText("2 selected");
 
-  await host(page).locator('.panel #bulkLabel').selectOption("Bug");
+  await host(page).locator(".panel #bulkLabel").selectOption("Bug");
   await expect(host(page).locator(".toast").last()).toContainText("2 notes labelled “Bug”");
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved.map((n) => n.labels)).toEqual([["Bug"], ["Bug"], []]);
 });
 
@@ -201,8 +214,8 @@ test("removing the ticked ones is one action, and one undo", async ({ demo, seed
   await write(page, "#pricing-copy", "Two");
   await write(page, "#hero-copy", "Three");
 
-  await host(page).locator('.panel [data-pick]').nth(0).click();
-  await host(page).locator('.panel [data-pick]').nth(2).click();
+  await host(page).locator(".panel [data-pick]").nth(0).click();
+  await host(page).locator(".panel [data-pick]").nth(2).click();
   await host(page).locator('.panel [data-act="bulk-del"]').click();
 
   await expect(rows(page)).toHaveCount(1);

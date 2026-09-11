@@ -59,7 +59,9 @@ test("the composer says so when the picture is refused, and files the note anywa
   await host(page).locator(".card #t").fill("No picture for this one");
   await host(page).locator('.card [data-act="add"]').click();
 
-  await expect(host(page).locator(".toast, .panel #hint").first()).toContainText(/picture|Retake/i, { timeout: 10_000 });
+  await expect(host(page).locator(".toast, .panel #hint").first()).toContainText(/picture|Retake/i, {
+    timeout: 10_000,
+  });
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // And the note's own card says the picture is missing rather than leaving a gap.
@@ -82,7 +84,9 @@ test("connect: loading on both paths, and an answer when it is called off", asyn
   // Closing the sign-in window is an answer, said as one.
   fake.state.oauthOutcome = "denied";
   await host(page).locator('.modal [data-act="oauth"]').click();
-  await expect(host(page).locator(".modal #cNote")).toContainText(/No problem|whenever you're ready/i, { timeout: 20_000 });
+  await expect(host(page).locator(".modal #cNote")).toContainText(/No problem|whenever you're ready/i, {
+    timeout: 20_000,
+  });
   fake.state.oauthOutcome = "code";
 
   await host(page).locator('.modal [data-act="showPat"]').click();

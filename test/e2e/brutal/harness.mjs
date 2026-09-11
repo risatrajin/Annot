@@ -35,7 +35,10 @@ export function watchConsoles(context, { allow } = {}) {
       const line = `${where} ${type}: ${m.text()}${m.location()?.url ? ` [${m.location().url}]` : ""}`;
       if (ours(line)) said.push(line);
     });
-    target.on("pageerror", (e) => { const line = `${where} pageerror: ${e.message}`; if (ours(line)) said.push(line); });
+    target.on("pageerror", (e) => {
+      const line = `${where} pageerror: ${e.message}`;
+      if (ours(line)) said.push(line);
+    });
   };
   for (const p of context.pages()) listen("page", p);
   for (const w of context.serviceWorkers()) listen("worker", w);
@@ -61,7 +64,9 @@ export const test = base.extend({
    * once is correct. What those tests measure is that it is said once, and not
    * again on every mouse move.
    */
-  allowSaid: async ({}, use) => { await use([]); },
+  allowSaid: async ({}, use) => {
+    await use([]);
+  },
 
   said: async ({ context, allowSaid }, use) => {
     const said = watchConsoles(context, { allow: allowSaid });
@@ -103,8 +108,10 @@ export async function write(page, target, title, { force = false } = {}) {
 }
 
 /** The notes as storage holds them, which is the only copy that matters. */
-export const stored = (worker) => worker.evaluate(() =>
-  chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
+export const stored = (worker) =>
+  worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []),
+  );
 
 /** The notes, once there are `n` of them. */
 export async function settled(worker, n) {

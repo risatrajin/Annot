@@ -14,7 +14,15 @@ export const shim = {
   limits: { perMinute: 60, uploadGapMs: 350 },
 
   authMethods() {
-    return [{ id: "pat", label: "Connect with key", field: "Shim key", placeholder: "shim-…", help: "Any key the shim knows." }];
+    return [
+      {
+        id: "pat",
+        label: "Connect with key",
+        field: "Shim key",
+        placeholder: "shim-…",
+        help: "Any key the shim knows.",
+      },
+    ];
   },
 
   authorize({ auth }) {

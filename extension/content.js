@@ -47,7 +47,11 @@
   const DEFAULT_LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
   // How badly it is wanted. A note without one is not nagged about: older
   // notes have none, and neither does one written in a hurry.
-  const PRIORITIES = [{ id: "must", name: "Must" }, { id: "should", name: "Should" }, { id: "nice", name: "Nice" }];
+  const PRIORITIES = [
+    { id: "must", name: "Must" },
+    { id: "should", name: "Should" },
+    { id: "nice", name: "Nice" },
+  ];
   const priorityName = (id) => PRIORITIES.find((p) => p.id === id)?.name || "";
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   const SITE = location.hostname;
@@ -66,27 +70,51 @@
       return { ok: false, error: gone ? "BMQ was reloaded. Refresh this page to carry on." : err.message };
     }
   };
-  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   /**
    * A link BMQ is willing to offer. Escaping keeps a URL inside its attribute;
    * it does nothing about what the URL then does, and some of these addresses
    * are written by the page under review (an iframe's src).
    */
   const safeUrl = (url) => {
-    try { return /^https?:$/.test(new URL(url, location.href).protocol) ? url : ""; } catch { return ""; }
+    try {
+      return /^https?:$/.test(new URL(url, location.href).protocol) ? url : "";
+    } catch {
+      return "";
+    }
   };
   /** A picture BMQ made: a JPEG or PNG data URL, and nothing else. */
   const safeShot = (url) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(url || "")) ? url : "");
-  const when = (ts) => { const m = (Date.now() - ts) / 6e4; return m < 1 ? "just now" : m < 60 ? `${Math.round(m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : new Date(ts).toLocaleDateString(); };
+  const when = (ts) => {
+    const m = (Date.now() - ts) / 6e4;
+    return m < 1
+      ? "just now"
+      : m < 60
+        ? `${Math.round(m)}m ago`
+        : m < 1440
+          ? `${Math.round(m / 60)}h ago`
+          : new Date(ts).toLocaleDateString();
+  };
   const stamp = () => new Date().toISOString().slice(0, 10);
 
   // A prototype's screen is its whole address, not just its path: hash routers
   // (#/pricing) and query routers (?tab=pricing) are how most of them work,
   // and both used to look like the same page as everything else.
-  const routeOf = (url) => { try { const u = new URL(url, location.href); return (u.pathname || "/") + u.search + u.hash; } catch { return String(url || "/"); } };
+  const routeOf = (url) => {
+    try {
+      const u = new URL(url, location.href);
+      return (u.pathname || "/") + u.search + u.hash;
+    } catch {
+      return String(url || "/");
+    }
+  };
   const here = () => routeOf(location.href);
   const onThisRoute = (it) => routeOf(it.page_url) === here();
-  const sentence = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
+  const sentence = (s) =>
+    String(s || "")
+      .charAt(0)
+      .toUpperCase() + String(s || "").slice(1);
   // A label is the reviewer's own words: it is text, never markup, and never a
   // class name of its own — "Copy edit" would be two classes, and a label
   // called "sent" or "failed" would take a state's styling.
@@ -95,8 +123,19 @@
   // picked out at a glance or it is only a word, and five words down the side
   // of a list read as five of the same thing. A label the reviewer added in
   // Settings has no picture, so its tile carries its first letter instead.
-  const LABEL_ICONS = { bug: "bug-01", design: "ai-paintbrush", copy: "edit-01", question: "cursor-info-02", idea: "flame" };
-  const labelIcon = (l) => LABEL_ICONS[String(l || "").trim().toLowerCase()] || "";
+  const LABEL_ICONS = {
+    bug: "bug-01",
+    design: "ai-paintbrush",
+    copy: "edit-01",
+    question: "cursor-info-02",
+    idea: "flame",
+  };
+  const labelIcon = (l) =>
+    LABEL_ICONS[
+      String(l || "")
+        .trim()
+        .toLowerCase()
+    ] || "";
 
   /** Whether writing help can actually do anything here. */
   const writingWorks = () => prefs.writing.mode === "key";
@@ -109,7 +148,7 @@
   const micRecords = () => writingWorks() && !!providers.find((p) => p.id === prefs.writing.provider)?.hears;
   const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || "your provider";
 
-    // ---- dictation ------------------------------------------------------------
+  // ---- dictation ------------------------------------------------------------
   // BMQ has no recogniser of its own, and asks for no microphone. Every
   // desktop already ships dictation that types into whatever field has the
   // focus — including a textarea inside a closed shadow root — and it is
@@ -134,8 +173,16 @@
   const SHORTCUTS = {
     fn: { caps: ["fn", "fn"], name: "fn twice (the Globe key)", line: "Press fn twice, then speak. Text lands here." },
     control: { caps: ["⌃", "⌃"], name: "⌃ Control twice", line: "Press Control twice, then speak. Text lands here." },
-    rightCommand: { caps: ["⌘", "⌘"], name: "⌘ Right Command twice", line: "Press Right Command twice, then speak. Text lands here." },
-    bothCommands: { caps: ["⌘", "⌘"], name: "⌘ ⌘ Both Command keys", line: "Press both Command keys, then speak. Text lands here." },
+    rightCommand: {
+      caps: ["⌘", "⌘"],
+      name: "⌘ Right Command twice",
+      line: "Press Right Command twice, then speak. Text lands here.",
+    },
+    bothCommands: {
+      caps: ["⌘", "⌘"],
+      name: "⌘ ⌘ Both Command keys",
+      line: "Press both Command keys, then speak. Text lands here.",
+    },
     winH: { caps: ["⊞", "H"], name: "⊞ Win + H", line: "Press Win + H, then speak. Text lands here." },
     // The presets are the ones a system offers out of the box. A shortcut can
     // be anything — fn + K, Ctrl + Alt + D, a key on a foot pedal — so the
@@ -180,7 +227,13 @@
     // only true thing left: start it however you start it.
     if (!keys) return { caps: [], line: "Start your system's dictation, then speak. Text lands here." };
     // "fn + K" is two keys to press, and reads as two caps.
-    return { caps: keys.split("+").map((k) => k.trim()).filter(Boolean), line: `Press ${keys}, then speak. Text lands here.` };
+    return {
+      caps: keys
+        .split("+")
+        .map((k) => k.trim())
+        .filter(Boolean),
+      line: `Press ${keys}, then speak. Text lands here.`,
+    };
   }
 
   /**
@@ -221,32 +274,43 @@
     // Where the shortcut actually lives. Choosing one here changes nothing on
     // the machine — a reviewer who reads this picker as a setting will pick
     // the keys they want, press them, and get nothing.
-    const where = kind === "mac"
-      ? "Picking here does not change your Mac — it only tells BMQ what to remind you of. The real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on in the first place."
-      : kind === "windows"
-        ? "Picking here does not change Windows — it only tells BMQ what to remind you of. The real switch is Settings → Accessibility → Speech."
-        : "Picking here does not change your system — it only tells BMQ what to remind you of. The real switch is in your keyboard settings.";
+    const where =
+      kind === "mac"
+        ? "Picking here does not change your Mac — it only tells BMQ what to remind you of. The real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on in the first place."
+        : kind === "windows"
+          ? "Picking here does not change Windows — it only tells BMQ what to remind you of. The real switch is Settings → Accessibility → Speech."
+          : "Picking here does not change your system — it only tells BMQ what to remind you of. The real switch is in your keyboard settings.";
 
-    const m = el("div", "modal", `<div class="box">
+    const m = el(
+      "div",
+      "modal",
+      `<div class="box">
       <button class="x" data-act="close" aria-label="Close">✕</button>
       <h2>Dictate into this note</h2>
       <p class="lede">BMQ records nothing and asks for no microphone, and this button does not start anything. Your computer listens, and you start it with the keys below — what it types lands in the note as if you had typed it.</p>
-      ${options.length > 1 ? `<label for="dictShortcut">Which keys you press</label>
-      <select id="dictShortcut">${options.map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>` : ""}
+      ${
+        options.length > 1
+          ? `<label for="dictShortcut">Which keys you press</label>
+      <select id="dictShortcut">${options.map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>`
+          : ""
+      }
       <div id="dictKeysBox" class="${shortcutId() === "custom" ? "" : "hide"}">
         <label for="dictKeys">Which keys?</label>
         <input type="text" id="dictKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
       </div>
       <p class="outcome keys" id="dictLine"></p>
       <p class="fine">${esc(where)}</p>
-      <p class="fine">${writingWorks()
-        ? `${esc(providerName())} takes no audio, so the mic cannot record into a note. Pick a provider that does and it will.`
-        : "With your own API key, this mic records instead — press it, speak, press it again, and what you said is written into the note. The same key adds Tidy and Summarize."}</p>
+      <p class="fine">${
+        writingWorks()
+          ? `${esc(providerName())} takes no audio, so the mic cannot record into a note. Pick a provider that does and it will.`
+          : "With your own API key, this mic records instead — press it, speak, press it again, and what you said is written into the note. The same key adds Tidy and Summarize."
+      }</p>
       <div class="row2">
         <button class="btn-p" type="button" data-act="dictate">Got it — now press those keys</button>
         <button class="btn-t" type="button" data-act="key">${writingWorks() ? "Change provider" : "Use an API key instead"}</button>
       </div>
-    </div>`);
+    </div>`,
+    );
     root.appendChild(m);
 
     const close = asDialog(m, () => {
@@ -275,12 +339,18 @@
     let typing = null;
     keys.addEventListener("input", () => {
       clearTimeout(typing);
-      typing = setTimeout(async () => { await savePrefs({ speech: { keys: keys.value.trim() } }); redraw(); }, 400);
+      typing = setTimeout(async () => {
+        await savePrefs({ speech: { keys: keys.value.trim() } });
+        redraw();
+      }, 400);
     });
     $('[data-act="close"]', m).onclick = close;
     // The other half of the answer: this card is what the mic does without a
     // key, and the way to the one that records should not be a scavenger hunt.
-    $('[data-act="key"]', m).onclick = () => { m.remove(); openSettings(); };
+    $('[data-act="key"]', m).onclick = () => {
+      m.remove();
+      openSettings();
+    };
     $('[data-act="dictate"]', m).onclick = async () => {
       clearTimeout(typing);
       // Whatever is on screen is the answer, including the one nobody touched:
@@ -290,12 +360,20 @@
     };
   }
 
-
-  let root = null, ui = {}, me = null, notes = [], review = true, card = null, ghost = null, panelOpen = false, light = null;
+  let root = null,
+    ui = {},
+    me = null,
+    notes = [],
+    review = true,
+    card = null,
+    ghost = null,
+    panelOpen = false,
+    light = null;
   // The id of a note waiting to be pointed at something again, and the toast
   // that says so. A note whose element has moved is the reviewer's to fix:
   // they can see where the thing went, and BMQ cannot.
-  let repoint = null, repointSaid = null;
+  let repoint = null,
+    repointSaid = null;
   // Markers off, while the page underneath them is being looked at. Browse
   // does this too, but Browse also gives the page its clicks back — this is
   // for reading the page with review still on. Per mount, so a reload always
@@ -303,7 +381,9 @@
   // way.
   let marksOff = false;
   // What the panel is showing: "all", or one priority.
-  let filter = "all", query = "", order = "written";
+  let filter = "all",
+    query = "",
+    order = "written";
   // Notes the reviewer has ticked in the panel, by id. A selection is what
   // they are doing this minute, so it is not stored and does not survive the
   // overlay — but it does survive a repaint, which is why it is ids and not
@@ -326,7 +406,13 @@
   let connected = false;
   let destContainer = "";
   // Preferences from background.js. The API key is never among them.
-  let prefs = { writing: { mode: "off", provider: "anthropic", hasKey: false }, speech: { shortcut: "", keys: "" }, viewport: { devices: null }, reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true, crop: "context" }, destinations: { autoSend: false } };
+  let prefs = {
+    writing: { mode: "off", provider: "anthropic", hasKey: false },
+    speech: { shortcut: "", keys: "" },
+    viewport: { devices: null },
+    reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true, crop: "context" },
+    destinations: { autoSend: false },
+  };
   let providers = [];
   const liveStatus = new Map();
 
@@ -335,10 +421,17 @@
 
   /** The reviewer's picture if they uploaded one, otherwise the generated one. */
   const avatarFor = (name, uploaded) =>
-    safeShot(uploaded) ? `<img src="${esc(safeShot(uploaded))}" alt="${esc(name || "Reviewer")}" width="100" height="100">` : BMQAvatar.avatarSvg(name);
+    safeShot(uploaded)
+      ? `<img src="${esc(safeShot(uploaded))}" alt="${esc(name || "Reviewer")}" width="100" height="100">`
+      : BMQAvatar.avatarSvg(name);
   const myAvatar = () => avatarFor(me?.name || "", me?.avatar);
 
-  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+  const el = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
   const inHost = (n) => root && root.host.contains(n);
   /** Was this pointer event inside that element's box? */
   const within = (n, e) => {
@@ -371,8 +464,16 @@
   // storage.onChanged is not mistaken for another tab's. Chrome hands the
   // stored copy back with its keys in sorted order, so the comparison has to
   // be one that does not care about key order.
-  const canon = (value) => JSON.stringify(value, (k, v) =>
-    (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v));
+  const canon = (value) =>
+    JSON.stringify(value, (k, v) =>
+      v && typeof v === "object" && !Array.isArray(v)
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((key) => [key, v[key]]),
+          )
+        : v,
+    );
   let ours = null;
   let writing = Promise.resolve();
 
@@ -388,18 +489,23 @@
    * worst of both: it looks saved until the page is reloaded. Say so instead.
    */
   async function commit(mutate) {
-    const done = writing.then(async () => {
-      const { [KEY]: stored } = await chrome.storage.local.get(KEY);
-      const next = mutate(Array.isArray(stored) ? stored : []);
-      notes = next;
-      ours = canon(next);
-      await chrome.storage.local.set({ [KEY]: next });
-      return true;
-    }).catch((err) => {
-      warn(`This browser would not save the note: ${err.message}`);
-      return false;
-    });
-    writing = done.then(() => {}, () => {});
+    const done = writing
+      .then(async () => {
+        const { [KEY]: stored } = await chrome.storage.local.get(KEY);
+        const next = mutate(Array.isArray(stored) ? stored : []);
+        notes = next;
+        ours = canon(next);
+        await chrome.storage.local.set({ [KEY]: next });
+        return true;
+      })
+      .catch((err) => {
+        warn(`This browser would not save the note: ${err.message}`);
+        return false;
+      });
+    writing = done.then(
+      () => {},
+      () => {},
+    );
     return done;
   }
 
@@ -426,7 +532,10 @@
       // progress is left alone — it is unsaved work like any other.
       if (!card.leave) {
         if (!fresh) closeCard();
-        else if (canon(fresh) !== canon(open)) { closeCard(); openDetail(fresh); }
+        else if (canon(fresh) !== canon(open)) {
+          closeCard();
+          openDetail(fresh);
+        }
       }
     }
     render();
@@ -440,7 +549,8 @@
     try {
       const { versions = {} } = await chrome.storage.sync.get("versions");
       const next = { ...versions };
-      if (value) next[location.origin] = value; else delete next[location.origin];
+      if (value) next[location.origin] = value;
+      else delete next[location.origin];
       await chrome.storage.sync.set({ versions: next });
       version = value;
       return true;
@@ -461,7 +571,9 @@
   async function mount() {
     if (root) return;
     if (mounting) return mounting;
-    mounting = build().finally(() => { mounting = null; });
+    mounting = build().finally(() => {
+      mounting = null;
+    });
     return mounting;
   }
 
@@ -476,8 +588,10 @@
     // ✕ landed where the history icon should be. They are set by hand.
     // BMQ's own text is English wherever the page's is not; if the overlay is
     // ever translated, it follows the reviewer's locale, never the page's.
-    const host = el("div"); host.id = "bmq-host";
-    host.style.cssText = "all:initial;direction:ltr;unicode-bidi:isolate;position:absolute;top:0;left:0;width:0;height:0;";
+    const host = el("div");
+    host.id = "bmq-host";
+    host.style.cssText =
+      "all:initial;direction:ltr;unicode-bidi:isolate;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
     // Closed in production so the page cannot reach into the overlay. The
     // bmqDebug flag opens it, which is how the Playwright suite drives the UI.
@@ -486,10 +600,17 @@
     root = host.attachShadow({ mode: bmqDebug ? "open" : "closed" });
     root.appendChild(Object.assign(el("style"), { textContent: css }));
     ui.layer = el("div", "layer");
-    ui.hover = el("div", "hover", `<span class="tag"></span>`); ui.hover.hidden = true;
+    ui.hover = el("div", "hover", `<span class="tag"></span>`);
+    ui.hover.hidden = true;
     ui.bar = buildBar();
     root.append(ui.layer, ui.hover, ui.bar);
-    root.addEventListener("click", (e) => { if (!e.bmqRelayed) clickLanded = clickSeq; }, true);
+    root.addEventListener(
+      "click",
+      (e) => {
+        if (!e.bmqRelayed) clickLanded = clickSeq;
+      },
+      true,
+    );
     zoomWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
     document.addEventListener("mousemove", onMove, true);
     document.addEventListener("click", onClick, true);
@@ -506,7 +627,9 @@
     startTour();
     // Anything else calling itself #bmq-host is from an instance that did not
     // get to clean up. Ours is the one we just made.
-    document.querySelectorAll("#bmq-host").forEach((n) => { if (n !== root?.host) n.remove(); });
+    document.querySelectorAll("#bmq-host").forEach((n) => {
+      if (n !== root?.host) n.remove();
+    });
   }
 
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
@@ -610,12 +733,16 @@
   // say which — a note written at 852×393 is not a note about 393×852.
   let landscape = false;
   const dimOf = (d) => (landscape ? { w: d.h, h: d.w } : { w: d.w, h: d.h });
-  const labelOf = (d) => { const { w, h } = dimOf(d); return `${d.name} ${w}×${h}`; };
+  const labelOf = (d) => {
+    const { w, h } = dimOf(d);
+    return `${d.name} ${w}×${h}`;
+  };
   // One device on its own, at the size it really is. null is the whole wall.
   let alone = null;
   // Scrolling one frame scrolls the rest with it, which is the whole point of
   // putting them side by side.
-  let together = false, syncedAt = 0;
+  let together = false,
+    syncedAt = 0;
 
   const shownDevices = () => {
     const picked = prefs.viewport?.devices;
@@ -654,9 +781,10 @@
 
   function paintPicks(ids = null) {
     const on = onWall(ids);
-    $("#pickCount", wall).textContent = on.length === MOBILE_SIZES.length
-      ? `All ${MOBILE_SIZES.length} devices`
-      : `${on.length} of ${MOBILE_SIZES.length} devices`;
+    $("#pickCount", wall).textContent =
+      on.length === MOBILE_SIZES.length
+        ? `All ${MOBILE_SIZES.length} devices`
+        : `${on.length} of ${MOBILE_SIZES.length} devices`;
     // A frame arrives and leaves rather than blinking in and out of the row.
     $$(".dev", wall).forEach((figure) => {
       const wanted = on.some((d) => d.id === figure.dataset.id);
@@ -669,7 +797,10 @@
         figure.timer = setTimeout(() => figure.classList.remove("coming"), 260);
       } else {
         figure.classList.add("going");
-        figure.timer = setTimeout(() => { figure.classList.remove("going"); figure.hidden = true; }, 180);
+        figure.timer = setTimeout(() => {
+          figure.classList.remove("going");
+          figure.hidden = true;
+        }, 180);
       }
     });
   }
@@ -678,14 +809,20 @@
     if (picks) return closePicks();
     clearBubble();
     const on = shownDevices();
-    picks = el("div", "picks", `<div class="picks-t"><span>Show</span><button class="x" type="button" data-act="picks-close" aria-label="Close">✕</button></div>
-      <div class="picks-list">${MOBILE_SIZES.map((d) => `
+    picks = el(
+      "div",
+      "picks",
+      `<div class="picks-t"><span>Show</span><button class="x" type="button" data-act="picks-close" aria-label="Close">✕</button></div>
+      <div class="picks-list">${MOBILE_SIZES.map(
+        (d) => `
       <button type="button" class="size" data-id="${d.id}" role="checkbox" aria-checked="${on.includes(d)}">
         <span class="box" aria-hidden="true">✓</span>
         <span class="nm">${esc(d.name)}</span><span class="px">${d.w} × ${d.h}</span>
         ${d.note ? `<span class="note">${esc(d.note)}</span>` : ""}
-      </button>`).join("")}</div>
-      <div class="picks-f"><button type="button" class="btn-t" data-act="pick-all">All</button><span class="fine">Each frame is a real viewport.</span></div>`);
+      </button>`,
+      ).join("")}</div>
+      <div class="picks-f"><button type="button" class="btn-t" data-act="pick-all">All</button><span class="fine">Each frame is a real viewport.</span></div>`,
+    );
     wall.appendChild(picks);
     anchor.setAttribute("aria-expanded", "true");
     const r = anchor.getBoundingClientRect();
@@ -699,20 +836,29 @@
       $$("[data-id]", box).forEach((b) => b.setAttribute("aria-checked", String(ids.includes(b.dataset.id))));
       // Picking devices is picking devices: with one singled out it would
       // otherwise look like the press did nothing.
-      if (alone) { alone = null; $('[data-act="all"]', wall).hidden = true; }
+      if (alone) {
+        alone = null;
+        $('[data-act="all"]', wall).hidden = true;
+      }
       paintPicks(ids); // the wall answers the press, not the storage write
       await savePrefs({ viewport: { devices: ids } });
     };
-    $$(".size[data-id]", picks).forEach((b) => b.onclick = () => {
-      const id = b.dataset.id;
-      const now = shownDevices().map((d) => d.id);
-      const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
-      // Never all of them off: an empty wall says nothing.
-      save(next.length ? next : now);
-    });
+    $$(".size[data-id]", picks).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const id = b.dataset.id;
+          const now = shownDevices().map((d) => d.id);
+          const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+          // Never all of them off: an empty wall says nothing.
+          save(next.length ? next : now);
+        }),
+    );
     $('[data-act="pick-all"]', picks).onclick = () => save(MOBILE_SIZES.map((d) => d.id));
     $('[data-act="picks-close"]', picks).onclick = closePicks;
-    picks.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePicks(); });
+    picks.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") closePicks();
+    });
   }
 
   /**
@@ -726,10 +872,18 @@
     const top = view.scrollY;
     for (const f of $$("iframe", wall)) {
       let other = null;
-      try { other = f.contentWindow; } catch { other = null; }
+      try {
+        other = f.contentWindow;
+      } catch {
+        other = null;
+      }
       if (!other || other === view) continue;
       // Frames are different heights, so the short ones stop at their bottom.
-      try { other.scrollTo(0, top); } catch { /* a frame that went away */ }
+      try {
+        other.scrollTo(0, top);
+      } catch {
+        /* a frame that went away */
+      }
     }
   }
 
@@ -737,7 +891,9 @@
     closePicks();
     // Orientation, singling one out and scrolling together are all things
     // about the wall that is open, not preferences that outlive it.
-    landscape = false; alone = null; together = false;
+    landscape = false;
+    alone = null;
+    together = false;
     const had = !!wall;
     wall?.remove();
     wall = null;
@@ -751,7 +907,10 @@
     if (wall) return;
     tourDid("sizes");
     const url = location.href;
-    wall = el("div", "wall", `
+    wall = el(
+      "div",
+      "wall",
+      `
       <div class="wall-top">
         <b>Every screen</b>
         <span class="fine">${esc(routeOf(url))} · live, in a frame each. Hover and click inside one to write a note against that device.</span>
@@ -770,14 +929,17 @@
         <button class="btn-t" type="button" data-act="wall-reload">Reload all</button>
         <button class="x" type="button" data-act="wall-close" aria-label="Close">✕</button>
       </div>
-      <div class="wall-scroll">${MOBILE_SIZES.map((d) => `
+      <div class="wall-scroll">${MOBILE_SIZES.map(
+        (d) => `
         <figure class="dev" data-id="${d.id}" data-w="${d.w}" style="--w:${d.w};--h:${d.h}"${onWall().includes(d) ? "" : " hidden"}>
           <figcaption><b>${esc(d.name)}</b><span class="px">${d.w} × ${d.h}</span><button type="button" class="only" data-only="${d.id}" aria-label="Show ${esc(d.name)} on its own" title="Show this one on its own">⤢</button></figcaption>
           <div class="box"><div class="screen">
             <iframe title="${esc(d.name)}" src="${esc(url)}" loading="lazy"></iframe>
             <p class="blocked" hidden>This page will not be shown inside a frame, so it cannot be previewed here. Use the phone widths on the bar instead.</p>
           </div></div>
-        </figure>`).join("")}</div>`);
+        </figure>`,
+      ).join("")}</div>`,
+    );
     root.appendChild(wall);
     document.documentElement.classList.add("bmq-walled");
 
@@ -829,29 +991,49 @@
       renderFrameMarks();
     };
     $('[data-act="all"]', wall).onclick = showAll;
-    $$("[data-only]", wall).forEach((b) => b.onclick = (e) => {
-      e.stopPropagation();
-      alone = alone === b.dataset.only ? null : b.dataset.only;
-      $('[data-act="all"]', wall).hidden = !alone;
-      paintPicks();
-      refit();
-      renderFrameMarks();
-    });
+    $$("[data-only]", wall).forEach(
+      (b) =>
+        (b.onclick = (e) => {
+          e.stopPropagation();
+          alone = alone === b.dataset.only ? null : b.dataset.only;
+          $('[data-act="all"]', wall).hidden = !alone;
+          paintPicks();
+          refit();
+          renderFrameMarks();
+        }),
+    );
 
     // A site that refuses to be framed leaves an empty box; say so in it.
     $$("iframe", wall).forEach((f) => {
       f.addEventListener("load", () => {
         let ok = false;
-        try { ok = !!f.contentDocument?.body; } catch { ok = false; }
-        if (!ok) { f.hidden = true; $(".blocked", f.parentElement).hidden = false; return; }
+        try {
+          ok = !!f.contentDocument?.body;
+        } catch {
+          ok = false;
+        }
+        if (!ok) {
+          f.hidden = true;
+          $(".blocked", f.parentElement).hidden = false;
+          return;
+        }
         const device = MOBILE_SIZES.find((d) => d.id === f.closest(".dev").dataset.id);
         wireFrame(f, device);
         renderFrameMarks();
         // The frame scrolls on its own, and the marks scroll with it.
         try {
           const view = f.contentDocument.defaultView;
-          view.addEventListener("scroll", () => { renderFrameMarks(); scrollTogether(view); }, { passive: true });
-        } catch { /* gone */ }
+          view.addEventListener(
+            "scroll",
+            () => {
+              renderFrameMarks();
+              scrollTogether(view);
+            },
+            { passive: true },
+          );
+        } catch {
+          /* gone */
+        }
       });
     });
 
@@ -864,8 +1046,14 @@
     paintPicks();
     $('[data-act="picks"]', wall).onclick = (e) => togglePicks(e.currentTarget);
     $('[data-act="wall-close"]', wall).onclick = () => setViewport("desktop");
-    $('[data-act="wall-reload"]', wall).onclick = () => $$("iframe", wall).forEach((f) => { f.src = url; });
-    wall.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closeWall(); });
+    $('[data-act="wall-reload"]', wall).onclick = () =>
+      $$("iframe", wall).forEach((f) => {
+        f.src = url;
+      });
+    wall.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") closeWall();
+    });
     setTimeout(() => $('[data-act="wall-close"]', wall)?.focus({ preventScroll: true }), 0);
   }
 
@@ -880,7 +1068,11 @@
    */
   function wireFrame(f, device) {
     let doc = null;
-    try { doc = f.contentDocument; } catch { doc = null; }
+    try {
+      doc = f.contentDocument;
+    } catch {
+      doc = null;
+    }
     if (!doc?.body) return;
 
     const zoom = () => Number(getComputedStyle(wall).getPropertyValue("--z")) || 1;
@@ -894,64 +1086,100 @@
       return n && n !== doc.documentElement && n !== doc.body ? n : null;
     };
 
-    doc.addEventListener("mousemove", (e) => {
-      if (!review || !wall || card) { ui.hover.hidden = true; return; }
-      const n = under(e);
-      if (!n) { ui.hover.hidden = true; return; }
-      const s = onScreen(n.getBoundingClientRect());
-      ui.hover.hidden = false;
-      ui.hover.classList.add("fixed");
-      ui.hover.style.left = s.x - 2 + "px";
-      ui.hover.style.top = s.y - 2 + "px";
-      ui.hover.style.width = s.w + 4 + "px";
-      ui.hover.style.height = s.h + 4 + "px";
-      ui.hover.classList.toggle("low", s.y < 30);
-      $(".tag", ui.hover).textContent = `${describe(n)} · ${device.name}`;
-    }, true);
+    doc.addEventListener(
+      "mousemove",
+      (e) => {
+        if (!review || !wall || card) {
+          ui.hover.hidden = true;
+          return;
+        }
+        const n = under(e);
+        if (!n) {
+          ui.hover.hidden = true;
+          return;
+        }
+        const s = onScreen(n.getBoundingClientRect());
+        ui.hover.hidden = false;
+        ui.hover.classList.add("fixed");
+        ui.hover.style.left = s.x - 2 + "px";
+        ui.hover.style.top = s.y - 2 + "px";
+        ui.hover.style.width = s.w + 4 + "px";
+        ui.hover.style.height = s.h + 4 + "px";
+        ui.hover.classList.toggle("low", s.y < 30);
+        $(".tag", ui.hover).textContent = `${describe(n)} · ${device.name}`;
+      },
+      true,
+    );
 
-    doc.addEventListener("click", (e) => {
-      if (!review || !wall) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (card?.dirty?.()) return nudge(card);
-      const n = under(e);
-      if (!n) return;
-      if (!me) return askWhoIsReviewing();
-      ui.hover.hidden = true;
+    doc.addEventListener(
+      "click",
+      (e) => {
+        if (!review || !wall) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (card?.dirty?.()) return nudge(card);
+        const n = under(e);
+        if (!n) return;
+        if (!me) return askWhoIsReviewing();
+        ui.hover.hidden = true;
 
-      const rect = n.getBoundingClientRect();
-      const s = onScreen(rect);
-      const point = onScreen({ left: e.clientX, top: e.clientY, width: 0, height: 0 });
-      let element = "Section", selector = "", tag = "", anchorText = "";
-      try { element = describe(n); selector = selectorFor(n, doc); tag = n.tagName.toLowerCase(); anchorText = textOf(n); } catch { /* keep the fallbacks */ }
+        const rect = n.getBoundingClientRect();
+        const s = onScreen(rect);
+        const point = onScreen({ left: e.clientX, top: e.clientY, width: 0, height: 0 });
+        let element = "Section",
+          selector = "",
+          tag = "",
+          anchorText = "";
+        try {
+          element = describe(n);
+          selector = selectorFor(n, doc);
+          tag = n.tagName.toLowerCase();
+          anchorText = textOf(n);
+        } catch {
+          /* keep the fallbacks */
+        }
 
-      openComposer({
-        element, selector, tag, anchorText, embedded: null,
-        node: n,
-        rectNow: () => {
-          const b = onScreen(n.getBoundingClientRect());
-          return { rect: { x: b.x, y: b.y, w: b.w, h: b.h } };
-        },
-        // A frame scrolls on its own, so what is out of view scrolls inside it.
-        ensureVisible: () => {
-          const view = doc.defaultView;
-          const keep = { x: view.scrollX, y: view.scrollY };
-          const b = n.getBoundingClientRect();
-          if (b.top < 0 || b.bottom > view.innerHeight || b.left < 0 || b.right > view.innerWidth) n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-          return () => view.scrollTo(keep.x, keep.y);
-        },
-        rel_x: (e.clientX - rect.left) / (rect.width || 1), rel_y: (e.clientY - rect.top) / (rect.height || 1),
-        // Where it is in the page itself, so the marker finds it outside the wall too.
-        abs_x: e.clientX + (doc.defaultView?.scrollX || 0), abs_y: e.clientY + (doc.defaultView?.scrollY || 0),
-        abs_w: rect.width, abs_h: rect.height,
-        client: { x: point.x, y: point.y },
-        rect: { x: s.x, y: s.y, w: s.w, h: s.h },
-        page_url: doc.location.href, page_title: doc.title,
-        device: labelOf(device),
-        meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: `${dimOf(device).w}x${dimOf(device).h} ${device.name} (device frame)` },
-        fixed: true,
-      });
-    }, true);
+        openComposer({
+          element,
+          selector,
+          tag,
+          anchorText,
+          embedded: null,
+          node: n,
+          rectNow: () => {
+            const b = onScreen(n.getBoundingClientRect());
+            return { rect: { x: b.x, y: b.y, w: b.w, h: b.h } };
+          },
+          // A frame scrolls on its own, so what is out of view scrolls inside it.
+          ensureVisible: () => {
+            const view = doc.defaultView;
+            const keep = { x: view.scrollX, y: view.scrollY };
+            const b = n.getBoundingClientRect();
+            if (b.top < 0 || b.bottom > view.innerHeight || b.left < 0 || b.right > view.innerWidth)
+              n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+            return () => view.scrollTo(keep.x, keep.y);
+          },
+          rel_x: (e.clientX - rect.left) / (rect.width || 1),
+          rel_y: (e.clientY - rect.top) / (rect.height || 1),
+          // Where it is in the page itself, so the marker finds it outside the wall too.
+          abs_x: e.clientX + (doc.defaultView?.scrollX || 0),
+          abs_y: e.clientY + (doc.defaultView?.scrollY || 0),
+          abs_w: rect.width,
+          abs_h: rect.height,
+          client: { x: point.x, y: point.y },
+          rect: { x: s.x, y: s.y, w: s.w, h: s.h },
+          page_url: doc.location.href,
+          page_title: doc.title,
+          device: labelOf(device),
+          meta: {
+            browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser",
+            viewport: `${dimOf(device).w}x${dimOf(device).h} ${device.name} (device frame)`,
+          },
+          fixed: true,
+        });
+      },
+      true,
+    );
   }
 
   /**
@@ -961,7 +1189,8 @@
    */
   function setViewport(next) {
     viewport = next;
-    if (next === "mobile") openWall(); else closeWall();
+    if (next === "mobile") openWall();
+    else closeWall();
     paintBar();
   }
 
@@ -970,9 +1199,21 @@
   // document's font set instead. Same variable file, one entry per subset, so
   // a page only downloads the ranges it actually renders.
   const SUBSETS = [
-    { name: "latin", range: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD" },
-    { name: "latin-ext", range: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF" },
-    { name: "vietnamese", range: "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB" },
+    {
+      name: "latin",
+      range:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+    {
+      name: "latin-ext",
+      range:
+        "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    },
+    {
+      name: "vietnamese",
+      range:
+        "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB",
+    },
     { name: "cyrillic-ext", range: "U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F" },
   ];
 
@@ -982,14 +1223,20 @@
     fontsLoaded = true;
     for (const { name, range } of SUBSETS) {
       try {
-        const face = new FontFace("BMQ Plus Jakarta Sans", `url(${chrome.runtime.getURL(`fonts/plus-jakarta-sans-${name}.woff2`)}) format("woff2")`, {
-          weight: "400 700",
-          display: "swap",
-          unicodeRange: range,
-        });
+        const face = new FontFace(
+          "BMQ Plus Jakarta Sans",
+          `url(${chrome.runtime.getURL(`fonts/plus-jakarta-sans-${name}.woff2`)}) format("woff2")`,
+          {
+            weight: "400 700",
+            display: "swap",
+            unicodeRange: range,
+          },
+        );
         document.fonts.add(face);
         face.load().catch(() => {});
-      } catch { /* a page with a hostile CSP for fonts; the fallback stack holds */ }
+      } catch {
+        /* a page with a hostile CSP for fonts; the fallback stack holds */
+      }
     }
   }
 
@@ -1010,7 +1257,10 @@
    */
   function buildBar() {
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
-    const bar = el("div", "bar", `
+    const bar = el(
+      "div",
+      "bar",
+      `
       <span class="tail left" aria-hidden="true" style="--tail:url(${iconUrl("bar-tail")})"></span>
       <div class="pill">
         <div class="mode">
@@ -1024,7 +1274,8 @@
           <button class="ico" data-act="off" title="Switch review off for this site" aria-label="Switch review off for this site">${icon("x")}</button>
         </div>
       </div>
-      <span class="tail right" aria-hidden="true" style="--tail:url(${iconUrl("bar-tail")})"></span>`);
+      <span class="tail right" aria-hidden="true" style="--tail:url(${iconUrl("bar-tail")})"></span>`,
+    );
 
     bar.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
@@ -1038,7 +1289,8 @@
         if (act === "browse" && review) toggleMode();
         if (act === "feedback") {
           tourDid("list");
-          if (!review) toggleMode(); else togglePanel(true); // toggleMode brings the list
+          if (!review) toggleMode();
+          else togglePanel(true); // toggleMode brings the list
         }
         if (act === "off") stopReview();
         if (act === "desktop") setViewport("desktop");
@@ -1058,7 +1310,8 @@
     // Browse is the reading state, so the count belongs to Feedback and is
     // said in its own label rather than in a chip beside it.
     ui.bar.dataset.mode = review ? "feedback" : "browse";
-    const browse = $("#browseLabel", ui.bar), feedback = $("#feedbackLabel", ui.bar);
+    const browse = $("#browseLabel", ui.bar),
+      feedback = $("#feedbackLabel", ui.bar);
     browse.className = review ? "lab off" : "lab on";
     feedback.className = review ? "lab on" : "lab off";
     // A narrow window truncates a label away; the name has to survive that.
@@ -1073,7 +1326,14 @@
     placeBar();
   }
 
-  function onResize() { if (orphaned()) return; zoomAt = null; holdScale(); renderMarkers(); renderFrames(); placeBar(); }
+  function onResize() {
+    if (orphaned()) return;
+    zoomAt = null;
+    holdScale();
+    renderMarkers();
+    renderFrames();
+    placeBar();
+  }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -1092,7 +1352,11 @@
     lastRoute = here();
     addEventListener("popstate", onRoute);
     addEventListener("hashchange", onRoute);
-    try { window.navigation?.addEventListener?.("navigatesuccess", onRoute); } catch { /* not in this Chrome */ }
+    try {
+      window.navigation?.addEventListener?.("navigatesuccess", onRoute);
+    } catch {
+      /* not in this Chrome */
+    }
     routeTimer = setInterval(onRoute, 400);
   }
 
@@ -1115,7 +1379,11 @@
     routeTimer = null;
     removeEventListener("popstate", onRoute);
     removeEventListener("hashchange", onRoute);
-    try { window.navigation?.removeEventListener?.("navigatesuccess", onRoute); } catch { /* same */ }
+    try {
+      window.navigation?.removeEventListener?.("navigatesuccess", onRoute);
+    } catch {
+      /* same */
+    }
   }
 
   /**
@@ -1134,7 +1402,11 @@
     if (chrome.runtime?.id) return false;
     // Standing down touches the same dead API in places, and there is nothing
     // useful to do about that at this point: what matters is that it stops.
-    try { unmount(); } catch { /* already going */ }
+    try {
+      unmount();
+    } catch {
+      /* already going */
+    }
     review = false;
     return true;
   }
@@ -1164,7 +1436,12 @@
     // Leave the page exactly as it was found.
     closeWall();
     viewport = "desktop";
-    root?.host.remove(); root = null; ui = {}; card = null; ghost = null; light = null;
+    root?.host.remove();
+    root = null;
+    ui = {};
+    card = null;
+    ghost = null;
+    light = null;
   }
 
   /**
@@ -1188,7 +1465,10 @@
       box.setAttribute("aria-labelledby", heading.id);
     }
 
-    const inside = () => $$("button, input, select, textarea, a[href]", box).filter((n) => !n.disabled && n.type !== "hidden" && n.offsetParent !== null);
+    const inside = () =>
+      $$("button, input, select, textarea, a[href]", box).filter(
+        (n) => !n.disabled && n.type !== "hidden" && n.offsetParent !== null,
+      );
     const previously = root.activeElement;
     setTimeout(() => (inside().find((n) => n.tagName === "INPUT") || inside()[0] || box).focus(), 0);
 
@@ -1201,19 +1481,32 @@
 
     m.addEventListener("keydown", (e) => {
       e.stopPropagation(); // the page and the overlay both listen for keys
-      if (e.key === "Escape" && dismissable) { e.preventDefault(); leave(); return; }
+      if (e.key === "Escape" && dismissable) {
+        e.preventDefault();
+        leave();
+        return;
+      }
       if (e.key !== "Tab") return;
       // Trapped: a dialog the eye cannot leave should not be one the Tab key
       // can leave either.
       const stops = inside();
       if (!stops.length) return;
-      const first = stops[0], last = stops[stops.length - 1];
+      const first = stops[0],
+        last = stops[stops.length - 1];
       const on = root.activeElement;
-      if (e.shiftKey && (on === first || on === box)) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && on === last) { e.preventDefault(); first.focus(); }
+      if (e.shiftKey && (on === first || on === box)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && on === last) {
+        e.preventDefault();
+        first.focus();
+      }
     });
 
-    if (dismissable) m.addEventListener("mousedown", (e) => { if (e.target === m) leave(); });
+    if (dismissable)
+      m.addEventListener("mousedown", (e) => {
+        if (e.target === m) leave();
+      });
     if (dismissable) m.dismiss = leave; // so Escape reaches it from anywhere
     return leave;
   }
@@ -1224,7 +1517,10 @@
    * name in sync.me is what "already set up" means.
    */
   function askWhoIsReviewing() {
-    const m = el("div", "modal", `<form class="box">
+    const m = el(
+      "div",
+      "modal",
+      `<form class="box">
       <h2>Who is reviewing?</h2>
       <p class="lede">Your name goes on every note, so the team knows who raised it.</p>
       <div class="preview"><span class="av" id="avPreview">${BMQAvatar.avatarSvg("")}</span><span id="avName">Your avatar</span></div>
@@ -1232,7 +1528,8 @@
       <input type="text" id="who" placeholder="Your name" autocomplete="name" maxlength="80">
       <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
       <p class="fine">Notes stay in this browser until you make a report.</p>
-    </form>`);
+    </form>`,
+    );
     m.dataset.kind = "first-run"; // the one card that has to be answered
     root.appendChild(m);
 
@@ -1255,7 +1552,10 @@
       if (!name) return;
       start.disabled = true;
       const r = await send({ type: "set-reviewer", name });
-      if (!r?.ok) { start.disabled = false; return; }
+      if (!r?.ok) {
+        start.disabled = false;
+        return;
+      }
       me = r.me;
       m.remove();
       render();
@@ -1299,7 +1599,10 @@
   const savePrefs = async (patch) => {
     const r = await send({ type: "prefs-set", patch }).catch((err) => ({ ok: false, error: err.message }));
     // A setting that silently does not stick is worse than one that refuses.
-    if (!r?.ok) { warn(`That setting did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`); return prefs; }
+    if (!r?.ok) {
+      warn(`That setting did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`);
+      return prefs;
+    }
     prefs = r.prefs;
     return r;
   };
@@ -1347,9 +1650,15 @@
       .map(([k, theirs]) => {
         const origin = k.slice("notes:".length);
         let site = origin;
-        try { site = new URL(origin).host; } catch { /* a key from a stranger build */ }
+        try {
+          site = new URL(origin).host;
+        } catch {
+          /* a key from a stranger build */
+        }
         return {
-          origin, site, notes: theirs.length,
+          origin,
+          site,
+          notes: theirs.length,
           sent: theirs.filter((n) => n.sent).length,
           versions: [...new Set(theirs.map((n) => n.version).filter(Boolean))],
           last: Math.max(...theirs.map(touchedAt)),
@@ -1368,31 +1677,42 @@
     if (already?.dataset.kind === "first-run") return;
     already?.remove();
     const rows = await reviewsSeen();
-    const m = el("div", "modal", `<div class="box wide">
+    const m = el(
+      "div",
+      "modal",
+      `<div class="box wide">
       <button class="x" data-act="close" aria-label="Close">✕</button>
       <h2>Everything reviewed here</h2>
       <p class="lede">${rows.length ? `${rows.length} prototype${rows.length === 1 ? "" : "s"}, most recently worked on first.` : "Nothing yet. Notes you write show up here, per prototype."}</p>
-      <div class="reviews">${rows.map((r) => `<div class="rev${r.origin === location.origin ? " here" : ""}">
+      <div class="reviews">${rows
+        .map(
+          (r) => `<div class="rev${r.origin === location.origin ? " here" : ""}">
         <div class="grow">
           <div class="rev-t">${esc(r.site)}${r.origin === location.origin ? `<span class="pill">This one</span>` : ""}</div>
           <div class="rev-m">${r.notes} note${r.notes === 1 ? "" : "s"}${r.sent ? ` · ${r.sent} sent` : ""} · ${esc(when(r.last))}</div>
           ${r.versions.length ? `<div class="rev-m">${r.versions.map((v) => `<span class="pill">${esc(v)}</span>`).join("")}</div>` : ""}
         </div>
         ${r.origin === location.origin ? "" : `<button class="btn-t" type="button" data-open="${esc(safeUrl(r.href) || "")}">Open</button>`}
-      </div>`).join("")}</div>
+      </div>`,
+        )
+        .join("")}</div>
       <p class="fine">All of it is in this browser and nowhere else. Settings → This browser removes it.</p>
-    </div>`);
+    </div>`,
+    );
     root.appendChild(m);
     const shut = asDialog(m, () => m.remove());
     $('[data-act="close"]', m).onclick = shut;
-    $$("[data-open]", m).forEach((b) => b.onclick = () => {
-      const url = b.dataset.open;
-      if (!url) return;
-      // Never over unsaved work, and never without saying what happened.
-      if (card?.dirty?.()) return nudge(card);
-      toast(`Opening ${new URL(url).host}…`);
-      location.href = url;
-    });
+    $$("[data-open]", m).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const url = b.dataset.open;
+          if (!url) return;
+          // Never over unsaved work, and never without saying what happened.
+          if (card?.dirty?.()) return nudge(card);
+          toast(`Opening ${new URL(url).host}…`);
+          location.href = url;
+        }),
+    );
   }
 
   function openSettings() {
@@ -1404,7 +1724,10 @@
     const w = prefs.writing;
     const rp = prefs.reports;
 
-    const m = el("div", "modal", `<div class="box wide">
+    const m = el(
+      "div",
+      "modal",
+      `<div class="box wide">
       <button class="x" data-act="close" aria-label="Close">✕</button>
       <h2>Settings</h2>
 
@@ -1480,7 +1803,8 @@
         <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
         <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>
       </section>
-    </div>`);
+    </div>`,
+    );
     root.appendChild(m);
     const shut = asDialog(m, () => m.remove());
     $('[data-act="close"]', m).onclick = shut;
@@ -1488,13 +1812,18 @@
     // ---- profile ----
     const name = $("#setName", m);
     const fail = $("#profileErr", m);
-    name.addEventListener("input", () => { if (!me?.avatar) $("#setAv", m).innerHTML = BMQAvatar.avatarSvg(name.value.trim()); });
+    name.addEventListener("input", () => {
+      if (!me?.avatar) $("#setAv", m).innerHTML = BMQAvatar.avatarSvg(name.value.trim());
+    });
     name.addEventListener("change", async () => {
       const value = name.value.trim();
       if (!value || value === me?.name) return;
       const r = await send({ type: "set-reviewer", name: value }).catch((err) => ({ ok: false, error: err.message }));
-      if (r?.ok) { me = r.me; render(); }
-      else fail.textContent = `That name did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`;
+      if (r?.ok) {
+        me = r.me;
+        render();
+      } else
+        fail.textContent = `That name did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`;
     });
 
     $('[data-act="pick"]', m).onclick = () => $("#setFile", m).click();
@@ -1515,7 +1844,12 @@
     });
     $('[data-act="drop-avatar"]', m)?.addEventListener("click", async () => {
       const r = await send({ type: "avatar-set", dataUrl: null });
-      if (r?.ok) { me = r.me; m.remove(); render(); openSettings(); }
+      if (r?.ok) {
+        me = r.me;
+        m.remove();
+        render();
+        openSettings();
+      }
     });
 
     // ---- writing help ----
@@ -1561,36 +1895,48 @@
 
     // ---- this browser ----
     const forget = $('[data-act="forget"]', m);
-    forget.onclick = () => askFirst(forget.closest(".sec"), {
-      question: "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.",
-      yes: "Remove everything",
-      onYes: async (row) => {
-        const r = await send({ type: "forget-everything" });
-        if (!r?.ok) { row.innerHTML = `<span class="grow">Nothing was removed${r?.error ? `: ${esc(r.error)}` : ", and Chrome did not say why"}. Everything is still here — try again.</span>`; return; }
-        // Nothing is left to show, so the overlay goes with it.
-        $(".box", m).innerHTML = `<h2>All gone</h2>
+    forget.onclick = () =>
+      askFirst(forget.closest(".sec"), {
+        question:
+          "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.",
+        yes: "Remove everything",
+        onYes: async (row) => {
+          const r = await send({ type: "forget-everything" });
+          if (!r?.ok) {
+            row.innerHTML = `<span class="grow">Nothing was removed${r?.error ? `: ${esc(r.error)}` : ", and Chrome did not say why"}. Everything is still here — try again.</span>`;
+            return;
+          }
+          // Nothing is left to show, so the overlay goes with it.
+          $(".box", m).innerHTML = `<h2>All gone</h2>
           <p class="lede">BMQ has forgotten everything on this machine. Press the toolbar icon to start again.</p>
           <button class="btn-p" type="button" data-act="done">Close</button>`;
-        $('[data-act="done"]', m).onclick = () => unmount();
-      },
-    });
+          $('[data-act="done"]', m).onclick = () => unmount();
+        },
+      });
 
     // ---- voice ----
 
     // ---- destinations ----
-    $("#destWhere", m).textContent = linked ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}` : "Reports only. Nothing is connected.";
-    $('[data-act="connect"]', m).onclick = () => { m.remove(); openConnect(); };
+    $("#destWhere", m).textContent = linked
+      ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}`
+      : "Reports only. Nothing is connected.";
+    $('[data-act="connect"]', m).onclick = () => {
+      m.remove();
+      openConnect();
+    };
     const drop = $('[data-act="disconnect"]', m);
-    drop?.addEventListener("click", () => askFirst(drop.closest(".sec"), {
-      question: `Disconnect ${dest.name}? Notes already sent stay where they are.`,
-      yes: "Disconnect",
-      onYes: async () => {
-        await send({ type: "disconnect" });
-        m.remove();
-        await refreshSettings();
-        openSettings();
-      },
-    }));
+    drop?.addEventListener("click", () =>
+      askFirst(drop.closest(".sec"), {
+        question: `Disconnect ${dest.name}? Notes already sent stay where they are.`,
+        yes: "Disconnect",
+        onYes: async () => {
+          await send({ type: "disconnect" });
+          m.remove();
+          await refreshSettings();
+          openSettings();
+        },
+      }),
+    );
     $("#setShortcut", m)?.addEventListener("change", async (e) => {
       $("#setKeysBox", m).classList.toggle("hide", e.target.value !== "custom");
       await savePrefs({ speech: { shortcut: e.target.value } });
@@ -1606,11 +1952,19 @@
     // ---- reports ----
     const paintLabels = () => {
       const box = $("#setLabels", m);
-      box.innerHTML = labels().map((l) => `<span class="chip set">${esc(l)}<button type="button" data-drop="${esc(l)}" aria-label="Remove ${esc(l)}">✕</button></span>`).join("");
-      $$("[data-drop]", box).forEach((b) => b.onclick = async () => {
-        await savePrefs({ reports: { labels: labels().filter((l) => l !== b.dataset.drop) } });
-        paintLabels();
-      });
+      box.innerHTML = labels()
+        .map(
+          (l) =>
+            `<span class="chip set">${esc(l)}<button type="button" data-drop="${esc(l)}" aria-label="Remove ${esc(l)}">✕</button></span>`,
+        )
+        .join("");
+      $$("[data-drop]", box).forEach(
+        (b) =>
+          (b.onclick = async () => {
+            await savePrefs({ reports: { labels: labels().filter((l) => l !== b.dataset.drop) } });
+            paintLabels();
+          }),
+      );
     };
     paintLabels();
     const addLabel = async () => {
@@ -1622,7 +1976,12 @@
       paintLabels();
     };
     $('[data-act="add-label"]', m).onclick = addLabel;
-    $("#newLabel", m).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addLabel(); } });
+    $("#newLabel", m).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addLabel();
+      }
+    });
 
     $("#setCrop", m).addEventListener("change", (e) => savePrefs({ reports: { crop: e.target.value } }));
     $("#setPage", m).addEventListener("change", (e) => savePrefs({ reports: { pageSize: e.target.value } }));
@@ -1639,9 +1998,16 @@
     const already = $(".modal");
     if (already?.dataset.kind === "first-run") return;
     already?.remove();
-    const m = el("div", "modal", `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button><div id="cBody"></div></div>`);
+    const m = el(
+      "div",
+      "modal",
+      `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button><div id="cBody"></div></div>`,
+    );
     root.appendChild(m);
-    const close = () => { m.remove(); refreshSettings().then(openSettings); };
+    const close = () => {
+      m.remove();
+      refreshSettings().then(openSettings);
+    };
     asDialog(m, close);
     $('[data-act="close"]', m).onclick = close;
 
@@ -1659,9 +2025,19 @@
     function paintPick() {
       body.innerHTML = `<h2>Where should notes go?</h2>
         <p class="lede">Connect your own account. Notes arrive under your name, in a place you choose.</p>
-        <div class="dests">${state.catalog.map((d) => `<button class="dest" type="button" data-kind="${esc(d.id)}"${d.ready ? "" : " disabled"}>
-          <span class="nm">${esc(d.name)}</span>${d.ready ? "" : `<span class="soon">Coming soon</span>`}</button>`).join("")}</div>`;
-      $$("[data-kind]", body).forEach((b) => b.onclick = async () => { await send({ type: "choose", kind: b.dataset.kind }); paint(); });
+        <div class="dests">${state.catalog
+          .map(
+            (d) => `<button class="dest" type="button" data-kind="${esc(d.id)}"${d.ready ? "" : " disabled"}>
+          <span class="nm">${esc(d.name)}</span>${d.ready ? "" : `<span class="soon">Coming soon</span>`}</button>`,
+          )
+          .join("")}</div>`;
+      $$("[data-kind]", body).forEach(
+        (b) =>
+          (b.onclick = async () => {
+            await send({ type: "choose", kind: b.dataset.kind });
+            paint();
+          }),
+      );
     }
 
     // 2. connect to it
@@ -1674,31 +2050,50 @@
         ${pat && oauth ? `<button class="link" type="button" data-act="showPat">${esc(pat.link || "Use a token instead")}</button>` : ""}
         <div id="patBox" class="${pat && !oauth ? "" : "hide"}">
           ${pat?.note ? `<p class="fine">${esc(pat.note)}</p>` : ""}
-          ${pat ? `<label for="cToken">${esc(pat.field)}</label>
+          ${
+            pat
+              ? `<label for="cToken">${esc(pat.field)}</label>
           <input type="password" id="cToken" autocomplete="off" placeholder="${esc(pat.placeholder || "")}">
           <button class="btn-t" type="button" data-act="pat" style="width:100%;margin-top:12px">${esc(pat.label)}</button>
-          <p class="fine">${esc(pat.help || "")}</p>` : ""}
+          <p class="fine">${esc(pat.help || "")}</p>`
+              : ""
+          }
         </div>
         <p class="fine" id="cNote"></p>
         <button class="link" type="button" data-act="back">← Choose another tool</button>`;
 
       const note = $("#cNote", body);
-      $('[data-act="showPat"]', body)?.addEventListener("click", (e) => { $("#patBox", body).classList.remove("hide"); e.target.remove(); });
-      $('[data-act="back"]', body).onclick = async () => { await send({ type: "disconnect" }); paint(); };
+      $('[data-act="showPat"]', body)?.addEventListener("click", (e) => {
+        $("#patBox", body).classList.remove("hide");
+        e.target.remove();
+      });
+      $('[data-act="back"]', body).onclick = async () => {
+        await send({ type: "disconnect" });
+        paint();
+      };
 
       const attempt = async (button, label, message) => {
         const was = button.textContent;
-        button.disabled = true; button.textContent = label; note.className = "fine"; note.textContent = "";
+        button.disabled = true;
+        button.textContent = label;
+        note.className = "fine";
+        note.textContent = "";
         const r = await send(message);
-        button.disabled = false; button.textContent = was;
+        button.disabled = false;
+        button.textContent = was;
         if (r?.ok) return paint();
         note.className = "fine warn";
         // The step stays put; only the explanation changes.
-        note.textContent = r.code === "cancelled" ? "No problem, connect whenever you're ready."
-          : r.code === "app_approval" ? `Your admin needs to approve BMQ first. ${state.name} has sent them the request.`
-          : r.error;
+        note.textContent =
+          r.code === "cancelled"
+            ? "No problem, connect whenever you're ready."
+            : r.code === "app_approval"
+              ? `Your admin needs to approve BMQ first. ${state.name} has sent them the request.`
+              : r.error;
       };
-      $('[data-act="oauth"]', body)?.addEventListener("click", (e) => attempt(e.target, "Waiting…", { type: "connect", method: "oauth" }));
+      $('[data-act="oauth"]', body)?.addEventListener("click", (e) =>
+        attempt(e.target, "Waiting…", { type: "connect", method: "oauth" }),
+      );
       $('[data-act="pat"]', body)?.addEventListener("click", (e) => {
         const token = $("#cToken", body).value.trim();
         if (!token) return $("#cToken", body).focus();
@@ -1721,14 +2116,18 @@
 
       const r = await send({ type: "containers" });
       const list = $("#cList", body);
-      if (!r?.ok) { list.innerHTML = `<p class="fine warn">${esc(r.error)}</p>`; return; }
+      if (!r?.ok) {
+        list.innerHTML = `<p class="fine warn">${esc(r.error)}</p>`;
+        return;
+      }
 
       let chosen = state.container || null;
       const paintOut = () => {
         const out = $("#cOut", body);
         out.classList.toggle("hide", !chosen);
         done.disabled = !chosen;
-        if (chosen) out.innerHTML = `Notes will appear as ${esc(state.words?.item || "note")}s under <b>“Prototype review: ${esc(SITE)}”</b> in <b>${esc(chosen.name)}</b>.`;
+        if (chosen)
+          out.innerHTML = `Notes will appear as ${esc(state.words?.item || "note")}s under <b>“Prototype review: ${esc(SITE)}”</b> in <b>${esc(chosen.name)}</b>.`;
       };
 
       const paintList = () => {
@@ -1741,14 +2140,22 @@
           return;
         }
         list.innerHTML = shown.length
-          ? shown.map((c) => `<button class="opt" type="button" data-id="${esc(c.id)}" aria-pressed="${chosen?.id === c.id}">${esc(c.name)}</button>`).join("")
+          ? shown
+              .map(
+                (c) =>
+                  `<button class="opt" type="button" data-id="${esc(c.id)}" aria-pressed="${chosen?.id === c.id}">${esc(c.name)}</button>`,
+              )
+              .join("")
           : `<p class="fine">Nothing matches “${esc(q)}”.</p>`;
-        $$("[data-id]", list).forEach((b) => b.onclick = async () => {
-          chosen = r.containers.find((c) => c.id === b.dataset.id) || null;
-          await send({ type: "pick-container", container: chosen });
-          paintList();
-          paintOut();
-        });
+        $$("[data-id]", list).forEach(
+          (b) =>
+            (b.onclick = async () => {
+              chosen = r.containers.find((c) => c.id === b.dataset.id) || null;
+              await send({ type: "pick-container", container: chosen });
+              paintList();
+              paintOut();
+            }),
+        );
       };
       $("#cSearch", body).addEventListener("input", paintList);
       paintList();
@@ -1810,7 +2217,9 @@
 
   function toggleMode() {
     if (card?.dirty?.()) return nudge(card);
-    review = !review; ui.hover.hidden = true; closeCard();
+    review = !review;
+    ui.hover.hidden = true;
+    closeCard();
     // Browse has no hover to pick with, so a note waiting to be pointed at
     // something would wait for a click that can never come.
     if (!review) stopRepoint(true);
@@ -1832,12 +2241,21 @@
     panelOpen = next;
     ui.panel = null;
     if (old) {
-      if (next) old.remove(); // a repaint, not an opening: no animation
-      else { old.classList.add("leaving"); setTimeout(() => old.remove(), 240); }
+      if (next)
+        old.remove(); // a repaint, not an opening: no animation
+      else {
+        old.classList.add("leaving");
+        setTimeout(() => old.remove(), 240);
+      }
     }
     // A note added at the same moment repaints the panel immediately, which
     // would throw the entrance away: the flag outlives the repaint.
-    if (opening) { entering = true; setTimeout(() => { entering = false; }, 300); }
+    if (opening) {
+      entering = true;
+      setTimeout(() => {
+        entering = false;
+      }, 300);
+    }
     if (panelOpen) renderPanel();
     paintBar(); // the bar moves over to make room for it
   }
@@ -1849,7 +2267,10 @@
     // Whatever is on top answers first. A dialog handles its own Escape while
     // the focus is inside it; when it is not — the focus can be anywhere after
     // a click — this closes it rather than reaching past it to the wall.
-    if (light) { e.stopPropagation(); return closeLightbox(); }
+    if (light) {
+      e.stopPropagation();
+      return closeLightbox();
+    }
     const modal = $(".modal");
     if (modal) {
       if (root.activeElement && modal.contains(root.activeElement)) return;
@@ -1858,13 +2279,18 @@
       return;
     }
     // A recording in progress is the thing Escape ends, not the card holding it.
-    if (card?.stopVoice?.()) { e.stopPropagation(); return; }
+    if (card?.stopVoice?.()) {
+      e.stopPropagation();
+      return;
+    }
     // Escape belongs to the search box while the reviewer is in it: they are
     // looking at the list, and what is in the way is what they typed.
     const box = ui.panel && $("#q", ui.panel);
     if (box && root.activeElement === box && query) {
-      e.stopPropagation(); e.preventDefault();
-      query = ""; renderPanel();
+      e.stopPropagation();
+      e.preventDefault();
+      query = "";
+      renderPanel();
       $("#q", ui.panel)?.focus({ preventScroll: true });
       return;
     }
@@ -1872,11 +2298,25 @@
       e.stopPropagation();
       return;
     }
-    if (picks) { e.stopPropagation(); return closePicks(); }
-    if (wall) { e.stopPropagation(); setViewport("desktop"); return; }
-    if (card && closeNoteMenu(card)) { e.stopPropagation(); return; }
+    if (picks) {
+      e.stopPropagation();
+      return closePicks();
+    }
+    if (wall) {
+      e.stopPropagation();
+      setViewport("desktop");
+      return;
+    }
+    if (card && closeNoteMenu(card)) {
+      e.stopPropagation();
+      return;
+    }
     // A composer decides for itself what Escape means; a detail card just closes.
-    if (card?.leave) { e.stopPropagation(); card.leave(); return; }
+    if (card?.leave) {
+      e.stopPropagation();
+      card.leave();
+      return;
+    }
     closeCard();
   }
 
@@ -1897,8 +2337,36 @@
     if (n.tagName === "IFRAME") return "Embedded page";
     const tag = n.tagName.toLowerCase();
     const txt = (n.innerText || n.alt || "").trim().replace(/\s+/g, " ");
-    const name = { h1: "Heading", h2: "Heading", h3: "Heading", h4: "Heading", p: "Paragraph", button: "Button", a: "Link", img: "Image", svg: "Icon", nav: "Nav", header: "Header", footer: "Footer", article: "Card", section: "Section", ul: "List", li: "List item", input: "Input", select: "Select", textarea: "Text area", label: "Label", span: "Text", div: "Section", form: "Form", table: "Table" }[tag] || tag;
-    return txt && txt.length < 32 && !/^(div|section|article|nav|ul|footer|header|form|table)$/.test(tag) ? `${name} “${txt}”` : name;
+    const name =
+      {
+        h1: "Heading",
+        h2: "Heading",
+        h3: "Heading",
+        h4: "Heading",
+        p: "Paragraph",
+        button: "Button",
+        a: "Link",
+        img: "Image",
+        svg: "Icon",
+        nav: "Nav",
+        header: "Header",
+        footer: "Footer",
+        article: "Card",
+        section: "Section",
+        ul: "List",
+        li: "List item",
+        input: "Input",
+        select: "Select",
+        textarea: "Text area",
+        label: "Label",
+        span: "Text",
+        div: "Section",
+        form: "Form",
+        table: "Table",
+      }[tag] || tag;
+    return txt && txt.length < 32 && !/^(div|section|article|nav|ul|footer|header|form|table)$/.test(tag)
+      ? `${name} “${txt}”`
+      : name;
   };
   // Anchoring is anchor.js, loaded before this file.
   const { textOf, selectorFor, clicked, nodeFor, findByText, ANCHOR_WHY } = BMQAnchor;
@@ -1908,7 +2376,13 @@
     // style write and a recalculation on every single mouse move.
     let n = document.elementFromPoint(x, y);
     if (!n || inHost(n) || n === document.documentElement || n === document.body) return null;
-    while (n.parentElement && n.parentElement !== document.body && /^(span|small|i|b|strong|em|svg|path|li)$/i.test(n.tagName) && !/^(div|section|article)$/i.test(n.parentElement.tagName)) n = n.parentElement;
+    while (
+      n.parentElement &&
+      n.parentElement !== document.body &&
+      /^(span|small|i|b|strong|em|svg|path|li)$/i.test(n.tagName) &&
+      !/^(div|section|article)$/i.test(n.parentElement.tagName)
+    )
+      n = n.parentElement;
     return n;
   }
   /**
@@ -1923,10 +2397,16 @@
    * frames. On a three-thousand-node page this was three layout reads and a
    * style write per mouse move, and a mouse move is not rare.
    */
-  let pointer = null, framed = 0, lastNode = null, lastAt = "";
+  let pointer = null,
+    framed = 0,
+    lastNode = null,
+    lastAt = "";
   function onMove(e) {
     if (orphaned()) return;
-    if (!root || !review || card || inHost(e.target)) { if (ui.hover) ui.hover.hidden = true; return; }
+    if (!root || !review || card || inHost(e.target)) {
+      if (ui.hover) ui.hover.hidden = true;
+      return;
+    }
     pointer = { x: e.clientX, y: e.clientY };
     if (!framed) framed = requestAnimationFrame(paintHover);
   }
@@ -1942,15 +2422,18 @@
     const r = n.getBoundingClientRect();
     const at = `${n === lastNode}|${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
     if (!ui.hover.hidden && at === lastAt) return; // nothing has moved
-    lastNode = n; lastAt = at;
+    lastNode = n;
+    lastAt = at;
     // Put it where it goes *before* showing it. A highlight coming back after
     // being away must not fly in from the last thing it was on, and moving it
     // while it is not being rendered is what makes that free — it used to need
     // a class that turned the transition off and a frame later to turn it back
     // on, which is a frame where the class could be read as the answer.
     const wasHidden = ui.hover.hidden;
-    ui.hover.style.left = r.left + scrollX - 2 + "px"; ui.hover.style.top = r.top + scrollY - 2 + "px";
-    ui.hover.style.width = r.width + 4 + "px"; ui.hover.style.height = r.height + 4 + "px";
+    ui.hover.style.left = r.left + scrollX - 2 + "px";
+    ui.hover.style.top = r.top + scrollY - 2 + "px";
+    ui.hover.style.width = r.width + 4 + "px";
+    ui.hover.style.height = r.height + 4 + "px";
     if (wasHidden) ui.hover.hidden = false;
     ui.hover.classList.toggle("low", r.top < 30);
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
@@ -1973,7 +2456,8 @@
    * is under the pointer. Nothing can be done twice: the second click is only
    * ever made when the first demonstrably did not land.
    */
-  let clickSeq = 0, clickLanded = 0;
+  let clickSeq = 0,
+    clickLanded = 0;
   function relayClick(e, consumed) {
     // A click BMQ has already acted on in the capture phase — the one that
     // closes the device dropdown, say — is not a click that went missing. It
@@ -1996,8 +2480,12 @@
       // Uncomposed, its path is the overlay's own tree and nothing else, which
       // is the only place it has any business being.
       const again = new MouseEvent("click", {
-        bubbles: true, composed: false, cancelable: true,
-        clientX: e.clientX, clientY: e.clientY, button: e.button,
+        bubbles: true,
+        composed: false,
+        cancelable: true,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        button: e.button,
       });
       again.bmqRelayed = true;
       // A synthetic click carries out no default action, so a field it landed
@@ -2021,21 +2509,36 @@
     // Past that guard the click was on the page, which is outside the panel's
     // menu wherever the menu happens to be floating.
     closePanelMenu();
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
     // A written composer keeps the click: closing it here is how a note that
     // took a minute to write used to vanish.
     if (card?.dirty?.()) return nudge(card);
     if (card) closeCard();
     if (!me) return askWhoIsReviewing();
-    const n = pick(e.clientX, e.clientY); if (!n) return;
+    const n = pick(e.clientX, e.clientY);
+    if (!n) return;
     const r = n.getBoundingClientRect();
     if (repoint) return void pointHere(n, e, r);
     // Describing what was clicked must never cost the reviewer the click: a
     // page can put an element anywhere, including outside the body.
-    let element = "Section", selector = "", tag = "", anchorText = "";
-    try { element = describe(n); selector = selectorFor(n); tag = n.tagName.toLowerCase(); anchorText = textOf(n); } catch { /* keep the fallbacks */ }
+    let element = "Section",
+      selector = "",
+      tag = "",
+      anchorText = "";
+    try {
+      element = describe(n);
+      selector = selectorFor(n);
+      tag = n.tagName.toLowerCase();
+      anchorText = textOf(n);
+    } catch {
+      /* keep the fallbacks */
+    }
     openComposer({
-      element, selector, tag, anchorText,
+      element,
+      selector,
+      tag,
+      anchorText,
       // A content script only runs in the top frame, so nothing inside an
       // embedded page can be hovered, clicked or photographed from here.
       embedded: n.tagName === "IFRAME" ? n.src || "" : null,
@@ -2047,17 +2550,26 @@
       ensureVisible: () => {
         const keep = { x: scrollX, y: scrollY };
         const b = n.getBoundingClientRect();
-        if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth) n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth)
+          n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
         return () => scrollTo(keep.x, keep.y);
       },
-      rel_x: (e.clientX - r.left) / (r.width || 1), rel_y: (e.clientY - r.top) / (r.height || 1),
-      abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
+      rel_x: (e.clientX - r.left) / (r.width || 1),
+      rel_y: (e.clientY - r.top) / (r.height || 1),
+      abs_x: e.clientX + scrollX,
+      abs_y: e.clientY + scrollY,
+      client: { x: e.clientX, y: e.clientY },
       // The box it had, so a reload can tell this copy from the other four.
-      abs_w: r.width, abs_h: r.height,
+      abs_w: r.width,
+      abs_h: r.height,
       // Where this was written. A prototype can route away mid-sentence.
-      page_url: location.href, page_title: document.title,
+      page_url: location.href,
+      page_title: document.title,
       rect: { x: r.left, y: r.top, w: r.width, h: r.height },
-      meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: viewportLabel() },
+      meta: {
+        browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser",
+        viewport: viewportLabel(),
+      },
     });
   }
 
@@ -2082,7 +2594,11 @@
         return d && labelOf(d) === it.device;
       });
       let doc = null;
-      try { doc = $("iframe", figure)?.contentDocument; } catch { doc = null; }
+      try {
+        doc = $("iframe", figure)?.contentDocument;
+      } catch {
+        doc = null;
+      }
       if (doc) {
         if (nodeFor(it, doc).node) return { x: it.abs_x, y: it.abs_y, exact: true, how: "selector" };
         return { x: it.abs_x, y: it.abs_y, exact: false, how: findByText(it, doc) ? "text" : "where" };
@@ -2093,7 +2609,12 @@
     // goes back to the coordinates it was written at, and says it is a guess.
     const at = (el2, how) => {
       const r = el2.getBoundingClientRect();
-      return { x: r.left + scrollX + r.width * it.rel_x, y: r.top + scrollY + r.height * it.rel_y, exact: how === "selector", how };
+      return {
+        x: r.left + scrollX + r.width * it.rel_x,
+        y: r.top + scrollY + r.height * it.rel_y,
+        exact: how === "selector",
+        how,
+      };
     };
     if (node && sure) return at(node, "selector");
     // The selector found nothing, so the words are what is left to go on. A
@@ -2109,20 +2630,26 @@
   // ---------- cards ----------
   function place(c, x, y, { fixed = false } = {}) {
     clearBubble(); // a hint has nothing to say once a card is open over it
-    root.appendChild(c); card = c;
+    root.appendChild(c);
+    card = c;
     if (fixed) {
       // Over a device frame: the point is on screen, not in the page.
       c.classList.add("fixed");
-      const w = 340, h = c.offsetHeight || 320;
+      const w = 340,
+        h = c.offsetHeight || 320;
       c.style.left = Math.max(12, Math.min(innerWidth - w - 12, x + 18)) + "px";
       c.style.top = Math.max(12, Math.min(innerHeight - h - 12, y + 18)) + "px";
       return;
     }
-    const w = 340, h = c.offsetHeight || 320, right = panelWidth();
-    let left = x + 18, top = y + 18;
+    const w = 340,
+      h = c.offsetHeight || 320,
+      right = panelWidth();
+    let left = x + 18,
+      top = y + 18;
     if (left - scrollX + w > innerWidth - right - 12) left = x - w - 18;
     if (top - scrollY + h > innerHeight - 12) top = Math.max(y - h - 18, scrollY + 8);
-    c.style.left = Math.max(scrollX + 8, left) + "px"; c.style.top = top + "px";
+    c.style.left = Math.max(scrollX + 8, left) + "px";
+    c.style.top = top + "px";
   }
   // `which` closes one specific card. Without it, whatever is open closes.
   // A composer that is still capturing its screenshot must only ever close
@@ -2141,7 +2668,10 @@
     if (!pictures.length) return;
     closeLightbox();
     let at = Math.max(0, start);
-    const box = el("div", "lightbox", `
+    const box = el(
+      "div",
+      "lightbox",
+      `
       <div class="lb-top">
         <span class="lb-cap"></span>
         <div class="lb-tools">
@@ -2151,21 +2681,29 @@
           <button class="lb-b lb-x" type="button" data-act="close" aria-label="Close">${`<i class="glyph" style="--glyph:url(${iconUrl("close")})"></i>`}</button>
         </div>
       </div>
-      <div class="lb-stage"><img alt=""></div>`);
+      <div class="lb-stage"><img alt=""></div>`,
+    );
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-label", title || "Screenshot");
 
-    const img = $("img", box), stage = $(".lb-stage", box), cap = $(".lb-cap", box);
+    const img = $("img", box),
+      stage = $(".lb-stage", box),
+      cap = $(".lb-cap", box);
     const many = pictures.length > 1;
-    $$('[data-act="prev"],[data-act="next"]', box).forEach((b) => { b.hidden = !many; });
+    $$('[data-act="prev"],[data-act="next"]', box).forEach((b) => {
+      b.hidden = !many;
+    });
 
     const show = () => {
       const p = pictures[at];
       img.src = p.src;
       cap.textContent = [title, many ? p.cap : "", p.at ? when(p.at) : ""].filter(Boolean).join(" · ");
     };
-    const step = (n) => { at = (at + n + pictures.length) % pictures.length; show(); };
+    const step = (n) => {
+      at = (at + n + pictures.length) % pictures.length;
+      show();
+    };
     show();
 
     const zoom = $('[data-act="zoom"]', box);
@@ -2175,12 +2713,17 @@
       zoom.textContent = on ? "Fit" : "Actual size";
     };
     zoom.onclick = () => setZoom(!stage.classList.contains("actual"));
-    img.onclick = (e) => { e.stopPropagation(); setZoom(!stage.classList.contains("actual")); };
+    img.onclick = (e) => {
+      e.stopPropagation();
+      setZoom(!stage.classList.contains("actual"));
+    };
     $('[data-act="close"]', box).onclick = closeLightbox;
     $('[data-act="prev"]', box).onclick = () => step(-1);
     $('[data-act="next"]', box).onclick = () => step(1);
     // Anywhere off the picture closes it, the way a lightbox always has.
-    box.onclick = (e) => { if (!e.target.closest(".lb-tools")) closeLightbox(); };
+    box.onclick = (e) => {
+      if (!e.target.closest(".lb-tools")) closeLightbox();
+    };
     box.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Escape") closeLightbox();
@@ -2201,11 +2744,18 @@
   function closeCard(which) {
     // Guarded because these are wired to click handlers: a stray event object
     // must close whatever is open, not be treated as the card to remove.
-    if (which instanceof Element && which !== card) { which.stopVoice?.(); which.remove(); which.marker?.remove(); return; }
+    if (which instanceof Element && which !== card) {
+      which.stopVoice?.();
+      which.remove();
+      which.marker?.remove();
+      return;
+    }
     card?.stopVoice?.();
     closeLightbox();
-    card?.remove(); card = null;
-    ghost?.remove(); ghost = null;
+    card?.remove();
+    card = null;
+    ghost?.remove();
+    ghost = null;
     resumeTour();
   }
 
@@ -2225,10 +2775,15 @@
    */
   function askFirst(where, { question, yes, no = "Cancel", before = null, onYes }) {
     if ($(".discard", where)) return null;
-    const row = el("div", "discard", `<span class="grow">${esc(question)}</span>
+    const row = el(
+      "div",
+      "discard",
+      `<span class="grow">${esc(question)}</span>
       <div class="row2"><button class="btn-t del" type="button" data-act="drop">${esc(yes)}</button>
-        <button class="btn-t" type="button" data-act="stay">${esc(no)}</button></div>`);
-    if (before) before.before(row); else where.append(row);
+        <button class="btn-t" type="button" data-act="stay">${esc(no)}</button></div>`,
+    );
+    if (before) before.before(row);
+    else where.append(row);
     $('[data-act="stay"]', row).onclick = () => row.remove();
     $('[data-act="drop"]', row).onclick = () => onYes(row);
     return row;
@@ -2249,7 +2804,11 @@
     field.value = field.value.slice(0, at) + text + field.value.slice(to);
     const end = at + text.length;
     field.focus({ preventScroll: true });
-    try { field.setSelectionRange(end, end); } catch { /* a field can refuse a range */ }
+    try {
+      field.setSelectionRange(end, end);
+    } catch {
+      /* a field can refuse a range */
+    }
     field.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
@@ -2285,37 +2844,68 @@
       // A line written before is not a thing that is on or off: it is put in
       // and then it is the reviewer's to edit, so its rows are plain buttons.
       if (kind === "again") {
-        const menu = el("div", "note-menu wide", snippets().map((line) => `<button type="button" class="opt line" data-line="${esc(line)}"><span>${esc(line)}</span></button>`).join(""));
+        const menu = el(
+          "div",
+          "note-menu wide",
+          snippets()
+            .map(
+              (line) =>
+                `<button type="button" class="opt line" data-line="${esc(line)}"><span>${esc(line)}</span></button>`,
+            )
+            .join(""),
+        );
         menu.dataset.kind = kind;
         c.appendChild(menu);
         anchor.setAttribute("aria-expanded", "true");
-        $$("[data-line]", menu).forEach((b) => b.onclick = () => {
-          putIn($("#t", c), b.dataset.line);
-          closeNoteMenu(c);
-        });
+        $$("[data-line]", menu).forEach(
+          (b) =>
+            (b.onclick = () => {
+              putIn($("#t", c), b.dataset.line);
+              closeNoteMenu(c);
+            }),
+        );
         return;
       }
-      const rows = kind === "labels"
-        ? labels().map((l) => ({ value: l, name: l, on: c.picked.labels.includes(l) }))
-        : PRIORITIES.map((p) => ({ value: p.id, name: p.name, on: c.picked.priority === p.id }));
-      const menu = el("div", "note-menu", rows.map((r) => `<button type="button" class="opt" ${kind === "labels" ? "data-l" : "data-p"}="${esc(r.value)}" role="checkbox" aria-checked="${r.on}">
-        <span class="box" aria-hidden="true">✓</span><span>${esc(r.name)}</span></button>`).join(""));
+      const rows =
+        kind === "labels"
+          ? labels().map((l) => ({ value: l, name: l, on: c.picked.labels.includes(l) }))
+          : PRIORITIES.map((p) => ({ value: p.id, name: p.name, on: c.picked.priority === p.id }));
+      const menu = el(
+        "div",
+        "note-menu",
+        rows
+          .map(
+            (
+              r,
+            ) => `<button type="button" class="opt" ${kind === "labels" ? "data-l" : "data-p"}="${esc(r.value)}" role="checkbox" aria-checked="${r.on}">
+        <span class="box" aria-hidden="true">✓</span><span>${esc(r.name)}</span></button>`,
+          )
+          .join(""),
+      );
       menu.dataset.kind = kind;
       c.appendChild(menu); // over the card, not clipped inside its white body
       anchor.setAttribute("aria-expanded", "true");
 
-      $$("[data-l],[data-p]", menu).forEach((b) => b.onclick = () => {
-        if (kind === "labels") {
-          const l = b.dataset.l;
-          c.picked.labels = c.picked.labels.includes(l) ? c.picked.labels.filter((x) => x !== l) : [...c.picked.labels, l];
-        } else {
-          const p = b.dataset.p;
-          c.picked.priority = c.picked.priority === p ? null : p;
-          $$("[data-p]", menu).forEach((other) => other.setAttribute("aria-checked", "false"));
-        }
-        b.setAttribute("aria-checked", String(kind === "labels" ? c.picked.labels.includes(b.dataset.l) : c.picked.priority === b.dataset.p));
-        paint();
-      });
+      $$("[data-l],[data-p]", menu).forEach(
+        (b) =>
+          (b.onclick = () => {
+            if (kind === "labels") {
+              const l = b.dataset.l;
+              c.picked.labels = c.picked.labels.includes(l)
+                ? c.picked.labels.filter((x) => x !== l)
+                : [...c.picked.labels, l];
+            } else {
+              const p = b.dataset.p;
+              c.picked.priority = c.picked.priority === p ? null : p;
+              $$("[data-p]", menu).forEach((other) => other.setAttribute("aria-checked", "false"));
+            }
+            b.setAttribute(
+              "aria-checked",
+              String(kind === "labels" ? c.picked.labels.includes(b.dataset.l) : c.picked.priority === b.dataset.p),
+            );
+            paint();
+          }),
+      );
     };
 
     $('[data-act="labels"]', c).onclick = (e) => open(e.currentTarget, "labels");
@@ -2343,7 +2933,12 @@
       e.stopPropagation();
       const box = c.getBoundingClientRect();
       const fixed = c.classList.contains("fixed");
-      const from = { x: e.clientX, y: e.clientY, left: parseFloat(c.style.left) || 0, top: parseFloat(c.style.top) || 0 };
+      const from = {
+        x: e.clientX,
+        y: e.clientY,
+        left: parseFloat(c.style.left) || 0,
+        top: parseFloat(c.style.top) || 0,
+      };
       c.classList.add("moving");
 
       const move = (ev) => {
@@ -2367,7 +2962,9 @@
         // The click that follows a drag is not a click on the page: without
         // this, letting go over the page closed the card or opened another.
         dragged = true;
-        setTimeout(() => { dragged = false; }, 0);
+        setTimeout(() => {
+          dragged = false;
+        }, 0);
       };
       addEventListener("pointermove", move, true);
       addEventListener("pointerup", drop, true);
@@ -2441,7 +3038,8 @@
   function shrinkPasted(file, max = 1400) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error("That picture could not be read. Copy it again, or paste a JPEG or a PNG."));
+      reader.onerror = () =>
+        reject(new Error("That picture could not be read. Copy it again, or paste a JPEG or a PNG."));
       reader.onload = () => {
         const img = new Image();
         img.onerror = () => reject(new Error("That is not a picture."));
@@ -2465,13 +3063,18 @@
    * them to save it to a file first is asking them not to bother.
    */
   function wirePaste(c, fieldId = "t") {
-    const field = $("#" + fieldId, c), shelf = $("#refShelf", c), note = $("#micNote", c);
+    const field = $("#" + fieldId, c),
+      shelf = $("#refShelf", c),
+      note = $("#micNote", c);
     const paint = () => {
       shelf.hidden = !c.picked.ref;
       shelf.innerHTML = c.picked.ref
         ? `<img src="${esc(safeShot(c.picked.ref))}" alt="Pasted reference"><button type="button" class="x" data-act="drop-ref" aria-label="Remove this picture" title="Remove this picture">✕</button>`
         : "";
-      $('[data-act="drop-ref"]', shelf)?.addEventListener("click", () => { c.picked.ref = null; paint(); });
+      $('[data-act="drop-ref"]', shelf)?.addEventListener("click", () => {
+        c.picked.ref = null;
+        paint();
+      });
     };
     paint();
     field.addEventListener("paste", async (e) => {
@@ -2499,13 +3102,30 @@
     const it = notes.find((x) => x.id === repoint);
     stopRepoint(true);
     if (!it) return;
-    let element = it.element, selector = it.selector, tag = it.tag, anchorText = it.anchorText;
-    try { element = describe(n); selector = selectorFor(n); tag = n.tagName.toLowerCase(); anchorText = textOf(n); } catch { /* keep what the note had */ }
+    let element = it.element,
+      selector = it.selector,
+      tag = it.tag,
+      anchorText = it.anchorText;
+    try {
+      element = describe(n);
+      selector = selectorFor(n);
+      tag = n.tagName.toLowerCase();
+      anchorText = textOf(n);
+    } catch {
+      /* keep what the note had */
+    }
     const at = {
-      element, selector, tag, anchorText,
-      rel_x: (e.clientX - r.left) / (r.width || 1), rel_y: (e.clientY - r.top) / (r.height || 1),
-      abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY,
-      page_url: location.href, page_title: document.title, edited: Date.now(),
+      element,
+      selector,
+      tag,
+      anchorText,
+      rel_x: (e.clientX - r.left) / (r.width || 1),
+      rel_y: (e.clientY - r.top) / (r.height || 1),
+      abs_x: e.clientX + scrollX,
+      abs_y: e.clientY + scrollY,
+      page_url: location.href,
+      page_title: document.title,
+      edited: Date.now(),
     };
     await commit(editing(it.id, (note) => ({ ...note, ...at })));
     render();
@@ -2515,14 +3135,19 @@
   }
 
   function openComposer(d) {
-    closeCard(); ui.hover.hidden = true;
+    closeCard();
+    ui.hover.hidden = true;
     ghost = el("div", "marker active", String(notes.length + 1));
     ghost.style.left = d.abs_x + "px";
     ghost.style.top = d.abs_y + "px";
     if (d.fixed) ghost.hidden = true; // its page position is behind the wall
     ui.layer.appendChild(ghost);
     const mine = ghost;
-    const c = el("div", "card compose", noteCard({ element: d.element, embedded: d.embedded, action: { act: "add", label: "Add to list" }, again: true }));
+    const c = el(
+      "div",
+      "card compose",
+      noteCard({ element: d.element, embedded: d.embedded, action: { act: "add", label: "Add to list" }, again: true }),
+    );
     c.marker = mine;
     // What was carried over from the last note is not work the reviewer would
     // miss, so an empty composer still closes without asking; changing it, or
@@ -2531,9 +3156,14 @@
     // saves the note without the words being spoken into it.
     const started = startingPick();
     c.picked = { ...started, ref: null };
-    c.dirty = () => !!($("#t", c).value.trim() || c.picked.ref || c.voiceBusy?.()
-      || c.picked.labels.join("|") !== started.labels.join("|")
-      || c.picked.priority !== started.priority);
+    c.dirty = () =>
+      !!(
+        $("#t", c).value.trim() ||
+        c.picked.ref ||
+        c.voiceBusy?.() ||
+        c.picked.labels.join("|") !== started.labels.join("|") ||
+        c.picked.priority !== started.priority
+      );
     wireMic(c, "t", { first: true });
     wireNoteMenus(c);
     wirePaste(c, "t");
@@ -2548,15 +3178,18 @@
       if (e.key === "Escape" && !closeNoteMenu(c)) leave();
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit();
     });
-    $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => leave());
+    $$('[data-act="cancel"]', c).forEach((b) => (b.onclick = () => leave()));
     // Escape and ✕ on an empty composer close it. On a written one they ask,
     // because a note takes a minute to write and a keystroke to lose.
     c.leave = leave;
     function leave() {
       if (!c.dirty()) return closeCard();
       askFirst(c, {
-        question: "Discard this note?", yes: "Discard", no: "Keep writing",
-        before: $(".note-tools", c), onYes: () => closeCard(),
+        question: "Discard this note?",
+        yes: "Discard",
+        no: "Keep writing",
+        before: $(".note-tools", c),
+        onYes: () => closeCard(),
       });
     }
     $('[data-act="add"]', c).onclick = submit;
@@ -2578,23 +3211,56 @@
       // unsaved work: the capture hides the card, and a click during it must
       // not be met with "add this note or cancel it first".
       c.dirty = () => false;
-      const btn = $('[data-act="add"]', c); btn.disabled = true; btn.textContent = "Capturing…";
-      c.style.visibility = "hidden"; mine.style.visibility = "hidden"; ui.bar.style.visibility = "hidden"; if (ui.panel) ui.panel.style.visibility = "hidden";
+      const btn = $('[data-act="add"]', c);
+      btn.disabled = true;
+      btn.textContent = "Capturing…";
+      c.style.visibility = "hidden";
+      mine.style.visibility = "hidden";
+      ui.bar.style.visibility = "hidden";
+      if (ui.panel) ui.panel.style.visibility = "hidden";
       const shot = await screenshot(d).catch(() => null);
-      ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
-      const note = { id: "n-" + Date.now().toString(36), title, desc, labels: c.picked.labels.slice(),
-        priority: c.picked.priority, ref: c.picked.ref || null,
-        element: d.element, selector: d.selector, tag: d.tag || null, anchorText: d.anchorText || "", version: version || null, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y,
-        abs_w: d.abs_w ?? null, abs_h: d.abs_h ?? null, screenshot: shot, meta: d.meta,
-        page_url: d.page_url || location.href, page_title: d.page_title || document.title, device: d.device || null, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
+      ui.bar.style.visibility = "";
+      if (ui.panel) ui.panel.style.visibility = "";
+      const note = {
+        id: "n-" + Date.now().toString(36),
+        title,
+        desc,
+        labels: c.picked.labels.slice(),
+        priority: c.picked.priority,
+        ref: c.picked.ref || null,
+        element: d.element,
+        selector: d.selector,
+        tag: d.tag || null,
+        anchorText: d.anchorText || "",
+        version: version || null,
+        rel_x: d.rel_x,
+        rel_y: d.rel_y,
+        abs_x: d.abs_x,
+        abs_y: d.abs_y,
+        abs_w: d.abs_w ?? null,
+        abs_h: d.abs_h ?? null,
+        screenshot: shot,
+        meta: d.meta,
+        page_url: d.page_url || location.href,
+        page_title: d.page_title || document.title,
+        device: d.device || null,
+        author_name: me.name,
+        author_avatar: me.avatar || null,
+        created: Date.now(),
+        sent: null,
+      };
       // The marker goes on the element that was clicked, not on whatever the
       // selector finds first — on a page that repeats a screen those differ.
       if (d.node) clicked.set(note.id, new WeakRef(d.node));
       hint = null;
       tourDid("write");
       const first = !notes.length;
-      await commit((list) => [...list, note]); closeCard(c); togglePanel(true); render();
-      if (!shot) warn("Added, but Chrome would not give a picture of this tab. Open the note and press Retake screenshot.");
+      await commit((list) => [...list, note]);
+      closeCard(c);
+      togglePanel(true);
+      render();
+      if (!shot)
+        warn("Added, but Chrome would not give a picture of this tab. Open the note and press Retake screenshot.");
       else if (first) hintOnce("firstNote", HINTS.firstNote());
       else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
     }
@@ -2617,7 +3283,10 @@
     const button = $('[data-act="tidy"]', c);
     button.onclick = async () => {
       const text = field.value.trim();
-      if (!text) { field.focus(); return; }
+      if (!text) {
+        field.focus();
+        return;
+      }
       button.disabled = true;
       note.className = "fine";
       note.textContent = "Tidying…";
@@ -2631,14 +3300,25 @@
       } finally {
         button.disabled = false;
       }
-      if (!r?.ok) { note.className = "fine warn"; note.textContent = r.error; return; }
+      if (!r?.ok) {
+        note.className = "fine warn";
+        note.textContent = r.error;
+        return;
+      }
       note.textContent = "";
 
       // Shown, not applied. The reviewer keeps whichever they prefer.
-      const offer = el("div", "offer", `<p class="was">${esc(r.text)}</p>
-        <div class="row2"><button class="btn-p" type="button" data-act="take">Use this</button><button class="btn-t" type="button" data-act="keep">Keep mine</button></div>`);
+      const offer = el(
+        "div",
+        "offer",
+        `<p class="was">${esc(r.text)}</p>
+        <div class="row2"><button class="btn-p" type="button" data-act="take">Use this</button><button class="btn-t" type="button" data-act="keep">Keep mine</button></div>`,
+      );
       row.after(offer);
-      $('[data-act="take"]', offer).onclick = () => { field.value = r.text; offer.remove(); };
+      $('[data-act="take"]', offer).onclick = () => {
+        field.value = r.text;
+        offer.remove();
+      };
       $('[data-act="keep"]', offer).onclick = () => offer.remove();
     };
   }
@@ -2670,7 +3350,11 @@
 
     let timer = null;
 
-    const hide = () => { clearTimeout(timer); timer = null; note.textContent = ""; };
+    const hide = () => {
+      clearTimeout(timer);
+      timer = null;
+      note.textContent = "";
+    };
     const shown = () => !!timer;
     /** One line, until something is typed or six seconds pass. */
     const say = () => {
@@ -2682,13 +3366,18 @@
       // press away, rather than four clicks away in Settings.
       const change = el("button", "link inline", "Not these keys?");
       change.type = "button";
-      change.onclick = () => { hide(); openDictation(field, { onDone: say }); };
+      change.onclick = () => {
+        hide();
+        openDictation(field, { onDone: say });
+      };
       note.append(change);
       timer = setTimeout(hide, HINT_MS);
     };
     // Typing is the answer to the hint, so it takes the hint away — dictated
     // text included, which is exactly the same kind of event.
-    field.addEventListener("input", () => { if (shown()) hide(); });
+    field.addEventListener("input", () => {
+      if (shown()) hide();
+    });
 
     const mic = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
     mic.type = "button";
@@ -2697,7 +3386,14 @@
       mic.classList.toggle("on", state === "on");
       mic.classList.toggle("busy", state === "busy");
       mic.disabled = state === "busy";
-      const label = state === "on" ? "Stop and write it down" : state === "busy" ? "Writing down what you said" : micRecords() ? "Dictate" : "How to dictate";
+      const label =
+        state === "on"
+          ? "Stop and write it down"
+          : state === "busy"
+            ? "Writing down what you said"
+            : micRecords()
+              ? "Dictate"
+              : "How to dictate";
       mic.setAttribute("aria-label", label);
       mic.title = label;
       mic.setAttribute("aria-pressed", state === "on" ? "true" : "false");
@@ -2716,7 +3412,10 @@
     // `writing` is the only state that must outlive a press: words already
     // spoken and on their way back from the provider. A start still in the
     // air is not that — cancelling it loses nothing.
-    let listening = false, writing = false, turn = 0, inFlight = null;
+    let listening = false,
+      writing = false,
+      turn = 0,
+      inFlight = null;
 
     const trouble = (text) => {
       note.className = "fine warn";
@@ -2749,13 +3448,26 @@
       paintMic("on");
       const r = await send({ type: "voice-start" });
       // Stopped or thrown away while the start was still travelling.
-      if (mine !== turn) { if (r?.ok) send({ type: "voice-cancel" }); return; }
-      if (r?.ok) { note.className = "fine live"; note.textContent = "Listening… press the mic again to stop."; return; }
+      if (mine !== turn) {
+        if (r?.ok) send({ type: "voice-cancel" });
+        return;
+      }
+      if (r?.ok) {
+        note.className = "fine live";
+        note.textContent = "Listening… press the mic again to stop.";
+        return;
+      }
       listening = false;
       paintMic("off");
       if (r?.code === "busy") return trouble("Another note is already recording. Finish that one first.");
-      if (r?.code === "need-permission") return trouble("BMQ opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.");
-      if (r?.code === "denied") return trouble("BMQ does not have the microphone. Open brave://extensions or chrome://extensions → BMQ → Details → Site settings → Microphone, set it to Allow, then press the mic again.");
+      if (r?.code === "need-permission")
+        return trouble(
+          "BMQ opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.",
+        );
+      if (r?.code === "denied")
+        return trouble(
+          "BMQ does not have the microphone. Open brave://extensions or chrome://extensions → BMQ → Details → Site settings → Microphone, set it to Allow, then press the mic again.",
+        );
       trouble(r?.error || `Could not open the microphone${r?.name ? ` (${r.name})` : ""}.`);
     }
 
@@ -2791,13 +3503,17 @@
     // like it is still listening and writes down what it got.
     // The ceiling closed the recording off; collect it rather than going on
     // looking like the microphone is still open.
-    c.voiceCapped = () => { if (listening) press(); };
+    c.voiceCapped = () => {
+      if (listening) press();
+    };
     /** Spoken but not yet written into the note. */
     c.voiceBusy = () => listening || writing;
     // A key arriving from another tab changes what this button is. Saying so
     // is the difference between a mic that has quietly become a recorder and
     // one the reviewer still believes is a signpost.
-    c.repaintMic = () => { if (!listening && !writing) paintMic("off"); };
+    c.repaintMic = () => {
+      if (!listening && !writing) paintMic("off");
+    };
     /** Stops a recording. A transcription already in flight is left to land. */
     c.stopVoice = () => {
       // Escape must not close the card out from under words that are on their
@@ -2824,8 +3540,9 @@
       // unconditionally let an older one finish and report "nothing in
       // flight" while a transcription was still on its way back — which is
       // how Escape closed the card out from under the words.
-      const mine = (inFlight ? inFlight.then(next, next) : next())
-        .finally(() => { if (inFlight === mine) inFlight = null; });
+      const mine = (inFlight ? inFlight.then(next, next) : next()).finally(() => {
+        if (inFlight === mine) inFlight = null;
+      });
       inFlight = mine;
       return mine;
     }
@@ -2850,7 +3567,6 @@
       say();
     });
   }
-
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.
   // How much white is left around the element in a picture. The spotlight cuts
@@ -2880,10 +3596,19 @@
     // to be on it. The page is put back the moment the picture is taken.
     const restore = d.ensureVisible?.();
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)));
-    const r = await send({ type: "capture" }); if (!r?.ok) { restore?.(); return null; }
+    const r = await send({ type: "capture" });
+    if (!r?.ok) {
+      restore?.();
+      return null;
+    }
     const shot = d.rectNow?.()?.rect;
     restore?.();
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = r.dataUrl; });
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = r.dataUrl;
+    });
     // Where the element was when the picture was taken, not where it was when the note was started:
     // a page that scrolled or reflowed in between — and something always does,
     // a lazy image, a sticky header, a click that scrolled a button into view —
@@ -2894,14 +3619,19 @@
     // Tight is the element and a hair of breathing room, and takes no minimum
     // size: the point of it is that a 40px icon comes out as a 40px icon.
     const pad = crop === "tight" ? 8 : 48;
-    const x0 = Math.max(0, rect.x - pad), y0 = Math.max(0, rect.y - pad), x1 = Math.min(innerWidth, rect.x + rect.w + pad), y1 = Math.min(innerHeight, rect.y + rect.h + pad);
+    const x0 = Math.max(0, rect.x - pad),
+      y0 = Math.max(0, rect.y - pad),
+      x1 = Math.min(innerWidth, rect.x + rect.w + pad),
+      y1 = Math.min(innerHeight, rect.y + rect.h + pad);
     const minW = crop === "tight" ? 0 : Math.min(innerWidth, 520);
     const minH = crop === "tight" ? 0 : Math.min(innerHeight, 280);
     const w = crop === "screen" ? innerWidth : Math.max(x1 - x0, minW);
     const h = crop === "screen" ? innerHeight : Math.max(y1 - y0, minH);
     const cx = crop === "screen" ? 0 : Math.max(0, Math.min(x0 - (w - (x1 - x0)) / 2, innerWidth - w));
     const cy = crop === "screen" ? 0 : Math.max(0, Math.min(y0 - (h - (y1 - y0)) / 2, innerHeight - h));
-    const canvas = document.createElement("canvas"); canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w * s);
+    canvas.height = Math.round(h * s);
     const ctx = canvas.getContext("2d");
     const paint = () => ctx.drawImage(img, cx * s, cy * s, w * s, h * s, 0, 0, canvas.width, canvas.height);
     paint();
@@ -2946,7 +3676,8 @@
     // being able to read the type in it is the whole point of it.
     if (canvas.width > 2400) {
       const small = document.createElement("canvas");
-      small.width = 2400; small.height = Math.round(canvas.height * (2400 / canvas.width));
+      small.width = 2400;
+      small.height = Math.round(canvas.height * (2400 / canvas.width));
       small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
       return small.toDataURL("image/jpeg", 0.9);
     }
@@ -2961,7 +3692,12 @@
     let where = it.page_url;
     // An address a note was written at that will not parse is shown whole:
     // it is still the most useful thing anyone can be told about where it was.
-    try { const u = new URL(it.page_url); where = u.host + (u.pathname === "/" ? "" : u.pathname); } catch { /* not a URL */ }
+    try {
+      const u = new URL(it.page_url);
+      where = u.host + (u.pathname === "/" ? "" : u.pathname);
+    } catch {
+      /* not a URL */
+    }
     return `#${n} · ${it.element} · ${where}`;
   }
 
@@ -2979,7 +3715,15 @@
     togglePanel(true); // the offer lives in the panel, so the panel has to be up
     render();
     sayHtml(`${esc(text)} <button type="button" class="link" data-act="undo">Undo</button>`);
-    removeWithUndo.timer = setTimeout(() => { if (undone === before) { undone = null; if (hint?.html.includes("data-act=\"undo\"")) { hint = null; render(); } } }, 15000);
+    removeWithUndo.timer = setTimeout(() => {
+      if (undone === before) {
+        undone = null;
+        if (hint?.html.includes('data-act="undo"')) {
+          hint = null;
+          render();
+        }
+      }
+    }, 15000);
   }
 
   async function undoRemove() {
@@ -3006,12 +3750,19 @@
     if (card?.dirty?.()) return nudge(card);
     closeCard();
     it = current(it);
-    const where = locate(it), { x, y } = where, i = numberOf(it);
+    const where = locate(it),
+      { x, y } = where,
+      i = numberOf(it);
     const ico = (act, name, label, on = null) =>
       `<button class="d-ico${act === "del" ? " del" : ""}" type="button" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}"${on === null ? "" : ` aria-pressed="${on}"`}><i class="glyph" style="--glyph:url(${iconUrl(name)})"></i></button>`;
-    const shot = (src, cap) => `<figure><button class="d-open" type="button" data-shot="${esc(cap || "Screenshot")}" aria-label="Open this picture full size" title="Open full size"><img src="${esc(src)}" alt=""></button>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
-    const before = safeShot(it.screenshot), after = safeShot(it.after);
-    const c = el("div", "card detail", `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
+    const shot = (src, cap) =>
+      `<figure><button class="d-open" type="button" data-shot="${esc(cap || "Screenshot")}" aria-label="Open this picture full size" title="Open full size"><img src="${esc(src)}" alt=""></button>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
+    const before = safeShot(it.screenshot),
+      after = safeShot(it.after);
+    const c = el(
+      "div",
+      "card detail",
+      `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
       <div class="d-head">
         <div class="d-who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</div>
         <div class="d-meta">
@@ -3022,8 +3773,13 @@
         </div>
         <h4>${esc(it.title)}</h4>
         ${it.desc ? `<p class="d-desc">${esc(it.desc)}</p>` : ""}
-        ${where.elsewhere ? `<span class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
-          : where.exact ? "" : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${at ? "" : ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>`}</span>`}
+        ${
+          where.elsewhere
+            ? `<span class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
+            : where.exact
+              ? ""
+              : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${at ? "" : ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>`}</span>`
+        }
         ${it.screenshot ? "" : `<span class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</span>`}
         <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
       </div>
@@ -3037,7 +3793,8 @@
         </div>
         <button class="d-retake" type="button" data-act="retake">${it.after ? "Retake again" : "Retake"}</button>
       </div>
-      <div class="d-status"><span class="fine" id="retakeNote"></span><span class="fine" id="refOut"></span></div>`);
+      <div class="d-status"><span class="fine" id="retakeNote"></span><span class="fine" id="refOut"></span></div>`,
+    );
     c.note = it; // so a change from another tab knows what is on screen
     // `at` is a point on screen: a note on a device frame opens beside the
     // marker that was pressed, not at the page coordinates underneath the wall.
@@ -3046,13 +3803,20 @@
     else place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
-    $$(".d-open", c).forEach((b) => b.onclick = () => {
-      const pictures = [
-        ...(before ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created }] : []),
-        ...(after ? [{ src: after, cap: "After", at: it.afterAt }] : []),
-      ];
-      openLightbox(pictures, pictures.findIndex((p) => p.cap === b.dataset.shot), `#${i} ${it.title}`);
-    });
+    $$(".d-open", c).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const pictures = [
+            ...(before ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created }] : []),
+            ...(after ? [{ src: after, cap: "After", at: it.afterAt }] : []),
+          ];
+          openLightbox(
+            pictures,
+            pictures.findIndex((p) => p.cap === b.dataset.shot),
+            `#${i} ${it.title}`,
+          );
+        }),
+    );
     $('[data-act="del"]', c).onclick = async () => {
       closeCard();
       await removeWithUndo((n) => n.id === it.id, "Note removed.");
@@ -3089,7 +3853,11 @@
       return d && labelOf(d) === it.device && !f.hidden;
     });
     const frame = figure ? $("iframe", figure) : null;
-    try { return frame?.contentDocument?.body ? frame : null; } catch { return null; }
+    try {
+      return frame?.contentDocument?.body ? frame : null;
+    } catch {
+      return null;
+    }
   }
 
   async function retake(it, button, note) {
@@ -3099,7 +3867,8 @@
     const n = nodeFor(it).node;
     if (!n) {
       note.className = "fine warn";
-      note.textContent = "That element is not on this page any more. Open the page the note was written on and retake it there.";
+      note.textContent =
+        "That element is not on this page any more. Open the page the note was written on and retake it there.";
       return;
     }
 
@@ -3110,11 +3879,13 @@
     n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
 
     const r = n.getBoundingClientRect();
-    const shot = await withOverlayHidden(() => screenshot({
-      rect: { x: r.left, y: r.top, w: r.width, h: r.height },
-      // The dot goes back where the reviewer clicked, relative to the element.
-      client: { x: r.left + r.width * it.rel_x, y: r.top + r.height * it.rel_y },
-    })).catch(() => null);
+    const shot = await withOverlayHidden(() =>
+      screenshot({
+        rect: { x: r.left, y: r.top, w: r.width, h: r.height },
+        // The dot goes back where the reviewer clicked, relative to the element.
+        client: { x: r.left + r.width * it.rel_x, y: r.top + r.height * it.rel_y },
+      }),
+    ).catch(() => null);
 
     // Put the page back where the reviewer had it.
     scrollTo(keep.x, keep.y);
@@ -3156,10 +3927,12 @@
     const box = frame.getBoundingClientRect();
     const r = n.getBoundingClientRect();
     const rect = { x: box.left + r.left * zoom, y: box.top + r.top * zoom, w: r.width * zoom, h: r.height * zoom };
-    const shot = await withOverlayHidden(() => screenshot({
-      rect,
-      client: { x: rect.x + rect.w * it.rel_x, y: rect.y + rect.h * it.rel_y },
-    })).catch(() => null);
+    const shot = await withOverlayHidden(() =>
+      screenshot({
+        rect,
+        client: { x: rect.x + rect.w * it.rel_x, y: rect.y + rect.h * it.rel_y },
+      }),
+    ).catch(() => null);
 
     view.scrollTo(keep.x, keep.y);
     button.disabled = false;
@@ -3179,11 +3952,15 @@
   /** Runs `fn` with BMQ's own furniture out of the picture. */
   async function withOverlayHidden(fn) {
     const hide = [card, ui.layer, ui.bar, ui.panel].filter(Boolean);
-    hide.forEach((n) => { n.style.visibility = "hidden"; });
+    hide.forEach((n) => {
+      n.style.visibility = "hidden";
+    });
     try {
       return await fn();
     } finally {
-      hide.forEach((n) => { n.style.visibility = ""; });
+      hide.forEach((n) => {
+        n.style.visibility = "";
+      });
     }
   }
 
@@ -3200,22 +3977,38 @@
   function openEditor(it) {
     closeCard();
     const where = locate(it);
-    const c = el("div", "card compose", noteCard({
-      element: it.element, embedded: undefined,
-      action: { act: "save", label: "Save" }, tidy: true,
-    }));
+    const c = el(
+      "div",
+      "card compose",
+      noteCard({
+        element: it.element,
+        embedded: undefined,
+        action: { act: "save", label: "Save" },
+        tidy: true,
+      }),
+    );
 
     // Filled rather than templated, so nothing has to be escaped twice.
     $("#t", c).value = [it.title || "", it.desc || ""].filter(Boolean).join("\n");
     c.note = it;
     c.picked = { labels: [...(it.labels || [])], priority: it.priority || null, ref: it.ref || null };
-    const was = { title: it.title || "", desc: it.desc || "", labels: (it.labels || []).join("|"), priority: it.priority || null, ref: it.ref || null };
+    const was = {
+      title: it.title || "",
+      desc: it.desc || "",
+      labels: (it.labels || []).join("|"),
+      priority: it.priority || null,
+      ref: it.ref || null,
+    };
     c.dirty = () => {
       if (c.voiceBusy?.()) return true; // spoken, not written down yet
       const { title, desc } = splitNote($("#t", c).value);
-      return title !== was.title || desc !== was.desc
-        || c.picked.labels.join("|") !== was.labels || (c.picked.priority || null) !== was.priority
-        || (c.picked.ref || null) !== was.ref;
+      return (
+        title !== was.title ||
+        desc !== was.desc ||
+        c.picked.labels.join("|") !== was.labels ||
+        (c.picked.priority || null) !== was.priority ||
+        (c.picked.ref || null) !== was.ref
+      );
     };
     if (it.sent) {
       const note = $("#micNote", c);
@@ -3241,7 +4034,7 @@
       if (e.key === "Escape" && !closeNoteMenu(c)) leave();
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") save();
     });
-    $$('[data-act="cancel"]', c).forEach((b) => b.onclick = () => leave());
+    $$('[data-act="cancel"]', c).forEach((b) => (b.onclick = () => leave()));
     $('[data-act="save"]', c).onclick = save;
 
     // Same bargain as the composer: unsaved changes are asked about, not lost.
@@ -3249,9 +4042,14 @@
     function leave() {
       if (!c.dirty()) return openDetail(it);
       askFirst(c, {
-        question: "Throw away these changes?", yes: "Throw away", no: "Keep editing",
+        question: "Throw away these changes?",
+        yes: "Throw away",
+        no: "Keep editing",
         before: $(".note-tools", c),
-        onYes: () => { c.dirty = () => false; openDetail(it); },
+        onYes: () => {
+          c.dirty = () => false;
+          openDetail(it);
+        },
       });
     }
 
@@ -3284,17 +4082,27 @@
 
   const HINTS = {
     reviewOn: { title: "Review is on", text: "Hover anything, click to add a note." },
-    firstNote: () => ({ title: "That is one", text: linked ? "Keep adding. Send when the list is done." : "Keep adding. Make the report when the list is done." }),
+    firstNote: () => ({
+      title: "That is one",
+      text: linked ? "Keep adding. Send when the list is done." : "Keep adding. Make the report when the list is done.",
+    }),
   };
 
   let bubble = null;
 
-  function clearBubble() { bubble?.remove(); bubble = null; }
+  function clearBubble() {
+    bubble?.remove();
+    bubble = null;
+  }
 
   /** anchor: an element in the shadow root, or null to sit bottom-centre. */
   function showBubble({ step, title, text, html, anchor, place = "above" }) {
     clearBubble();
-    const b = el("div", "coach", `${step ? `<div class="step">${esc(step)}</div>` : ""}<b>${esc(title)}</b>${html || esc(text)}`);
+    const b = el(
+      "div",
+      "coach",
+      `${step ? `<div class="step">${esc(step)}</div>` : ""}<b>${esc(title)}</b>${html || esc(text)}`,
+    );
     root.appendChild(b);
     bubble = b;
     // Stay clear of the panel when it is open, so the bubble never covers the
@@ -3304,7 +4112,8 @@
     if (r && r.width) {
       const top = place === "above" ? r.top - b.offsetHeight - 12 : r.bottom + 12;
       b.style.top = Math.max(12, Math.min(innerHeight - b.offsetHeight - 12, top)) + "px";
-      b.style.left = Math.max(12, Math.min(innerWidth - b.offsetWidth - right, r.left + r.width / 2 - b.offsetWidth / 2)) + "px";
+      b.style.left =
+        Math.max(12, Math.min(innerWidth - b.offsetWidth - right, r.left + r.width / 2 - b.offsetWidth / 2)) + "px";
     } else {
       b.style.bottom = "92px";
       b.style.left = Math.max(12, (innerWidth - right) / 2 - b.offsetWidth / 2) + "px";
@@ -3371,7 +4180,9 @@
    * the tour was otherwise left with no tour at all, and no way to get it back
    * short of reloading the page.
    */
-  function resumeTour() { if (touring() && !bubble && !$(".modal") && !card && !picks) paintTour(); }
+  function resumeTour() {
+    if (touring() && !bubble && !$(".modal") && !card && !picks) paintTour();
+  }
 
   function paintTour() {
     if (!touring() || !root) return;
@@ -3399,7 +4210,9 @@
   }
 
   /** The reviewer just did what a step was asking for, so that step is over. */
-  function tourDid(id) { if (touring() && TOUR[tourAt].id === id) nextTour(); }
+  function tourDid(id) {
+    if (touring() && TOUR[tourAt].id === id) nextTour();
+  }
 
   async function endTour() {
     tourAt = -1;
@@ -3440,7 +4253,9 @@
     if (hints[id]) return;
     await rememberHint({ [id]: Date.now() });
     const b = showBubble({ ...body, anchor: ui.bar });
-    setTimeout(() => { if (bubble === b) clearBubble(); }, 9000);
+    setTimeout(() => {
+      if (bubble === b) clearBubble();
+    }, 9000);
   }
 
   // ---------- render ----------
@@ -3477,9 +4292,13 @@
    * and when anything touches the root element's style or class.
    */
   let zoomAt = null;
-  const zoomWatch = typeof MutationObserver === "function"
-    ? new MutationObserver(() => { zoomAt = null; holdScale(); })
-    : null;
+  const zoomWatch =
+    typeof MutationObserver === "function"
+      ? new MutationObserver(() => {
+          zoomAt = null;
+          holdScale();
+        })
+      : null;
 
   function holdScale() {
     if (!root) return;
@@ -3492,7 +4311,16 @@
     if ((Number(root.host.style.zoom) || 1) !== undo) root.host.style.zoom = undo === 1 ? "1" : String(undo);
   }
 
-  function render() { if (orphaned()) return; zoomAt = null; holdScale(); renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  function render() {
+    if (orphaned()) return;
+    zoomAt = null;
+    holdScale();
+    renderMarkers();
+    renderFrameMarks();
+    renderFrames();
+    if (panelOpen) renderPanel();
+    paintBar();
+  }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
    * pointer never reaches BMQ while it is over an iframe: no highlight, no
@@ -3506,13 +4334,20 @@
   // the cover it had, in the wrong place. Observing an element calls back at
   // once, so the covers are only redrawn when a frame has actually moved —
   // otherwise the observer would keep repainting what it just painted.
-  const frameShapes = () => [...document.querySelectorAll("iframe")]
-    .map((f) => { const r = f.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y + scrollY)},${Math.round(r.width)},${Math.round(r.height)}`; })
-    .join("|");
+  const frameShapes = () =>
+    [...document.querySelectorAll("iframe")]
+      .map((f) => {
+        const r = f.getBoundingClientRect();
+        return `${Math.round(r.x)},${Math.round(r.y + scrollY)},${Math.round(r.width)},${Math.round(r.height)}`;
+      })
+      .join("|");
   let framesAt = "";
-  const frameWatch = typeof ResizeObserver === "function"
-    ? new ResizeObserver(() => { if (frameShapes() !== framesAt) renderFrames(); })
-    : null;
+  const frameWatch =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          if (frameShapes() !== framesAt) renderFrames();
+        })
+      : null;
 
   /**
    * Notes taken on a device belong to that device's frame. Their positions are
@@ -3536,7 +4371,11 @@
       if (figure.hidden || !device) continue;
 
       let doc = null;
-      try { doc = frame.contentDocument; } catch { doc = null; }
+      try {
+        doc = frame.contentDocument;
+      } catch {
+        doc = null;
+      }
       if (!doc) continue;
       const label = labelOf(device);
       const sx = doc.defaultView?.scrollX || 0;
@@ -3571,11 +4410,18 @@
     if (wall) return; // the page, embeds and all, is behind the wall
     for (const f of document.querySelectorAll("iframe")) {
       frameWatch?.observe(f); // observing the same element twice is a no-op
-      if (!f.dataset.bmqWatched) { f.dataset.bmqWatched = "1"; f.addEventListener("load", () => renderFrames()); }
+      if (!f.dataset.bmqWatched) {
+        f.dataset.bmqWatched = "1";
+        f.addEventListener("load", () => renderFrames());
+      }
       const r = f.getBoundingClientRect();
       if (r.width < 24 || r.height < 24) continue;
       const src = safeUrl(f.src);
-      const cover = el("div", "frame", `<span class="lab">Embedded page${src ? ` · <a href="${esc(src)}" target="_blank" rel="noopener noreferrer">open in its own tab ↗</a>` : ""}</span>`);
+      const cover = el(
+        "div",
+        "frame",
+        `<span class="lab">Embedded page${src ? ` · <a href="${esc(src)}" target="_blank" rel="noopener noreferrer">open in its own tab ↗</a>` : ""}</span>`,
+      );
       cover.style.left = r.left + scrollX + "px";
       cover.style.top = r.top + scrollY + "px";
       cover.style.width = r.width + "px";
@@ -3586,19 +4432,30 @@
         e.stopPropagation();
         const box = f.getBoundingClientRect();
         openComposer({
-          element: describe(f), selector: selectorFor(f), tag: "iframe", anchorText: textOf(f),
+          element: describe(f),
+          selector: selectorFor(f),
+          tag: "iframe",
+          anchorText: textOf(f),
           embedded: f.src || "",
           node: f,
           rectNow: () => {
             const b = f.getBoundingClientRect();
             return { rect: { x: b.left, y: b.top, w: b.width, h: b.height } };
           },
-          rel_x: (e.clientX - box.left) / (box.width || 1), rel_y: (e.clientY - box.top) / (box.height || 1),
-          abs_x: e.clientX + scrollX, abs_y: e.clientY + scrollY, client: { x: e.clientX, y: e.clientY },
-          abs_w: box.width, abs_h: box.height,
+          rel_x: (e.clientX - box.left) / (box.width || 1),
+          rel_y: (e.clientY - box.top) / (box.height || 1),
+          abs_x: e.clientX + scrollX,
+          abs_y: e.clientY + scrollY,
+          client: { x: e.clientX, y: e.clientY },
+          abs_w: box.width,
+          abs_h: box.height,
           rect: { x: box.left, y: box.top, w: box.width, h: box.height },
-          page_url: location.href, page_title: document.title,
-          meta: { browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser", viewport: viewportLabel() },
+          page_url: location.href,
+          page_title: document.title,
+          meta: {
+            browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser",
+            viewport: viewportLabel(),
+          },
         });
       };
       ui.layer.appendChild(cover);
@@ -3614,15 +4471,21 @@
   const CLOSE = 30;
 
   /** Why a marker is where it is, for its tooltip. */
-  const markTitle = (it, exact, how) => (exact ? it.title
-    : how === "text" ? `${it.title} — found by its wording, not by the selector it was written with`
-      : `${it.title} — approximate: this element is not on the screen any more`);
+  const markTitle = (it, exact, how) =>
+    exact
+      ? it.title
+      : how === "text"
+        ? `${it.title} — found by its wording, not by the selector it was written with`
+        : `${it.title} — approximate: this element is not on the screen any more`;
 
   function renderMarkers() {
     if (!root) return;
     // While the wall is up, a note's marker belongs on the device it was
     // written on, not on the page underneath it.
-    if (wall || marksOff) { $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove()); return; }
+    if (wall || marksOff) {
+      $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
+      return;
+    }
     $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
 
     // Notes written on the same button land on the same pixels, and the
@@ -3644,15 +4507,20 @@
       const [first] = sp.notes;
       const many = sp.notes.length > 1;
       const key = many ? `many:${sp.notes.map((n) => n.it.id).join(",")}` : first.it.id;
-      const m = el("button", "marker"
-        + (many ? " many" : first.it.sent ? " sent" : "")
-        + (many || first.exact ? "" : " approx")
-        + (drawn.has(key) ? "" : " new"), many ? String(sp.notes.length) : String(first.i + 1));
+      const m = el(
+        "button",
+        "marker" +
+          (many ? " many" : first.it.sent ? " sent" : "") +
+          (many || first.exact ? "" : " approx") +
+          (drawn.has(key) ? "" : " new"),
+        many ? String(sp.notes.length) : String(first.i + 1),
+      );
       drawn.add(key);
       m.title = many
         ? `${sp.notes.length} notes here: ${sp.notes.map((n) => `#${n.i + 1} ${n.it.title}`).join(" · ")}`
         : markTitle(first.it, first.exact, first.how);
-      m.style.left = sp.x + "px"; m.style.top = sp.y + "px";
+      m.style.left = sp.x + "px";
+      m.style.top = sp.y + "px";
       m.onclick = (e) => {
         e.stopPropagation();
         if (!many) return openDetail(first.it);
@@ -3665,16 +4533,27 @@
   /** The notes under one gathered marker, to pick from. */
   function openPileHere(sp) {
     closeCard();
-    const c = el("div", "card pile", `<button class="x" data-act="close" aria-label="Close">✕</button>
+    const c = el(
+      "div",
+      "card pile",
+      `<button class="x" data-act="close" aria-label="Close">✕</button>
       <h4>${sp.notes.length} notes here</h4>
-      <div class="pile-list">${sp.notes.map(({ it, i }) => `<button type="button" class="pile-row" data-id="${esc(it.id)}">
-        <span class="num">${i + 1}</span><span class="t">${esc(it.title)}</span></button>`).join("")}</div>`);
+      <div class="pile-list">${sp.notes
+        .map(
+          ({ it, i }) => `<button type="button" class="pile-row" data-id="${esc(it.id)}">
+        <span class="num">${i + 1}</span><span class="t">${esc(it.title)}</span></button>`,
+        )
+        .join("")}</div>`,
+    );
     place(c, sp.x, sp.y);
     $('[data-act="close"]', c).onclick = () => closeCard();
-    $$(".pile-row", c).forEach((b) => b.onclick = () => {
-      const it = notes.find((n) => n.id === b.dataset.id);
-      if (it) openDetail(it);
-    });
+    $$(".pile-row", c).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const it = notes.find((n) => n.id === b.dataset.id);
+          if (it) openDetail(it);
+        }),
+    );
   }
 
   /**
@@ -3683,22 +4562,35 @@
    */
   function filters() {
     const out = [{ id: "all", name: "All", count: null }];
-    if (linked) out.push(
-      { id: "unsent", name: "Not sent", count: notes.filter((it) => !it.sent).length },
-      { id: "sent", name: "Sent", count: notes.filter((it) => it.sent).length },
-    );
-    for (const p of PRIORITIES) out.push({ id: p.id, name: p.name, count: notes.filter((it) => it.priority === p.id).length });
+    if (linked)
+      out.push(
+        { id: "unsent", name: "Not sent", count: notes.filter((it) => !it.sent).length },
+        { id: "sent", name: "Sent", count: notes.filter((it) => it.sent).length },
+      );
+    for (const p of PRIORITIES)
+      out.push({ id: p.id, name: p.name, count: notes.filter((it) => it.priority === p.id).length });
     return out;
   }
 
-  const matches = (it) => filter === "all"
-    || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter);
+  const matches = (it) =>
+    filter === "all" || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter);
 
   // Searched by everything the panel shows about a note, so what is on screen
   // is what can be typed. The screen it was written on is in there too: it is
   // on the row, and it is how a reviewer thinks about where a thing was.
-  const searchable = (it) => [it.title, it.desc, it.element, it.author_name, routeOf(it.page_url),
-    priorityName(it.priority), it.version, ...(it.labels || [])].join(" ").toLowerCase();
+  const searchable = (it) =>
+    [
+      it.title,
+      it.desc,
+      it.element,
+      it.author_name,
+      routeOf(it.page_url),
+      priorityName(it.priority),
+      it.version,
+      ...(it.labels || []),
+    ]
+      .join(" ")
+      .toLowerCase();
 
   // Every word has to be somewhere in it, in any order: two words narrow the
   // list rather than being looked for as a phrase.
@@ -3728,10 +4620,14 @@
    * can see the shape of is only a list in a surprising order, so every order
    * but "as written" says its groups out loud above them.
    */
-  const groupOf = ({ it }) => order === "priority" ? (priorityName(it.priority) || "No priority")
-    : order === "screen" ? routeOf(it.page_url)
-      : order === "version" ? (it.version || "No version")
-        : "";
+  const groupOf = ({ it }) =>
+    order === "priority"
+      ? priorityName(it.priority) || "No priority"
+      : order === "screen"
+        ? routeOf(it.page_url)
+        : order === "version"
+          ? it.version || "No version"
+          : "";
 
   /**
    * The rows in the chosen order. Sorting is stable, so notes that rank the
@@ -3757,7 +4653,8 @@
   }
 
   function togglePick(id) {
-    if (picked.has(id)) picked.delete(id); else picked.add(id);
+    if (picked.has(id)) picked.delete(id);
+    else picked.add(id);
     renderPanel();
   }
 
@@ -3772,7 +4669,9 @@
   async function bulkLabel(label) {
     const ids = new Set(picked);
     if (!label || !ids.size) return;
-    await commit((list) => list.map((n) => (ids.has(n.id) && !n.labels.includes(label) ? { ...n, labels: [...n.labels, label] } : n)));
+    await commit((list) =>
+      list.map((n) => (ids.has(n.id) && !n.labels.includes(label) ? { ...n, labels: [...n.labels, label] } : n)),
+    );
     render();
     toast(`${ids.size} note${ids.size === 1 ? "" : "s"} labelled “${label}”.`);
   }
@@ -3781,11 +4680,15 @@
   function labelTile(it, n) {
     const first = (it.labels || [])[0];
     const icon = labelIcon(first);
-    const inside = !first ? `<i class="glyph" style="--glyph:url(${iconUrl("add-01")})"></i>`
-      : icon ? `<img src="${esc(iconUrl(icon))}" alt="">`
+    const inside = !first
+      ? `<i class="glyph" style="--glyph:url(${iconUrl("add-01")})"></i>`
+      : icon
+        ? `<img src="${esc(iconUrl(icon))}" alt="">`
         : `<span class="ltr" aria-hidden="true">${esc(first.trim().slice(0, 1).toUpperCase())}</span>`;
-    const said = !first ? `Label note ${n}`
-      : it.labels.length === 1 ? `Note ${n} is labelled ${it.labels[0]} — change it`
+    const said = !first
+      ? `Label note ${n}`
+      : it.labels.length === 1
+        ? `Note ${n} is labelled ${it.labels[0]} — change it`
         : `Note ${n} is labelled ${it.labels.join(", ")} — change them`;
     return `<button type="button" class="tile" data-label="${esc(it.id)}" aria-expanded="false" aria-label="${esc(said)}" title="${esc(said)}">${inside}</button>`;
   }
@@ -3829,14 +4732,19 @@
     // an animation that scales it, and a rect measured mid-arrival is smaller
     // than the menu about to stand there — which is how one that should have
     // flipped above its row was put off the bottom of the window instead.
-    const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    const r = anchor.getBoundingClientRect(),
+      w = m.offsetWidth,
+      h = m.offsetHeight;
     const below = r.bottom + 6;
     let top = below + h > innerHeight - 8 ? r.top - h - 6 : below;
     // Taller than the window it has to fit in: sit it against the top.
     top = Math.min(Math.max(8, top), Math.max(8, innerHeight - h - 8));
     m.style.left = `${Math.round(Math.min(Math.max(8, r.left), innerWidth - w - 8))}px`;
     m.style.top = `${Math.round(top)}px`;
-    m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePanelMenu(); });
+    m.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") closePanelMenu();
+    });
     return m;
   }
 
@@ -3844,31 +4752,67 @@
   function openLabelMenu(anchor, id) {
     const it = notes.find((n) => n.id === id);
     if (!it) return;
-    const m = panelMenu(anchor, `l:${id}`, labels().map((l) => {
-      const icon = labelIcon(l);
-      return `<button type="button" class="opt" data-l="${esc(l)}" role="checkbox" aria-checked="${(it.labels || []).includes(l)}">
+    const m = panelMenu(
+      anchor,
+      `l:${id}`,
+      labels()
+        .map((l) => {
+          const icon = labelIcon(l);
+          return `<button type="button" class="opt" data-l="${esc(l)}" role="checkbox" aria-checked="${(it.labels || []).includes(l)}">
         <span class="box" aria-hidden="true">✓</span>${icon ? `<img src="${esc(iconUrl(icon))}" alt="">` : ""}<span>${esc(l)}</span></button>`;
-    }).join(""));
+        })
+        .join(""),
+    );
     if (!m) return;
-    $$("[data-l]", m).forEach((b) => b.onclick = async () => {
-      const l = b.dataset.l, now = notes.find((n) => n.id === id);
-      if (!now) return closePanelMenu();
-      const next = now.labels.includes(l) ? now.labels.filter((x) => x !== l) : [...now.labels, l];
-      await commit(editing(id, (n) => ({ ...n, labels: next })));
-      closePanelMenu();
-      render();
-    });
+    $$("[data-l]", m).forEach(
+      (b) =>
+        (b.onclick = async () => {
+          const l = b.dataset.l,
+            now = notes.find((n) => n.id === id);
+          if (!now) return closePanelMenu();
+          const next = now.labels.includes(l) ? now.labels.filter((x) => x !== l) : [...now.labels, l];
+          await commit(editing(id, (n) => ({ ...n, labels: next })));
+          closePanelMenu();
+          render();
+        }),
+    );
   }
 
   /** What the sift button opens: what the list is narrowed to, and its order. */
   function openSiftMenu(anchor) {
-    const m = panelMenu(anchor, "sift", `<div class="pmenu-t">Show</div>${filters().map((f) => `<button type="button" class="opt" data-f="${f.id}" role="checkbox" aria-checked="${filter === f.id}">
-        <span class="box" aria-hidden="true">✓</span><span>${esc(f.name)}</span>${f.count === null ? "" : `<span class="n">${f.count}</span>`}</button>`).join("")}
-      <div class="pmenu-t">Order</div>${orders().map((o) => `<button type="button" class="opt" data-o="${o.id}" role="checkbox" aria-checked="${order === o.id}">
-        <span class="box" aria-hidden="true">✓</span><span>${esc(o.name)}</span></button>`).join("")}`);
+    const m = panelMenu(
+      anchor,
+      "sift",
+      `<div class="pmenu-t">Show</div>${filters()
+        .map(
+          (f) => `<button type="button" class="opt" data-f="${f.id}" role="checkbox" aria-checked="${filter === f.id}">
+        <span class="box" aria-hidden="true">✓</span><span>${esc(f.name)}</span>${f.count === null ? "" : `<span class="n">${f.count}</span>`}</button>`,
+        )
+        .join("")}
+      <div class="pmenu-t">Order</div>${orders()
+        .map(
+          (o) => `<button type="button" class="opt" data-o="${o.id}" role="checkbox" aria-checked="${order === o.id}">
+        <span class="box" aria-hidden="true">✓</span><span>${esc(o.name)}</span></button>`,
+        )
+        .join("")}`,
+    );
     if (!m) return;
-    $$("[data-f]", m).forEach((b) => b.onclick = () => { filter = b.dataset.f; closePanelMenu(); renderPanel(); });
-    $$("[data-o]", m).forEach((b) => b.onclick = () => { order = b.dataset.o; closePanelMenu(); renderPanel(); });
+    $$("[data-f]", m).forEach(
+      (b) =>
+        (b.onclick = () => {
+          filter = b.dataset.f;
+          closePanelMenu();
+          renderPanel();
+        }),
+    );
+    $$("[data-o]", m).forEach(
+      (b) =>
+        (b.onclick = () => {
+          order = b.dataset.o;
+          closePanelMenu();
+          renderPanel();
+        }),
+    );
   }
 
   /** One row of the list. `n` is the note's number on the page, not its place here. */
@@ -3880,7 +4824,9 @@
       it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "",
       onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`,
       it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : "",
-    ].filter(Boolean).join("");
+    ]
+      .filter(Boolean)
+      .join("");
     return `<div class="note-row ${it.sent ? "sent" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
       ${labelTile(it, n)}
       <div class="body">
@@ -3902,19 +4848,22 @@
       if (g) sizes.set(g, (sizes.get(g) || 0) + 1);
     }
     let head = null;
-    return shown.map((row) => {
-      const g = groupOf(row);
-      let out = "";
-      if (g && g !== head) { out = `<div class="grp">${esc(g)}<span>${sizes.get(g)}</span></div>`; head = g; }
-      return out + panelRow(row.it, row.n);
-    }).join("");
+    return shown
+      .map((row) => {
+        const g = groupOf(row);
+        let out = "";
+        if (g && g !== head) {
+          out = `<div class="grp">${esc(g)}<span>${sizes.get(g)}</span></div>`;
+          head = g;
+        }
+        return out + panelRow(row.it, row.n);
+      })
+      .join("");
   }
 
   // A report of everything says so plainly; a report of what a filter and a
   // search have left says how many, so nobody presses it expecting the rest.
-  const reportLabel = (n) => (n === notes.length
-    ? "Report with screenshots (PDF)"
-    : `Report these ${n} (PDF)`);
+  const reportLabel = (n) => (n === notes.length ? "Report with screenshots (PDF)" : `Report these ${n} (PDF)`);
 
   let entering = false;
 
@@ -3926,10 +4875,14 @@
     const was = root.activeElement;
     const inPanel = was && ui.panel?.contains(was);
     const caret = inPanel && was.id === "q" ? [was.selectionStart, was.selectionEnd] : null;
-    const hadFocus = !inPanel ? null
-      : was.id ? `#${was.id}`
-        : was.dataset.pick ? `[data-pick="${was.dataset.pick}"]`
-          : was.classList.contains("open") ? `.note-row[data-id="${was.closest(".note-row").dataset.id}"] .open`
+    const hadFocus = !inPanel
+      ? null
+      : was.id
+        ? `#${was.id}`
+        : was.dataset.pick
+          ? `[data-pick="${was.dataset.pick}"]`
+          : was.classList.contains("open")
+            ? `.note-row[data-id="${was.closest(".note-row").dataset.id}"] .open`
             : null;
     // A repaint replaces every button in here, so a menu still standing would
     // be pointing at a node that is no longer on the page.
@@ -3945,47 +4898,78 @@
     // Numbered by the whole list, so a note keeps its number under a filter,
     // a search and any order.
     const words = asked();
-    const shown = ordered(notes.map((it, i) => ({ it, n: i + 1 }))
-      .filter(({ it }) => matches(it))
-      .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))));
+    const shown = ordered(
+      notes
+        .map((it, i) => ({ it, n: i + 1 }))
+        .filter(({ it }) => matches(it))
+        .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))),
+    );
     const sifted = filter !== "all" || order !== "written";
-    const p = el("div", "panel", `<div class="ph"><h3>Notes</h3>
+    const p = el(
+      "div",
+      "panel",
+      `<div class="ph"><h3>Notes</h3>
         <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl("eye-closed")})"></i></button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button></div>
-      ${notes.length ? `<div class="find">
+      ${
+        notes.length
+          ? `<div class="find">
         <input type="search" id="q" value="${esc(query)}" placeholder="Search" aria-label="Search notes" autocomplete="off" spellcheck="false">
         <button type="button" class="sift${sifted ? " on" : ""}" data-act="sift" aria-expanded="false" aria-label="Narrow and order the list" title="Narrow and order the list"><i class="glyph" style="--glyph:url(${iconUrl("filter-vertical")})"></i></button>
-      </div>` : ""}
+      </div>`
+          : ""
+      }
       <div class="pcard">
-        ${picked.size ? `<div class="bulk">
+        ${
+          picked.size
+            ? `<div class="bulk">
           <span class="n">${picked.size} selected</span>
-          <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add Label</option>${labels().map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>
+          <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add Label</option>${labels()
+            .map((l) => `<option value="${esc(l)}">${esc(l)}</option>`)
+            .join("")}</select>
           <button class="lnk" type="button" data-act="bulk-none">Clear</button>
           <button class="lnk del" type="button" data-act="bulk-del">Remove</button>
-        </div>` : ""}
-        <div class="list">${notes.length ? (shown.length ? panelList(shown)
-          : `<div class="empty"><b>Nothing here</b>${words.length
-            ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
-            : "Nothing matches that filter. Pick another one, or All."}</div>`)
-          : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`}</div>
+        </div>`
+            : ""
+        }
+        <div class="list">${
+          notes.length
+            ? shown.length
+              ? panelList(shown)
+              : `<div class="empty"><b>Nothing here</b>${
+                  words.length
+                    ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
+                    : "Nothing matches that filter. Pick another one, or All."
+                }</div>`
+            : `<div class="empty"><b>No notes yet</b>Hover the page, click anything, write what should change.</div>`
+        }</div>
         <div class="foot">
-          ${linked ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
+          ${
+            linked
+              ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
               <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
-            : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`}
-          <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${hint ? hint.html : linked
-            ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
-            : `Notes stay in this browser until you make a report.`}</p>
+              : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
+          }
+          <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${
+            hint
+              ? hint.html
+              : linked
+                ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
+                : `Notes stay in this browser until you make a report.`
+          }</p>
           ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>Summarize for changelog</button>`}
           <div class="row2">
             ${notes.some((it) => it.sent) ? `<button class="lnk" data-act="clear-sent">Clear sent</button>` : ""}
             <button class="lnk" data-act="clear" ${notes.length ? "" : "disabled"}>Clear list</button>
           </div>
         </div>
-      </div>`);
+      </div>`,
+    );
     if (entering) p.classList.add("enter");
-    ui.panel = p; root.appendChild(p);
+    ui.panel = p;
+    root.appendChild(p);
     // The list is walked with the arrows and ticked with space — but only from
     // the list itself: in the search box those are letters.
     p.addEventListener("keydown", (e) => {
@@ -4002,19 +4986,33 @@
         opens[to].focus({ preventScroll: true });
         return;
       }
-      if (e.key === "Escape" && closePanelMenu()) { e.preventDefault(); return; }
-      if (e.key === "/") { e.preventDefault(); $("#q", p)?.focus({ preventScroll: true }); return; }
+      if (e.key === "Escape" && closePanelMenu()) {
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        $("#q", p)?.focus({ preventScroll: true });
+        return;
+      }
       const row = e.target.closest?.(".note-row");
       if (!row) return;
       const it = notes.find((n) => n.id === row.dataset.id);
       if (!it) return;
       // preventDefault, or space would press whichever button has the focus
       // as well as ticking the row.
-      if (e.key === " ") { e.preventDefault(); togglePick(it.id); }
+      if (e.key === " ") {
+        e.preventDefault();
+        togglePick(it.id);
+      }
     });
-    p.addEventListener("click", (e) => {
-      if (!e.target.closest(".pmenu, [data-act='sift'], [data-label]")) closePanelMenu();
-    }, true);
+    p.addEventListener(
+      "click",
+      (e) => {
+        if (!e.target.closest(".pmenu, [data-act='sift'], [data-label]")) closePanelMenu();
+      },
+      true,
+    );
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
     $('[data-act="history"]', p).onclick = () => openHistory();
     $('[data-act="marks"]', p).onclick = () => {
@@ -4029,29 +5027,56 @@
     if (hadFocus) {
       const back = $(hadFocus, p);
       back?.focus({ preventScroll: true });
-      if (back && caret) { try { back.setSelectionRange(caret[0], caret[1]); } catch { /* an input can refuse a range */ } }
+      if (back && caret) {
+        try {
+          back.setSelectionRange(caret[0], caret[1]);
+        } catch {
+          /* an input can refuse a range */
+        }
+      }
     }
-    box?.addEventListener("input", (e) => { query = e.target.value; renderPanel(); });
+    box?.addEventListener("input", (e) => {
+      query = e.target.value;
+      renderPanel();
+    });
     $('[data-act="sift"]', p)?.addEventListener("click", (e) => openSiftMenu(e.currentTarget));
-    $$("[data-label]", p).forEach((b) => b.onclick = (e) => { e.stopPropagation(); openLabelMenu(e.currentTarget, b.dataset.label); });
-    $$("[data-pick]", p).forEach((b) => b.onclick = (e) => { e.stopPropagation(); togglePick(b.dataset.pick); });
-    $('[data-act="bulk-none"]', p)?.addEventListener("click", () => { picked.clear(); renderPanel(); });
+    $$("[data-label]", p).forEach(
+      (b) =>
+        (b.onclick = (e) => {
+          e.stopPropagation();
+          openLabelMenu(e.currentTarget, b.dataset.label);
+        }),
+    );
+    $$("[data-pick]", p).forEach(
+      (b) =>
+        (b.onclick = (e) => {
+          e.stopPropagation();
+          togglePick(b.dataset.pick);
+        }),
+    );
+    $('[data-act="bulk-none"]', p)?.addEventListener("click", () => {
+      picked.clear();
+      renderPanel();
+    });
     $('[data-act="bulk-del"]', p)?.addEventListener("click", () => bulkRemove());
     $("#bulkLabel", p)?.addEventListener("change", (e) => bulkLabel(e.target.value));
-    $$(".note-row .open", p).forEach((open) => open.onclick = () => {
-      const it = notes.find((n) => n.id === open.closest(".note-row").dataset.id);
-      // A note on another page means leaving this one. Never with unsaved
-      // work in a composer, and never without saying that is what happened.
-      if (!onThisRoute(it)) {
-        if (card?.dirty?.()) return nudge(card);
-        toast(`Opening ${routeOf(it.page_url)}…`);
-        location.href = it.page_url;
-        return;
-      }
-      const { y } = locate(it);
-      scrollTo({ top: y - innerHeight / 2, behavior: "smooth" });
-      setTimeout(() => openDetail(it), 250);
-    });
+    $$(".note-row .open", p).forEach(
+      (open) =>
+        (open.onclick = () => {
+          const it = notes.find((n) => n.id === open.closest(".note-row").dataset.id);
+          // A note on another page means leaving this one. Never with unsaved
+          // work in a composer, and never without saying that is what happened.
+          if (!onThisRoute(it)) {
+            if (card?.dirty?.()) return nudge(card);
+            toast(`Opening ${routeOf(it.page_url)}…`);
+            location.href = it.page_url;
+            return;
+          }
+          const { y } = locate(it);
+          scrollTo({ top: y - innerHeight / 2, behavior: "smooth" });
+          setTimeout(() => openDetail(it), 250);
+        }),
+    );
     // No native confirm: the same undo the single Remove offers, in BMQ's own
     // voice rather than the browser's.
     $('[data-act="clear"]', p).onclick = async () => {
@@ -4104,8 +5129,14 @@
     }
   }
 
-  function say(text, isError) { hint = { html: esc(text), error: !!isError }; paintHint(); }
-  function sayHtml(html, error = false) { hint = { html, error }; paintHint(); }
+  function say(text, isError) {
+    hint = { html: esc(text), error: !!isError };
+    paintHint();
+  }
+  function sayHtml(html, error = false) {
+    hint = { html, error };
+    paintHint();
+  }
   function paintHint() {
     const h = ui.panel && $("#hint", ui.panel);
     if (!h || !hint) return;
@@ -4146,12 +5177,16 @@
     if (!pending.length || sending) return;
     const retry = pending.filter((i) => i.lastError).length;
     askFirst($(".foot", p), {
-      question: `${retry === pending.length ? `Try ${pending.length} again` : `Send ${pending.length} note${pending.length === 1 ? "" : "s"}`}`
-        + ` to “Prototype review: ${SITE}”${destContainer ? ` in ${destContainer}` : ""} on ${dest.name}?`,
+      question:
+        `${retry === pending.length ? `Try ${pending.length} again` : `Send ${pending.length} note${pending.length === 1 ? "" : "s"}`}` +
+        ` to “Prototype review: ${SITE}”${destContainer ? ` in ${destContainer}` : ""} on ${dest.name}?`,
       yes: retry === pending.length ? "Try again" : "Send",
       no: "Not yet",
       before: $("#hint", p),
-      onYes: (row) => { row.remove(); sendBatch(); },
+      onYes: (row) => {
+        row.remove();
+        sendBatch();
+      },
     });
   }
 
@@ -4172,7 +5207,10 @@
     liveStatus.clear();
     render();
 
-    if (!r.ok) { say(r.error, true); return; }
+    if (!r.ok) {
+      say(r.error, true);
+      return;
+    }
 
     // The per-note messages already wrote each result; this is the summary.
     const stuck = notes.filter((i) => !i.sent && i.lastError);
@@ -4184,9 +5222,14 @@
     if (failed && stuck.every((i) => i.lastError.code === "auth")) {
       say(`${r.sent} sent, ${failed} still waiting. ${stuck[0].lastError.message}`, true);
     } else if (failed) {
-      sayHtml(`${r.sent} sent, ${failed} still waiting. <button type="button" class="link" data-act="retry">Try ${failed === 1 ? "it" : `all ${failed}`} again</button>`, true);
+      sayHtml(
+        `${r.sent} sent, ${failed} still waiting. <button type="button" class="link" data-act="retry">Try ${failed === 1 ? "it" : `all ${failed}`} again</button>`,
+        true,
+      );
     } else if (r.parent?.url) {
-      sayHtml(`Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in ${esc(dest.name)} ↗</a>`);
+      sayHtml(
+        `Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in ${esc(dest.name)} ↗</a>`,
+      );
       hintOnce("firstSend", {
         title: "Everything landed here",
         html: `<a href="${esc(r.parent.url)}" target="_blank" style="color:#9fe870">${esc(r.parent.name)} ↗</a><br>Next time it goes to the same ${esc(dest.words.parent || "task")}.`,
@@ -4197,11 +5240,18 @@
 
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
     if (msg.type === "start") mount().then(() => reply({ ok: true }));
-    else if (msg.type === "stop") { unmount(); reply({ ok: true }); }
-    else if (msg.type === "note-status") { onNoteStatus(msg).then(() => reply({ ok: true })); }
+    else if (msg.type === "stop") {
+      unmount();
+      reply({ ok: true });
+    } else if (msg.type === "note-status") {
+      onNoteStatus(msg).then(() => reply({ ok: true }));
+    }
     // The recording hit its ceiling: write down what it got rather than
     // leaving a mic pulsing at a microphone nobody is speaking into.
-    else if (msg.type === "voice-capped") { card?.voiceCapped?.(); reply({ ok: true }); }
+    else if (msg.type === "voice-capped") {
+      card?.voiceCapped?.();
+      reply({ ok: true });
+    }
     return true;
   });
 
@@ -4212,9 +5262,13 @@
       <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""}${it.version ? ` · written against ${esc(it.version)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
       ${prefs.reports.screenshots && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
-      ${prefs.reports.screenshots && safeShot(it.screenshot) ? (safeShot(it.after)
-        ? `<div class="shots"><figure><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
-        : `<img src="${esc(safeShot(it.screenshot))}" alt="">`) : ""}</section>`;
+      ${
+        prefs.reports.screenshots && safeShot(it.screenshot)
+          ? safeShot(it.after)
+            ? `<div class="shots"><figure><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
+            : `<img src="${esc(safeShot(it.screenshot))}" alt="">`
+          : ""
+      }</section>`;
   }
 
   /**
@@ -4226,7 +5280,10 @@
     return groups
       .map((g) => ({ g, rows: list.filter(({ it }) => (it.priority || null) === g.id) }))
       .filter(({ rows }) => rows.length)
-      .map(({ g, rows }) => `<${tag} class="grp">${esc(g.name)}<span>${rows.length}</span></${tag}>${rows.map(({ it, n }) => reportNote(it, n)).join("")}`)
+      .map(
+        ({ g, rows }) =>
+          `<${tag} class="grp">${esc(g.name)}<span>${rows.length}</span></${tag}>${rows.map(({ it, n }) => reportNote(it, n)).join("")}`,
+      )
       .join("");
   }
 
@@ -4281,5 +5338,7 @@ ${reportBody(rows)}
     }, 2600);
   }
 
-  chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => { if (activeOrigins.includes(location.origin)) mount(); });
+  chrome.storage.local.get("activeOrigins").then(({ activeOrigins = [] }) => {
+    if (activeOrigins.includes(location.origin)) mount();
+  });
 })();

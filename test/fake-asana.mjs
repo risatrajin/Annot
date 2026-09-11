@@ -87,13 +87,28 @@ export function createFakeAsana() {
   state.tokens.set(PAT, { kind: "pat" });
 
   const nextGid = () => String(++state.gid);
-  const me = { gid: "42", name: "Test Reviewer", email: "reviewer@example.com", workspaces: [{ gid: "900", name: "Test Workspace" }] };
+  const me = {
+    gid: "42",
+    name: "Test Reviewer",
+    email: "reviewer@example.com",
+    workspaces: [{ gid: "900", name: "Test Workspace" }],
+  };
   const projects = [
     // Deliberately not in name order: the popup and onboarding must show the
     // most recently modified first.
     // Relative to now, so "today" and "3d ago" in the onboarding spec stay true.
-    { gid: "701", name: "Website rebuild", team: { name: "Design" }, modified_at: new Date(Date.now() - 3 * 864e5).toISOString() },
-    { gid: "700", name: "Prototype feedback", team: { name: "Design" }, modified_at: new Date(Date.now() - 60e3).toISOString() },
+    {
+      gid: "701",
+      name: "Website rebuild",
+      team: { name: "Design" },
+      modified_at: new Date(Date.now() - 3 * 864e5).toISOString(),
+    },
+    {
+      gid: "700",
+      name: "Prototype feedback",
+      team: { name: "Design" },
+      modified_at: new Date(Date.now() - 60e3).toISOString(),
+    },
   ];
 
   /**
@@ -103,14 +118,19 @@ export function createFakeAsana() {
    */
   async function actOut(failure, res) {
     if (failure.delayMs) await new Promise((r) => setTimeout(r, failure.delayMs));
-    if (failure.drop) { res.socket?.destroy(); return true; }
+    if (failure.drop) {
+      res.socket?.destroy();
+      return true;
+    }
     return false;
   }
 
   function takeFailure(method, path) {
     // endsWith, not includes: scripting "/items" must hit item creation without
     // also swallowing /items/<id>/tags.
-    const i = state.failures.findIndex((f) => (!f.method || f.method === method) && path.endsWith(f.path) && f.times > 0);
+    const i = state.failures.findIndex(
+      (f) => (!f.method || f.method === method) && path.endsWith(f.path) && f.times > 0,
+    );
     if (i === -1) return null;
     const f = state.failures[i];
     f.times -= 1;
@@ -150,9 +170,13 @@ export function createFakeAsana() {
     if (path === "/__test/fail" && method === "POST") {
       const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
       state.failures.push({
-        method: body.method || null, path: body.path, status: body.status || 500,
-        times: body.times ?? 1, retryAfter: body.retryAfter ?? null,
-        delayMs: body.delayMs ?? 0, drop: !!body.drop,
+        method: body.method || null,
+        path: body.path,
+        status: body.status || 500,
+        times: body.times ?? 1,
+        retryAfter: body.retryAfter ?? null,
+        delayMs: body.delayMs ?? 0,
+        drop: !!body.drop,
       });
       return json(res, 200, { ok: true, failures: state.failures });
     }
@@ -172,7 +196,10 @@ export function createFakeAsana() {
 
     // ---- static demo page ----------------------------------------------
     if (path === "/" || path.startsWith("/demo")) {
-      const rel = path === "/" || path === "/demo" || path === "/demo/" ? "index.html" : normalize(path.replace(/^\/demo\/?/, ""));
+      const rel =
+        path === "/" || path === "/demo" || path === "/demo/"
+          ? "index.html"
+          : normalize(path.replace(/^\/demo\/?/, ""));
       if (rel.includes("..")) return json(res, 400, { error: "no" });
       try {
         const file = await readFile(join(HERE, "demo", rel));
@@ -204,7 +231,10 @@ export function createFakeAsana() {
       } else if (state.oauthOutcome === "approval") {
         // What Asana sends back when a workspace gates new apps behind an admin.
         to.searchParams.set("error", "access_denied");
-        to.searchParams.set("error_description", "This app requires approval from a workspace admin before it can be used");
+        to.searchParams.set(
+          "error_description",
+          "This app requires approval from a workspace admin before it can be used",
+        );
       } else {
         to.searchParams.set("code", OAUTH_CODE);
       }
@@ -215,19 +245,36 @@ export function createFakeAsana() {
     if (path === "/-/oauth_token" && method === "POST") {
       const raw = (await readBody(req)).toString("utf8");
       const form = Object.fromEntries(new URLSearchParams(raw));
-      state.calls.push({ method, path, form: { ...form, code_verifier: form.code_verifier ? "<present>" : undefined } });
+      state.calls.push({
+        method,
+        path,
+        form: { ...form, code_verifier: form.code_verifier ? "<present>" : undefined },
+      });
       const failure = takeFailure(method, path);
-      if (failure && await actOut(failure, res)) return;
-      if (failure) return json(res, failure.status, { error: "scripted_failure" }, failure.retryAfter ? { "Retry-After": String(failure.retryAfter) } : {});
+      if (failure && (await actOut(failure, res))) return;
+      if (failure)
+        return json(
+          res,
+          failure.status,
+          { error: "scripted_failure" },
+          failure.retryAfter ? { "Retry-After": String(failure.retryAfter) } : {},
+        );
 
       if (form.grant_type === "authorization_code") {
         if (form.code !== OAUTH_CODE) return json(res, 400, { error: "invalid_grant" });
-        if (!form.code_verifier) return json(res, 400, { error: "invalid_request", error_description: "PKCE code_verifier required" });
+        if (!form.code_verifier)
+          return json(res, 400, { error: "invalid_request", error_description: "PKCE code_verifier required" });
         const access = "oauth-access-" + nextGid();
         const refresh = "oauth-refresh-" + nextGid();
         state.tokens.set(access, { kind: "oauth" });
         state.refreshTokens.set(refresh, access);
-        return json(res, 200, { access_token: access, refresh_token: refresh, token_type: "bearer", expires_in: state.accessTokenTtl, data: me });
+        return json(res, 200, {
+          access_token: access,
+          refresh_token: refresh,
+          token_type: "bearer",
+          expires_in: state.accessTokenTtl,
+          data: me,
+        });
       }
       if (form.grant_type === "refresh_token") {
         const old = state.refreshTokens.get(form.refresh_token);
@@ -236,7 +283,12 @@ export function createFakeAsana() {
         const access = "oauth-access-" + nextGid();
         state.tokens.set(access, { kind: "oauth" });
         state.refreshTokens.set(form.refresh_token, access);
-        return json(res, 200, { access_token: access, token_type: "bearer", expires_in: state.accessTokenTtl, data: me });
+        return json(res, 200, {
+          access_token: access,
+          token_type: "bearer",
+          expires_in: state.accessTokenTtl,
+          data: me,
+        });
       }
       return json(res, 400, { error: "unsupported_grant_type" });
     }
@@ -298,7 +350,14 @@ export function createFakeAsana() {
       const auth = req.headers.authorization || "";
       const key = auth.startsWith("Token ") ? auth.slice(6) : null;
 
-      const call = { method, path: route, query: Object.fromEntries(url.searchParams), token: key, at: Date.now(), shim: true };
+      const call = {
+        method,
+        path: route,
+        query: Object.fromEntries(url.searchParams),
+        token: key,
+        at: Date.now(),
+        shim: true,
+      };
       state.calls.push(call);
 
       if (key !== SHIM_KEY) {
@@ -306,16 +365,28 @@ export function createFakeAsana() {
         return json(res, 401, { detail: "Unknown key" });
       }
       const failure = takeFailure(method, route);
-      if (failure && await actOut(failure, res)) { call.status = "dropped"; return; }
+      if (failure && (await actOut(failure, res))) {
+        call.status = "dropped";
+        return;
+      }
       if (failure) {
         call.status = failure.status;
         call.scriptedFailure = true;
-        return json(res, failure.status, { detail: "Server Error. Please retry." }, failure.retryAfter != null ? { "Retry-After": String(failure.retryAfter) } : {});
+        return json(
+          res,
+          failure.status,
+          { detail: "Server Error. Please retry." },
+          failure.retryAfter != null ? { "Retry-After": String(failure.retryAfter) } : {},
+        );
       }
 
       let body = null;
       if (contentType.includes("application/json")) {
-        try { body = JSON.parse(raw.toString("utf8") || "{}"); } catch { body = null; }
+        try {
+          body = JSON.parse(raw.toString("utf8") || "{}");
+        } catch {
+          body = null;
+        }
       } else if (contentType.includes("multipart/form-data")) {
         call.parts = parseMultipart(raw, contentType);
       }
@@ -324,20 +395,44 @@ export function createFakeAsana() {
 
       const url_ = (gid) => `https://shim.example/${gid}`;
 
-      if (route === "/me") return json(res, 200, { id: me.gid, name: me.name, email: me.email, groups: me.workspaces.map((w) => ({ id: w.gid, name: w.name })) });
+      if (route === "/me")
+        return json(res, 200, {
+          id: me.gid,
+          name: me.name,
+          email: me.email,
+          groups: me.workspaces.map((w) => ({ id: w.gid, name: w.name })),
+        });
 
       if (route === "/containers") {
-        return json(res, 200, { containers: (state.emptyProjects ? [] : projects).map((p) => ({ id: p.gid, name: p.name, group: { id: "900", name: "Test Workspace" }, modified_at: p.modified_at })) });
+        return json(res, 200, {
+          containers: (state.emptyProjects ? [] : projects).map((p) => ({
+            id: p.gid,
+            name: p.name,
+            group: { id: "900", name: "Test Workspace" },
+            modified_at: p.modified_at,
+          })),
+        });
       }
 
       if (route === "/parents" && method === "GET") {
         const container = url.searchParams.get("container");
-        const parents = [...state.tasks.values()].filter((t) => !t.parent && t.projects?.includes(container)).map((t) => ({ id: t.gid, name: t.name, url: t.permalink_url }));
+        const parents = [...state.tasks.values()]
+          .filter((t) => !t.parent && t.projects?.includes(container))
+          .map((t) => ({ id: t.gid, name: t.name, url: t.permalink_url }));
         return json(res, 200, { parents });
       }
       if (route === "/parents" && method === "POST") {
         const gid = nextGid();
-        const task = { gid, name: body?.name || "", notes: body?.body || "", projects: [body?.container], completed: false, parent: null, permalink_url: url_(gid), tags: [] };
+        const task = {
+          gid,
+          name: body?.name || "",
+          notes: body?.body || "",
+          projects: [body?.container],
+          completed: false,
+          parent: null,
+          permalink_url: url_(gid),
+          tags: [],
+        };
         state.tasks.set(gid, task);
         return json(res, 201, { parent: { id: gid, name: task.name, url: task.permalink_url } });
       }
@@ -347,11 +442,21 @@ export function createFakeAsana() {
         const parent = state.tasks.get(sm[1]);
         if (!parent) return json(res, 404, { detail: "no such parent" });
         if (method === "GET") {
-          const items = [...state.tasks.values()].filter((t) => t.parent === parent.gid).map((t) => ({ id: t.gid, url: t.permalink_url, body: t.notes }));
+          const items = [...state.tasks.values()]
+            .filter((t) => t.parent === parent.gid)
+            .map((t) => ({ id: t.gid, url: t.permalink_url, body: t.notes }));
           return json(res, 200, { items });
         }
         const gid = nextGid();
-        const task = { gid, name: body?.title || "", notes: body?.body || "", parent: parent.gid, completed: false, permalink_url: url_(gid), tags: [] };
+        const task = {
+          gid,
+          name: body?.title || "",
+          notes: body?.body || "",
+          parent: parent.gid,
+          completed: false,
+          permalink_url: url_(gid),
+          tags: [],
+        };
         state.tasks.set(gid, task);
         return json(res, 201, { item: { id: gid, url: task.permalink_url } });
       }
@@ -370,7 +475,13 @@ export function createFakeAsana() {
       if (sm && method === "POST") {
         const file = call.parts?.find((p) => p.name === "file");
         if (!file) return json(res, 400, { detail: "file is required" });
-        state.attachments.push({ gid: nextGid(), parent: sm[1], filename: file.filename, size: file.size, contentType: file.contentType });
+        state.attachments.push({
+          gid: nextGid(),
+          parent: sm[1],
+          filename: file.filename,
+          size: file.size,
+          contentType: file.contentType,
+        });
         return json(res, 201, {});
       }
 
@@ -395,16 +506,28 @@ export function createFakeAsana() {
     }
 
     const failure = takeFailure(method, api);
-    if (failure && await actOut(failure, res)) { call.status = "dropped"; return; }
+    if (failure && (await actOut(failure, res))) {
+      call.status = "dropped";
+      return;
+    }
     if (failure) {
       call.status = failure.status;
       call.scriptedFailure = true;
-      return json(res, failure.status, { errors: [{ message: "Server Error. Please retry." }] }, failure.retryAfter != null ? { "Retry-After": String(failure.retryAfter) } : {});
+      return json(
+        res,
+        failure.status,
+        { errors: [{ message: "Server Error. Please retry." }] },
+        failure.retryAfter != null ? { "Retry-After": String(failure.retryAfter) } : {},
+      );
     }
 
     let body = null;
     if (contentType.includes("application/json")) {
-      try { body = JSON.parse(bodyBuf.toString("utf8") || "{}").data ?? null; } catch { body = null; }
+      try {
+        body = JSON.parse(bodyBuf.toString("utf8") || "{}").data ?? null;
+      } catch {
+        body = null;
+      }
     } else if (contentType.includes("multipart/form-data")) {
       call.parts = parseMultipart(bodyBuf, contentType);
     }
@@ -414,7 +537,8 @@ export function createFakeAsana() {
     const permalink = (gid) => `https://app.asana.com/0/0/${gid}`;
 
     if (api.startsWith("/users/me")) return json(res, 200, { data: me });
-    if (/^\/workspaces\/[^/]+\/projects/.test(api)) return json(res, 200, { data: state.emptyProjects ? [] : projects });
+    if (/^\/workspaces\/[^/]+\/projects/.test(api))
+      return json(res, 200, { data: state.emptyProjects ? [] : projects });
     if (/^\/workspaces\/[^/]+\/tags/.test(api)) return json(res, 200, { data: [...state.tags.values()] });
 
     if (api.startsWith("/tasks?") || api === "/tasks") {
@@ -425,7 +549,16 @@ export function createFakeAsana() {
       }
       if (method === "POST") {
         const gid = nextGid();
-        const task = { gid, name: body?.name || "", notes: body?.notes || "", projects: body?.projects || [], completed: false, parent: null, permalink_url: permalink(gid), tags: [] };
+        const task = {
+          gid,
+          name: body?.name || "",
+          notes: body?.notes || "",
+          projects: body?.projects || [],
+          completed: false,
+          parent: null,
+          permalink_url: permalink(gid),
+          tags: [],
+        };
         state.tasks.set(gid, task);
         return json(res, 201, { data: task });
       }
@@ -439,7 +572,15 @@ export function createFakeAsana() {
         return json(res, 200, { data: [...state.tasks.values()].filter((t) => t.parent === parent.gid) });
       }
       const gid = nextGid();
-      const task = { gid, name: body?.name || "", notes: body?.notes || "", parent: parent.gid, completed: false, permalink_url: permalink(gid), tags: [] };
+      const task = {
+        gid,
+        name: body?.name || "",
+        notes: body?.notes || "",
+        parent: parent.gid,
+        completed: false,
+        permalink_url: permalink(gid),
+        tags: [],
+      };
       state.tasks.set(gid, task);
       return json(res, 201, { data: task });
     }

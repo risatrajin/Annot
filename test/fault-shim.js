@@ -16,7 +16,10 @@
     chrome.runtime.sendMessage = (msg, cb) => {
       if (msg && msg.type === "capture") {
         const refused = { ok: false, error: "Chrome would not photograph this tab." };
-        if (cb) { cb(refused); return; }
+        if (cb) {
+          cb(refused);
+          return;
+        }
         return Promise.resolve(refused);
       }
       return real(msg, cb);
@@ -29,7 +32,10 @@
       const asked = typeof keys === "string" ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys || {});
       if (asked.some((k) => String(k).startsWith("notes:"))) {
         const err = new Error("Storage is unavailable");
-        if (cb) { cb(); return; }
+        if (cb) {
+          cb();
+          return;
+        }
         return Promise.reject(err);
       }
       return real(keys, cb);
@@ -41,7 +47,10 @@
     chrome.storage.local.set = (values, cb) => {
       if (Object.keys(values || {}).includes("hints")) {
         const err = new Error("QUOTA_BYTES quota exceeded");
-        if (cb) { cb(); return; }
+        if (cb) {
+          cb();
+          return;
+        }
         return Promise.reject(err);
       }
       return real(values, cb);
@@ -53,7 +62,10 @@
     chrome.storage.local.set = (values, cb) => {
       if (Object.keys(values || {}).some((k) => k.startsWith("notes:"))) {
         const err = new Error("QUOTA_BYTES quota exceeded");
-        if (cb) { cb(); return; }
+        if (cb) {
+          cb();
+          return;
+        }
         return Promise.reject(err);
       }
       return real(values, cb);

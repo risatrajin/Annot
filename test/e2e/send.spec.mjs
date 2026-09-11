@@ -15,7 +15,9 @@ async function write(page, target, title) {
 }
 
 const stored = (worker) =>
-  worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
 
 test("Send says what it is about to do, and can be called off", async ({ demo, seed, fake }) => {
   await seed();

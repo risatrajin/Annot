@@ -16,14 +16,17 @@ async function preview(page, fake) {
 
 /** Which phone a box is inside, counting from 1. Null when it is in none. */
 async function phoneAt(page, x, y) {
-  return page.evaluate(({ x, y }) => {
-    const phones = [...document.querySelectorAll(".phone")];
-    const i = phones.findIndex((p) => {
-      const r = p.getBoundingClientRect();
-      return x >= r.left + scrollX && x <= r.right + scrollX && y >= r.top + scrollY && y <= r.bottom + scrollY;
-    });
-    return i < 0 ? null : i + 1;
-  }, { x, y });
+  return page.evaluate(
+    ({ x, y }) => {
+      const phones = [...document.querySelectorAll(".phone")];
+      const i = phones.findIndex((p) => {
+        const r = p.getBoundingClientRect();
+        return x >= r.left + scrollX && x <= r.right + scrollX && y >= r.top + scrollY && y <= r.bottom + scrollY;
+      });
+      return i < 0 ? null : i + 1;
+    },
+    { x, y },
+  );
 }
 
 /** The centre of a marker, in page coordinates. */
@@ -40,9 +43,15 @@ async function markerAt(page, n = 0) {
  */
 async function cropColour(page, dataUrl) {
   return page.evaluate(async (src) => {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = src;
+    });
     const c = document.createElement("canvas");
-    c.width = img.width; c.height = img.height;
+    c.width = img.width;
+    c.height = img.height;
     const ctx = c.getContext("2d");
     ctx.drawImage(img, 0, 0);
     const at = (dx) => ctx.getImageData(Math.round(img.width / 2 + dx), Math.round(img.height / 2), 1, 1).data;
@@ -51,7 +60,10 @@ async function cropColour(page, dataUrl) {
   }, dataUrl);
 }
 
-const notes = (worker) => worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
+const notes = (worker) =>
+  worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []),
+  );
 
 test("a note written on the fourth copy stays on the fourth copy", async ({ demo, seed, fake, worker }) => {
   await seed();
@@ -78,7 +90,12 @@ test("a note written on the fourth copy stays on the fourth copy", async ({ demo
   const [it] = await notes(worker);
   // The selector picks out one element, and it is that one.
   expect(await page.evaluate((s) => document.querySelectorAll(s).length, it.selector)).toBe(1);
-  expect(await page.evaluate((s) => [...document.querySelectorAll(".phone")].indexOf(document.querySelector(s).closest(".phone")) + 1, it.selector)).toBe(4);
+  expect(
+    await page.evaluate(
+      (s) => [...document.querySelectorAll(".phone")].indexOf(document.querySelector(s).closest(".phone")) + 1,
+      it.selector,
+    ),
+  ).toBe(4);
   // And the box it was written on is on the note, for the next load to
   // recognise it by.
   expect(it.abs_w).toBeCloseTo(box.width, 0);
@@ -132,16 +149,31 @@ test("a note from an older build is placed by the box it recorded", async ({ dem
   // the old selectorFor wrote — plus the box the note was written on.
   await seed({
     local: {
-      [`notes:${fake.url}`]: [{
-        id: "n-old", title: "Chase card is the wrong blue", desc: "", labels: [], priority: null,
-        resolved: false, element: 'Card "Chase"', selector: ".slot > .card",
-        rel_x: 0.5, rel_y: 0.5,
-        abs_x: box.x + box.width / 2 + scroll.x, abs_y: box.y + box.height / 2 + scroll.y,
-        abs_w: box.width, abs_h: box.height,
-        screenshot: null, meta: { browser: "Chrome/1", viewport: "1280x720" },
-        page_url: `${fake.url}/demo/repeats.html`, page_title: "Harmony — device preview",
-        author_name: "Test Reviewer", created: Date.now(), sent: null,
-      }],
+      [`notes:${fake.url}`]: [
+        {
+          id: "n-old",
+          title: "Chase card is the wrong blue",
+          desc: "",
+          labels: [],
+          priority: null,
+          resolved: false,
+          element: 'Card "Chase"',
+          selector: ".slot > .card",
+          rel_x: 0.5,
+          rel_y: 0.5,
+          abs_x: box.x + box.width / 2 + scroll.x,
+          abs_y: box.y + box.height / 2 + scroll.y,
+          abs_w: box.width,
+          abs_h: box.height,
+          screenshot: null,
+          meta: { browser: "Chrome/1", viewport: "1280x720" },
+          page_url: `${fake.url}/demo/repeats.html`,
+          page_title: "Harmony — device preview",
+          author_name: "Test Reviewer",
+          created: Date.now(),
+          sent: null,
+        },
+      ],
     },
   });
   await page.reload();
@@ -162,15 +194,29 @@ test("a note with nothing to tell the copies apart says it is a guess", async ({
 
   await seed({
     local: {
-      [`notes:${fake.url}`]: [{
-        id: "n-older", title: "Written before boxes were kept", desc: "", labels: [], priority: null,
-        resolved: false, element: 'Card "Chase"', selector: ".slot > .card",
-        rel_x: 0.5, rel_y: 0.5,
-        abs_x: box.x + box.width / 2 + scroll.x, abs_y: box.y + box.height / 2 + scroll.y,
-        screenshot: null, meta: { browser: "Chrome/1", viewport: "1280x720" },
-        page_url: `${fake.url}/demo/repeats.html`, page_title: "Harmony — device preview",
-        author_name: "Test Reviewer", created: Date.now(), sent: null,
-      }],
+      [`notes:${fake.url}`]: [
+        {
+          id: "n-older",
+          title: "Written before boxes were kept",
+          desc: "",
+          labels: [],
+          priority: null,
+          resolved: false,
+          element: 'Card "Chase"',
+          selector: ".slot > .card",
+          rel_x: 0.5,
+          rel_y: 0.5,
+          abs_x: box.x + box.width / 2 + scroll.x,
+          abs_y: box.y + box.height / 2 + scroll.y,
+          screenshot: null,
+          meta: { browser: "Chrome/1", viewport: "1280x720" },
+          page_url: `${fake.url}/demo/repeats.html`,
+          page_title: "Harmony — device preview",
+          author_name: "Test Reviewer",
+          created: Date.now(),
+          sent: null,
+        },
+      ],
     },
   });
   await page.reload();

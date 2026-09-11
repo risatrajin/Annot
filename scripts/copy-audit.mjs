@@ -19,13 +19,18 @@ for (const dir of ["extension", "extension/destinations"]) {
 /** Where in the file this line is, said in the overlay's own words. */
 function place(src, index) {
   const before = src.slice(0, index);
-  const fns = [...before.matchAll(/(?:^|\n)\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|(?:^|\n)\s*const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(/g)];
+  const fns = [
+    ...before.matchAll(
+      /(?:^|\n)\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|(?:^|\n)\s*const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(/g,
+    ),
+  ];
   const last = fns.at(-1);
   return last ? last[1] || last[2] : "(top level)";
 }
 
 // Things that look like copy and are not: selectors, keys, classes, urls.
-const NOT_COPY = /^[\w-]*$|^[.#[]|^https?:|^chrome|^data:|^\/|^[A-Za-z-]+\/[A-Za-z-]+$|^\d|^[{}()[\]<>/\\|=+*%$@^~`]+$|^(px|ms|rgba?)\b/;
+const NOT_COPY =
+  /^[\w-]*$|^[.#[]|^https?:|^chrome|^data:|^\/|^[A-Za-z-]+\/[A-Za-z-]+$|^\d|^[{}()[\]<>/\\|=+*%$@^~`]+$|^(px|ms|rgba?)\b/;
 const WORDS = /[A-Za-z]{2,}\s+[A-Za-z]{2,}/; // at least two words
 
 const rows = [];
@@ -49,6 +54,9 @@ console.log(`Every user-visible string, read out of the source by \`npm run copy
 console.log(`${rows.length} strings, ${new Set(rows.map((r) => r.file)).size} files. Generated — do not edit.\n`);
 let file = null;
 for (const r of rows.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)) {
-  if (r.file !== file) { file = r.file; console.log(`\n## ${file}\n`); }
+  if (r.file !== file) {
+    file = r.file;
+    console.log(`\n## ${file}\n`);
+  }
   console.log(`- \`${r.where}\` (${r.line}) — ${r.text}`);
 }

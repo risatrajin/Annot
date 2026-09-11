@@ -135,7 +135,9 @@ test("a step never touches what is being written", async ({ context, fake, seed,
   await card.locator('[data-act="add"]').click();
   await expect(coach(page)).toContainText("Step 2 of 4");
 
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))]));
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))]),
+  );
   expect(saved[0].title).toBe("Headline is too long");
   expect(saved[0].desc).toBe("And the button under it");
 
@@ -147,7 +149,9 @@ test("a step never touches what is being written", async ({ context, fake, seed,
   await expect(card.locator("#t")).toHaveValue("Rewritten while a step was up");
   await card.locator('[data-act="save"]').click();
 
-  const after = await worker.evaluate(() => chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))]));
+  const after = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))]),
+  );
   expect(after[0].title).toBe("Rewritten while a step was up");
 });
 

@@ -12,9 +12,10 @@ async function openWall(page) {
   return wall(page);
 }
 
-
 const stored = (worker) =>
-  worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
+  worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
 
 test("the whole wall can be turned on its side", async ({ demo, seed }) => {
   await seed();
@@ -48,7 +49,9 @@ test("a note written on a side-on device says which way round it was", async ({ 
   await frame.evaluate(() => {
     const n = document.querySelector('[data-testid="hero-heading"]');
     const r = n.getBoundingClientRect();
-    n.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }));
+    n.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }),
+    );
   });
   await host(page).locator(".card #t").fill("Wrong at this width");
   await host(page).locator('.card [data-act="add"]').click();
@@ -83,14 +86,24 @@ test("the frames can be made to scroll together", async ({ demo, seed }) => {
 
   const a = w.locator('.dev[data-id="ip15"] iframe');
   const b = w.locator('.dev[data-id="se"] iframe');
-  const topOf = (f) => f.contentFrame().locator("body").evaluate(() => scrollY);
+  const topOf = (f) =>
+    f
+      .contentFrame()
+      .locator("body")
+      .evaluate(() => scrollY);
 
   // Off by default: one frame scrolls and the rest stay where they are.
-  await a.contentFrame().locator("body").evaluate(() => scrollTo(0, 400));
+  await a
+    .contentFrame()
+    .locator("body")
+    .evaluate(() => scrollTo(0, 400));
   await expect.poll(() => topOf(b)).toBe(0);
 
   await w.locator('[data-act="together"]').click();
   await expect(w.locator('[data-act="together"]')).toHaveAttribute("aria-pressed", "true");
-  await a.contentFrame().locator("body").evaluate(() => scrollTo(0, 700));
+  await a
+    .contentFrame()
+    .locator("body")
+    .evaluate(() => scrollTo(0, 700));
   await expect.poll(() => topOf(b)).toBe(700);
 });

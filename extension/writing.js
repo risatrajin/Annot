@@ -40,25 +40,33 @@ function openAiLike({ name, placeholder, hears = false }) {
       return {
         url: `${config.apiBase}/chat/completions`,
         headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-        body: { model: config.model, messages: [{ role: "system", content: prompt }, { role: "user", content: text }] },
+        body: {
+          model: config.model,
+          messages: [
+            { role: "system", content: prompt },
+            { role: "user", content: text },
+          ],
+        },
       };
     },
     read: (json) => json?.choices?.[0]?.message?.content?.trim() || "",
     error: (json) => json?.error?.message || json?.message,
-    ...(hears ? {
-      listen(config, key, { base64, mime }) {
-        const form = new FormData();
-        form.append("file", blobOf(base64, mime), `note.${mime.split("/")[1] || "webm"}`);
-        form.append("model", config.hearModel);
-        return {
-          url: `${config.apiBase}/audio/transcriptions`,
-          // No content-type: fetch sets it, with the multipart boundary.
-          headers: { authorization: `Bearer ${key}` },
-          form,
-        };
-      },
-      heard: (json) => (json?.text || "").trim(),
-    } : {}),
+    ...(hears
+      ? {
+          listen(config, key, { base64, mime }) {
+            const form = new FormData();
+            form.append("file", blobOf(base64, mime), `note.${mime.split("/")[1] || "webm"}`);
+            form.append("model", config.hearModel);
+            return {
+              url: `${config.apiBase}/audio/transcriptions`,
+              // No content-type: fetch sets it, with the multipart boundary.
+              headers: { authorization: `Bearer ${key}` },
+              form,
+            };
+          },
+          heard: (json) => (json?.text || "").trim(),
+        }
+      : {}),
   };
 }
 
@@ -72,11 +80,21 @@ export const PROVIDERS = {
     request(config, key, prompt, text) {
       return {
         url: `${config.apiBase}/messages`,
-        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true",
+        },
         body: { model: config.model, max_tokens: 1024, system: prompt, messages: [{ role: "user", content: text }] },
       };
     },
-    read: (json) => json?.content?.map((p) => p.text).filter(Boolean).join("").trim() || "",
+    read: (json) =>
+      json?.content
+        ?.map((p) => p.text)
+        .filter(Boolean)
+        .join("")
+        .trim() || "",
     error: (json) => json?.error?.message,
   },
 
@@ -90,10 +108,18 @@ export const PROVIDERS = {
       return {
         url: `${config.apiBase}/models/${config.model}:generateContent`,
         headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: { contents: [{ role: "user", parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: HEARD }] }] },
+        body: {
+          contents: [{ role: "user", parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: HEARD }] }],
+        },
       };
     },
-    heard: (json) => (json?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join("") || "").trim(),
+    heard: (json) =>
+      (
+        json?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text)
+          .filter(Boolean)
+          .join("") || ""
+      ).trim(),
     request(config, key, prompt, text) {
       return {
         // The key goes in a header, never in the query string.
@@ -102,7 +128,12 @@ export const PROVIDERS = {
         body: { systemInstruction: { parts: [{ text: prompt }] }, contents: [{ role: "user", parts: [{ text }] }] },
       };
     },
-    read: (json) => json?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join("").trim() || "",
+    read: (json) =>
+      json?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text)
+        .filter(Boolean)
+        .join("")
+        .trim() || "",
     error: (json) => json?.error?.message,
   },
   // Whisper on Groq's own silicon: the cheapest and fastest way to turn a
@@ -120,7 +151,8 @@ export const PROVIDERS = {
   deepseek: openAiLike({ name: "DeepSeek", placeholder: "sk-…" }),
 };
 
-export const providerList = () => Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder, hears: !!p.hears }));
+export const providerList = () =>
+  Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder, hears: !!p.hears }));
 
 /** base64 back to something multipart can carry. */
 function blobOf(base64, mime) {

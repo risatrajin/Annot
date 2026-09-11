@@ -15,8 +15,9 @@ test("notes that cannot be read still give a working overlay, and say why", asyn
   // The overlay is here. It used to not be: the failed read rejected the whole
   // mount, so the toolbar press did nothing and said nothing.
   await expect(host(page).locator(".bar")).toBeVisible();
-  await expect(host(page).locator(".toast, .panel #hint.err").first())
-    .toContainText("would not read the notes", { timeout: 10_000 });
+  await expect(host(page).locator(".toast, .panel #hint.err").first()).toContainText("would not read the notes", {
+    timeout: 10_000,
+  });
 
   // And it is usable: an empty list is a list.
   await host(page).locator('.bar [data-act="feedback"]').click();

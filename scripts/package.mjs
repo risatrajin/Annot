@@ -18,13 +18,26 @@ const SRC = join(ROOT, "extension");
 
 // Never shipped: editor and OS leavings, source maps, and anything a build
 // step or a key might have left in the directory.
-const DROP = [/^\.DS_Store$/, /^Thumbs\.db$/, /\.map$/, /\.pem$/, /^\.git/, /^node_modules$/, /~$/, /\.orig$/, /\.rej$/];
+const DROP = [
+  /^\.DS_Store$/,
+  /^Thumbs\.db$/,
+  /\.map$/,
+  /\.pem$/,
+  /^\.git/,
+  /^node_modules$/,
+  /~$/,
+  /\.orig$/,
+  /\.rej$/,
+];
 const drop = (name) => DROP.some((re) => re.test(name));
 
 async function prune(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
-    if (drop(entry.name)) { await rm(full, { recursive: true, force: true }); continue; }
+    if (drop(entry.name)) {
+      await rm(full, { recursive: true, force: true });
+      continue;
+    }
     if (entry.isDirectory()) await prune(full);
   }
 }
@@ -49,7 +62,10 @@ async function lastTag() {
   }
 }
 
-const die = (message) => { console.error(`package: ${message}`); process.exit(1); };
+const die = (message) => {
+  console.error(`package: ${message}`);
+  process.exit(1);
+};
 
 const manifest = JSON.parse(await readFile(join(SRC, "manifest.json"), "utf8"));
 const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
