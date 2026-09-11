@@ -99,7 +99,7 @@ approval. The pattern exists — four places just skipped it.
 - **Close the bar from the bar.** Only the toolbar icon toggles it; nothing on
   the bar itself says so.
 - **Undo.** For Remove, for Clear list, for a discarded composer.
-- **Resolve from the marker.** Small, but the marker is where the eye is.
+- ~~**Resolve from the marker.**~~ Void: resolving was taken out.
 
 ## 5. Empty states
 
@@ -155,8 +155,8 @@ Weak:
 - ~~**The bar shows no note count.**~~ Asked for, and added: a badge on the
   chip itself, because the chip has to stay a circle for the union outline to
   hold.
-- **A resolved note cannot be resolved from its marker.** Worth doing, not
-  worth inventing a second control for in the same pass.
+- ~~**A resolved note cannot be resolved from its marker.**~~ Void: resolving
+  was taken out, so there is nothing to reach from the marker.
 
 ## Everything above is now either fixed or listed here
 

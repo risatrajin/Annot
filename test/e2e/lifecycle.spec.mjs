@@ -1,5 +1,5 @@
-// Review lifecycle: resolving a note, how badly it is wanted, and what both
-// of those do to the panel and to the report.
+// Review lifecycle: how badly a note is wanted, and what that does to the
+// panel and to the report.
 
 import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
 
@@ -40,69 +40,37 @@ async function openReport(page) {
   return report;
 }
 
-test("a note is resolved from the panel, and stays resolved", async ({ demo, seed, worker }) => {
-  await seed();
+// A note written before resolving was taken out still carries the three
+// fields it was saved with. It has to load like any other note: no tick, no
+// heading of its own, nothing said about it anywhere.
+test("a note an older build resolved loads like any other note", async ({ demo, seed, fake }) => {
+  await seed({
+    local: {
+      [`notes:${fake.url}`]: [{
+        id: "n-old", title: "Written before, resolved before", desc: "", labels: [], priority: null,
+        resolved: true, resolvedBy: "Someone Else", resolvedAt: Date.now() - 6e5,
+        element: "Heading", selector: '[data-testid="hero-heading"]', tag: "H1", anchorText: "",
+        rel_x: 0.5, rel_y: 0.5, abs_x: 40, abs_y: 40, abs_w: 200, abs_h: 40,
+        screenshot: null, meta: { browser: "Chrome", viewport: "1280x720" },
+        page_url: `${fake.url}/demo/index.html`, page_title: "Acme", author_name: "Someone Else", created: Date.now() - 6e5, sent: null,
+      }],
+    },
+  });
   const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
 
-  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
-  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
-
-  const rows = host(page).locator(".panel .item");
-  await expect(rows).toHaveCount(2);
-  await rows.first().locator(".tick").click();
-
-  await expect(rows.first()).toHaveClass(/done/);
-  await expect(rows.first().locator(".tick")).toHaveAttribute("aria-pressed", "true");
-  await expect(host(page).locator(".panel .sub")).toContainText("1 of 2 resolved");
-
-  // Who and when, kept with the note itself.
-  const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
-  expect(saved[0].resolved).toBe(true);
-  expect(saved[0].resolvedBy).toBe("Test Reviewer");
-  expect(typeof saved[0].resolvedAt).toBe("number");
-  expect(saved[1].resolved).toBe(false);
-
-  // It survives a reload, and the check is not a one-way door.
-  await page.reload();
-  await host(page).locator('[data-act="feedback"]').click();
-  const back = host(page).locator(".panel .item").first();
-  await expect(back.locator(".tick")).toHaveAttribute("aria-pressed", "true");
-  await back.locator(".tick").click();
-  await expect(back).not.toHaveClass(/done/);
+  const row = host(page).locator(".panel .item");
+  await expect(row).toHaveCount(1);
+  await expect(row).not.toHaveClass(/done/);
+  await expect(row.locator(".tick")).toHaveCount(0);
   await expect(host(page).locator(".panel .sub")).not.toContainText("resolved");
-});
 
-test("a note resolved in the list says so on its own card", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
-
-  // Resolving is the list's job — a reviewer works through notes there, one
-  // after another — and the note's own card has no control for it.
+  // Nothing on its card either, and the order menu has no place to put it.
   await host(page).locator(".marker").first().click();
-  await expect(host(page).locator(".card #resWho")).toHaveText("");
-  await expect(host(page).locator('.card [data-act="resolve"]')).toHaveCount(0);
+  await expect(host(page).locator(".card #resWho")).toHaveCount(0);
+  await expect(host(page).locator(".card")).not.toContainText("Resolved");
   await host(page).locator('.card [data-act="close"]').click();
-
-  await host(page).locator(".panel .item").first().locator(".tick").click();
-  await expect(host(page).locator(".panel .item").first().locator(".tick")).toHaveAttribute("aria-pressed", "true");
-
-  await host(page).locator(".marker").first().click();
-  await expect(host(page).locator(".card #resWho")).toContainText("Resolved by Test Reviewer");
-});
-
-test("resolved notes carry a check into the report, and the header counts them", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
-  await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
-  await host(page).locator(".panel .item").first().locator(".tick").click();
-
-  const report = await openReport(page);
-  await expect(report.locator(".sub")).toContainText("1 of 2 resolved");
-  await expect(report.locator("section.note.done")).toHaveCount(1);
-  await expect(report.locator("section.note.done h2 .tick")).toHaveText("✓");
-  await expect(report.locator("section.note.done .meta")).toContainText("resolved by Test Reviewer");
+  await expect(host(page).locator("#order option")).not.toContainText(["Open first"]);
 });
 
 test("priority is one of three or none, and the panel filters by it", async ({ demo, seed }) => {

@@ -41,7 +41,8 @@ and no key handler, so a keyboard cannot open a note from the list — the only
 route is the marker on the page, which is a real `<button>`.
 
 The resolve check inside the row is a button, so it is reachable; the row
-around it is not.
+around it is not. (Resolving has since been taken out; the row's own checkbox
+is what sits there now, and it is a button too.)
 
 ## 3. Focus looks like a browser, not like BMQ
 
@@ -94,8 +95,8 @@ cursor rather than a box being redrawn.
 - Type, colour and radii match `docs/DESIGN.md`; lime appears only on the
   primary action, the switch, the markers and the avatar.
 - The bar's union outline holds at any name length, with its two shadows.
-- The panel's hover state, the filter chips' pressed state, the tick's hover,
-  and the marker's hover scale.
+- The panel's hover state, the filter chips' pressed state, the resolve
+  tick's hover (since removed with resolving), and the marker's hover scale.
 - Inputs already carry the lime focus ring.
 - Reduced motion is already respected by the three animations that exist, and
   anything added has to do the same.

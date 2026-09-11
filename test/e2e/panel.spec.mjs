@@ -125,17 +125,16 @@ test("the list can be put in an order other than the one it was written in", asy
   await expect(titles(page)).toHaveText(["Nice to have", "No priority at all", "Must be fixed"]);
 });
 
-test("Open first puts what is still open above what is done", async ({ demo, seed }) => {
+test("the orders on offer are the ones a note can actually be sorted into", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await write(page, '[data-testid="hero-heading"]', "Already handled");
-  await write(page, "#pricing-copy", "Still open");
+  await write(page, '[data-testid="hero-heading"]', "One");
+  await write(page, "#pricing-copy", "Two");
 
-  await host(page).locator('.panel .item [data-tick]').first().click();
-  await expect(host(page).locator(".panel .item.done")).toHaveCount(1);
-
-  await host(page).locator(".panel #order").selectOption("open");
-  await expect(titles(page)).toHaveText(["Still open", "Already handled"]);
+  // By version arrives only once the notes have seen more than one build, and
+  // "Open first" is gone with resolving — an order over a state notes no
+  // longer have would be an order that never changes anything.
+  await expect(host(page).locator(".panel #order option")).toHaveText(["As written", "By priority", "By screen"]);
 });
 
 test("By screen keeps the screens in the order they were walked through", async ({ demo, seed }) => {
@@ -167,9 +166,6 @@ test("an order says what it grouped by, above each run of rows", async ({ demo, 
   const groups = host(page).locator(".panel .grp");
   await expect(groups).toHaveText(["Must2", "Nice1"]);
 
-  await host(page).locator(".panel #order").selectOption("open");
-  await expect(host(page).locator(".panel .grp")).toHaveText(["Open3"]);
-
   // A search narrows the counts on the headings too — they count what is
   // shown, not what exists.
   await host(page).locator(".panel #order").selectOption("priority");
@@ -194,15 +190,8 @@ test("notes can be ticked and handled together", async ({ demo, seed, worker }) 
   await host(page).locator('.panel #bulkLabel').selectOption("Bug");
   await expect(host(page).locator(".toast").last()).toContainText("2 notes labelled “Bug”");
 
-  await host(page).locator('.panel [data-act="bulk-resolve"]').click();
-  await expect(host(page).locator(".panel .item.done")).toHaveCount(2);
-  // Every ticked note is resolved now, so the one button says the other thing.
-  await expect(host(page).locator('.panel [data-act="bulk-resolve"]')).toHaveText("Reopen");
-
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved.map((n) => n.labels)).toEqual([["Bug"], ["Bug"], []]);
-  expect(saved.map((n) => n.resolved)).toEqual([true, true, false]);
-  expect(saved[0].resolvedBy).toBe("Test Reviewer");
 });
 
 test("removing the ticked ones is one action, and one undo", async ({ demo, seed }) => {
@@ -248,11 +237,6 @@ test("a tick survives the repaint it causes, and so does the keyboard's place", 
   await page.keyboard.press(" ");
   await expect(host(page).locator(".panel .item").nth(1)).toHaveClass(/picked/);
   await expect(host(page).locator(".panel .bulk .n")).toHaveText("1 selected");
-  await expect(host(page).locator(".panel .item").nth(1).locator(".open")).toBeFocused();
-
-  // r resolves it, without leaving the list.
-  await page.keyboard.press("r");
-  await expect(host(page).locator(".panel .item").nth(1)).toHaveClass(/done/);
   await expect(host(page).locator(".panel .item").nth(1).locator(".open")).toBeFocused();
 
   // Enter still opens, and none of those keys scrolled the page under it.

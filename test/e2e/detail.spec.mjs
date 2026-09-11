@@ -1,7 +1,7 @@
 // A second press on a marker opens the note itself: the card from Figma
 // 65-1727. 372 wide with 10px corners, the number and labels over the title,
-// the picture it was written with, and one row — remove, edit, copy, resolve,
-// and Retake as the black pill.
+// the picture it was written with, and one row — remove, edit, copy and
+// Retake as the black pill.
 
 import { test, expect } from "../fixtures.mjs";
 
@@ -65,9 +65,7 @@ test("the note opens on a second press, and reads as the design does", async ({ 
   expect(look.ico).toEqual([32, 32]);
   expect(look.pill).toEqual([102, 29]);
   expect(look.pillBg).toBe("rgb(0, 0, 0)");
-  // Resolving a note belongs to the list, not to this card.
   expect(look.icons).toEqual(["del", "edit", "copyref"]);
-  await expect(card.locator('[data-act="resolve"]')).toHaveCount(0);
 });
 
 test("every control on it does its job", async ({ demo, seed, worker, context, fake }) => {

@@ -1,6 +1,6 @@
 // What has been reviewed in this browser. Every note already stamps when it
-// was written, changed, resolved and sent, so a history is a reading of what
-// the notes remember rather than a second record kept beside them.
+// was written, changed and sent, so a history is a reading of what the notes
+// remember rather than a second record kept beside them.
 
 import { test, expect, openSettings } from "../fixtures.mjs";
 
@@ -20,6 +20,9 @@ const DAY = 86_400_000;
 /** Two prototypes reviewed before today, seeded into this browser. */
 const seenBefore = {
   "notes:https://acme.test": [
+    // Written by an older build, back when a note could be resolved: the
+    // fields are still on it, and `resolvedAt` is still one of the times that
+    // note was touched.
     note({ title: "Headline", created: Date.now() - DAY * 4, resolved: true, resolvedAt: Date.now() - DAY * 3, sent: { at: Date.now() - DAY * 3 }, version: "v2", page_url: "https://acme.test/pricing" }),
     // Clearly the newest thing that happened there, so it is unambiguous
     // which page the list offers to pick up again.
@@ -46,7 +49,7 @@ test("every prototype with notes is listed, most recently worked on first", asyn
   await expect(m.locator(".rev .rev-t")).toHaveText([/northwind\.test/, /acme\.test/]);
 
   // Counts are read off the notes: nothing is kept beside them to drift.
-  await expect(m.locator(".rev").nth(1)).toContainText("2 notes · 1 resolved · 1 sent");
+  await expect(m.locator(".rev").nth(1)).toContainText("2 notes · 1 sent");
   await expect(m.locator(".rev").nth(0)).toContainText("1 note");
   // Which builds it has been reviewed at, when the notes remember any.
   await expect(m.locator(".rev").nth(1).locator(".pill")).toHaveText(["v2", "v3"]);
@@ -136,12 +139,16 @@ test("history is a reading of the notes, so another tab's change shows in it", a
   await b.goto(fake.demoUrl);
   await host(b).locator(".bar").waitFor();
 
-  // Resolved in the first tab; the second tab's history says so without a
+  // Written in the first tab; the second tab's history says so without a
   // reload, because there is no index between the notes and the list.
-  await host(a).locator(".panel .item [data-tick]").first().click();
+  await a.locator("#pricing-copy").click();
+  await host(a).locator(".card #t").fill("Two");
+  await host(a).locator('.card [data-act="add"]').click();
+  await expect(host(a).locator(".panel .item")).toHaveCount(2);
+
   await host(b).locator('.bar [data-act="feedback"]').click();
   const m = await openHistory(b);
-  await expect(m.locator(".rev").first()).toContainText("1 resolved");
+  await expect(m.locator(".rev").first()).toContainText("2 notes");
 });
 
 test("the tools are reachable while browsing the page", async ({ demo, seed }) => {

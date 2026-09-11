@@ -50,7 +50,7 @@ test("the second tab does not save over the first tab's notes", async ({ demo, s
   await expect(host(a).locator("#feedbackLabel")).toHaveText("Feedback (2)");
 });
 
-test("resolving, editing and removing all reach the other tab", async ({ demo, seed, context, fake }) => {
+test("editing and removing both reach the other tab", async ({ demo, seed, context, fake }) => {
   await seed();
   const a = await demo();
   const b = await context.newPage();
@@ -61,9 +61,6 @@ test("resolving, editing and removing all reach the other tab", async ({ demo, s
   await write(a, '[data-testid="hero-heading"]', "Headline is too long");
   await expect(host(b).locator(".panel .item")).toHaveCount(1);
 
-  await host(a).locator(".panel .item .tick").click();
-  await expect(host(b).locator(".panel .item")).toHaveClass(/done/);
-
   await host(b).locator(".marker").first().click();
   await host(b).locator('.card [data-act="edit"]').click();
   await host(b).locator(".card #t").fill("Headline is three words too long");
@@ -72,9 +69,6 @@ test("resolving, editing and removing all reach the other tab", async ({ demo, s
 
   // A note the other tab removes takes its open card with it.
   await expect(host(b).locator(".card")).toBeVisible();
-  await host(a).locator(".panel .item .tick").click(); // un-resolve, to prove it is still live
-  await expect(host(b).locator(".panel .item")).not.toHaveClass(/done/);
-
   await host(a).locator(".marker").first().click();
   await host(a).locator('.card [data-act="del"]').click();
   await expect(host(b).locator(".panel .item")).toHaveCount(0);

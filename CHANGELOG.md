@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Resolving a note is gone: the tick beside every row, Resolve/Reopen on the
+  selection bar, `r` on the keyboard, the "Open first" order, the check on the
+  note's card, the resolved counts in the panel header and in the history, and
+  the report's "Resolved" section. A review says what should change; whether it
+  was changed is answered where the notes were sent, not by a second tick kept
+  in one browser that nobody else can see. Notes written before this still
+  carry `resolved`, `resolvedBy` and `resolvedAt` and load like any other note
+  — nothing reads them now but `touchedAt`, which still counts the time one was
+  resolved as a time that note was touched.
 - Browse no longer closes the notes panel. It closed it because a chip on the
   bar used to be the only way to reopen it, and a panel left open in Browse
   could be stranded; that chip is gone, and closing the panel was taking the

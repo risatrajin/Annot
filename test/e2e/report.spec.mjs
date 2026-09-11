@@ -65,44 +65,21 @@ test("a report can be saved as one file that opens anywhere", async ({ demo, see
   expect(html).not.toContain("saveBtn");
 });
 
-test("the report puts what is still open above what has been dealt with", async ({ demo, seed, context }) => {
+test("the report is one run of notes, in the order the panel is showing", async ({ demo, seed, context }) => {
   await seed();
   const page = await demo();
-  await write(page, '[data-testid="hero-heading"]', "Already handled");
-  await write(page, "#pricing-copy", "Still open");
-  await write(page, "#hero-copy", "Also still open");
-
-  await host(page).locator(".panel .item [data-tick]").first().click();
-  await expect(host(page).locator(".panel .item.done")).toHaveCount(1);
+  await write(page, '[data-testid="hero-heading"]', "First");
+  await write(page, "#pricing-copy", "Second");
+  await write(page, "#hero-copy", "Third");
 
   const tab = context.waitForEvent("page");
   await host(page).locator('.panel [data-act="report"]').click();
   const report = await tab;
   await report.waitForLoadState();
 
-  // A reader opens a review to find out what is left, so that is what is at
-  // the top; the resolved ones are the record, under a heading of their own.
-  await expect(report.locator("section.note h2")).toHaveText([
-    /Still open/, /Also still open/, /Already handled/,
-  ]);
-  const resolved = report.locator("h2.done-of");
-  await expect(resolved).toHaveText("Resolved1");
-  // And it comes after every open note, not among them.
-  const order = await report.evaluate(() => [...document.querySelectorAll("section.note, h2.done-of")]
-    .map((n) => (n.classList.contains("done-of") ? "resolved-heading" : "note")));
-  expect(order).toEqual(["note", "note", "resolved-heading", "note"]);
-});
-
-test("a report of nothing but resolved notes still says so", async ({ demo, seed, context }) => {
-  await seed();
-  const page = await demo();
-  await write(page, '[data-testid="hero-heading"]', "Handled");
-  await host(page).locator(".panel .item [data-tick]").first().click();
-
-  const tab = context.waitForEvent("page");
-  await host(page).locator('.panel [data-act="report"]').click();
-  const report = await tab;
-  await report.waitForLoadState();
-  await expect(report.locator("h2.done-of")).toHaveText("Resolved1");
-  await expect(report.locator("section.note")).toHaveCount(1);
+  // Nothing is held back into a section of its own: resolving is gone, and
+  // with it the only reason the report ever had two runs.
+  await expect(report.locator("section.note h2")).toHaveText([/First/, /Second/, /Third/]);
+  await expect(report.locator("h2.done-of")).toHaveCount(0);
+  await expect(report.locator("section.note .tick")).toHaveCount(0);
 });

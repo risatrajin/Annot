@@ -105,11 +105,12 @@ primary button to "Send 1 to Asana"** with the copy underneath naming the
 project. No reopening, no reload. Notes written before connecting are sent
 like any other.
 
-## 3. Writing, refining, resolving — works
+## 3. Writing and refining — works
 
 Hover, click, dictate or type, Tidy, priority, labels, add. Then edit it,
-retake its picture, resolve it, filter the list by priority or by sent. The
-number on a row is the reviewer's number and does not move under a filter.
+retake its picture, filter the list by priority or by sent. The number on a
+row is the reviewer's number and does not move under a filter. (Resolving was
+walked here too, and has since been taken out.)
 
 ## 4. Send — works
 
@@ -120,8 +121,7 @@ finishes the job. Errors say what happened and what to do.
 ## 5. Report and handoff — works
 
 The report opens in its own tab, sections by page, priority groups, before and
-after pictures, resolved counts, the version. Save as PDF prints it. Nothing
-is uploaded.
+after pictures, the version. Save as PDF prints it. Nothing is uploaded.
 
 ## 6. Coming back tomorrow — works
 
@@ -200,7 +200,8 @@ size, and the note carries the narrowed viewport in its metadata.
 
 Switching to Browse stops the highlighting, which is the point. The notes chip
 is hidden in Browse, and the panel used to be able to stay open with no way to
-reopen it once closed. Browse now closes the panel with the switch.
+reopen it once closed. Browse closed the panel with the switch for a while
+after that; see the P3 above for why it no longer does.
 
 ## 13. A review that runs for weeks — fixed
 

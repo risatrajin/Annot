@@ -118,8 +118,8 @@ test("things arrive rather than appearing", async ({ demo, seed }) => {
   await page.keyboard.press("Escape");
 
   // A repaint is not an opening: the panel does not slide in again.
-  await host(page).locator(".panel .item").first().locator(".tick").click();
-  await expect(host(page).locator(".panel .item").first()).toHaveClass(/done/);
+  await host(page).locator(".panel .item").first().locator(".pick").click();
+  await expect(host(page).locator(".panel .item").first()).toHaveClass(/picked/);
   await page.waitForTimeout(320); // the opening is allowed to finish first
   expect(await animation(".panel")).toBe("none");
 

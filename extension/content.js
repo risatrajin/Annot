@@ -49,7 +49,6 @@
   // notes have none, and neither does one written in a hurry.
   const PRIORITIES = [{ id: "must", name: "Must" }, { id: "should", name: "Should" }, { id: "nice", name: "Nice" }];
   const priorityName = (id) => PRIORITIES.find((p) => p.id === id)?.name || "";
-  const isDone = (it) => !!it.resolved;
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   const SITE = location.hostname;
   const KEY = "notes:" + location.origin;
@@ -346,9 +345,9 @@
     .bar :where(button, [tabindex]):focus-visible { outline-color: #9fe870; box-shadow: 0 0 0 5px rgba(159,232,112,.28); }
 
     /* A press should be felt. Nothing here moves far enough to shift a layout. */
-    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .tick, .x, .ico, .link):active { transform: scale(.97); }
+    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .ico, .link):active { transform: scale(.97); }
     .marker:active { transform: scale(1.04); }
-    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .tick, .x, .link) { transition: transform .1s ease, background .14s ease, color .14s ease, border-color .14s ease; }
+    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .link) { transition: transform .1s ease, background .14s ease, color .14s ease, border-color .14s ease; }
     /* Motion. Everything arrives from where it belongs; nothing travels far,
        and nothing takes longer than a glance. All of it is off under
        prefers-reduced-motion, at the end of this stylesheet. */
@@ -407,7 +406,7 @@
     /* The note itself, to its own Figma: what a second press on a marker
        opens. 372 wide, 10px corners, the note's number and labels over the
        title, the picture it was written with, and one row of actions — three
-       round icons, a check for resolved, and Retake as the black pill. */
+       round icons and Retake as the black pill. */
     .card.detail { width: 372px; padding: 24px 0 10px; border-radius: 10px; font: 400 13px/18px var(--bmq-font); }
     .card.detail .d-x { position: absolute; right: 10px; top: 9px; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
     .card.detail .d-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
@@ -418,7 +417,6 @@
     .card.detail .d-meta .n { color: rgba(0,0,0,.6); }
     .card.detail .d-meta .tag { color: #666; }
     .card.detail .d-meta .tag.must { color: #a72027; } .card.detail .d-meta .tag.should { color: #454745; } .card.detail .d-meta .tag.nice { color: #2b7a3d; }
-    .card.detail .d-meta .done { color: #2b7a3d; }
     .card.detail .d-who { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font: 400 12px/16px var(--bmq-font); color: #9a9c99; }
     .card.detail .d-who .av, .card.detail .d-who .av svg { width: 18px; height: 18px; border-radius: 50%; display: block; }
     .card.detail .d-meta .out { font: 500 12px/16px var(--bmq-font); color: #0e0f0c; }
@@ -696,13 +694,6 @@
     .item .t { font: 600 15px/20px var(--bmq-font); margin: 4px 0 2px; }
     .item .d { font: 400 13px/18px var(--bmq-font); color: #454745; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .item .m { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font: 400 12px/16px var(--bmq-font); color: #868685; }
-    /* Resolve. Ink and lime, the same pair the markers use — a resolved note
-       is marked, not recoloured. */
-    .tick { align-self: start; margin-top: 4px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #0e0f0c; background: transparent; color: transparent; display: grid; place-items: center; font: 700 13px/1 var(--bmq-font); padding: 0; }
-    .tick:hover { color: #868685; }
-    .tick[aria-pressed="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #9fe870; }
-    .tick[aria-pressed="true"]:hover { color: #9fe870; }
-    .item.done .t { color: #454745; }
     .card .err { margin: 10px 0 0; font: 600 13px/18px var(--bmq-font); color: #a72027; }
     .discard { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
     .discard .grow { display: block; margin-bottom: 10px; }
@@ -743,7 +734,6 @@
     .filters .chip { font: 600 12px/16px var(--bmq-font); padding: 4px 10px; }
     .pill.where { background: #fff; color: #454745; border: 1px solid #e8ebe6; }
     .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
-    .pill.done { background: #0e0f0c; color: #9fe870; }
     .empty { margin: 8px; padding: 36px 24px; text-align: center; background: #e8ebe6; border-radius: 24px; color: #454745; font: 400 14px/20px var(--bmq-font); }
     .empty b { display: block; font: 600 16px/24px var(--bmq-font); color: #0e0f0c; margin-bottom: 4px; }
     .foot { padding: 14px 24px 20px; border-top: 1px solid #e8ebe6; display: flex; flex-direction: column; gap: 8px; }
@@ -1884,9 +1874,11 @@
   }
 
   /**
-   * When a note was last touched: written, changed, resolved, or sent. Each of
-   * those already leaves its own stamp, so nothing new has to be written down
-   * for a history — it is a reading of what the notes already remember.
+   * When a note was last touched: written, changed or sent. Each of those
+   * already leaves its own stamp, so nothing new has to be written down for a
+   * history — it is a reading of what the notes already remember. `resolvedAt`
+   * is read with them: resolving is gone, but a note an older build resolved
+   * still carries the time it happened, and that was the last it was touched.
    */
   const touchedAt = (it) => Math.max(it.created || 0, it.edited || 0, it.resolvedAt || 0, it.sent?.at || 0);
 
@@ -1905,7 +1897,6 @@
         try { site = new URL(origin).host; } catch { /* a key from a stranger build */ }
         return {
           origin, site, notes: notes.length,
-          resolved: notes.filter(isDone).length,
           sent: notes.filter((n) => n.sent).length,
           versions: [...new Set(notes.map((n) => n.version).filter(Boolean))],
           last: Math.max(...notes.map(touchedAt)),
@@ -1931,7 +1922,7 @@
       <div class="reviews">${rows.map((r) => `<div class="rev${r.origin === location.origin ? " here" : ""}">
         <div class="grow">
           <div class="rev-t">${esc(r.site)}${r.origin === location.origin ? `<span class="pill">This one</span>` : ""}</div>
-          <div class="rev-m">${r.notes} note${r.notes === 1 ? "" : "s"}${r.resolved ? ` · ${r.resolved} resolved` : ""}${r.sent ? ` · ${r.sent} sent` : ""} · ${esc(when(r.last))}</div>
+          <div class="rev-m">${r.notes} note${r.notes === 1 ? "" : "s"}${r.sent ? ` · ${r.sent} sent` : ""} · ${esc(when(r.last))}</div>
           ${r.versions.length ? `<div class="rev-m">${r.versions.map((v) => `<span class="pill">${esc(v)}</span>`).join("")}</div>` : ""}
         </div>
         ${r.origin === location.origin ? "" : `<button class="btn-t" type="button" data-open="${esc(safeUrl(r.href) || "")}">Open</button>`}
@@ -3175,7 +3166,7 @@
       const shot = await screenshot(d).catch(() => null);
       ui.bar.style.visibility = ""; if (ui.panel) ui.panel.style.visibility = "";
       const note = { id: "n-" + Date.now().toString(36), title, desc, labels: c.picked.labels.slice(),
-        priority: c.picked.priority, ref: c.picked.ref || null, resolved: false, resolvedBy: null, resolvedAt: null,
+        priority: c.picked.priority, ref: c.picked.ref || null,
         element: d.element, selector: d.selector, tag: d.tag || null, anchorText: d.anchorText || "", version: version || null, rel_x: d.rel_x, rel_y: d.rel_y, abs_x: d.abs_x, abs_y: d.abs_y,
         abs_w: d.abs_w ?? null, abs_h: d.abs_h ?? null, screenshot: shot, meta: d.meta,
         page_url: d.page_url || location.href, page_title: d.page_title || document.title, device: d.device || null, author_name: me.name, author_avatar: me.avatar || null, created: Date.now(), sent: null };
@@ -3587,16 +3578,6 @@
     say("Put back.");
   }
 
-  /** Marks a note done, or undoes that. Who and when, because a report says so. */
-  async function toggleResolved(it) {
-    const done = !it.resolved;
-    const change = { resolved: done, resolvedBy: done ? me?.name || null : null, resolvedAt: done ? Date.now() : null };
-    Object.assign(it, change);
-    await commit(editing(it.id, (n) => ({ ...n, ...change })));
-    render();
-    return done;
-  }
-
   /** A note's number in the list, found by id: the object may be a stale copy. */
   const numberOf = (it) => items.findIndex((n) => n.id === it.id) + 1;
   /** The stored version of a note this tab is holding a copy of. */
@@ -3618,7 +3599,6 @@
           <span class="n">#${i}</span>
           ${it.priority ? `<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>` : ""}
           ${it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`).join("")}
-          <span id="resWho" class="done">${it.resolved ? `✓ Resolved by ${esc(it.resolvedBy || "someone")}` : ""}</span>
           ${it.sent?.url ? `<a class="out" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">In ${esc(dest.name)} ↗</a>` : ""}
         </div>
         <h4>${esc(it.title)}</h4>
@@ -4249,18 +4229,10 @@
     { id: "priority", name: "By priority" },
     { id: "screen", name: "By screen" },
     { id: "version", name: "By version" },
-    { id: "open", name: "Open first" },
   ];
   // Only worth offering once the notes have seen more than one build.
   const orders = () => ORDERS.filter((o) => o.id !== "version" || versionsHere().length > 1);
   const PRIORITY_RANK = { must: 0, should: 1, nice: 2 };
-
-  /**
-   * The builds this prototype's notes were written against. The version is
-   * typed once per site and overwritten when it changes, so the history is not
-   * stored anywhere — it is what the notes remember, which is the only record
-   * that cannot drift from them.
-   */
 
   /**
    * The builds this prototype's notes were written against. The version is
@@ -4278,8 +4250,7 @@
   const groupOf = ({ it }) => order === "priority" ? (priorityName(it.priority) || "No priority")
     : order === "screen" ? routeOf(it.page_url)
       : order === "version" ? (it.version || "No version")
-        : order === "open" ? (isDone(it) ? "Resolved" : "Open")
-          : "";
+        : "";
 
   /**
    * The rows in the chosen order. Sorting is stable, so notes that rank the
@@ -4298,32 +4269,15 @@
       for (const row of rows) if (!seen.has(key(row))) seen.set(key(row), seen.size);
       return [...rows].sort((a, b) => seen.get(key(a)) - seen.get(key(b)));
     }
-    const rank = order === "priority"
-      // A note with no priority is not a "nice to have"; it is unsorted, and
-      // it goes last rather than being read as the lowest of the three.
-      ? ({ it }) => (it.priority in PRIORITY_RANK ? PRIORITY_RANK[it.priority] : 3)
-      : ({ it }) => (isDone(it) ? 1 : 0);
+    // A note with no priority is not a "nice to have"; it is unsorted, and it
+    // goes last rather than being read as the lowest of the three.
+    const rank = ({ it }) => (it.priority in PRIORITY_RANK ? PRIORITY_RANK[it.priority] : 3);
     return [...rows].sort((a, b) => rank(a) - rank(b));
   }
 
   function togglePick(id) {
     if (picked.has(id)) picked.delete(id); else picked.add(id);
     renderPanel();
-  }
-
-  /**
-   * Resolve every ticked note — or reopen them, when every one of them is
-   * already resolved. One button either way: a row of them that says both
-   * things at once is a row where the wrong one gets pressed.
-   */
-  async function bulkResolve() {
-    const ids = new Set(picked);
-    if (!ids.size) return;
-    const done = !items.filter((n) => ids.has(n.id)).every(isDone);
-    const change = { resolved: done, resolvedBy: done ? me?.name || null : null, resolvedAt: done ? Date.now() : null };
-    await commit((list) => list.map((n) => (ids.has(n.id) ? { ...n, ...change } : n)));
-    render();
-    toast(`${ids.size} note${ids.size === 1 ? "" : "s"} ${done ? "resolved" : "reopened"}.`);
   }
 
   async function bulkRemove() {
@@ -4345,12 +4299,11 @@
   /** One row of the list. `n` is the note's number on the page, not its place here. */
   function panelRow(it, n) {
     const on = picked.has(it.id);
-    return `<div class="item ${it.sent ? "sent" : ""}${isDone(it) ? " done" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
+    return `<div class="item ${it.sent ? "sent" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
       <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select note ${n}" title="Select">✓</button>
       <button type="button" class="open"><span class="num">${n}</span><div><div class="t">${esc(it.title)}</div>${it.desc ? `<div class="d">${esc(it.desc)}</div>` : ""}
       <div class="m">${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map(labelPill).join("")}${statusPill(it)}<span>${esc(it.element)} · ${esc(it.author_name)} · ${when(it.created)}</span>${it.device ? `<span class="pill where">${esc(it.device)}</span>` : ""}${onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`}${it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : ""}</div>
-      ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button>
-      <button class="tick" data-tick="${esc(it.id)}" aria-pressed="${isDone(it)}" aria-label="${isDone(it) ? "Mark as not resolved" : "Mark as resolved"}" title="${isDone(it) ? "Resolved" : "Mark as resolved"}">✓</button></div>`;
+      ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}</div></button></div>`;
   }
 
   /** The rows, with a heading above each run of them the order has grouped. */
@@ -4388,19 +4341,16 @@
     const hadFocus = !inPanel ? null
       : was.id ? `#${was.id}`
         : was.dataset.pick ? `[data-pick="${was.dataset.pick}"]`
-          : was.dataset.tick ? `[data-tick="${was.dataset.tick}"]`
-            : was.classList.contains("open") ? `.item[data-id="${was.closest(".item").dataset.id}"] .open`
-              : null;
+          : was.classList.contains("open") ? `.item[data-id="${was.closest(".item").dataset.id}"] .open`
+            : null;
     ui.panel?.remove();
     const pending = items.filter((i) => !i.sent);
-    const done = items.filter(isDone).length;
     // An order that has stopped being offered — "by version", once every note
     // is from one build again — must not leave the list in an order the menu
     // cannot show.
     if (!orders().some((o) => o.id === order)) order = "written";
     // A note removed here or in another tab takes its tick with it.
     for (const id of picked) if (!items.some((n) => n.id === id)) picked.delete(id);
-    const chosen = items.filter((n) => picked.has(n.id));
     // Numbered by the whole list, so a note keeps its number under a filter,
     // a search and any order.
     const words = asked();
@@ -4412,7 +4362,7 @@
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}">${marksOff ? "◌" : "◉"}</button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close">✕</button></div>
-      <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${done ? ` · ${done} of ${items.length} resolved` : ""}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
+      <div class="sub">${esc(SITE)} · ${items.length} note${items.length === 1 ? "" : "s"}${pending.length && pending.length !== items.length ? ` · ${pending.length} not sent` : ""}</div>
       ${items.length ? `<div class="find">
         <input type="search" id="q" value="${esc(query)}" placeholder="Search notes" aria-label="Search notes" autocomplete="off" spellcheck="false">
         <select id="order" aria-label="Order the list">${orders().map((o) => `<option value="${o.id}"${order === o.id ? " selected" : ""}>${esc(o.name)}</option>`).join("")}</select>
@@ -4426,7 +4376,6 @@
       ${picked.size ? `<div class="bulk">
         <span class="n">${picked.size} selected</span>
         <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add label…</option>${labels().map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>
-        <button class="btn-t" type="button" data-act="bulk-resolve">${chosen.every(isDone) ? "Reopen" : "Resolve"}</button>
         <button class="btn-t del" type="button" data-act="bulk-del">Remove</button>
         <button class="btn-t" type="button" data-act="bulk-none">Clear</button>
       </div>` : ""}
@@ -4445,8 +4394,8 @@
       </div>`);
     if (entering) p.classList.add("enter");
     ui.panel = p; root.appendChild(p);
-    // The list is walked with the arrows, ticked with space and resolved with
-    // r — but only from the list itself: in the search box those are letters.
+    // The list is walked with the arrows and ticked with space — but only from
+    // the list itself: in the search box those are letters.
     p.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.target === $("#q", p) || e.target.tagName === "SELECT") return;
@@ -4468,8 +4417,7 @@
       if (!it) return;
       // preventDefault, or space would press whichever button has the focus
       // as well as ticking the row.
-      if (e.key === " ") { e.preventDefault(); togglePick(it.id); return; }
-      if (e.key === "r" || e.key === "R") { e.preventDefault(); toggleResolved(it); }
+      if (e.key === " ") { e.preventDefault(); togglePick(it.id); }
     });
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
     $('[data-act="history"]', p).onclick = () => openHistory();
@@ -4492,13 +4440,8 @@
     $$("[data-f]", p).forEach((b) => b.onclick = () => { filter = b.dataset.f; renderPanel(); });
     $$("[data-pick]", p).forEach((b) => b.onclick = (e) => { e.stopPropagation(); togglePick(b.dataset.pick); });
     $('[data-act="bulk-none"]', p)?.addEventListener("click", () => { picked.clear(); renderPanel(); });
-    $('[data-act="bulk-resolve"]', p)?.addEventListener("click", () => bulkResolve());
     $('[data-act="bulk-del"]', p)?.addEventListener("click", () => bulkRemove());
     $("#bulkLabel", p)?.addEventListener("change", (e) => bulkLabel(e.target.value));
-    $$("[data-tick]", p).forEach((b) => b.onclick = async (e) => {
-      e.stopPropagation();
-      await toggleResolved(items.find((n) => n.id === b.dataset.tick));
-    });
     $$(".item .open", p).forEach((open) => open.onclick = () => {
       const it = items.find((n) => n.id === open.closest(".item").dataset.id);
       // A note on another page means leaving this one. Never with unsaved
@@ -4661,9 +4604,9 @@
 
   /** One note, as the report renders it. `n` is the reviewer's own number. */
   function reportNote(it, n) {
-    return `<section class="note${isDone(it) ? " done" : ""}"><h2><span>${n}</span>${esc(it.title)}${isDone(it) ? `<i class="tick" title="Resolved by ${esc(it.resolvedBy || "someone")}">✓</i>` : ""}</h2>
+    return `<section class="note"><h2><span>${n}</span>${esc(it.title)}</h2>
       <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
-      <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""}${it.version ? ` · written against ${esc(it.version)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}${isDone(it) ? ` · resolved by ${esc(it.resolvedBy || "someone")}` : ""}</div>
+      <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""}${it.version ? ` · written against ${esc(it.version)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
       ${prefs.reports.screenshots && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
       ${prefs.reports.screenshots && safeShot(it.screenshot) ? (safeShot(it.after)
@@ -4700,20 +4643,6 @@
       .join("");
   }
 
-  /**
-   * What is still open comes first, and what has been dealt with follows it
-   * under a heading of its own. A reader opens a review to find out what is
-   * left; resolved notes are the record, not the ask, and mixing them into the
-   * same run meant reading every one to find out which was which.
-   */
-  function reportSections(rows) {
-    const open = rows.filter(({ it }) => !isDone(it));
-    const done = rows.filter(({ it }) => isDone(it));
-    if (!done.length) return reportBody(rows);
-    const tail = `<h2 class="done-of">Resolved<span>${done.length}</span></h2>${reportBody(done)}`;
-    return open.length ? reportBody(open) + tail : tail;
-  }
-
   /** What the list has been narrowed to, said in the report's own words. */
   function narrowing() {
     const bits = [];
@@ -4729,10 +4658,10 @@
    */
   function reportHtml(rows) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.done-of{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:44px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:2px solid #0e0f0c;padding-top:20px;page-break-before:auto}.done-of span{font-size:12px;font-weight:600;color:#454745;background:#fff;border-radius:999px;padding:2px 8px}.note h2 .tick{width:22px;height:22px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-style:normal;font-size:12px;display:inline-grid;place-items:center;flex:none}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === items.length ? `${items.length} notes` : `${rows.length} of ${items.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${rows.filter(({ it }) => isDone(it)).length} of ${rows.length} resolved · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === items.length ? `${items.length} notes` : `${rows.length} of ${items.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
-${reportSections(rows)}
+${reportBody(rows)}
 </main></body></html>`;
   }
 
