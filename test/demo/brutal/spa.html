@@ -8,7 +8,8 @@
   // address changes with pushState — which a content script cannot see, so
   // this is what BMQ's route polling is for. The ids are stable across
   // rewrites; the nodes are not.
-  const SCREENS = ["/brutal/spa.html#/home", "/brutal/spa.html#/pricing", "/brutal/spa.html#/about"];
+  const HERE = location.pathname;
+  const SCREENS = [HERE, `${HERE}#/pricing`, `${HERE}#/about`];
   let tick = 0;
   function paint() {
     const n = tick++;

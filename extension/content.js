@@ -1115,7 +1115,15 @@
     await claim();
     await readVersion();
     takeSettings(await send({ type: "settings" }), { first: true });
-    const host = el("div"); host.id = "bmq-host"; host.style.cssText = "all:initial;position:absolute;top:0;left:0;width:0;height:0;";
+    // `all: initial` is what keeps the page's styling out of the overlay — but
+    // the two properties it is specified *not* to reset are direction and
+    // unicode-bidi, so on a page with dir="rtl" the whole overlay flipped: the
+    // bar's icons swapped ends, the panel's rows read right to left, and the
+    // ✕ landed where the history icon should be. They are set by hand.
+    // BMQ's own text is English wherever the page's is not; if the overlay is
+    // ever translated, it follows the reviewer's locale, never the page's.
+    const host = el("div"); host.id = "bmq-host";
+    host.style.cssText = "all:initial;direction:ltr;unicode-bidi:isolate;position:absolute;top:0;left:0;width:0;height:0;";
     document.documentElement.appendChild(host);
     // Closed in production so the page cannot reach into the overlay. The
     // bmqDebug flag opens it, which is how the Playwright suite drives the UI.
@@ -1127,6 +1135,7 @@
     ui.hover = el("div", "hover", `<span class="tag"></span>`); ui.hover.hidden = true;
     ui.bar = buildBar();
     root.append(ui.layer, ui.hover, ui.bar);
+    root.addEventListener("click", (e) => { if (!e.bmqRelayed) clickLanded = clickSeq; }, true);
     document.addEventListener("mousemove", onMove, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
@@ -1709,7 +1718,7 @@
     placeBar();
   }
 
-  function onResize() { renderMarkers(); renderFrames(); placeBar(); }
+  function onResize() { holdScale(); renderMarkers(); renderFrames(); placeBar(); }
 
   /**
    * A single-page prototype changes screens without ever loading a page, and
@@ -2519,6 +2528,9 @@
   }
   function onMove(e) {
     if (!root || !review || card || inHost(e.target)) { if (ui.hover) ui.hover.hidden = true; return; }
+    // A page can set its zoom at any moment; the pointer is the one thing that
+    // is always moving, so it is where the overlay notices.
+    holdScale();
     const n = pick(e.clientX, e.clientY);
     if (!n) return;
     const r = n.getBoundingClientRect();
@@ -2532,6 +2544,49 @@
     ui.hover.classList.toggle("low", r.top < 30);
     $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
   }
+  /**
+   * Some pages stop every event at the document, in the capture phase, to
+   * drive their own menus or drags. Capture reaches the document long before
+   * it reaches anything inside the overlay, so BMQ's own buttons never hear
+   * the click: the highlight still follows the pointer and the composer still
+   * opens — BMQ's document listener runs either way, because stopPropagation
+   * is not stopImmediatePropagation — but pressing Add, or Send, or anything
+   * in the panel, did nothing at all. An overlay that looks alive and is not
+   * is worse than one that never appeared.
+   *
+   * So every click headed into the overlay is given a number, and the overlay's
+   * own root says when that number arrives. A turn of the event loop later —
+   * not a microtask, which runs *between* the listeners of one dispatch and so
+   * always arrives before the click has finished travelling — if the number
+   * never came, the page swallowed it, and it is dispatched again on whatever
+   * is under the pointer. Nothing can be done twice: the second click is only
+   * ever made when the first demonstrably did not land.
+   */
+  let clickSeq = 0, clickLanded = 0;
+  function relayClick(e) {
+    if (e.bmqRelayed) return;
+    const seq = ++clickSeq;
+    setTimeout(() => {
+      if (clickLanded === seq || !root) return;
+      const at = root.elementFromPoint?.(e.clientX, e.clientY);
+      if (!at || at === root.host) return;
+      // Not composed, deliberately. A composed event dispatched inside the
+      // shadow tree still runs its capture phase from the window down, so the
+      // page would swallow the second click exactly as it swallowed the first.
+      // Uncomposed, its path is the overlay's own tree and nothing else, which
+      // is the only place it has any business being.
+      const again = new MouseEvent("click", {
+        bubbles: true, composed: false, cancelable: true,
+        clientX: e.clientX, clientY: e.clientY, button: e.button,
+      });
+      again.bmqRelayed = true;
+      // A synthetic click carries out no default action, so a field it landed
+      // in has to be focused by hand or there would be nowhere to type.
+      if (at.matches("input, textarea, select, [contenteditable]")) at.focus({ preventScroll: true });
+      at.dispatchEvent(again);
+    }, 0);
+  }
+
   function onClick(e) {
     if (dragged) return; // the release at the end of a drag is not a click
     // Whether the click was inside the dropdown is a question of geometry, not
@@ -2539,7 +2594,8 @@
     // e.target and composedPath() stop at the host, and every click — including
     // the ones on the dropdown's own rows — looked like a click outside.
     if (picks && !within(picks, e)) closePicks();
-    if (!root || !review || inHost(e.target)) return;
+    if (root && inHost(e.target)) return relayClick(e);
+    if (!root || !review) return;
     // Past that guard the click was on the page, which is outside the panel's
     // menu wherever the menu happens to be floating.
     closePanelMenu();
@@ -4083,7 +4139,29 @@
   }
   const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
 
-  function render() { renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
+  /**
+   * A page that sets CSS `zoom` on <html> scales everything under it, and the
+   * overlay's host is under it. Every coordinate BMQ works in comes from
+   * getBoundingClientRect(), which already reads in the zoomed space — so a
+   * marker placed at what it reported was then drawn at that again times the
+   * zoom, which put the highlight and every marker off by the zoom factor.
+   *
+   * Cancelling the zoom on the host puts the overlay back in the space its
+   * measurements are in, and leaves it at the size it was designed at: a
+   * `zoom` in the page's stylesheet is the page styling itself, not the
+   * reviewer asking for everything to be bigger.
+   */
+  function holdScale() {
+    if (!root) return;
+    const z = Number(getComputedStyle(document.documentElement).zoom) || 1;
+    // "initial" is what `all: initial` left on the host, and it means 1 — so
+    // compare the numbers rather than the strings, or this would rewrite the
+    // style on every mouse move for the whole life of the page.
+    const undo = z === 1 ? 1 : 1 / z;
+    if ((Number(root.host.style.zoom) || 1) !== undo) root.host.style.zoom = undo === 1 ? "1" : String(undo);
+  }
+
+  function render() { holdScale(); renderMarkers(); renderFrameMarks(); renderFrames(); if (panelOpen) renderPanel(); paintBar(); }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
    * pointer never reaches BMQ while it is over an iframe: no highlight, no

@@ -67,18 +67,25 @@ export const test = base.extend({
 
 export const host = (p) => p.locator("#bmq-host");
 
-/** Writes a note on whatever is at `target`, and waits for it to be in the list. */
-export async function write(page, target, title, { openPanel = false } = {}) {
-  const rows = host(page).locator(".panel .item");
-  const before = openPanel ? await rows.count() : null;
-  await page.locator(target).click();
+/**
+ * Writes a note on whatever is at `target`. Waiting for the composer to close
+ * is not waiting for the note: the write is queued behind a re-read of
+ * storage, so anything that then reads storage has to wait for the count.
+ */
+export async function write(page, target, title, { force = false } = {}) {
+  await page.locator(target).click({ force });
   await expect(host(page).locator(".card #t")).toBeVisible();
   await host(page).locator(".card #t").fill(title);
   await host(page).locator('.card [data-act="add"]').click();
-  if (before !== null) await expect(rows).toHaveCount(before + 1);
-  return rows;
+  await expect(host(page).locator(".card")).toHaveCount(0);
 }
 
 /** The notes as storage holds them, which is the only copy that matters. */
 export const stored = (worker) => worker.evaluate(() =>
   chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
+
+/** The notes, once there are `n` of them. */
+export async function settled(worker, n) {
+  await expect.poll(async () => (await stored(worker)).length, { timeout: 10_000 }).toBe(n);
+  return stored(worker);
+}
