@@ -102,11 +102,12 @@ test("a dead refresh token disconnects with an instruction, not a stack trace", 
 
   const r = await bg({ type: "containers" });
   expect(r.ok).toBe(false);
-  expect(r.error).toContain("connect again");
+  // It says where to fix it. There is no popup to send anyone to.
+  expect(r.error).toBe("Your Asana sign-in expired. Connect again in Settings → Destinations.");
 
-  // The credential is gone but the chosen destination is remembered, so the
-  // popup asks for a sign-in rather than starting from scratch. The reviewer's
-  // name outlives the tool: reports are still signed with it.
+  // The credential is gone but the chosen destination is remembered, so
+  // Settings asks for a sign-in rather than starting from scratch. The
+  // reviewer's name outlives the tool: reports are still signed with it.
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
   expect(sync.destination).toEqual({ kind: "asana", auth: null, container: null });
   expect(sync.me).toEqual({ name: "Test Reviewer" });

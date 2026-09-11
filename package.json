@@ -9,7 +9,8 @@
     "test:headed": "playwright test --headed",
     "fake-asana": "node test/fake-asana.mjs --serve",
     "lint": "eslint .",
-    "check": "eslint . && playwright test"
+    "check": "eslint . && playwright test",
+    "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

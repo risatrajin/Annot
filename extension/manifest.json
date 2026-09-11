@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "BMQ",
-  "description": "Review live prototypes: click anything, write what should change, send the list to Asana with screenshots.",
+  "name": "__MSG_extName__",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2d6+zthWPrG68OUTZgKA7ydUv9GuFLqdkBbsImt1OsvcSzH+n3QSf2bcpGbdghkK4XkV3lGqDVMUGDKzXOZPDjh+PIiEcki+cICAY6t20iJWiuraf040Fn1w5/hC4o1SD8ZYbzmOK305vm0jRUgeAnxa1vCytbnrUAFKi5sZJ0xik6yKlpT5MqrQ+Wvb8NB+SKSZ14+igi8BsuTbfuQaqUyF3Q+mSP1g9d1tgQqT2O623pOFAVtMJHFiGw9+/yuXlPEtL2o0D+1r+beZc6M0zKuYfetkHlHerFT4Tl/WaZaR65k7HvS7LE7kX7nQlZaEXqIniv9R2JW/Xk1kfmoTxwIDAQAB",
   "icons": {
     "16": "icons/16.png",
     "48": "icons/48.png",
@@ -12,8 +14,6 @@
     "identity",
     "storage",
     "unlimitedStorage",
-    "activeTab",
-    "tabs",
     "scripting",
     "offscreen"
   ],
@@ -25,7 +25,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "BMQ \u2014 review this page"
+    "default_title": "BMQ — review this page"
   },
   "content_scripts": [
     {

@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "BMQ",
+    "description": "The extension's name, in the browser and on the store listing."
+  },
+  "extDescription": {
+    "message": "লাইভ প্রোটোটাইপ রিভিউ: যেকোনো কিছুতে ক্লিক করুন, কী বদলানো দরকার লিখুন, স্ক্রিনশটসহ তালিকাটি Asana-য় পাঠান।",
+    "description": "The one-line description on the store listing. 132 characters is the store's limit."
+  }
+}

@@ -2287,6 +2287,7 @@
         ${oauth ? `<button class="btn-p" type="button" data-act="oauth">${esc(oauth.label)}</button>` : ""}
         ${pat && oauth ? `<button class="link" type="button" data-act="showPat">${esc(pat.link || "Use a token instead")}</button>` : ""}
         <div id="patBox" class="${pat && !oauth ? "" : "hide"}">
+          ${pat?.note ? `<p class="fine">${esc(pat.note)}</p>` : ""}
           ${pat ? `<label for="cToken">${esc(pat.field)}</label>
           <input type="password" id="cToken" autocomplete="off" placeholder="${esc(pat.placeholder || "")}">
           <button class="btn-t" type="button" data-act="pat" style="width:100%;margin-top:12px">${esc(pat.label)}</button>

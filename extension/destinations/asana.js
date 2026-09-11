@@ -114,7 +114,7 @@ async function tagGid(ctx, workspace, label) {
 export const asana = {
   id: "asana",
   name: "Asana",
-  // Nouns the popup and panel borrow, so copy reads native to the destination.
+  // Nouns the overlay borrows, so copy reads native to the destination.
   words: { container: "project", parent: "task", item: "subtask" },
   // Asana allows 150 requests a minute per user. background.js does the waiting.
   limits: { perMinute: 140, uploadGapMs: 350 },
@@ -139,6 +139,10 @@ export const asana = {
       field: "Asana personal access token",
       placeholder: "1/1234567890:abcdef…",
       help: "Asana → your avatar → Settings → Apps → Developer apps → Create new token. Paste it once. It stays in your own browser.",
+      // Said out loud rather than left to be guessed. With no client id there
+      // is no "Connect with Asana" button at all, and a reviewer who was told
+      // to expect one is owed the reason it is missing.
+      note: config.oauthClientId ? "" : "OAuth is not configured yet — use a token.",
     });
     return methods;
   },

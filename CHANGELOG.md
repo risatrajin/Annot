@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 — 2026-09-11
+
+First release, unlisted on the Chrome Web Store.
+
 - The notes panel is rebuilt to its own Figma (Mavcil 85-1051): a grey tray
   with the title, the four tools and the search on it, and one white card under
   them holding the list. A row is now a label tile beside its body, the tiles

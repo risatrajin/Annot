@@ -1,0 +1,161 @@
+// The walk a first user takes, on a profile that has never seen BMQ, with
+// every console in the browser being watched. A warning here is a bug: this is
+// the run a Chrome Web Store reviewer makes, and the one nobody is standing
+// beside to explain away a red line.
+
+import { test, expect, PAT, sendNow } from "../fixtures.mjs";
+import { asana } from "../../extension/destinations/asana.js";
+
+const host = (p) => p.locator("#bmq-host");
+
+/**
+ * Everything any page, worker or extension document says. Chrome's own noise
+ * is not BMQ's to fix, so the few lines it always prints on a fresh profile
+ * are named here rather than lowering the bar to "errors only".
+ */
+const NOT_OURS = [
+  /Unchecked runtime\.lastError/, // a message sent to a tab that has gone
+  /favicon\.ico/, // the fake server serves the demo page, and no icon for it
+];
+const ours = (line) => !NOT_OURS.some((re) => re.test(line));
+
+function watch(context) {
+  const said = [];
+  const listen = (where, target) => {
+    target.on("console", (m) => {
+      const type = m.type();
+      if (type !== "error" && type !== "warning") return;
+      // The message's own text often says only "failed to load"; where it was
+      // said is what names the file.
+      const line = `${where} ${type}: ${m.text()}${m.location()?.url ? ` [${m.location().url}]` : ""}`;
+      if (ours(line)) said.push(line);
+    });
+    target.on("pageerror", (e) => said.push(`${where} pageerror: ${e.message}`));
+    target.on?.("response", (r) => { if (r.status() >= 400 && ours(r.url())) said.push(`${where} http ${r.status()} ${r.url()}`); });
+  };
+  context.on("page", (p) => listen(`page(${new URL(p.url() || "about:blank").pathname})`, p));
+  for (const p of context.pages()) listen("page", p);
+  for (const w of context.serviceWorkers()) listen("worker", w);
+  context.on("serviceworker", (w) => listen("worker", w));
+  return said;
+}
+
+test("a fresh profile walks the whole flow without a word in the console", async ({ context, fake, seed, worker, extensionId }) => {
+  const said = watch(context);
+  // A profile that has never seen BMQ: no name, no destination, no site
+  // switched on, and no hint or tour step already marked as seen.
+  await seed({ replace: true, sync: {}, local: { activeOrigins: [], hints: {} } });
+
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+  await expect(page.locator("#bmq-host")).toHaveCount(0);
+
+  // 1. The toolbar button switches review on, and the first run asks who it is.
+  await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await self.BMQ.toggleReview(tab);
+  });
+  await expect(host(page).locator(".modal #who")).toBeVisible();
+  await host(page).locator("#who").fill("Ada Lovelace");
+  await host(page).locator('.modal [data-act="start"]').click();
+  await expect(host(page).locator(".bar")).toBeVisible();
+
+  // 2. The four-step tour runs, and can be walked out of.
+  await expect(host(page).locator(".coach")).toBeVisible();
+  await host(page).locator('.coach [data-act="tour-skip"]').click();
+  await expect(host(page).locator(".coach")).toHaveCount(0);
+
+  // 3. A note on a real element.
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("Headline is too long\nTwo lines at most, please.");
+  await host(page).locator('.card [data-act="labels"]').click();
+  await host(page).locator('.card .note-menu [data-l="Copy"]').click();
+  await host(page).locator('.card [data-act="labels"]').click();
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+
+  // 4. Edit it, and the edit sticks.
+  await host(page).locator(".panel .item .open").click();
+  await host(page).locator('.card [data-act="edit"]').click();
+  await host(page).locator(".card #t").fill("Headline is three words too long\nTwo lines at most, please.");
+  await host(page).locator('.card [data-act="save"]').click();
+  await expect(host(page).locator(".panel .item .t")).toHaveText("Headline is three words too long");
+
+  // 5. The report opens in its own tab and renders.
+  const reportTab = context.waitForEvent("page");
+  await host(page).locator('.panel [data-act="report"]').click();
+  const report = await reportTab;
+  await report.waitForLoadState();
+  await expect(report.locator("section.note h2")).toContainText("Headline is three words too long");
+  await expect(report.locator("#printBtn")).toBeVisible(); // "Save as PDF" is window.print()
+  await report.close();
+
+  // 6. Connect Asana with a token, through the fake server.
+  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.modal [data-act="connect"]').click();
+  await host(page).locator('.modal [data-kind="asana"]').click();
+  // This build has a client id, so both paths are offered; the token one is
+  // behind the link. (What an empty client id says is covered below, at the
+  // adapter — no build ships with one set until the app is registered.)
+  await expect(host(page).locator('.modal [data-act="oauth"]')).toBeVisible();
+  await host(page).locator('.modal [data-act="showPat"]').click();
+  await host(page).locator(".modal #cToken").fill(PAT);
+  await host(page).locator('.modal [data-act="pat"]').click();
+
+  // The token is checked, and the next step asks which project. Nobody has to
+  // be told which account they connected as — the step says so.
+  await expect(host(page).locator(".modal #cList .opt")).not.toHaveCount(0);
+  await expect(host(page).locator(".modal .lede")).toContainText("Connected as");
+  await host(page).locator(".modal #cList .opt").first().click();
+  await expect(host(page).locator(".modal #cOut")).toContainText("Prototype feedback");
+  await host(page).locator('.modal [data-act="done"]').click();
+  // Connecting was opened from Settings, so Done hands back to Settings —
+  // which now names the tool and the project rather than offering to connect.
+  await expect(host(page).locator(".modal")).toContainText("Asana");
+  await host(page).locator('.modal [data-act="close"]').click();
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+
+  // 7. Send, which asks first, and the note lands.
+  await sendNow(host(page).locator(".panel"));
+  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  // One task for the site and one subtask under it, with the screenshot.
+  expect(fake.state.tasks.size).toBeGreaterThan(0);
+  expect(fake.state.calls.some((c) => c.path.startsWith("/attachments"))).toBe(true);
+  // The credential never went into a URL, only into a header.
+  expect(fake.state.calls.every((c) => !c.path.includes(PAT))).toBe(true);
+
+  // 8. Disconnect, and the copy stops naming a tool that has gone.
+  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.modal [data-act="disconnect"]').click();
+  // It asks first: a credential is not thrown away on one press.
+  await host(page).locator('.modal .discard [data-act="drop"]').click();
+  await expect(host(page).locator("#destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await host(page).locator('.modal [data-act="close"]').click();
+  await expect(host(page).locator('.panel [data-act="send"]')).toHaveCount(0);
+  // The report is the primary again. The status line still carries the link to
+  // what was sent a moment ago, which is a record of what happened rather than
+  // copy assuming a connection, so it is left alone.
+  await expect(host(page).locator('.panel .foot .btn-p')).toContainText("Report");
+
+  // The extension's own pages, opened the way a reviewer would.
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/report.html`);
+  await options.waitForLoadState();
+  await options.close();
+
+  await page.waitForTimeout(500);
+  expect(said).toEqual([]);
+});
+
+test("with no Asana app registered, Connect says so instead of failing", () => {
+  // The shipping config has an empty client id until the app is registered,
+  // and every build reads it from the same place: CONFIG.destinations.asana.
+  const unset = asana.authMethods({ oauthClientId: "" });
+  expect(unset.map((m) => m.id)).toEqual(["pat"]);
+  expect(unset[0].note).toBe("OAuth is not configured yet — use a token.");
+
+  // With one, the OAuth path is offered and there is nothing to explain.
+  const set = asana.authMethods({ oauthClientId: "1234567890" });
+  expect(set.map((m) => m.id)).toEqual(["oauth", "pat"]);
+  expect(set.find((m) => m.id === "pat").note).toBe("");
+});

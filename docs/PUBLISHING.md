@@ -1,5 +1,20 @@
 # BMQ: Chrome Web Store এ পাবলিশ
 
+## ০.৫. Extension ID — বসানো আছে, বদলাবে না
+
+`manifest.json` এ একটা `key` আছে (RSA পাবলিক কী)। এটার মানে extension ID সব জায়গায় এক:
+
+**`mjgclalbennkjlhhcdnjpgaiodepapag`**
+
+"Load unpacked" করলেও এই ID, Store এ পাবলিশ করলেও এই ID। তাই Asana Redirect URL একবার বসালেই চলে, আর টিমের কারো ইনস্টল ভাঙে না।
+
+**প্রাইভেট কী (`.pem`) git এ নেই এবং কখনো যাবে না** (`.gitignore` এ `*.pem`)। Store এ zip আপলোড করতে ওটা লাগে না — `key` manifest এ থাকায় ID এমনিতেই ঠিক থাকে। ওটা শুধু নিজে `.crx` বানাতে লাগে। কী-টা পাসওয়ার্ড ম্যানেজারে রাখো; হারালে `.crx` বানানো যাবে না, কিন্তু Store এর আপডেট আটকাবে না।
+
+Redirect URL যেটা Asana তে বসাতে হবে:
+```
+https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/
+```
+
 ## ০. আগে ঠিক করো: Unlisted না Public
 
 **Unlisted** (আমার পরামর্শ, শুরুতে): লিংক যার কাছে আছে সে-ই ইনস্টল করতে পারে, সার্চে আসে না। টিমকে একটা লিংক দিলেই হয়, "Load unpacked" আর লাগে না, আপডেট নিজে নিজে যায়। রিভিউ একই, কিন্তু Personal Access Token দিয়ে চালানো যায়।
@@ -17,27 +32,26 @@
 Unlisted + PAT দিয়ে চালালে এই ধাপ বাদ দেওয়া যায়। Public এ OAuth লাগবেই।
 
 1. https://app.asana.com/0/my-apps → **Create new app**। নাম BMQ, ধরন "Chrome extension"/OAuth।
-2. **Redirect URL** এ দাও: `https://<extension-id>.chromiumapp.org/`
-   extension id পাওয়ার নিয়ম: `chrome://extensions` এ extension টা লোড করে id কপি করো। Store এ পাবলিশের পর id বদলায় না, কিন্তু "Load unpacked" আর Store এর id আলাদা — দুটোই Redirect URL হিসেবে যোগ করে রাখো।
+2. **Redirect URL** এ দাও: `https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/`
+   manifest এ `key` থাকায় unpacked আর Store দুই জায়গাতেই ID এক, তাই একটা URL ই যথেষ্ট (উপরে ০.৫ দেখো)।
 3. Client ID কপি করে `extension/background.js` এর `bmq:config` ব্লকে `oauthClientId` তে বসাও।
 4. Client **secret** লাগবে না, বসানোও যাবে না — extension এর ভেতরে secret রাখা মানে সেটা পাবলিক। BMQ PKCE (S256) ব্যবহার করে, তাই secret ছাড়াই টোকেন এক্সচেঞ্জ হয়। Asana অ্যাপে PKCE চালু আছে কিনা দেখে নাও।
 5. Scope: ডিফল্ট (`default`) যথেষ্ট — টাস্ক তৈরি, ট্যাগ, অ্যাটাচমেন্ট সব এতেই হয়।
 6. ইনস্টল করে popup এ **Connect with Asana** চেপে পুরো ফ্লো একবার নিজে টেস্ট করো। ভুল Redirect URL হলে Asana "redirect_uri mismatch" দেখাবে।
 
-`oauthClientId` খালি থাকলে popup নিজে থেকেই শুধু token এর পথ দেখায়, তাই ভুল করে অকেজো OAuth বোতাম পাবলিশ হবে না।
+`oauthClientId` খালি থাকলে Connect নিজে থেকেই শুধু token এর পথ দেখায় এবং বলে দেয় “OAuth is not configured yet — use a token.”, তাই ভুল করে অকেজো OAuth বোতাম পাবলিশ হবে না।
 
 ## ২. প্যাকেজ বানাও
 
 ```
-cd bmq
-# manifest.json এ version বাড়াও (0.1.0 → 0.1.1 ...)। একই version আবার আপলোড হয় না।
-zip -r bmq-0.1.0.zip extension -x '*.DS_Store' '*.map'
+npm run package
 ```
 
-zip এর ভেতরে সরাসরি `manifest.json` থাকতে হবে (`extension/manifest.json` নয়)। তাই নিরাপদ:
-```
-cd extension && zip -r ../bmq-0.1.0.zip . -x '*.DS_Store'
-```
+`bmq-<version>.zip` বানায়, `manifest.json` zip এর গোড়ায়। শুধু `extension/` যায় — টেস্ট, docs, `.DS_Store`, `.map`, `.pem` কিছুই না।
+
+আগে থামায় যদি: manifest আর package.json এর version আলাদা হয়, version টা x.y.z না হয়, ওই version এর tag আগেই থাকে (মানে রিলিজ হয়ে গেছে — version বাড়াও), অথবা `extension/` এ test-only config, `debugger`, `console.log` বা localhost পাওয়া যায়।
+
+version বাড়াতে হলে `extension/manifest.json` **আর** `package.json` দুটোতেই বাড়াও — একই version আবার আপলোড হয় না।
 
 ## ৩. আইটেম তৈরি আর লিস্টিং
 

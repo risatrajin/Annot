@@ -20,7 +20,7 @@ BMQ is a Chrome extension (Manifest V3) for reviewing live prototypes. A reviewe
 
 ```
 extension/
-  manifest.json        MV3. No action.default_popup: clicking the toolbar icon fires chrome.action.onClicked, which switches review on for the active tab. permissions: identity, storage, unlimitedStorage, activeTab, tabs, scripting, offscreen. host_permissions: <all_urls> (needed for captureVisibleTab + injecting on any prototype URL) and https://app.asana.com/*
+  manifest.json        MV3. No action.default_popup: clicking the toolbar icon fires chrome.action.onClicked, which switches review on for the active tab. Name and description are `__MSG_` keys out of `_locales/<lang>/messages.json`, so the store listing is translated rather than typed twice. `key` is a fixed RSA public key, so the extension id is the same unpacked as it is on the store and one Asana redirect URL covers both; the private half is never committed (`.gitignore` has `*.pem`) and is not needed to upload a zip. permissions: identity, storage, unlimitedStorage, scripting, offscreen — `activeTab` and `tabs` were dropped, because both only ever granted what `<all_urls>` already grants (captureVisibleTab on the active tab, and `tab.url` in `action.onClicked`). host_permissions: <all_urls> (needed for captureVisibleTab + injecting on any prototype URL; it covers app.asana.com too)
   background.js        Service worker (type: module). Destination-neutral core: pacing, retries, credential storage and renewal, the resumable send loop, captureVisibleTab, opening the report tab. Knows no destination's API.
   destinations/
     index.js           ADAPTERS (what works) and CATALOG (what the connect flow lists, including "coming soon").
@@ -119,7 +119,7 @@ protocol that looks nothing like Asana's.
 9. **Localization.** `_locales/en` and `_locales/bn` via `chrome.i18n`. Extension name and description come from messages.
 10. **Quality gates.** ESLint (no-undef, no-unused), Prettier. Playwright test that loads the unpacked extension in headless Chromium against a fake Asana server (see the pattern in `docs/TESTING.md`) and covers: connect, choose project, add two notes, send, report. Run on every change.
 11. **Privacy.** Write `docs/PRIVACY.md` (also hosted somewhere public for the store listing): what is stored (notes, screenshots, Asana token) and where (the user's browser), what is sent (to Asana only, on Send), nothing else collected.
-12. **Store readiness.** See `docs/PUBLISHING.md`. Version bump in `manifest.json`, changelog in `CHANGELOG.md`, zip of `extension/` only.
+12. **Store readiness.** See `docs/PUBLISHING.md`, which carries the extension id. `npm run package` builds `bmq-<version>.zip` with `manifest.json` at the root, from `extension/` only, and refuses to build when `manifest.json` and `package.json` disagree on the version, when that version is already a git tag, or when anything in `extension/` carries a test config, a `debugger`, a `console.log` or a localhost. Version bump goes in both files; the changelog section is named for the version and the commit is tagged `v<version>`.
 
 ## Conventions
 

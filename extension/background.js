@@ -39,7 +39,7 @@ const CONFIG = {
       oauthTokenUrl: "https://app.asana.com/-/oauth_token",
       oauthRevokeUrl: "https://app.asana.com/-/oauth_revoke",
       // Client id of the Asana app for this listing. Empty in the repo: fill it
-      // in before publishing, or the popup offers the token path only. PKCE is
+      // in before publishing, or Connect offers the token path only. PKCE is
       // used, so there is no client secret to ship.
       oauthClientId: "",
     },
@@ -47,9 +47,12 @@ const CONFIG = {
 };
 // --- bmq:config:end ---
 
-const NOT_CONNECTED = "Connect a destination first (open the BMQ popup).";
-const SIGN_IN_AGAIN = (name) => `Your ${name} sign-in expired. Open the BMQ popup and connect again.`;
-const REJECTED = (name) => `${name} rejected your credential. Open the BMQ popup and connect again.`;
+// There is no popup: everything it used to hold is in the panel's Settings,
+// so that is where the copy sends anyone who has to fix something.
+const WHERE = "Settings → Destinations";
+const NOT_CONNECTED = `Connect a destination first (${WHERE}).`;
+const SIGN_IN_AGAIN = (name) => `Your ${name} sign-in expired. Connect again in ${WHERE}.`;
+const REJECTED = (name) => `${name} rejected your credential. Connect again in ${WHERE}.`;
 
 // ---- the stored destination ----------------------------------------------
 // sync.destination = { kind, auth, container }
@@ -365,7 +368,7 @@ async function current({ needContainer = false } = {}) {
   const destination = await readDestination();
   if (!destination?.kind) throw new Error(NOT_CONNECTED);
   const adapter = adapterFor(destination.kind);
-  if (!adapter) throw new Error(`BMQ no longer supports ${destination.kind}. Pick another destination in the popup.`);
+  if (!adapter) throw new Error(`BMQ no longer supports ${destination.kind}. Pick another one in ${WHERE}.`);
   if (!destination.auth) throw new Error(NOT_CONNECTED);
 
   const { me } = await chrome.storage.sync.get("me");
@@ -377,11 +380,11 @@ async function current({ needContainer = false } = {}) {
     if (!next) { await forgetDestination(adapter.id); throw new Error(SIGN_IN_AGAIN(adapter.name)); }
     ctx.auth = next;
   }
-  if (needContainer && !ctx.container?.id) throw new Error(`Pick a ${adapter.words?.container || "destination"} in the BMQ popup first.`);
+  if (needContainer && !ctx.container?.id) throw new Error(`Pick a ${adapter.words?.container || "destination"} in ${WHERE} first.`);
   return ctx;
 }
 
-// ---- what the popup asks for ---------------------------------------------
+// ---- what Settings asks for ----------------------------------------------
 async function settings() {
   const destination = await readDestination();
   const { me } = await chrome.storage.sync.get("me");
@@ -427,7 +430,7 @@ async function connect({ method, token }) {
     result = await adapter.connect(ctx, { method, token });
   } catch (e) {
     await forgetDestination(adapter.id);
-    // "Reconnect from the popup" is useless advice while connecting.
+    // "Connect again in Settings" is useless advice while connecting.
     const rejected = e.message === REJECTED(adapter.name) || e.message === SIGN_IN_AGAIN(adapter.name);
     const wrapped = new Error(rejected ? `${adapter.name} did not accept that. Check the credential and try again.` : e.message);
     wrapped.code = e.code || null; // the connect modal branches on this, not on prose
@@ -446,7 +449,7 @@ async function disconnect() {
     // gone anyway.
     try { await adapter.revoke?.(makeCtx(adapter, { auth: destination.auth })); } catch { /* offline, or it is down */ }
   }
-  // Everything goes, including which destination it was: the popup returns to
+  // Everything goes, including which destination it was: Settings returns to
   // the picker, which is what "Disconnect" should mean.
   await forgetDestination();
 }
