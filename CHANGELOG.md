@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Browse no longer closes the notes panel. It closed it because a chip on the
+  bar used to be the only way to reopen it, and a panel left open in Browse
+  could be stranded; that chip is gone, and closing the panel was taking the
+  only way to Settings and to the history with it. Anyone who wants the whole
+  page back closes it themselves.
 - A dialog opened during the first run's tour used to end it: the step was
   cleared away behind the dialog, the way a one-line hint is, and nothing
   brought it back. It waits behind a dialog, a card or the device dropdown

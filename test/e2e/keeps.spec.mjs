@@ -226,19 +226,26 @@ test("Clear sent takes only the sent ones, and is undoable too", async ({ demo, 
   await expect(host(page).locator(".panel [data-act='clear-sent']")).toHaveCount(0);
 });
 
-test("switching to Browse closes the panel rather than stranding it", async ({ demo, seed }) => {
+test("Browse hands the page back without taking the list away", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
   await expect(host(page).locator(".panel")).toHaveCount(1);
 
-  // The chip that opens the panel is a Feedback control, so a panel left open
-  // in Browse could not be reopened once closed.
+  // It used to close here: a chip on the bar was the only way to reopen it,
+  // so a panel left open in Browse could be stranded. That chip is gone, and
+  // the panel header is where Settings and the history are — closing it would
+  // put both out of reach of anyone browsing.
   await host(page).locator('.bar [data-act="mode"]').click();
-  await expect(host(page).locator(".panel")).toHaveCount(0);
+  await expect(host(page).locator('.bar [data-act="mode"]')).toHaveAttribute("aria-checked", "false");
+  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator('.panel [data-act="settings"]')).toBeVisible();
+  await expect(host(page).locator('.panel [data-act="history"]')).toBeVisible();
 
-  await host(page).locator('.bar [data-act="mode"]').click();
-  await host(page).locator('[data-act="feedback"]').click();
+  // Closed by hand while browsing, Feedback is what brings it back.
+  await host(page).locator('.panel [data-act="close"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+  await host(page).locator('.bar [data-act="feedback"]').click();
   await expect(host(page).locator(".panel .item")).toHaveCount(1);
 });
 

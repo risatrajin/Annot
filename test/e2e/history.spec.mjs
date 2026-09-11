@@ -2,7 +2,7 @@
 // was written, changed, resolved and sent, so a history is a reading of what
 // the notes remember rather than a second record kept beside them.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
 
@@ -142,4 +142,28 @@ test("history is a reading of the notes, so another tab's change shows in it", a
   await host(b).locator('.bar [data-act="feedback"]').click();
   const m = await openHistory(b);
   await expect(m.locator(".rev").first()).toContainText("1 resolved");
+});
+
+test("the tools are reachable while browsing the page", async ({ demo, seed }) => {
+  await seed({ local: seenBefore });
+  const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await expect(host(page).locator(".panel")).toBeVisible();
+
+  // Browse gives the page its clicks back. It does not take the panel with it,
+  // because the panel header is the only way to Settings and to this list.
+  await host(page).locator('.bar [data-act="mode"]').click();
+  await expect(host(page).locator('.bar [data-act="mode"]')).toHaveAttribute("aria-checked", "false");
+
+  const m = await openHistory(page);
+  await expect(m.locator(".rev")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+
+  await openSettings(page);
+  await expect(host(page).locator("#setName")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // And the page really is the page's again: a click writes nothing.
+  await page.locator("#pricing-copy").click();
+  await expect(host(page).locator(".card")).toHaveCount(0);
 });

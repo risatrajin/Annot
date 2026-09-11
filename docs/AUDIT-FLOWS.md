@@ -32,7 +32,7 @@ again.
 | | Finding | Flow |
 | --- | --- | --- |
 | ~~P1~~ | ~~Opening any dialog during the first run's tour ends it for good~~ — fixed | `tour.spec.mjs` |
-| **P3** | Settings and the history cannot be reached while Browsing | By design — see below |
+| ~~P3~~ | ~~Settings and the history cannot be reached while Browsing~~ — fixed | `history.spec.mjs` |
 
 ### The tour died behind a dialog — P1, fixed
 
@@ -47,12 +47,17 @@ again when the thing covering it goes — a dialog closing, a card closing, the
 dropdown closing — and the step is still put away while they are up, because a
 bubble floating over a dialog is two things asking at once.
 
-### Settings and the history in Browse — P3, by design
+### Settings and the history in Browse — P3, fixed
 
-Both are in the panel header, and Browse closes the panel, so neither can be
-reached without leaving Browse. Feedback switches the mode *and* opens the
-list, so Settings is two presses away rather than one. Browse means "give me
-the page back"; looking for tools there is not what it is for. Left as it is.
+Both are in the panel header, and Browse closed the panel, so neither could be
+reached without leaving Browse.
+
+Browse closed it for a reason that had expired: a chip on the bar used to be
+the only way to reopen the panel, so one left open in Browse could be
+stranded. That chip is gone — Feedback opens the list now — and closing the
+panel on the way into Browse was taking the only door to Settings and the
+history with it. Browse leaves the panel as it finds it. Anyone who wants the
+whole page back closes it themselves, which is one press and their choice.
 
 ### Walked and clean
 

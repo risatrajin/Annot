@@ -2369,11 +2369,13 @@
     // Browse has no hover to pick with, so a note waiting to be pointed at
     // something would wait for a click that can never come.
     if (!review) stopRepoint(true);
-    // The list belongs to Feedback: it comes up with it, and it goes away with
-    // it. Leaving it up in Browse would strand it — there is no chip to bring
-    // it back from there — and Feedback with no list is a mode with nothing in
-    // it, since pressing Feedback is how the list is asked for now.
-    togglePanel(review);
+    // Feedback brings the list with it, because pressing Feedback is how the
+    // list is asked for now. Browse does not take it away again: the panel
+    // header is where Settings and the history are, and a mode that silently
+    // removed them would leave no way to either without leaving the mode. It
+    // used to close here, back when a chip on the bar was the only way to
+    // reopen it — that chip is gone, and Feedback reopens it now.
+    if (review) togglePanel(true);
     // render, not paintBar: the covers over embedded pages belong to Feedback.
     render();
   }

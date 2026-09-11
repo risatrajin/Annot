@@ -346,10 +346,11 @@ test("pressing Feedback brings the list with it, and brings it back", async ({ d
   await bar.locator('[data-act="feedback"]').click();
   await expect(panel).toBeVisible();
 
-  // And Browse puts it away, because the panel belongs to Feedback.
+  // And Browse leaves it where it is: the panel header is the way to Settings
+  // and the history, so a mode that closed it would put both out of reach.
   await bar.locator('[data-act="browse"]').click();
   await expect(bar.locator('[data-act="mode"]')).toHaveAttribute("aria-checked", "false");
-  await expect(panel).toHaveCount(0);
+  await expect(panel).toBeVisible();
 });
 
 test("the bar is one pill on the bottom edge, with a tail at each corner", async ({ demo, seed }) => {

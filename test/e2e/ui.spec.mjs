@@ -34,9 +34,8 @@ test("the bar moves out from under the panel, and stays pressable", async ({ dem
   const panel = await host(page).locator(".panel").boundingBox();
   expect(bar.x + bar.width).toBeLessThanOrEqual(panel.x + 1);
 
-  // Browse puts the list away — the panel belongs to Feedback — and the bar
-  // goes back to the middle with it.
-  await host(page).locator('.bar [data-act="browse"]').click();
+  // Closing the list puts the bar back in the middle.
+  await host(page).locator('.panel [data-act="close"]').click();
   await expect(host(page).locator(".panel")).toHaveCount(0);
   const middle = await host(page).locator(".bar").boundingBox();
   expect(Math.abs(middle.x + middle.width / 2 - 1280 / 2)).toBeLessThan(2);
