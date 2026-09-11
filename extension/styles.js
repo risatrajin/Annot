@@ -13,6 +13,11 @@
 
   const css = `
     :host { all: initial; --bmq-font: "BMQ Plus Jakarta Sans", "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    /* Motion: one curve and two durations, everywhere. Fast is a state
+       changing under the pointer — a hover, a press, a colour. Normal is
+       something arriving or leaving. Anything else was a number somebody
+       picked once, and there were twelve of them. */
+    :host { --bmq-ease: cubic-bezier(.22,.9,.3,1); --bmq-fast: 120ms; --bmq-slow: 200ms; }
     * { box-sizing: border-box; font-family: var(--bmq-font); }
     button { cursor: pointer; }
 
@@ -29,7 +34,7 @@
     /* A press should be felt. Nothing here moves far enough to shift a layout. */
     :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .ico, .link):active { transform: scale(.97); }
     .marker:active { transform: scale(1.04); }
-    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .link) { transition: transform .1s ease, background .14s ease, color .14s ease, border-color .14s ease; }
+    :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .link) { transition: transform var(--bmq-fast) var(--bmq-ease), background var(--bmq-fast) var(--bmq-ease), color var(--bmq-fast) var(--bmq-ease), border-color var(--bmq-fast) var(--bmq-ease); }
     /* Motion. Everything arrives from where it belongs; nothing travels far,
        and nothing takes longer than a glance. All of it is off under
        prefers-reduced-motion, at the end of this stylesheet. */
@@ -49,17 +54,17 @@
        last. */
     .hover.fixed { position: fixed; }
     .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000;
-      transition: left .12s ease-out, top .12s ease-out, width .12s ease-out, height .12s ease-out; }
+      transition: left var(--bmq-fast) var(--bmq-ease), top var(--bmq-fast) var(--bmq-ease), width var(--bmq-fast) var(--bmq-ease), height var(--bmq-fast) var(--bmq-ease); }
     .hover .tag { position: absolute; left: -2px; top: -26px; background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
     .hover.low .tag { top: auto; bottom: -26px; }
     /* The cover over an embedded page: visible enough to explain itself,
        quiet enough to see the embed through. */
-    .frame { animation: bmq-fade .2s ease-out both; position: absolute; border: 2px dashed #0e0f0c; border-radius: 8px; background: rgba(232,235,230,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
+    .frame { animation: bmq-fade var(--bmq-slow) var(--bmq-ease) both; position: absolute; border: 2px dashed #0e0f0c; border-radius: 8px; background: rgba(232,235,230,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
     .frame .lab { background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--bmq-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .frame .lab a { color: #9fe870; }
     /* Only a marker that has just appeared: the eye should follow the one
        that was added, not every one on the screen at every repaint. */
-    .marker.new { animation: bmq-drop .3s cubic-bezier(.34,1.4,.64,1) backwards; }
+    .marker.new { animation: bmq-drop var(--bmq-slow) var(--bmq-ease) backwards; }
     /* Approximate: BMQ could not find the element and put the marker where the
        note was written. A dashed 2px border on a 30px circle reads as a cog,
        and worse inside a device frame, where the wall scales it down. Muted
@@ -91,7 +96,7 @@
     .card.detail { width: 372px; padding: 24px 0 10px; border-radius: 10px; font: 400 13px/18px var(--bmq-font); }
     .card.detail .d-x { position: absolute; right: 10px; top: 9px; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
     .card.detail .d-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity .15s ease-out; }
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity var(--bmq-fast) var(--bmq-ease); }
     .card.detail .d-x:hover .glyph { opacity: 1; }
     .card.detail .d-head { padding: 0 24px 6px; }
     .card.detail .d-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; font: 500 14px/normal var(--bmq-font); }
@@ -117,16 +122,16 @@
       background: rgba(14,15,12,.72); color: #fff; font: 600 11px/15px var(--bmq-font); }
     .card.detail .d-acts { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; }
     .card.detail .d-icons { display: flex; align-items: center; gap: 10px; flex: 1 0 0; min-width: 0; }
-    .card.detail .d-ico { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 40px; background: #fff; transition: background .15s ease-out; }
+    .card.detail .d-ico { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 40px; background: #fff; transition: background var(--bmq-fast) var(--bmq-ease); }
     .card.detail .d-ico .glyph { width: 24px; height: 24px; background: #0e0f0c; opacity: .75;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity .15s ease-out, background .15s ease-out; }
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity var(--bmq-fast) var(--bmq-ease), background var(--bmq-fast) var(--bmq-ease); }
     .card.detail .d-ico:hover { background: #f2f3f1; }
     .card.detail .d-ico:hover .glyph { opacity: 1; }
     .card.detail .d-ico.del:hover .glyph { background: #a72027; opacity: 1; }
     .card.detail .d-ico[aria-pressed="true"] { background: #9fe870; }
     .card.detail .d-ico[aria-pressed="true"] .glyph { opacity: 1; }
     .card.detail .d-retake { height: 29px; min-width: 102px; padding: 0 14px; border: 0; border-radius: 40px; background: #000; color: #fff;
-      font: 600 13px/normal var(--bmq-font); transition: opacity .15s ease-out; }
+      font: 600 13px/normal var(--bmq-font); transition: opacity var(--bmq-fast) var(--bmq-ease); }
     .card.detail .d-retake:hover { opacity: .85; }
     .card.detail .d-retake:disabled { opacity: .45; }
     .card.detail .d-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
@@ -136,12 +141,12 @@
     /* The picture, full window: over everything, including the wall and the
        card it was opened from. */
     .lightbox { position: fixed; inset: 0; z-index: 2147483020; display: grid; grid-template-rows: auto 1fr;
-      background: rgba(14,15,12,.88); animation: bmq-fade .16s ease-out both; }
+      background: rgba(14,15,12,.88); animation: bmq-fade var(--bmq-slow) var(--bmq-ease) both; }
     .lightbox .lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #e8ebe6; }
     .lightbox .lb-cap { flex: 1 0 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/18px var(--bmq-font); }
     .lightbox .lb-tools { display: flex; align-items: center; gap: 8px; }
     .lightbox .lb-b { height: 32px; min-width: 32px; padding: 0 12px; border: 0; border-radius: 40px; background: rgba(255,255,255,.14); color: #fff;
-      font: 600 13px/32px var(--bmq-font); transition: background .15s ease-out; }
+      font: 600 13px/32px var(--bmq-font); transition: background var(--bmq-fast) var(--bmq-ease); }
     .lightbox .lb-b:hover { background: rgba(255,255,255,.28); }
     .lightbox .lb-b[hidden] { display: none; }
     .lightbox .lb-x { display: grid; place-items: center; padding: 0; }
@@ -153,12 +158,8 @@
     /* Its own pixels, with room to move around a picture bigger than the window. */
     .lightbox .lb-stage.actual { overflow: auto; place-items: start center; }
     .lightbox .lb-stage.actual img { max-width: none; max-height: none; cursor: zoom-out; }
-    @media (prefers-reduced-motion: reduce) { .lightbox { animation: none; } .lightbox .lb-b { transition: none; } }
 
     .card.detail .d-status:empty { display: none; }
-    @media (prefers-reduced-motion: reduce) {
-      .card.detail .d-ico, .card.detail .d-ico .glyph, .card.detail .d-retake, .card.detail .d-x .glyph { transition: none; }
-    }
 
     /* The composer, to the design: one field, a toolbar under it, one button.
        320 wide, 10px corners, and the toolbar floating on the card's own
@@ -211,15 +212,14 @@
     .card.compose .discard { margin: 10px 16px 0; }
     /* The little lists the toolbar opens. */
     .note-menu { position: absolute; left: 12px; right: 12px; bottom: 54px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
-      box-shadow: 0 12px 32px rgba(14,15,12,.24); border: 1px solid #e8ebe6; animation: bmq-pop .16s ease-out both; }
+      box-shadow: 0 12px 32px rgba(14,15,12,.24); border: 1px solid #e8ebe6; animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; }
     .note-menu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
       background: transparent; font: 500 14px/20px var(--bmq-font); color: #0e0f0c; }
     .note-menu .opt:hover { background: #e8ebe6; }
     .note-menu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1px solid #c9ccc6; display: grid; place-items: center;
       font: 700 11px/1 var(--bmq-font); color: transparent; }
     .note-menu .opt[aria-checked="true"] .box { background: #008cff; border-color: #008cff; color: #fff; }
-    @media (prefers-reduced-motion: reduce) { .note-menu { animation: none; } }
-    .card { animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
+    .card { animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
     .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--bmq-font); padding-right: 28px; }
     .ctx { font: 400 12px/16px var(--bmq-font); color: #696969; margin-bottom: 12px; }
     .ctx.warn { color: #a72027; }
@@ -254,9 +254,9 @@
        page, with a concave tail flaring out of each bottom corner — so it
        reads as attached to the edge rather than floating over it. */
     .bar { position: fixed; left: 50%; bottom: 0; z-index: 2147483002; display: flex; align-items: flex-end;
-      animation: bmq-rise .3s cubic-bezier(.22,.9,.3,1) both;
+      animation: bmq-rise var(--bmq-slow) var(--bmq-ease) both;
       filter: drop-shadow(0 5.92px 14.8px rgba(11,27,43,.10)) drop-shadow(0 .74px 1.48px rgba(11,27,43,.04)); }
-    .bar.placed { transition: left .3s cubic-bezier(.22,.8,.3,1); }
+    .bar.placed { transition: left var(--bmq-slow) var(--bmq-ease); }
     /* Anything centred on the window has to make room for the panel. */
     .toast.shifted { transform: translateX(calc(-50% - var(--bmq-panel, 380px) / 2)); }
     /* The tail is the file's own shape, masked so it takes the pill's colour.
@@ -293,21 +293,20 @@
     /* A 38px disc behind whichever icon is under the cursor, the way the file
        has it — grown from nothing rather than appearing. */
     .bar .ico { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center;
-      flex: none; color: rgba(255,255,255,.55); transition: color .14s ease; }
+      flex: none; color: rgba(255,255,255,.55); transition: color var(--bmq-fast) var(--bmq-ease); }
     .bar .ico::before { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14);
-      opacity: 0; transform: scale(.6); transition: opacity .16s ease, transform .2s cubic-bezier(.34,1.5,.64,1); }
+      opacity: 0; transform: scale(.6); transition: opacity var(--bmq-slow) var(--bmq-ease), transform var(--bmq-slow) var(--bmq-ease); }
     .bar .ico:hover { color: #fff; }
     .bar .ico:hover::before, .bar .ico:focus-visible::before { opacity: 1; transform: none; }
     .bar .ico[aria-pressed="true"] { color: #fff; }
     .bar .ico[aria-pressed="true"]::before { opacity: .55; transform: none; }
     .bar .ico .glyph { position: relative; }
     .bar button:focus-visible { outline: 2px solid #99ff5d; outline-offset: 4px; border-radius: 6px; }
-    @media (prefers-reduced-motion: reduce) { .bar .ico::before { transition: none; } }
 
     /* Browse and Feedback are the switch said in words, and each is also the
        way into that mode — Feedback brings the list with it. */
     .bar .lab { font: 400 14px/1 var(--bmq-font); white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0;
-      transition: color .14s ease; }
+      transition: color var(--bmq-fast) var(--bmq-ease); }
     .bar .lab.off { color: rgba(255,255,255,.62); }
     .bar .lab.on { color: #fff; }
     .bar .lab:hover { color: #fff; }
@@ -317,21 +316,21 @@
        into a ring as Feedback gives way to Browse. */
     .bar .sw { position: relative; width: 51px; height: 28px; padding: 0; border: 0; background: transparent; overflow: hidden; flex: none; }
     .bar .sw .track { position: absolute; top: 5px; left: 12px; width: 35px; height: 18px; border-radius: 42px; background: #6f6f6f;
-      transition: background .22s ease, left .26s cubic-bezier(.34,1.4,.64,1); }
+      transition: background var(--bmq-slow) var(--bmq-ease), left var(--bmq-slow) var(--bmq-ease); }
     .bar .sw[aria-checked="true"] .track { left: 3px; background: #99ff5d; }
     .bar .sw .well { position: absolute; top: 4px; left: 2px; width: 30px; height: 20px; border-radius: 99px;
       background: linear-gradient(184.898deg, rgba(0,0,0,.3) 14.407%, rgba(0,0,0,0) 87.75%), #787b7c;
       box-shadow: .161px .161px .645px 0 rgba(0,0,0,.3), inset .242px -.444px .605px 0 rgba(0,0,0,.19), inset 0 .202px .121px 0 rgba(255,255,255,.19);
-      transition: left .26s cubic-bezier(.34,1.4,.64,1); }
+      transition: left var(--bmq-slow) var(--bmq-ease); }
     .bar .sw[aria-checked="true"] .well { left: 18px; }
     .bar .sw .knob { position: absolute; top: 5px; left: 3px; width: 28px; height: 18px; border-radius: 99px; background: #585d61;
       box-shadow: -.403px .605px .968px .847px rgba(0,0,0,.46), 1.048px 1.129px 2.339px 1.452px rgba(0,0,0,.25), .081px .806px .484px 0 rgba(0,0,0,.58),
         inset .282px 0 .484px 0 rgba(255,255,255,.44), inset -.081px .444px .363px .161px rgba(255,255,255,.12), inset -.121px -.363px .403px 0 rgba(0,0,0,.75),
         inset 0 -1.21px 1.048px 0 rgba(0,0,0,.37), inset -.524px .565px .968px 0 rgba(255,255,255,.25);
-      display: grid; place-items: center; transition: left .26s cubic-bezier(.34,1.4,.64,1); }
+      display: grid; place-items: center; transition: left var(--bmq-slow) var(--bmq-ease); }
     .bar .sw[aria-checked="true"] .knob { left: 19px; }
     .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
-      transition: width .22s ease, height .22s ease, border-color .22s ease, border-width .22s ease, background .22s ease; }
+      transition: width var(--bmq-slow) var(--bmq-ease), height var(--bmq-slow) var(--bmq-ease), border-color var(--bmq-slow) var(--bmq-ease), border-width var(--bmq-slow) var(--bmq-ease), background var(--bmq-slow) var(--bmq-ease); }
     .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
@@ -345,8 +344,8 @@
     .rev .rev-t { font: 600 15px/22px var(--bmq-font); display: flex; align-items: center; gap: 8px; }
     .rev .rev-m { font: 400 13px/18px var(--bmq-font); color: #696969; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
     .rev .btn-t { flex: none; }
-    .panel.enter { animation: bmq-panel-in .26s cubic-bezier(.22,.8,.3,1) both; }
-    .panel.leaving { animation: bmq-panel-out .2s ease-in both; }
+    .panel.enter { animation: bmq-panel-in var(--bmq-slow) var(--bmq-ease) both; }
+    .panel.leaving { animation: bmq-panel-out var(--bmq-slow) var(--bmq-ease) both; }
     /* The panel follows its own Figma (Mavcil 85-1051): a grey tray carrying
        the title, the four tools and the search, and one white card under them
        holding the list and everything the list can be done with. */
@@ -356,7 +355,7 @@
     .ph h3 { margin: 0; font: 500 24px/normal var(--bmq-font); letter-spacing: -1.2px; color: #000; flex: 1; }
     .ph .x { position: static; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
     .ph .x .glyph { display: block; width: 24px; height: 24px; background: #858585;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background .14s ease; }
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background var(--bmq-fast) var(--bmq-ease); }
     .ph .x:hover .glyph, .ph .x[aria-pressed="true"] .glyph { background: #000; }
     /* One card, and the list scrolls inside it rather than past it. */
     .pcard { flex: 1; min-height: 0; background: #fff; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 20px; }
@@ -382,7 +381,7 @@
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .note-row .tile .ltr { font: 700 12px/1 var(--bmq-font); color: #7d7d7d; }
     .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #e6e6e6; }
-    .note-row .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background .12s ease; }
+    .note-row .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background var(--bmq-fast) var(--bmq-ease); }
     .note-row:hover .body, .note-row.picked .body { background: #f8f8f8; }
     /* The row opens the note, so the row is a button — a div with an onclick
        could not be reached by a keyboard at all. */
@@ -397,7 +396,7 @@
        build when they are not the ones in front of you. */
     .note-row .st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
     .note-row .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
-      display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background .12s ease, border-color .12s ease; }
+      display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background var(--bmq-fast) var(--bmq-ease), border-color var(--bmq-fast) var(--bmq-ease); }
     .note-row .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
     .bulk { display: flex; align-items: center; gap: 20px; padding: 4px 0 9px; font: 500 14px/normal var(--bmq-font); letter-spacing: -.28px; }
     .bulk .n { flex: 1; min-width: 0; color: #696969; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -406,13 +405,12 @@
     .bulk .lnk.del { color: #f33; }
     .bulk .lnk:focus-visible, .bulk select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 2px; border-radius: 4px; }
     .card .err { margin: 10px 0 0; font: 600 13px/18px var(--bmq-font); color: #a72027; }
-    .discard { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
+    .discard { animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--bmq-font); color: #a72027; }
     .discard .grow { display: block; margin-bottom: 10px; }
     .discard .row2 { display: flex; gap: 8px; }
     .discard .btn-t { background: transparent; }
-    .card.nudge { animation: bmq-nudge 320ms ease-out; }
+    .card.nudge { animation: bmq-nudge var(--bmq-slow) var(--bmq-ease); }
     @keyframes bmq-nudge { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 55% { transform: translateX(5px) } 80% { transform: translateX(-2px) } }
-    @media (prefers-reduced-motion: reduce) { .card.nudge { animation: none; } }
     .hint .link, .err .link { background: none; border: 0; padding: 0 0 0 6px; font: 600 13px/18px var(--bmq-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
     .note-menu.wide { width: 280px; }
     .note-menu .opt.line { display: block; text-align: left; }
@@ -443,7 +441,7 @@
        read, and the design has one control where they were. */
     .find .sift { flex: none; width: 36px; background: #fff; border: 1px solid #eee; border-radius: 50px; display: grid; place-items: center; padding: 0; }
     .find .sift .glyph { display: block; width: 20px; height: 20px; background: #858585;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background .14s ease; }
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background var(--bmq-fast) var(--bmq-ease); }
     .find .sift[aria-expanded="true"] { border-color: #000; }
     .find .sift[aria-expanded="true"] .glyph, .find .sift:hover .glyph { background: #000; }
     /* Narrowed or reordered, the button says so without being opened. */
@@ -453,7 +451,7 @@
        small menu, placed against whatever was pressed. */
     .pmenu { position: fixed; z-index: 2147483006; width: 232px; max-height: min(420px, calc(100vh - 120px)); overflow: auto;
       background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(14,15,12,.18);
-      animation: bmq-pop .16s ease-out both; }
+      animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; }
     .pmenu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
       background: transparent; font: 500 14px/20px var(--bmq-font); color: #0e0f0c; }
     .pmenu .opt:hover { background: #f2f2f2; }
@@ -463,7 +461,6 @@
     .pmenu .opt[aria-checked="true"] .box { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
     .pmenu .opt .n { margin-left: auto; color: #696969; font: 500 13px/20px var(--bmq-font); }
     .pmenu .pmenu-t { font: 600 11px/16px var(--bmq-font); letter-spacing: .08em; text-transform: uppercase; color: #696969; padding: 8px 8px 4px; }
-    @media (prefers-reduced-motion: reduce) { .pmenu { animation: none; } }
     .pill.where { background: #fff; color: #454745; border: 1px solid #e8ebe6; }
     .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
     .empty { padding: 36px 24px; text-align: center; background: #f8f8f8; border-radius: 10px; color: #696969; font: 400 14px/20px var(--bmq-font); }
@@ -490,7 +487,7 @@
     /* Every screen at once. A frame is a real viewport, so the page's own
        breakpoints answer it — which a narrowed column can never do. */
     .wall { position: fixed; inset: 0; z-index: 2147482900; background: #22241f; color: #f4f4f4; display: flex; flex-direction: column;
-      animation: bmq-fade .18s ease-out both; }
+      animation: bmq-fade var(--bmq-slow) var(--bmq-ease) both; }
     .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
     .wall-top b { font: 600 16px/24px var(--bmq-font); }
     .wall-top .fine { flex: 1 1 auto; margin: 0; color: #a3a3a1; font: 400 12px/16px var(--bmq-font); }
@@ -505,8 +502,8 @@
        phone next to it. */
     .wall .dev { margin: 0; flex: none; width: calc(var(--w) * 1px * var(--z, 1)); }
     /* A device arriving on the wall, and one leaving it. */
-    .wall .dev.coming { animation: bmq-pop .24s cubic-bezier(.22,.9,.3,1) both; }
-    .wall .dev.going { animation: bmq-pop .18s ease-in reverse both; }
+    .wall .dev.coming { animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; }
+    .wall .dev.going { animation: bmq-pop var(--bmq-slow) var(--bmq-ease) reverse both; }
     .wall .box { position: relative; width: 100%; height: calc(var(--h) * 1px * var(--z, 1)); }
     .wall .dev figcaption { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font: 600 13px/18px var(--bmq-font); }
     .wall .dev figcaption .px { color: #a3a3a1; font-weight: 400; }
@@ -525,13 +522,12 @@
       background: #e8ebe6; color: #454745; font: 400 14px/20px var(--bmq-font); }
     /* display:grid beats the browser's own [hidden], so say it here. */
     .wall .blocked[hidden] { display: none; }
-    @media (prefers-reduced-motion: reduce) { .wall { animation: none; } }
 
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
     /* Above the bar: a menu the bar opens must not be covered by it. */
     .picks { position: fixed; z-index: 2147483005; width: 300px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
       padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
-      box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop .18s cubic-bezier(.22,.9,.3,1) both; }
+      box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; }
     .picks-list { flex: 1 1 auto; overflow: auto; min-height: 0; }
     .picks-f { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 6px 2px; }
     .picks-f .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
@@ -540,26 +536,22 @@
     .picks .size { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: #f4f4f4; }
     .picks .size:hover { background: rgba(255,255,255,.08); }
     .picks .size .box { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(255,255,255,.4); display: grid; place-items: center;
-      font: 700 12px/1 var(--bmq-font); color: transparent; transition: background .12s ease, border-color .12s ease; }
+      font: 700 12px/1 var(--bmq-font); color: transparent; transition: background var(--bmq-fast) var(--bmq-ease), border-color var(--bmq-fast) var(--bmq-ease); }
     .picks .size[aria-checked="true"] .box { background: #99ff5d; border-color: #99ff5d; color: #0e0f0c; }
     .picks .size .nm { font: 600 14px/20px var(--bmq-font); }
     .picks .size .px { font: 600 13px/20px var(--bmq-font); color: #a3a3a1; }
     .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--bmq-font); color: #a3a3a1; }
     /* Off is dimmed, not recoloured: the name stays readable either way. */
     .picks .size[aria-checked="false"] .nm { color: #a3a3a1; }
-    @media (prefers-reduced-motion: reduce) {
-      .picks, .wall .dev.coming, .wall .dev.going { animation: none; }
-      .picks .size .box, .note-row .pick { transition: none; }
-    }
-    .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
+    .coach { animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a, .coach button { pointer-events: auto; }
     .coach .tour-acts { margin-top: 12px; gap: 8px; align-items: center; }
     .coach .tour-acts .btn-t { padding: 6px 14px; }
     .coach .tour-acts .link { background: none; border: 0; padding: 0; font: 600 13px/18px var(--bmq-font); color: #9fe870; text-decoration: underline; text-underline-offset: 3px; }
     .coach b { display: block; font: 600 15px/22px var(--bmq-font); color: #9fe870; margin-bottom: 2px; }
     .coach .step { font: 600 11px/16px var(--bmq-font); color: #696969; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
-    .modal { animation: bmq-fade .16s ease-out both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
-    .modal .box { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
+    .modal { animation: bmq-fade var(--bmq-slow) var(--bmq-ease) both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
+    .modal .box { animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
     .modal h2 { margin: 0 0 6px; font: 600 24px/31px var(--bmq-font); letter-spacing: -.02em; }
     .modal .box.wide h2 { margin-bottom: 22px; }
     .modal .lede { margin: 0 0 20px; font: 400 15px/22px var(--bmq-font); color: #454745; }
@@ -596,8 +588,8 @@
     .switchrow .grow b { display: block; font: 600 15px/22px var(--bmq-font); color: #0e0f0c; }
     .switchrow .fine { margin: 4px 0 0; }
     .sw2:disabled { cursor: default; }
-    .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #0e0f0c; background: #fff; padding: 2px; display: flex; align-items: center; transition: background .18s ease, border-color .18s ease; }
-    .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #0e0f0c; transition: transform .22s cubic-bezier(.34,1.4,.64,1); }
+    .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #0e0f0c; background: #fff; padding: 2px; display: flex; align-items: center; transition: background var(--bmq-slow) var(--bmq-ease), border-color var(--bmq-slow) var(--bmq-ease); }
+    .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #0e0f0c; transition: transform var(--bmq-slow) var(--bmq-ease); }
     .sw2[aria-checked="true"] { background: #9fe870; border-color: #9fe870; }
     .sw2[aria-checked="true"] .knob { transform: translateX(20px); }
     .modal .av.big { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
@@ -628,7 +620,7 @@
     /* Recording. The ring is the one thing on the card that moves, and it is
        off entirely under prefers-reduced-motion like everything else. */
     .mic.on { background: #9fe870; border-color: #9fe870; }
-    .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #9fe870; animation: bmq-pulse 1.2s ease-out infinite; }
+    .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #9fe870; animation: bmq-pulse 1.2s var(--bmq-ease) infinite; }
     @keyframes bmq-pulse { from { opacity: .7; transform: scale(.86) } to { opacity: 0; transform: scale(1.3) } }
     .mic.busy { opacity: .55; cursor: progress; }
     .microw .live { color: #0e0f0c; font-weight: 600; }
@@ -638,14 +630,7 @@
     .microw { display: flex; gap: 10px; align-items: baseline; }
     .microw .fine { margin: 6px 0 0; }
     .microw .fine:empty { display: none; }
-    @media (prefers-reduced-motion: reduce) {
-      /* Everything arrives, nothing travels. */
-      .mic.on::after { display: none; }
-      .bar, .card, .panel.enter, .panel.leaving, .modal, .modal .box, .toast, .toast.out,
-      .marker.new, .discard, .offer, .coach, .frame { animation: none !important; }
-      .bar.placed, .hover, .sw2, .sw2 .knob { transition: none !important; }
-    }
-    .offer { animation: bmq-pop .16s ease-out both; margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
+    .offer { animation: bmq-pop var(--bmq-slow) var(--bmq-ease) both; margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
     .offer .was { margin: 0; font: 400 14px/20px var(--bmq-font); color: #0e0f0c; white-space: pre-wrap; }
     /* Masked like the bar's icons; without the mask this is a filled square,
        which is what the panel's gear was until now. */
@@ -657,9 +642,19 @@
     /* A toast is something to read, never something to press — and a sticky
        one sits over the page for as long as the reviewer is pointing at
        something, which is exactly when they need to click through it. */
-    .toast { pointer-events: none; animation: bmq-toast-in .2s ease-out both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
-    .toast.out { animation: bmq-fade .18s ease-in reverse both; }
+    .toast { pointer-events: none; animation: bmq-toast-in var(--bmq-slow) var(--bmq-ease) both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--bmq-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
+    .toast.out { animation: bmq-fade var(--bmq-slow) var(--bmq-ease) reverse both; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
+    /* Motion is part of the design, and it is the first thing to go when the
+       reviewer has asked for less of it. One rule rather than the nine that
+       each named the few things nearest to them and let the next one added
+       slip through. The mic's pulse is removed rather than stilled: a ring
+       that is there and not moving reads as a state, not as a recording. */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .mic.on::after { display: none; }
+    }
+
   `;
 
   root.BMQStyles = css;
