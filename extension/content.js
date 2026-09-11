@@ -4798,7 +4798,7 @@
       it.lastError = u.warning ? { message: u.warning, at: Date.now() } : null;
       await commit(editing(it.id, (n) => ({ ...n, sent: it.sent, lastError: it.lastError })));
     } else if (u.status === "failed") {
-      it.lastError = { message: u.error, at: Date.now() };
+      it.lastError = { message: u.error, at: Date.now(), code: u.code || null };
       await commit(editing(it.id, (n) => ({ ...n, lastError: it.lastError })));
     }
     if (u.text) hint = { html: esc(u.text), error: false };
@@ -4844,8 +4844,15 @@
     if (!r.ok) { say(r.error, true); return; }
 
     // The per-note messages already wrote each result; this is the summary.
-    const failed = items.filter((i) => !i.sent && i.lastError).length;
-    if (failed) {
+    const stuck = items.filter((i) => !i.sent && i.lastError);
+    const failed = stuck.length;
+    // A dead sign-in fails the same way however many times it is tried, so
+    // offering "try again" for one is offering to waste the reviewer's
+    // afternoon. When that is the whole reason nothing landed, the summary
+    // says what actually has to happen instead.
+    if (failed && stuck.every((i) => i.lastError.code === "auth")) {
+      say(`${r.sent} sent, ${failed} still waiting. ${stuck[0].lastError.message}`, true);
+    } else if (failed) {
       sayHtml(`${r.sent} sent, ${failed} still waiting. <button type="button" class="link" data-act="retry">Try ${failed === 1 ? "it" : `all ${failed}`} again</button>`, true);
     } else if (r.parent?.url) {
       sayHtml(`Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#0e0f0c">Open “${esc(r.parent.name)}” in ${esc(dest.name)} ↗</a>`);

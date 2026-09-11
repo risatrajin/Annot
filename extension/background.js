@@ -53,6 +53,13 @@ const WHERE = "Settings → Destinations";
 const NOT_CONNECTED = `Connect a destination first (${WHERE}).`;
 const SIGN_IN_AGAIN = (name) => `Your ${name} sign-in expired. Connect again in ${WHERE}.`;
 const REJECTED = (name) => `${name} rejected your credential. Connect again in ${WHERE}.`;
+/**
+ * A credential failure, marked as one. "Try again" is useless advice for a
+ * dead sign-in — it will fail the same way every time — so the panel has to be
+ * able to tell this apart from a server that was briefly unhappy, and reading
+ * the sentence to find out is not a way to tell anything apart.
+ */
+const authError = (message) => Object.assign(new Error(message), { code: "auth" });
 
 // ---- the stored destination ----------------------------------------------
 // sync.destination = { kind, auth, container }
@@ -341,11 +348,11 @@ function makeCtx(adapter, { auth = null, container = null, identity = null } = {
         const next = await renew(ctx);
         if (next) { ctx.auth = next; continue; }
         await forgetDestination(adapter.id);
-        throw new Error(SIGN_IN_AGAIN(adapter.name));
+        throw authError(SIGN_IN_AGAIN(adapter.name));
       }
       if (res.status === 401) {
         await forgetDestination(adapter.id);
-        throw new Error(REJECTED(adapter.name));
+        throw authError(REJECTED(adapter.name));
       }
       if (isRetryable(res.status) && attempt < CONFIG.retries) {
         const wait = retryAfterMs(res) ?? backoff(attempt);
@@ -377,7 +384,7 @@ async function current({ needContainer = false } = {}) {
   // Renew a credential that is about to expire rather than eat a 401 first.
   if (ctx.auth.expires_at && ctx.auth.expires_at - Date.now() < 60_000) {
     const next = await renew(ctx);
-    if (!next) { await forgetDestination(adapter.id); throw new Error(SIGN_IN_AGAIN(adapter.name)); }
+    if (!next) { await forgetDestination(adapter.id); throw authError(SIGN_IN_AGAIN(adapter.name)); }
     ctx.auth = next;
   }
   if (needContainer && !ctx.container?.id) throw new Error(`Pick a ${adapter.words?.container || "destination"} in ${WHERE} first.`);
@@ -628,7 +635,7 @@ async function sendBatch({ notes, host, origin }, report) {
       report({ ...result, status: "sent", at: Date.now() });
     } catch (e) {
       failed += 1;
-      report({ id: n.id, status: "failed", error: e.message });
+      report({ id: n.id, status: "failed", error: e.message, code: e.code || null });
       // Keep going: one bad note should not strand the rest of the batch.
     }
   }
