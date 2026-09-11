@@ -20,7 +20,63 @@ iframe.
 | ~~P2~~ | ~~A marker whose element is gone is drawn as if it were exact~~ — fixed | `routes.spec.mjs` |
 | ~~P3~~ | ~~Closing the panel while Browsing leaves no way to open it again~~ — fixed | `keeps.spec.mjs` |
 | ~~P3~~ | ~~Sent notes stay in the list forever~~ — fixed, "Clear sent" | `keeps.spec.mjs` |
-| **P3** | Nothing mentions the report until the panel is opened | First run — still open |
+| ~~P3~~ | ~~Nothing mentions the report until the panel is opened~~ — fixed, the first run's fourth step says it | `tour.spec.mjs` |
+
+## Second pass — the bar, the tour, the history
+
+Everything above was audited against a build with a plate-chain bar, a notes
+chip and a gear on it. That bar is gone, Settings and the history live in the
+panel header, and the first run now walks four steps. The journeys were driven
+again.
+
+| | Finding | Flow |
+| --- | --- | --- |
+| ~~P1~~ | ~~Opening any dialog during the first run's tour ends it for good~~ — fixed | `tour.spec.mjs` |
+| **P3** | Settings and the history cannot be reached while Browsing | By design — see below |
+
+### The tour died behind a dialog — P1, fixed
+
+`asDialog` clears the coach bubble, which is right for a one-line hint: a hint
+has nothing to say behind a dialog. The tour uses the same bubble, so opening
+Settings in the middle of it cleared the step away and nothing brought it back.
+The tour was over, with no way to it short of reloading the page. The same held
+for the device dropdown and for the composer the first step asks you to open.
+
+Covered away and lost are different things. `resumeTour()` paints the step
+again when the thing covering it goes — a dialog closing, a card closing, the
+dropdown closing — and the step is still put away while they are up, because a
+bubble floating over a dialog is two things asking at once.
+
+### Settings and the history in Browse — P3, by design
+
+Both are in the panel header, and Browse closes the panel, so neither can be
+reached without leaving Browse. Feedback switches the mode *and* opens the
+list, so Settings is two presses away rather than one. Browse means "give me
+the page back"; looking for tools there is not what it is for. Left as it is.
+
+### Walked and clean
+
+- The panel header holds at 1280, 640 and 420px — nothing overflows, and the
+  title gives way from 172px to 68px rather than pushing the icons out.
+- The ✕ switches review off and it stays off through a reload; the tour
+  remembers which step it was on for next time.
+- Report is refused with nothing to report, and refused again when a search
+  has hidden everything — "Report these 0" rather than a report of nothing.
+- The first note written in a device frame opens the composer over the wall,
+  records the device, and the list opens over the wall rather than under it.
+- Closing the list leaves an open note card alone, and Feedback brings the
+  list back.
+- Escape answers one thing at a time with pointing and the wall both up.
+- With nothing connected, no tool is named anywhere, there is no Send, and
+  connecting is two presses from the list.
+
+### On the instruments
+
+Three findings in this pass were the probe's fault, not the build's: a coach
+bubble read as "behind the wall" because it takes no pointer events, hidden
+controls read as "outside the bar" because a hidden element's box is at 0,0,
+and the panel read as "under the wall" because it was measured mid-slide. A
+flow audit measures the measuring as well.
 
 ## 1. First run to first note — works
 

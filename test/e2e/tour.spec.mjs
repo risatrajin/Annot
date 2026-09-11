@@ -124,12 +124,14 @@ test("a step never touches what is being written", async ({ context, fake, seed,
   await sayWhoIAm(page);
   await expect(coach(page)).toContainText("Step 1 of 4");
 
-  // Writing the first note ends step one and paints step two while the card
-  // is still on screen. Whatever the reviewer typed has to survive that.
+  // The card covers the step while it is being written in, and finishing the
+  // note ends step one and paints step two. Whatever was typed has to survive
+  // both of those.
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
   await card.locator("#t").fill("Headline is too long\nAnd the button under it");
-  await expect(coach(page)).toContainText("Step 1 of 4");
+  await expect(coach(page)).toHaveCount(0);
+  await expect(card.locator("#t")).toHaveValue("Headline is too long\nAnd the button under it");
   await card.locator('[data-act="add"]').click();
   await expect(coach(page)).toContainText("Step 2 of 4");
 
@@ -147,4 +149,39 @@ test("a step never touches what is being written", async ({ context, fake, seed,
 
   const after = await worker.evaluate(() => chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))]));
   expect(after[0].title).toBe("Rewritten while a step was up");
+});
+
+test("a step waits behind a dialog rather than being lost to it", async ({ context, fake, seed }) => {
+  const page = await firstRun(context, fake, seed);
+  await sayWhoIAm(page);
+  await expect(coach(page)).toContainText("Step 1 of 4");
+
+  // Settings, opened in the middle of the tour. A bubble floating over a
+  // dialog is two things asking at once, so the step is put away —
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await host(page).locator('.panel [data-act="settings"]').click();
+  await expect(host(page).locator(".modal h2")).toHaveText("Settings");
+  await expect(coach(page)).toHaveCount(0);
+
+  // — and comes back when the dialog goes. It used to stay gone, which left
+  // no tour at all and no way back to it short of reloading the page.
+  await host(page).locator('.modal [data-act="close"]').click();
+  await expect(host(page).locator(".modal")).toHaveCount(0);
+  await expect(coach(page)).toContainText("Step 1 of 4");
+});
+
+test("a step waits behind the card it asked the reviewer to open", async ({ context, fake, seed }) => {
+  const page = await firstRun(context, fake, seed);
+  await sayWhoIAm(page);
+  await expect(coach(page)).toContainText("Step 1 of 4");
+
+  // Step one asks for a click on the page, and that opens a composer over it.
+  await page.locator('[data-testid="hero-heading"]').click();
+  await expect(host(page).locator(".card #t")).toBeVisible();
+  await expect(coach(page)).toHaveCount(0);
+
+  // Thought better of it: the step is still the one to answer.
+  await host(page).locator('.card [data-act="cancel"]').first().click();
+  await expect(host(page).locator(".card")).toHaveCount(0);
+  await expect(coach(page)).toContainText("Step 1 of 4");
 });

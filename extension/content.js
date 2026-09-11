@@ -1220,6 +1220,7 @@
     picks?.remove();
     picks = null;
     if (wall) $('[data-act="picks"]', wall)?.setAttribute("aria-expanded", "false");
+    resumeTour();
   }
 
   /** `ids` paints ahead of the preference write, so the wall answers at once. */
@@ -1752,6 +1753,7 @@
       close();
       // Back where it came from, so a keyboard does not start again at the top.
       if (previously?.isConnected) previously.focus();
+      resumeTour();
     };
 
     m.addEventListener("keydown", (e) => {
@@ -2794,6 +2796,7 @@
     closeLightbox();
     card?.remove(); card = null;
     ghost?.remove(); ghost = null;
+    resumeTour();
   }
 
   /** Draws attention back to the card the reviewer forgot they were writing. */
@@ -3959,6 +3962,15 @@
     tourAt = Math.min(hints.tourAt || 0, TOUR.length - 1);
     paintTour();
   }
+
+  /**
+   * A step is cleared away behind anything that covers it — a dialog, a card,
+   * the device dropdown — the same as a one-line hint. Unlike a hint, it has
+   * to come back afterwards: a reviewer who opens Settings in the middle of
+   * the tour was otherwise left with no tour at all, and no way to get it back
+   * short of reloading the page.
+   */
+  function resumeTour() { if (touring() && !bubble && !$(".modal") && !card && !picks) paintTour(); }
 
   function paintTour() {
     if (!touring() || !root) return;

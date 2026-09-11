@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- A dialog opened during the first run's tour used to end it: the step was
+  cleared away behind the dialog, the way a one-line hint is, and nothing
+  brought it back. It waits behind a dialog, a card or the device dropdown
+  now, and comes back when they go.
 - The panel header has a clock: everything reviewed in this browser, one row a
   prototype, with its counts, when it was last worked on and which builds it
   has been reviewed at. A row that is not the one in front of you offers to
