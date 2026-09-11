@@ -249,7 +249,7 @@ test("an element that is gone says so, and keeps the first picture", async ({ de
   const card = host(page).locator(".card");
   await card.locator('[data-act="retake"]').click();
 
-  await expect(card.locator("#retakeNote")).toHaveText(
+  await expect(card.locator('[data-line="retake"]')).toHaveText(
     "That element is not on this page any more. Open the page the note was written on and retake it there.",
   );
   await expect(card.locator(".shots img")).toHaveCount(1);
@@ -283,7 +283,7 @@ test("Copy reference puts one quotable line on the clipboard", async ({ demo, se
   await host(page).locator(".panel .note-row").nth(1).click();
   const card = host(page).locator(".card");
   await card.locator('[data-act="copyref"]').click();
-  await expect(card.locator("#refOut")).toHaveText("Copied.");
+  await expect(card.locator('[data-line="ref"]')).toHaveText("Copied.");
 
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   const { host: h } = new URL(fake.demoUrl);

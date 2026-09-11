@@ -220,7 +220,7 @@ test("removing the ticked ones is one action, and one undo", async ({ demo, seed
 
   await expect(rows(page)).toHaveCount(1);
   await expect(titles(page)).toHaveText(["Two"]);
-  await expect(host(page).locator(".panel #hint")).toContainText("2 notes removed.");
+  await expect(host(page).locator(".panel #hint")).toContainText("2 annotations removed.");
   // The selection went with them: there is nothing ticked to act on.
   await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
 

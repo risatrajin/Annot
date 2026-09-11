@@ -87,7 +87,8 @@ test("an undo in one tab keeps what the other wrote meanwhile", async ({ demo, s
   await write(a, '[data-testid="hero-heading"]', "First");
   await expect(host(a).locator(".panel .note-row")).toHaveCount(1);
 
-  await host(a).locator('.panel [data-act="clear"]').click();
+  await host(a).locator(".panel [data-pick]").first().click();
+  await host(a).locator('.panel [data-act="bulk-del"]').click();
   await expect(host(a).locator(".panel .note-row")).toHaveCount(0);
 
   // Tab B writes while the offer to undo is still standing.

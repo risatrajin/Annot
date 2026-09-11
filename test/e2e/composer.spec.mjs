@@ -116,8 +116,8 @@ test("the first note of a cleared list starts on nothing", async ({ demo, seed }
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "The first one", { priority: "must", label: "Bug" });
 
-  page.on("dialog", (d) => d.dismiss());
-  await host(page).locator('.panel [data-act="clear"]').click();
+  await host(page).locator(".panel [data-pick]").first().click();
+  await host(page).locator('.panel [data-act="bulk-del"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
 
   const card = await compose(page, "#pricing-copy");
@@ -131,7 +131,7 @@ test("a picture on the clipboard can be pasted into the note it is about", async
 
   await pasteImage(page, card);
   await expect(card.locator("#refShelf img")).toBeVisible();
-  await expect(card.locator("#micNote")).toHaveText("Picture added to this note.");
+  await expect(card.locator("#micNote")).toHaveText("Picture added to this annotation.");
   // The field is left alone: a pasted picture is not text in the note.
   await expect(card.locator("#t")).toHaveValue("");
 

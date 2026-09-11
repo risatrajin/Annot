@@ -1,9 +1,18 @@
-// What is written stays written: a stray click, an Escape, a Remove and a
-// Clear list must all be survivable.
+// What is written stays written: a stray click, an Escape, a Remove and an
+// emptied list must all be survivable.
 
-import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
+import { test, expect, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
+
+/** The list, emptied the only way there is now: tick them all, then Remove. */
+async function emptyList(page) {
+  const picks = host(page).locator(".panel [data-pick]");
+  const n = await picks.count();
+  for (let i = 0; i < n; i++) await picks.nth(i).click();
+  await host(page).locator('.panel [data-act="bulk-del"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
+}
 
 async function addNote(page, target, title) {
   const rows = host(page).locator(".panel .note-row");
@@ -102,7 +111,7 @@ test("Remove offers an undo, and the undo puts the note back", async ({ demo, se
   await host(page).locator(".marker").first().click();
   await host(page).locator('.card [data-act="del"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  await expect(host(page).locator(".panel #hint")).toContainText("Note removed.");
+  await expect(host(page).locator(".panel #hint")).toContainText("Annotation removed.");
 
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
@@ -115,7 +124,7 @@ test("Remove offers an undo, and the undo puts the note back", async ({ demo, se
   expect(saved).toHaveLength(2);
 });
 
-test("Clear list is undoable, and asks nothing", async ({ demo, seed }) => {
+test("emptying the list is undoable, and asks nothing", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
@@ -123,9 +132,8 @@ test("Clear list is undoable, and asks nothing", async ({ demo, seed }) => {
 
   // No native confirm to accept: if one appeared, this click would hang.
   page.on("dialog", (d) => d.dismiss());
-  await host(page).locator('.panel [data-act="clear"]').click();
-  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
-  await expect(host(page).locator(".panel #hint")).toContainText("2 notes removed.");
+  await emptyList(page);
+  await expect(host(page).locator(".panel #hint")).toContainText("2 annotations removed.");
 
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
@@ -206,28 +214,6 @@ test("an edit in progress is not thrown away by a stray click", async ({ demo, s
 
   // Back to the note as it was.
   await expect(host(page).locator(".card h4")).toHaveText("Headline is too long");
-});
-
-test("Clear sent takes only the sent ones, and is undoable too", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  await addNote(page, '[data-testid="hero-heading"]', "Goes to Asana");
-
-  await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
-  await addNote(page, "#pricing-copy", "Written after the send");
-
-  await host(page).locator('.panel [data-act="clear-sent"]').click();
-  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  await expect(host(page).locator(".panel .note-row .t")).toHaveText("Written after the send");
-  await expect(host(page).locator(".panel #hint")).toContainText("1 sent note removed.");
-
-  await host(page).locator('.panel #hint [data-act="undo"]').click();
-  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
-
-  // With nothing sent, there is nothing to offer.
-  await host(page).locator('.panel [data-act="clear"]').click();
-  await expect(host(page).locator(".panel [data-act='clear-sent']")).toHaveCount(0);
 });
 
 test("Browse hands the page back without taking the list away", async ({ demo, seed }) => {

@@ -381,7 +381,7 @@ test("a note on a device opens beside its marker, not across the wall", async ({
   // Retaking works against the device, not the page behind it.
   await card.locator('[data-act="retake"]').click();
   await expect(host(page).locator(".card .shots")).toHaveClass(/two/, { timeout: 15_000 });
-  await expect(host(page).locator(".card #retakeNote")).not.toContainText("not on this page");
+  await expect(host(page).locator('.card [data-line="retake"]')).not.toContainText("not on this page");
 });
 
 /** The Playwright frame for one device on the wall. All five load one URL. */

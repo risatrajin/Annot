@@ -760,6 +760,9 @@
    * to be framed says so in its own cell rather than failing quietly.
    */
   let wall = null;
+  // Every annotation on one screen. Like the wall: a layer of its own, under
+  // the bar and the panel that opened it.
+  let preview = null;
 
   /** Which devices are on the wall, and the dropdown that changes that. */
   let picks = null;
@@ -2301,6 +2304,13 @@
       e.stopPropagation();
       return;
     }
+    // The preview is over the wall and everything under it, so it answers
+    // before they do.
+    if (preview) {
+      e.stopPropagation();
+      closePreview();
+      return;
+    }
     if (picks) {
       e.stopPropagation();
       return closePicks();
@@ -3751,23 +3761,20 @@
   /** The stored version of a note this tab is holding a copy of. */
   const current = (it) => notes.find((n) => n.id === it.id) || it;
 
-  function openDetail(it, { at = null } = {}) {
-    if (card?.dirty?.()) return nudge(card);
-    closeCard();
-    it = current(it);
-    const where = locate(it),
-      { x, y } = where,
-      i = numberOf(it);
+  /**
+   * The note card's own markup: what a second press on a marker opens, and
+   * what Preview all lays out one of per annotation — which is why it is a
+   * string rather than the card itself. `repoint` is false where there is no
+   * page under the card to point at: over a device frame, and in the preview.
+   */
+  function detailHTML(it, i, where, { repoint = true } = {}) {
     const ico = (act, name, label, on = null) =>
       `<button class="d-ico${act === "del" ? " del" : ""}" type="button" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}"${on === null ? "" : ` aria-pressed="${on}"`}><i class="glyph" style="--glyph:url(${iconUrl(name)})"></i></button>`;
     const shot = (src, cap) =>
       `<figure><button class="d-open" type="button" data-shot="${esc(cap || "Screenshot")}" aria-label="Open this picture full size" title="Open full size"><img src="${esc(src)}" alt=""></button>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
     const before = safeShot(it.screenshot),
       after = safeShot(it.after);
-    const c = el(
-      "div",
-      "card detail",
-      `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
+    return `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
       <div class="d-head">
         <div class="d-who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</div>
         <div class="d-meta">
@@ -3783,7 +3790,7 @@
             ? `<span class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
             : where.exact
               ? ""
-              : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${at ? "" : ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>`}</span>`
+              : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>` : ""}</span>`
         }
         ${it.screenshot ? "" : `<span class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</span>`}
         <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
@@ -3798,8 +3805,17 @@
         </div>
         <button class="d-retake" type="button" data-act="retake">${it.after ? "Retake again" : "Retake"}</button>
       </div>
-      <div class="d-status"><span class="fine" id="retakeNote"></span><span class="fine" id="refOut"></span></div>`,
-    );
+      <div class="d-status"><span class="fine" data-line="retake"></span><span class="fine" data-line="ref"></span></div>`;
+  }
+
+  function openDetail(it, { at = null } = {}) {
+    if (card?.dirty?.()) return nudge(card);
+    closeCard();
+    it = current(it);
+    const where = locate(it),
+      { x, y } = where,
+      i = numberOf(it);
+    const c = el("div", "card detail", detailHTML(it, i, where, { repoint: !at }));
     c.note = it; // so a change from another tab knows what is on screen
     // `at` is a point on screen: a note on a device frame opens beside the
     // marker that was pressed, not at the page coordinates underneath the wall.
@@ -3808,6 +3824,19 @@
     else place(c, x, y);
     c.addEventListener("keydown", (e) => e.stopPropagation());
     $('[data-act="close"]', c).onclick = () => closeCard();
+    $('[data-act="repoint"]', c)?.addEventListener("click", () => startRepoint(it));
+    wireDetail(c, it, i);
+  }
+
+  /**
+   * The card's own buttons — its pictures, remove, edit, copy and Retake —
+   * wired the same way wherever the card is: over the thing it is about, or
+   * laid out in the preview. `leave` is that card's surroundings, closed: edit
+   * opens the composer over the page, which is no use behind a preview.
+   */
+  function wireDetail(c, it, i, { leave = closeCard, removed = leave } = {}) {
+    const before = safeShot(it.screenshot),
+      after = safeShot(it.after);
     $$(".d-open", c).forEach(
       (b) =>
         (b.onclick = () => {
@@ -3823,14 +3852,16 @@
         }),
     );
     $('[data-act="del"]', c).onclick = async () => {
-      closeCard();
-      await removeWithUndo((n) => n.id === it.id, "Note removed.");
+      removed();
+      await removeWithUndo((n) => n.id === it.id, "Annotation removed.");
     };
-    $('[data-act="edit"]', c).onclick = () => openEditor(it);
-    $('[data-act="repoint"]', c)?.addEventListener("click", () => startRepoint(it));
-    $('[data-act="retake"]', c).onclick = (e) => retake(it, e.currentTarget, $("#retakeNote", c));
+    $('[data-act="edit"]', c).onclick = () => {
+      leave();
+      openEditor(it);
+    };
+    $('[data-act="retake"]', c).onclick = (e) => retake(it, e.currentTarget, $('[data-line="retake"]', c));
     $('[data-act="copyref"]', c).onclick = async () => {
-      const out = $("#refOut", c);
+      const out = $('[data-line="ref"]', c);
       const text = referenceTo(it, i);
       try {
         await navigator.clipboard.writeText(text);
@@ -3843,6 +3874,72 @@
         out.textContent = text;
       }
     };
+  }
+
+  /**
+   * Every annotation on one screen: the same card that opens over the page,
+   * laid out from #1 in the order the list is in, comments and pictures side
+   * by side. The device wall's shape — a layer of its own under the bar and
+   * the panel — because this is the other way of looking at a review whole.
+   *
+   * It shows what the panel is showing, the way the report does: a filter and
+   * a search are how a reviewer says which annotations they mean.
+   */
+  function openPreview(rows) {
+    if (card?.dirty?.()) return nudge(card);
+    closeCard();
+    const list = (rows || notes.map((it, i) => ({ it, n: i + 1 })))
+      .map(({ it, n }) => ({ it: current(it), n }))
+      // A note removed here or in another tab takes its card with it.
+      .filter(({ it }) => notes.some((x) => x.id === it.id));
+    if (!list.length) return closePreview();
+    const held = preview && root.activeElement === $('[data-act="preview-close"]', preview);
+    preview?.remove();
+    preview = el(
+      "div",
+      "preview-all",
+      `<div class="wall-top">
+        <b>Every annotation</b>
+        <span class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`} · what was said and the picture it was said about, in the order the list is in.</span>
+        <button class="x" type="button" data-act="preview-close" aria-label="Close">✕</button>
+      </div>
+      <div class="preview-list">${list
+        .map(
+          ({ it, n }) =>
+            `<article class="card detail" data-id="${esc(it.id)}">${detailHTML(it, n, locate(it), { repoint: false })}</article>`,
+        )
+        .join("")}</div>`,
+    );
+    preview.rows = list;
+    root.appendChild(preview);
+    $('[data-act="preview-close"]', preview).onclick = () => closePreview();
+    preview.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") closePreview();
+    });
+    for (const { it, n } of list) {
+      const c = $(`.card.detail[data-id="${CSS.escape(it.id)}"]`, preview);
+      if (!c) continue;
+      // The ✕ on a card in here would close nothing: what is over the page is
+      // the preview, and that is what the header's own ✕ is for.
+      $('[data-act="close"]', c)?.remove();
+      wireDetail(c, it, n, { leave: closePreview, removed: () => {} });
+    }
+    if (!held) setTimeout(() => $('[data-act="preview-close"]', preview)?.focus({ preventScroll: true }), 0);
+  }
+
+  /** The preview, redrawn on the notes as they are now. */
+  function paintPreview() {
+    if (preview) openPreview(preview.rows);
+  }
+
+  function closePreview() {
+    const had = !!preview;
+    preview?.remove();
+    preview = null;
+    // Back to the button that opened it, which is where the reviewer was.
+    if (had) $('[data-act="preview"]', ui.panel || root)?.focus({ preventScroll: true });
+    return had;
   }
 
   /**
@@ -4323,6 +4420,7 @@
     renderMarkers();
     renderFrameMarks();
     renderFrames();
+    if (preview) paintPreview();
     if (panelOpen) renderPanel();
     paintBar();
   }
@@ -4667,7 +4765,7 @@
     const ids = new Set(picked);
     if (!ids.size) return;
     picked.clear();
-    await removeWithUndo((n) => ids.has(n.id), `${ids.size} note${ids.size === 1 ? "" : "s"} removed.`);
+    await removeWithUndo((n) => ids.has(n.id), `${ids.size} annotation${ids.size === 1 ? "" : "s"} removed.`);
   }
 
   /** Adds one label to every ticked note. A note that already has it is left alone. */
@@ -4915,7 +5013,7 @@
       "panel",
       `<div class="ph"><h3>Annotations</h3>
         <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
-        <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl("eye-closed")})"></i></button>
+        <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl(marksOff ? "eye-closed" : "view")})"></i></button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button></div>
       ${
@@ -4934,7 +5032,6 @@
           <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add Label</option>${labels()
             .map((l) => `<option value="${esc(l)}">${esc(l)}</option>`)
             .join("")}</select>
-          <button class="lnk" type="button" data-act="bulk-none">Clear</button>
           <button class="lnk del" type="button" data-act="bulk-del">Remove</button>
         </div>`
             : ""
@@ -4952,12 +5049,6 @@
               <b>No annotations yet</b><span>Hover the page, click anything, write what should change.</span></div>`
         }</div>
         <div class="foot">
-          ${
-            linked
-              ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
-              <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
-              : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
-          }
           <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${
             hint
               ? hint.html
@@ -4965,10 +5056,15 @@
                 ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
                 : `Annotations stay in this browser until you make a report.`
           }</p>
-          ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>Summarize for changelog</button>`}
+          ${
+            linked
+              ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
+              <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
+              : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
+          }
           <div class="row2">
-            ${notes.some((it) => it.sent) ? `<button class="lnk" data-act="clear-sent">Clear sent</button>` : ""}
-            <button class="lnk" data-act="clear" ${notes.length ? "" : "disabled"}>Clear list</button>
+            ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>Summarize for changelog</button>`}
+            <button class="lnk" data-act="preview" ${shown.length ? "" : "disabled"}>Preview all</button>
           </div>
         </div>
       </div>`,
@@ -5060,10 +5156,6 @@
           togglePick(b.dataset.pick);
         }),
     );
-    $('[data-act="bulk-none"]', p)?.addEventListener("click", () => {
-      picked.clear();
-      renderPanel();
-    });
     $('[data-act="bulk-del"]', p)?.addEventListener("click", () => bulkRemove());
     $("#bulkLabel", p)?.addEventListener("change", (e) => bulkLabel(e.target.value));
     $$(".note-row .open", p).forEach(
@@ -5083,16 +5175,7 @@
           setTimeout(() => openDetail(it), 250);
         }),
     );
-    // No native confirm: the same undo the single Remove offers, in Annot's own
-    // voice rather than the browser's.
-    $('[data-act="clear"]', p).onclick = async () => {
-      const n = notes.length;
-      await removeWithUndo(() => true, `${n} note${n === 1 ? "" : "s"} removed.`);
-    };
-    $('[data-act="clear-sent"]', p)?.addEventListener("click", async () => {
-      const n = notes.filter((it) => it.sent).length;
-      await removeWithUndo((it) => !!it.sent, `${n} sent note${n === 1 ? "" : "s"} removed.`);
-    });
+    $('[data-act="preview"]', p)?.addEventListener("click", () => openPreview(shown));
     $('[data-act="settings"]', p).onclick = () => openSettings();
     $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);

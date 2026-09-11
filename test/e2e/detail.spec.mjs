@@ -85,7 +85,7 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
 
   // Copy reference.
   await card.locator('[data-act="copyref"]').click();
-  await expect(card.locator("#refOut")).toHaveText("Copied.");
+  await expect(card.locator('[data-line="ref"]')).toHaveText("Copied.");
   // The reference is the note's number, what it is on, and where — not its title.
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("#1 · Heading");
 
@@ -111,7 +111,7 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   card = await open(page);
   await card.locator('[data-act="del"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
-  await expect(host(page).locator(".panel #hint")).toContainText("Note removed.");
+  await expect(host(page).locator(".panel #hint")).toContainText("Annotation removed.");
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   const saved = await worker.evaluate(() =>

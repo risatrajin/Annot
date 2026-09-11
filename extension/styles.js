@@ -543,6 +543,22 @@
     /* display:grid beats the browser's own [hidden], so say it here. */
     .wall .blocked[hidden] { display: none; }
 
+    /* Every annotation at once: the wall's shape, with the note's own card in
+       place of a device. It is the same card that opens over the page — laid
+       out in a row rather than over the thing it is about, which is all this
+       does to it. */
+    /* It makes room for the panel it was opened from — the panel stays in
+       front of it, and a ✕ underneath one is a ✕ nobody can press. */
+    .preview-all { position: fixed; inset: 0 var(--bmq-panel, 0px) 0 0; z-index: 2147482901; background: #22241f; color: #f4f4f4;
+      display: flex; flex-direction: column; animation: bmq-fade var(--bmq-slow) var(--bmq-ease) both; }
+    /* Room at the bottom for the bar, which stays in front of all of this. */
+    .preview-list { flex: 1 1 auto; overflow: auto; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start;
+      gap: 22px; padding: 22px 22px 96px; }
+    /* No coordinates, no layer of its own, and no shadow to lift it off a page
+       that is not behind it. Twelve cards arriving at once is a flicker, not an
+       arrival: the screen itself is what appears. */
+    .preview-all .card.detail { position: static; z-index: auto; flex: none; margin: 0; animation: none; box-shadow: none; }
+
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
     /* Above the bar: a menu the bar opens must not be covered by it. */
     .picks { position: fixed; z-index: 2147483005; width: 300px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
