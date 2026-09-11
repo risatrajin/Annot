@@ -5,8 +5,8 @@
 import { test, expect, sift, siftMenu } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#bmq-host");
-const rows = (p) => host(p).locator(".panel .item");
-const titles = (p) => host(p).locator(".panel .item .t");
+const rows = (p) => host(p).locator(".panel .note-row");
+const titles = (p) => host(p).locator(".panel .note-row .t");
 
 async function write(page, target, title, { priority, label } = {}) {
   const before = await rows(page).count();
@@ -98,7 +98,7 @@ test("a search narrows what a filter already narrowed, and numbers do not move",
   await host(page).locator(".panel #q").fill("long");
   await expect(titles(page)).toHaveText(["Headline is too long"]);
   // A note keeps the number it has on the page, whatever the list is showing.
-  await expect(host(page).locator(".panel .item .num")).toHaveText(["01"]);
+  await expect(host(page).locator(".panel .note-row .num")).toHaveText(["01"]);
   await expect(host(page).locator(".panel .empty")).toHaveCount(0);
 
   await host(page).locator(".panel #q").fill("intro");
@@ -119,7 +119,7 @@ test("the list can be put in an order other than the one it was written in", asy
   // goes after them rather than between them.
   await expect(titles(page)).toHaveText(["Must be fixed", "Nice to have", "No priority at all"]);
   // The numbers travel with the notes.
-  await expect(host(page).locator(".panel .item .num")).toHaveText(["03", "01", "02"]);
+  await expect(host(page).locator(".panel .note-row .num")).toHaveText(["03", "01", "02"]);
 
   await sift(page, "written");
   await expect(titles(page)).toHaveText(["Nice to have", "No priority at all", "Must be fixed"]);
@@ -229,15 +229,15 @@ test("a tick survives the repaint it causes, and so does the keyboard's place", 
   // Down from elsewhere in the panel lands on the first row, then walks.
   await host(page).locator('.panel .ph [data-act="close"]').focus();
   await page.keyboard.press("ArrowDown");
-  await expect(host(page).locator(".panel .item").nth(0).locator(".open")).toBeFocused();
+  await expect(host(page).locator(".panel .note-row").nth(0).locator(".open")).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(host(page).locator(".panel .item").nth(1).locator(".open")).toBeFocused();
+  await expect(host(page).locator(".panel .note-row").nth(1).locator(".open")).toBeFocused();
 
   // Space ticks the row it is on, and the focus stays there.
   await page.keyboard.press(" ");
-  await expect(host(page).locator(".panel .item").nth(1)).toHaveClass(/picked/);
+  await expect(host(page).locator(".panel .note-row").nth(1)).toHaveClass(/picked/);
   await expect(host(page).locator(".panel .bulk .n")).toHaveText("1 selected");
-  await expect(host(page).locator(".panel .item").nth(1).locator(".open")).toBeFocused();
+  await expect(host(page).locator(".panel .note-row").nth(1).locator(".open")).toBeFocused();
 
   // Enter still opens, and none of those keys scrolled the page under it.
   expect(await page.evaluate(() => scrollY)).toBe(wasAt);
@@ -250,7 +250,7 @@ test("slash reaches for the search box from the list", async ({ demo, seed }) =>
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "One");
 
-  await host(page).locator(".panel .item .open").first().focus();
+  await host(page).locator(".panel .note-row .open").first().focus();
   await page.keyboard.press("/");
   await expect(host(page).locator(".panel #q")).toBeFocused();
   // And in the box it is a character again, not a shortcut.

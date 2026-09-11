@@ -62,7 +62,7 @@ test("a note's detail card carries its author's avatar", async ({ demo, seed }) 
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator(".card #t").fill("Headline is too long");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   await host(page).locator(".marker").first().click();
   const avatar = host(page).locator(".card .av svg");

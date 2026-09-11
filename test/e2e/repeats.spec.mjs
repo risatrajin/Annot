@@ -69,7 +69,7 @@ test("a note written on the fourth copy stays on the fourth copy", async ({ demo
 
   await host(page).locator(".card #t").fill("Chase card is the wrong blue");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // The marker is on the card that was clicked.
   const mark = await markerAt(page);
@@ -110,7 +110,7 @@ test("each copy gets its own note, and its own marker", async ({ demo, seed, fak
     await page.locator(`.phone:nth-child(${copy}) .card`).first().click();
     await host(page).locator(".card #t").fill(`Note on copy ${copy}`);
     await host(page).locator('.card [data-act="add"]').click();
-    await expect(host(page).locator(".panel .item")).toHaveCount(n + 1);
+    await expect(host(page).locator(".panel .note-row")).toHaveCount(n + 1);
   }
 
   for (const [n, copy] of copies.entries()) {

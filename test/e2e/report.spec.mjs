@@ -6,7 +6,7 @@ import { test, expect } from "../fixtures.mjs";
 const host = (p) => p.locator("#bmq-host");
 
 async function write(page, target, title) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click();
   await host(page).locator(".card #t").fill(title);

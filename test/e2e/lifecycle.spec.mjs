@@ -6,7 +6,7 @@ import { test, expect, sendNow, openSettings, sift, siftMenu } from "../fixtures
 const host = (p) => p.locator("#bmq-host");
 
 async function addNote(page, { target, title, priority }) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click();
   const card = host(page).locator(".card");
@@ -59,7 +59,7 @@ test("a note an older build resolved loads like any other note", async ({ demo, 
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
 
-  const row = host(page).locator(".panel .item");
+  const row = host(page).locator(".panel .note-row");
   await expect(row).toHaveCount(1);
   await expect(row).not.toHaveClass(/done/);
   await expect(row.locator(".tick")).toHaveCount(0);
@@ -82,7 +82,7 @@ test("priority is one of three or none, and the panel filters by it", async ({ d
   await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong", priority: "nice" });
   await addNote(page, { target: "#deep-copy", title: "No priority on this one" });
 
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   await expect(rows).toHaveCount(3);
   await expect(rows.first().locator(".pill.must")).toHaveText("Must");
 
@@ -128,7 +128,7 @@ test("only one priority sticks, and pressing it again clears it", async ({ demo,
 
   await card.locator("#t").fill("No priority after all");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item .pill.should")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row .pill.should")).toHaveCount(0);
 });
 
 test("the report groups by priority, what is wanted most first", async ({ demo, seed }) => {
@@ -179,7 +179,7 @@ test("a retake scrolls to the element and puts the page back", async ({ demo, se
   // Opening the note from the panel scrolls to it, smoothly; let that finish
   // before putting the page back to the top, or the retake inherits a moving
   // scroll position.
-  await host(page).locator(".panel .item").first().click();
+  await host(page).locator(".panel .note-row").first().click();
   await expect(host(page).locator(".card")).toBeVisible();
   await settle(page);
   await page.evaluate(() => scrollTo(0, 0));
@@ -205,7 +205,7 @@ test("an element that is gone says so, and keeps the first picture", async ({ de
   await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
 
   await page.evaluate(() => document.querySelector("#pricing-copy").remove());
-  await host(page).locator(".panel .item").first().click();
+  await host(page).locator(".panel .note-row").first().click();
   const card = host(page).locator(".card");
   await card.locator('[data-act="retake"]').click();
 
@@ -240,7 +240,7 @@ test("Copy reference puts one quotable line on the clipboard", async ({ demo, se
   await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
   await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
 
-  await host(page).locator(".panel .item").nth(1).click();
+  await host(page).locator(".panel .note-row").nth(1).click();
   const card = host(page).locator(".card");
   await card.locator('[data-act="copyref"]').click();
   await expect(card.locator("#refOut")).toHaveText("Copied.");
@@ -291,7 +291,7 @@ test("notes spread over pages come back as one section per page", async ({ demo,
   });
   const page = await demo();
   await host(page).locator('[data-act="feedback"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(3);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
 
   const report = await openReport(page);
   // One section per page, in the order the pages were first written about,
@@ -319,14 +319,14 @@ test("the panel filters by sent and not sent once there is somewhere to send", a
   await addNote(page, { target: "#pricing-copy", title: "Stays here for now" });
 
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(2, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(2, { timeout: 20_000 });
 
   expect(await siftMenu(page)).toEqual(expect.arrayContaining(["Not sent 0", "Sent 2"]));
 
   await sift(page, "unsent");
-  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
   await sift(page, "sent");
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 });
 
 test("a note from another page says which one, and opening it says so too", async ({ demo, seed, fake }) => {
@@ -345,7 +345,7 @@ test("a note from another page says which one, and opening it says so too", asyn
   const page = await demo();
   await host(page).locator('[data-act="feedback"]').click();
 
-  const row = host(page).locator(".panel .item").first();
+  const row = host(page).locator(".panel .note-row").first();
   await expect(row.locator(".pill.where")).toHaveText("/demo/pricing");
   // No marker for it here: it does not belong to this page.
   await expect(host(page).locator(".marker")).toHaveCount(0);

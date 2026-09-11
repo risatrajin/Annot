@@ -291,7 +291,7 @@
   }
 
 
-  let root = null, ui = {}, me = null, items = [], review = true, card = null, ghost = null, panelOpen = false, light = null;
+  let root = null, ui = {}, me = null, notes = [], review = true, card = null, ghost = null, panelOpen = false, light = null;
   // The id of a note waiting to be pointed at something again, and the toast
   // that says so. A note whose element has moved is the reviewer's to fix:
   // they can see where the thing went, and BMQ cannot.
@@ -690,35 +690,35 @@
        short connector, so a list reads as one thread rather than as rows in a
        table — which is also why the connector belongs to the row below it and
        never crosses a grouping heading. */
-    .item { display: flex; align-items: stretch; gap: 6px; }
-    .item + .item { margin-top: 16px; position: relative; }
-    .item + .item::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #f2f2f2; }
+    .note-row { display: flex; align-items: stretch; gap: 6px; }
+    .note-row + .note-row { margin-top: 16px; position: relative; }
+    .note-row + .note-row::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #f2f2f2; }
     /* The tile is the note's label, and pressing it is how the label is
        chosen — a note written without one shows a + rather than nothing,
        because an empty tile says only that something is missing. */
-    .item .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #f2f2f2; display: grid; place-items: center; }
-    .item .tile img { display: block; width: 20px; height: 20px; }
-    .item .tile .glyph { display: block; width: 20px; height: 20px; background: #7d7d7d;
+    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #f2f2f2; display: grid; place-items: center; }
+    .note-row .tile img { display: block; width: 20px; height: 20px; }
+    .note-row .tile .glyph { display: block; width: 20px; height: 20px; background: #7d7d7d;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .item .tile .ltr { font: 700 12px/1 var(--bmq-font); color: #7d7d7d; }
-    .item .tile:hover, .item .tile[aria-expanded="true"] { background: #e6e6e6; }
-    .item .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background .12s ease; }
-    .item:hover .body, .item.picked .body { background: #f8f8f8; }
+    .note-row .tile .ltr { font: 700 12px/1 var(--bmq-font); color: #7d7d7d; }
+    .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #e6e6e6; }
+    .note-row .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background .12s ease; }
+    .note-row:hover .body, .note-row.picked .body { background: #f8f8f8; }
     /* The row opens the note, so the row is a button — a div with an onclick
        could not be reached by a keyboard at all. */
-    .item .open { flex: 1; min-width: 0; display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
-    .item .m { display: flex; align-items: center; gap: 7px; font: 400 11px/normal var(--bmq-font); color: rgba(0,0,0,.4); text-transform: uppercase; }
-    .item .m .num { font-weight: 600; color: #000; }
-    .item .m .dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: #d9d9d9; }
-    .item .m .when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .item .t { font: 500 14px/normal var(--bmq-font); color: #000; margin-top: 8px; }
+    .note-row .open { flex: 1; min-width: 0; display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
+    .note-row .m { display: flex; align-items: center; gap: 7px; font: 400 11px/normal var(--bmq-font); color: rgba(0,0,0,.4); text-transform: uppercase; }
+    .note-row .m .num { font-weight: 600; color: #000; }
+    .note-row .m .dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: #d9d9d9; }
+    .note-row .m .when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .note-row .t { font: 500 14px/normal var(--bmq-font); color: #000; margin-top: 8px; }
     /* Only what the meta line has no room for, and only when there is any:
        how it went to the tool, how badly it is wanted, and the screen or the
        build when they are not the ones in front of you. */
-    .item .st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
-    .item .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
+    .note-row .st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+    .note-row .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
       display: grid; place-items: center; font: 700 11px/1 var(--bmq-font); color: transparent; padding: 0; transition: background .12s ease, border-color .12s ease; }
-    .item .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
+    .note-row .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
     .bulk { display: flex; align-items: center; gap: 20px; padding: 4px 0 9px; font: 500 14px/normal var(--bmq-font); letter-spacing: -.28px; }
     .bulk .n { flex: 1; min-width: 0; color: #7f7f7f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bulk .lnk, .bulk select { flex: none; background: transparent; border: 0; padding: 0; font: inherit; color: #7f7f7f; }
@@ -869,7 +869,7 @@
     .picks .size[aria-checked="false"] .nm { color: #9a9c99; }
     @media (prefers-reduced-motion: reduce) {
       .picks, .wall .dev.coming, .wall .dev.going { animation: none; }
-      .picks .size .box, .item .pick { transition: none; }
+      .picks .size .box, .note-row .pick { transition: none; }
     }
     .coach { animation: bmq-pop .22s cubic-bezier(.22,.9,.3,1) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--bmq-font); pointer-events: none; }
     .coach a, .coach button { pointer-events: auto; }
@@ -998,7 +998,7 @@
   const $$ = (s, r = root) => [...r.querySelectorAll(s)];
 
   // ---------- storage ----------
-  async function load() { const o = await chrome.storage.local.get(KEY); items = o[KEY] || []; }
+  async function load() { const o = await chrome.storage.local.get(KEY); notes = o[KEY] || []; }
   /** Says something went wrong, wherever the reviewer is looking. */
   function warn(text) {
     if (panelOpen && ui.panel) say(text, true);
@@ -1029,7 +1029,7 @@
     const done = writing.then(async () => {
       const { [KEY]: stored } = await chrome.storage.local.get(KEY);
       const next = mutate(Array.isArray(stored) ? stored : []);
-      items = next;
+      notes = next;
       ours = canon(next);
       await chrome.storage.local.set({ [KEY]: next });
       return true;
@@ -1055,10 +1055,10 @@
     const json = canon(next);
     if (json === ours) return; // our own write, coming back
     ours = json;
-    items = next;
+    notes = next;
     const open = card?.note;
     if (open) {
-      const fresh = items.find((n) => n.id === open.id);
+      const fresh = notes.find((n) => n.id === open.id);
       // A card open on a note another tab removed has nothing left to show;
       // one whose note changed is reopened on the new version. An edit in
       // progress is left alone — it is unsaved work like any other.
@@ -1700,7 +1700,7 @@
     feedback.className = review ? "lab on" : "lab off";
     // A narrow window truncates a label away; the name has to survive that.
     browse.title = "Browse the page";
-    const n = items.length;
+    const n = notes.length;
     feedback.textContent = review && n ? `Feedback (${n > 99 ? "99+" : n})` : "Feedback";
     feedback.setAttribute("aria-label", !review ? "Feedback" : n === 1 ? "Feedback, 1 note" : `Feedback, ${n} notes`);
     feedback.title = review && n ? `${n} note${n === 1 ? "" : "s"} — open the list` : "Feedback";
@@ -1980,17 +1980,17 @@
     const all = await chrome.storage.local.get(null);
     return Object.entries(all)
       .filter(([k, v]) => k.startsWith("notes:") && Array.isArray(v) && v.length)
-      .map(([k, notes]) => {
+      .map(([k, theirs]) => {
         const origin = k.slice("notes:".length);
         let site = origin;
         try { site = new URL(origin).host; } catch { /* a key from a stranger build */ }
         return {
-          origin, site, notes: notes.length,
-          sent: notes.filter((n) => n.sent).length,
-          versions: [...new Set(notes.map((n) => n.version).filter(Boolean))],
-          last: Math.max(...notes.map(touchedAt)),
+          origin, site, notes: theirs.length,
+          sent: theirs.filter((n) => n.sent).length,
+          versions: [...new Set(theirs.map((n) => n.version).filter(Boolean))],
+          last: Math.max(...theirs.map(touchedAt)),
           // Where to pick it up again: the page the newest note was written on.
-          href: notes.reduce((a, b) => (touchedAt(b) > touchedAt(a) ? b : a)).page_url || origin,
+          href: theirs.reduce((a, b) => (touchedAt(b) > touchedAt(a) ? b : a)).page_url || origin,
         };
       })
       .sort((a, b) => b.last - a.last);
@@ -2364,7 +2364,7 @@
         const out = $("#cOut", body);
         out.classList.toggle("hide", !chosen);
         done.disabled = !chosen;
-        if (chosen) out.innerHTML = `Notes will appear as ${esc(state.words?.item || "item")}s under <b>“Prototype review: ${esc(SITE)}”</b> in <b>${esc(chosen.name)}</b>.`;
+        if (chosen) out.innerHTML = `Notes will appear as ${esc(state.words?.item || "note")}s under <b>“Prototype review: ${esc(SITE)}”</b> in <b>${esc(chosen.name)}</b>.`;
       };
 
       const paintList = () => {
@@ -3158,15 +3158,15 @@
    */
   function snippets() {
     const seen = [];
-    for (let i = items.length - 1; i >= 0 && seen.length < 8; i -= 1) {
-      const line = (items[i].title || "").trim();
+    for (let i = notes.length - 1; i >= 0 && seen.length < 8; i -= 1) {
+      const line = (notes[i].title || "").trim();
       if (line && !seen.includes(line)) seen.push(line);
     }
     return seen;
   }
 
   function startingPick() {
-    const last = items[items.length - 1];
+    const last = notes[notes.length - 1];
     return { labels: last ? [...last.labels] : [], priority: null };
   }
 
@@ -3233,7 +3233,7 @@
    * the words, the picture, who wrote it — is left alone.
    */
   async function pointHere(n, e, r) {
-    const it = items.find((x) => x.id === repoint);
+    const it = notes.find((x) => x.id === repoint);
     stopRepoint(true);
     if (!it) return;
     let element = it.element, selector = it.selector, tag = it.tag, anchorText = it.anchorText;
@@ -3253,7 +3253,7 @@
 
   function openComposer(d) {
     closeCard(); ui.hover.hidden = true;
-    ghost = el("div", "marker active", String(items.length + 1));
+    ghost = el("div", "marker active", String(notes.length + 1));
     ghost.style.left = d.abs_x + "px";
     ghost.style.top = d.abs_y + "px";
     if (d.fixed) ghost.hidden = true; // its page position is behind the wall
@@ -3329,7 +3329,7 @@
       if (d.node) clicked.set(note.id, new WeakRef(d.node));
       hint = null;
       tourDid("write");
-      const first = !items.length;
+      const first = !notes.length;
       await commit((list) => [...list, note]); closeCard(c); togglePanel(true); render();
       if (!shot) warn("Added, but Chrome would not give a picture of this tab. Open the note and press Retake screenshot.");
       else if (first) hintOnce("firstNote", HINTS.firstNote());
@@ -3710,7 +3710,7 @@
   let undone = null;
   async function removeWithUndo(drop, text) {
     clearTimeout(removeWithUndo.timer);
-    const before = items.slice();
+    const before = notes.slice();
     undone = before;
     await commit((list) => list.filter((n) => !drop(n)));
     togglePanel(true); // the offer lives in the panel, so the panel has to be up
@@ -3735,9 +3735,9 @@
   }
 
   /** A note's number in the list, found by id: the object may be a stale copy. */
-  const numberOf = (it) => items.findIndex((n) => n.id === it.id) + 1;
+  const numberOf = (it) => notes.findIndex((n) => n.id === it.id) + 1;
   /** The stored version of a note this tab is holding a copy of. */
-  const current = (it) => items.find((n) => n.id === it.id) || it;
+  const current = (it) => notes.find((n) => n.id === it.id) || it;
 
   function openDetail(it, { at = null } = {}) {
     if (card?.dirty?.()) return nudge(card);
@@ -4239,7 +4239,7 @@
       const sx = doc.defaultView?.scrollX || 0;
       const sy = doc.defaultView?.scrollY || 0;
 
-      items.forEach((it, i) => {
+      notes.forEach((it, i) => {
         if (it.device !== label) return;
         // On the element it was written on, the same as on the page: this
         // frame holds the whole page, repeated components and all, and the
@@ -4326,7 +4326,7 @@
     // numbers stack until only the last one can be read or pressed. They are
     // gathered into one marker instead, which says how many are under it.
     const spots = [];
-    items.forEach((it, i) => {
+    notes.forEach((it, i) => {
       if (!onThisRoute(it)) return;
       // A note written on a device belongs to that device, and is drawn on it
       // when the wall is up. Nothing of the wall's is drawn out here.
@@ -4369,7 +4369,7 @@
     place(c, sp.x, sp.y);
     $('[data-act="close"]', c).onclick = () => closeCard();
     $$(".pile-row", c).forEach((b) => b.onclick = () => {
-      const it = items.find((n) => n.id === b.dataset.id);
+      const it = notes.find((n) => n.id === b.dataset.id);
       if (it) openDetail(it);
     });
   }
@@ -4381,10 +4381,10 @@
   function filters() {
     const out = [{ id: "all", name: "All", count: null }];
     if (linked) out.push(
-      { id: "unsent", name: "Not sent", count: items.filter((it) => !it.sent).length },
-      { id: "sent", name: "Sent", count: items.filter((it) => it.sent).length },
+      { id: "unsent", name: "Not sent", count: notes.filter((it) => !it.sent).length },
+      { id: "sent", name: "Sent", count: notes.filter((it) => it.sent).length },
     );
-    for (const p of PRIORITIES) out.push({ id: p.id, name: p.name, count: items.filter((it) => it.priority === p.id).length });
+    for (const p of PRIORITIES) out.push({ id: p.id, name: p.name, count: notes.filter((it) => it.priority === p.id).length });
     return out;
   }
 
@@ -4418,7 +4418,7 @@
    * stored anywhere — it is what the notes remember, which is the only record
    * that cannot drift from them.
    */
-  const versionsHere = () => [...new Set(items.map((it) => it.version || ""))];
+  const versionsHere = () => [...new Set(notes.map((it) => it.version || ""))];
 
   /**
    * What the chosen order sorted by, for this row. A list in an order nobody
@@ -4539,7 +4539,7 @@
 
   /** The label on a note, chosen from its own tile. */
   function openLabelMenu(anchor, id) {
-    const it = items.find((n) => n.id === id);
+    const it = notes.find((n) => n.id === id);
     if (!it) return;
     const m = panelMenu(anchor, `l:${id}`, labels().map((l) => {
       const icon = labelIcon(l);
@@ -4548,7 +4548,7 @@
     }).join(""));
     if (!m) return;
     $$("[data-l]", m).forEach((b) => b.onclick = async () => {
-      const l = b.dataset.l, now = items.find((n) => n.id === id);
+      const l = b.dataset.l, now = notes.find((n) => n.id === id);
       if (!now) return closePanelMenu();
       const next = now.labels.includes(l) ? now.labels.filter((x) => x !== l) : [...now.labels, l];
       await commit(editing(id, (n) => ({ ...n, labels: next })));
@@ -4578,7 +4578,7 @@
       onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`,
       it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : "",
     ].filter(Boolean).join("");
-    return `<div class="item ${it.sent ? "sent" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
+    return `<div class="note-row ${it.sent ? "sent" : ""}${on ? " picked" : ""}" data-id="${esc(it.id)}">
       ${labelTile(it, n)}
       <div class="body">
         <button type="button" class="open">
@@ -4609,7 +4609,7 @@
 
   // A report of everything says so plainly; a report of what a filter and a
   // search have left says how many, so nobody presses it expecting the rest.
-  const reportLabel = (n) => (n === items.length
+  const reportLabel = (n) => (n === notes.length
     ? "Report with screenshots (PDF)"
     : `Report these ${n} (PDF)`);
 
@@ -4626,23 +4626,23 @@
     const hadFocus = !inPanel ? null
       : was.id ? `#${was.id}`
         : was.dataset.pick ? `[data-pick="${was.dataset.pick}"]`
-          : was.classList.contains("open") ? `.item[data-id="${was.closest(".item").dataset.id}"] .open`
+          : was.classList.contains("open") ? `.note-row[data-id="${was.closest(".note-row").dataset.id}"] .open`
             : null;
     // A repaint replaces every button in here, so a menu still standing would
     // be pointing at a node that is no longer on the page.
     $(".pmenu")?.remove();
     ui.panel?.remove();
-    const pending = items.filter((i) => !i.sent);
+    const pending = notes.filter((i) => !i.sent);
     // An order that has stopped being offered — "by version", once every note
     // is from one build again — must not leave the list in an order the menu
     // cannot show.
     if (!orders().some((o) => o.id === order)) order = "written";
     // A note removed here or in another tab takes its tick with it.
-    for (const id of picked) if (!items.some((n) => n.id === id)) picked.delete(id);
+    for (const id of picked) if (!notes.some((n) => n.id === id)) picked.delete(id);
     // Numbered by the whole list, so a note keeps its number under a filter,
     // a search and any order.
     const words = asked();
-    const shown = ordered(items.map((it, i) => ({ it, n: i + 1 }))
+    const shown = ordered(notes.map((it, i) => ({ it, n: i + 1 }))
       .filter(({ it }) => matches(it))
       .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))));
     const sifted = filter !== "all" || order !== "written";
@@ -4651,7 +4651,7 @@
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl("eye-closed")})"></i></button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button></div>
-      ${items.length ? `<div class="find">
+      ${notes.length ? `<div class="find">
         <input type="search" id="q" value="${esc(query)}" placeholder="Search" aria-label="Search notes" autocomplete="off" spellcheck="false">
         <button type="button" class="sift${sifted ? " on" : ""}" data-act="sift" aria-expanded="false" aria-label="Narrow and order the list" title="Narrow and order the list"><i class="glyph" style="--glyph:url(${iconUrl("filter-vertical")})"></i></button>
       </div>` : ""}
@@ -4662,7 +4662,7 @@
           <button class="lnk" type="button" data-act="bulk-none">Clear</button>
           <button class="lnk del" type="button" data-act="bulk-del">Remove</button>
         </div>` : ""}
-        <div class="list">${items.length ? (shown.length ? panelList(shown)
+        <div class="list">${notes.length ? (shown.length ? panelList(shown)
           : `<div class="empty"><b>Nothing here</b>${words.length
             ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
             : "Nothing matches that filter. Pick another one, or All."}</div>`)
@@ -4674,10 +4674,10 @@
           <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${hint ? hint.html : linked
             ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
             : `Notes stay in this browser until you make a report.`}</p>
-          ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${items.length ? "" : "disabled"}>Summarize for changelog</button>`}
+          ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>Summarize for changelog</button>`}
           <div class="row2">
-            ${items.some((it) => it.sent) ? `<button class="lnk" data-act="clear-sent">Clear sent</button>` : ""}
-            <button class="lnk" data-act="clear" ${items.length ? "" : "disabled"}>Clear list</button>
+            ${notes.some((it) => it.sent) ? `<button class="lnk" data-act="clear-sent">Clear sent</button>` : ""}
+            <button class="lnk" data-act="clear" ${notes.length ? "" : "disabled"}>Clear list</button>
           </div>
         </div>
       </div>`);
@@ -4688,12 +4688,12 @@
     p.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.target === $("#q", p) || e.target.tagName === "SELECT") return;
-      const opens = $$(".item .open", p);
+      const opens = $$(".note-row .open", p);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         if (!opens.length) return;
         e.preventDefault();
-        const row = e.target.closest?.(".item");
-        const here = row ? opens.findIndex((o) => o.closest(".item") === row) : -1;
+        const row = e.target.closest?.(".note-row");
+        const here = row ? opens.findIndex((o) => o.closest(".note-row") === row) : -1;
         // From anywhere else in the panel, down means the top of the list.
         const to = here < 0 ? 0 : e.key === "ArrowDown" ? Math.min(opens.length - 1, here + 1) : Math.max(0, here - 1);
         opens[to].focus({ preventScroll: true });
@@ -4701,9 +4701,9 @@
       }
       if (e.key === "Escape" && closePanelMenu()) { e.preventDefault(); return; }
       if (e.key === "/") { e.preventDefault(); $("#q", p)?.focus({ preventScroll: true }); return; }
-      const row = e.target.closest?.(".item");
+      const row = e.target.closest?.(".note-row");
       if (!row) return;
-      const it = items.find((n) => n.id === row.dataset.id);
+      const it = notes.find((n) => n.id === row.dataset.id);
       if (!it) return;
       // preventDefault, or space would press whichever button has the focus
       // as well as ticking the row.
@@ -4735,8 +4735,8 @@
     $('[data-act="bulk-none"]', p)?.addEventListener("click", () => { picked.clear(); renderPanel(); });
     $('[data-act="bulk-del"]', p)?.addEventListener("click", () => bulkRemove());
     $("#bulkLabel", p)?.addEventListener("change", (e) => bulkLabel(e.target.value));
-    $$(".item .open", p).forEach((open) => open.onclick = () => {
-      const it = items.find((n) => n.id === open.closest(".item").dataset.id);
+    $$(".note-row .open", p).forEach((open) => open.onclick = () => {
+      const it = notes.find((n) => n.id === open.closest(".note-row").dataset.id);
       // A note on another page means leaving this one. Never with unsaved
       // work in a composer, and never without saying that is what happened.
       if (!onThisRoute(it)) {
@@ -4752,11 +4752,11 @@
     // No native confirm: the same undo the single Remove offers, in BMQ's own
     // voice rather than the browser's.
     $('[data-act="clear"]', p).onclick = async () => {
-      const n = items.length;
+      const n = notes.length;
       await removeWithUndo(() => true, `${n} note${n === 1 ? "" : "s"} removed.`);
     };
     $('[data-act="clear-sent"]', p)?.addEventListener("click", async () => {
-      const n = items.filter((it) => it.sent).length;
+      const n = notes.filter((it) => it.sent).length;
       await removeWithUndo((it) => !!it.sent, `${n} sent note${n === 1 ? "" : "s"} removed.`);
     });
     $('[data-act="settings"]', p).onclick = () => openSettings();
@@ -4776,7 +4776,7 @@
    */
   async function makeReport(rows) {
     const auto = prefs.destinations.autoSend && linked;
-    const pending = items.filter((i) => !i.sent).length;
+    const pending = notes.filter((i) => !i.sent).length;
     await send({ type: "report", html: reportHtml(rows) });
     if (!auto || !pending) return;
     await sendBatch();
@@ -4785,11 +4785,11 @@
 
   /** One paragraph from every note, on the clipboard. */
   async function summarize(e) {
-    if (!items.length) return;
+    if (!notes.length) return;
     const button = e.target;
     button.disabled = true;
     say("Writing the summary…");
-    const text = items.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
+    const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
     const r = await send({ type: "ai-rewrite", kind: "changelog", text });
     button.disabled = false;
     if (!r?.ok) return say(r.error, true);
@@ -4818,7 +4818,7 @@
   // background.js reports each note as it lands. Persisting here, one note at a
   // time, is what makes a half-finished batch safe to press Send on again.
   async function onNoteStatus(u) {
-    const it = items.find((n) => n.id === u.id);
+    const it = notes.find((n) => n.id === u.id);
     if (!it) return;
     liveStatus.set(u.id, u.status);
     if (u.status === "sent") {
@@ -4839,7 +4839,7 @@
    * where that is — rather than only naming the count on the button.
    */
   function confirmSend(p) {
-    const pending = items.filter((i) => !i.sent);
+    const pending = notes.filter((i) => !i.sent);
     if (!pending.length || sending) return;
     const retry = pending.filter((i) => i.lastError).length;
     askFirst($(".foot", p), {
@@ -4854,7 +4854,7 @@
 
   async function sendBatch() {
     if (sending) return;
-    const pending = items.filter((i) => !i.sent);
+    const pending = notes.filter((i) => !i.sent);
     if (!pending.length) return;
 
     sending = true;
@@ -4872,7 +4872,7 @@
     if (!r.ok) { say(r.error, true); return; }
 
     // The per-note messages already wrote each result; this is the summary.
-    const stuck = items.filter((i) => !i.sent && i.lastError);
+    const stuck = notes.filter((i) => !i.sent && i.lastError);
     const failed = stuck.length;
     // A dead sign-in fails the same way however many times it is tried, so
     // offering "try again" for one is offering to waste the reviewer's
@@ -4959,7 +4959,7 @@
   function reportHtml(rows) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
 <style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#868685;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#868685;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === items.length ? `${items.length} notes` : `${rows.length} of ${items.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === notes.length ? `${notes.length} notes` : `${rows.length} of ${notes.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
 ${reportBody(rows)}
 </main></body></html>`;

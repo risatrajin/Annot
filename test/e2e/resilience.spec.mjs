@@ -14,7 +14,7 @@ async function addNote(page, target, title) {
   await card.locator('[data-act="add"]').click();
   // Wait for the note to actually be in the list, not just for the composer to
   // start hiding itself: the screenshot is still being captured at that point.
-  await expect(host(page).locator(".panel .item")).toHaveCount(++added);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(++added);
 }
 
 test.beforeEach(() => { added = 0; });
@@ -30,7 +30,7 @@ test("a 429 is waited out and the note still lands once", async ({ demo, seed, f
   fake.state.failures.push({ method: "POST", path: "/subtasks", status: 429, times: 1, retryAfter: 1 });
 
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
 
   const tries = fake.state.calls.filter((c) => c.method === "POST" && /\/subtasks$/.test(c.path));
   expect(tries).toHaveLength(2); // the 429, then the retry
@@ -47,7 +47,7 @@ test("a 5xx is retried with backoff", async ({ demo, seed, fake }) => {
   fake.state.failures.push({ method: "POST", path: "/subtasks", status: 503, times: 2 });
 
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
 
   const tries = fake.state.calls.filter((c) => c.method === "POST" && /\/subtasks$/.test(c.path));
   expect(tries).toHaveLength(3);
@@ -71,7 +71,7 @@ test("one failing note does not strand the rest of the batch", async ({ demo, se
   await sendNow(host(page).locator(".panel"));
 
   const panel = host(page).locator(".panel");
-  await expect(panel.locator(".item.sent")).toHaveCount(2, { timeout: 25_000 });
+  await expect(panel.locator(".note-row.sent")).toHaveCount(2, { timeout: 25_000 });
   await expect(panel.locator(".pill.failed")).toHaveCount(1);
   await expect(panel.locator("#hint")).toContainText("1 still waiting");
   await expect(panel.locator(".why")).toContainText("server error");
@@ -94,7 +94,7 @@ test("pressing Send again finishes the batch without duplicating anything", asyn
 
   // Second press: only the pending note goes, and no second parent task appears.
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(2, { timeout: 25_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(2, { timeout: 25_000 });
 
   expect(subtasks(fake)).toHaveLength(2);
   expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);
@@ -107,7 +107,7 @@ test("a subtask created before the tab lost the answer is not created twice", as
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "Only one of me");
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
   expect(subtasks(fake)).toHaveLength(1);
 
   // Simulate the batch result never reaching the page: clear the sent marker
@@ -124,7 +124,7 @@ test("a subtask created before the tab lost the answer is not created twice", as
   await expect(host(page).locator('.panel [data-act="send"]')).toHaveText("Send 1 to Asana");
 
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
 
   // Asana still has exactly one subtask: the ref line matched the old one.
   expect(subtasks(fake)).toHaveLength(1);
@@ -138,7 +138,7 @@ test("a note is marked sent even when its screenshot will not upload", async ({ 
   fake.state.failures.push({ method: "POST", path: "/attachments", status: 500, times: 9 });
 
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 25_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 25_000 });
   await expect(host(page).locator(".panel .why")).toContainText("could not attach screenshot");
 
   expect(subtasks(fake)).toHaveLength(1);
@@ -153,7 +153,7 @@ test("attachments are paced apart", async ({ demo, seed, fake }) => {
   await addNote(page, "#deep-copy", "Three");
 
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(3, { timeout: 25_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(3, { timeout: 25_000 });
 
   const uploads = fake.state.calls.filter((c) => c.path.startsWith("/attachments")).map((c) => c.at);
   expect(uploads).toHaveLength(3);

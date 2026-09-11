@@ -17,12 +17,12 @@ test("a refused screenshot is said out loud, and the note says it too", async ({
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator(".card #t").fill("Written without a picture");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   await expect(host(page).locator(".panel #hint")).toContainText("Chrome would not give a picture of this tab");
 
   // The note is kept — it just says what is missing, and offers the retake.
-  await host(page).locator(".panel .item").first().click();
+  await host(page).locator(".panel .note-row").first().click();
   await expect(host(page).locator(".card .d-head")).toContainText("No screenshot");
   await expect(host(page).locator('.card [data-act="retake"]')).toBeVisible();
 
@@ -100,7 +100,7 @@ test("the panel's status line is announced", async ({ demo, seed }) => {
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator(".card #t").fill("One");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const hint = host(page).locator(".panel #hint");
   await expect(hint).toHaveAttribute("role", "status");

@@ -72,14 +72,14 @@ test("a fresh profile walks the whole flow without a word in the console", async
   await host(page).locator('.card .note-menu [data-l="Copy"]').click();
   await host(page).locator('.card [data-act="labels"]').click();
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // 4. Edit it, and the edit sticks.
-  await host(page).locator(".panel .item .open").click();
+  await host(page).locator(".panel .note-row .open").click();
   await host(page).locator('.card [data-act="edit"]').click();
   await host(page).locator(".card #t").fill("Headline is three words too long\nTwo lines at most, please.");
   await host(page).locator('.card [data-act="save"]').click();
-  await expect(host(page).locator(".panel .item .t")).toHaveText("Headline is three words too long");
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText("Headline is three words too long");
 
   // 5. The report opens in its own tab and renders.
   const reportTab = context.waitForEvent("page");
@@ -117,7 +117,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
 
   // 7. Send, which asks first, and the note lands.
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
   // One task for the site and one subtask under it, with the screenshot.
   expect(fake.state.tasks.size).toBeGreaterThan(0);
   expect(fake.state.calls.some((c) => c.path.startsWith("/attachments"))).toBe(true);

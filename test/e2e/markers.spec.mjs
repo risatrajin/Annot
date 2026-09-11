@@ -6,7 +6,7 @@ import { test, expect } from "../fixtures.mjs";
 const host = (p) => p.locator("#bmq-host");
 
 async function writeAt(page, target, position, title) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click({ position });
   await host(page).locator(".card #t").fill(title);
@@ -54,7 +54,7 @@ test("the markers can be put away without leaving Feedback", async ({ demo, seed
   await expect(host(page).locator(".marker:not(.active)")).toHaveCount(0);
   await expect(host(page).locator(".toast").last()).toContainText("Markers hidden. The notes are still here.");
   // The list is untouched, and review is still on: the page is still hovered.
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   await page.locator("#pricing-copy").hover();
   await expect(host(page).locator(".hover")).toBeVisible();
 

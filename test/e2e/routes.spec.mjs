@@ -6,7 +6,7 @@ import { test, expect } from "../fixtures.mjs";
 const host = (p) => p.locator("#bmq-host");
 
 async function write(page, target, title) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click();
   await host(page).locator(".card #t").fill(title);
@@ -23,13 +23,13 @@ test("a pushState route change takes the old screen's markers away", async ({ de
   await page.evaluate(() => history.pushState({}, "", "/demo/index.html#/pricing"));
   await expect(host(page).locator(".marker")).toHaveCount(0);
   // The note is still in the list, and says which screen it belongs to.
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
-  await expect(host(page).locator(".panel .item .pill.where")).toHaveText("/demo/index.html");
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row .pill.where")).toHaveText("/demo/index.html");
 
   // Back again, and it is where it was.
   await page.evaluate(() => history.back());
   await expect(host(page).locator(".marker")).toHaveCount(1);
-  await expect(host(page).locator(".panel .item .pill.where")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row .pill.where")).toHaveCount(0);
 });
 
 test("a hash route is a screen of its own", async ({ demo, seed }) => {
@@ -42,11 +42,11 @@ test("a hash route is a screen of its own", async ({ demo, seed }) => {
 
   await write(page, "#pricing-copy", "On the pricing screen");
   await expect(host(page).locator(".marker")).toHaveCount(1);
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 
   // Each note carries the screen it was written on.
-  await expect(host(page).locator(".panel .item").first().locator(".pill.where")).toHaveText("/demo/index.html");
-  await expect(host(page).locator(".panel .item").nth(1).locator(".pill.where")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row").first().locator(".pill.where")).toHaveText("/demo/index.html");
+  await expect(host(page).locator(".panel .note-row").nth(1).locator(".pill.where")).toHaveCount(0);
 });
 
 test("a query route is a screen of its own too", async ({ demo, seed }) => {
@@ -73,7 +73,7 @@ test("a note keeps the screen it was written on, even if the app routes away", a
   // The prototype routes away mid-sentence, as they do.
   await page.evaluate(() => history.pushState({}, "", "/demo/index.html#/somewhere-else"));
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].page_url).toContain("/demo/index.html");
@@ -113,8 +113,8 @@ test("an embedded prototype says what can and cannot be done with it", async ({ 
   // A note about the frame itself is a perfectly good note.
   await card.locator("#t").fill("This embed is too short");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item .t")).toHaveText("This embed is too short");
-  await host(page).locator(".panel .item .open").click();
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText("This embed is too short");
+  await host(page).locator(".panel .note-row .open").click();
   await expect(host(page).locator(".card")).toContainText("Embedded page");
   await host(page).locator('.card [data-act="close"]').click();
 

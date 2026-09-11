@@ -38,7 +38,7 @@ test("a 429 with a Retry-After is waited out, and nothing lands twice", async ({
 
   await breaks(fake, { method: "POST", path: "/subtasks", status: 429, times: 2, retryAfter: 1 });
   await send(page);
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(3, { timeout: 40_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(3, { timeout: 40_000 });
 
   expect(landed(fake)).toBe(3);
   const saved = await stored(worker);
@@ -53,7 +53,7 @@ test("three 500s then a 200 is one subtask, not four", async ({ open, worker, fa
 
   await breaks(fake, { method: "POST", path: "/subtasks", status: 500, times: 3 });
   await send(page);
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 40_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 40_000 });
   expect(landed(fake)).toBe(1);
 });
 
@@ -106,7 +106,7 @@ test("a connection dropped after the subtask exists does not make a second one",
   // then, so a retry that starts again from the top would duplicate it.
   await breaks(fake, { method: "POST", path: "/attachments", status: 500, times: 1, drop: true });
   await send(page);
-  await expect(host(page).locator(".panel .item.sent, .panel .item .pill.failed")).toHaveCount(1, { timeout: 40_000 });
+  await expect(host(page).locator(".panel .note-row.sent, .panel .note-row .pill.failed")).toHaveCount(1, { timeout: 40_000 });
 
   const after = landed(fake);
   expect(after).toBe(1);
@@ -114,7 +114,7 @@ test("a connection dropped after the subtask exists does not make a second one",
   // Pressing Send again finishes the job without making a second subtask.
   if (await host(page).locator('.panel [data-act="send"]').isEnabled()) {
     await send(page);
-    await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 40_000 });
+    await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 40_000 });
   }
   expect(landed(fake)).toBe(1);
   expect((await stored(worker)).filter((n) => n.sent?.gid).length).toBe(1);
@@ -172,7 +172,7 @@ test("a project deleted between choosing it and sending says so", async ({ open,
   await breaks(fake, { method: "POST", path: "/tasks", status: 404, times: 8 });
   await send(page);
 
-  await expect(host(page).locator(".panel #hint.err, .panel .item .pill.failed").first())
+  await expect(host(page).locator(".panel #hint.err, .panel .note-row .pill.failed").first())
     .toBeVisible({ timeout: 40_000 });
   // Nothing is marked as having landed somewhere it did not.
   expect((await stored(worker)).filter((n) => n.sent?.gid).length).toBe(0);

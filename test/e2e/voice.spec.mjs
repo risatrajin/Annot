@@ -336,7 +336,7 @@ test("dictated text reaches the draft inside the shadow root", async ({ demo, se
 
   // And it saves as the note, first line and all.
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].title).toBe("The header is too big. And the button is hidden.");
 });
@@ -350,8 +350,8 @@ test("Cmd/Ctrl+Enter still submits what was dictated", async ({ demo, seed }) =>
   await card.locator("#t").press("ControlOrMeta+Enter");
 
   await expect(host(page).locator(".card")).toHaveCount(0);
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
-  await expect(host(page).locator(".panel .item")).toContainText("Dictated, then sent with the keyboard.");
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toContainText("Dictated, then sent with the keyboard.");
 });
 
 test("the mic is a tool in the composer's toolbar, and never a recorder", async ({ demo, seed }) => {
@@ -387,7 +387,7 @@ test("the editor has the same mic, and no first-time line of its own", async ({ 
   await card.locator('[data-act="add"]').click();
 
   // The list opens the note; the note opens the editor.
-  await host(page).locator(".panel .item .open").first().click();
+  await host(page).locator(".panel .note-row .open").first().click();
   await host(page).locator('.card [data-act="edit"]').click();
   // The editor is the composer again, so it is the same one field.
   const editor = host(page).locator(".card.compose").first();
@@ -618,7 +618,7 @@ test("Add to list while still speaking writes down what was said first", async (
   // Pressing Add mid-sentence means "this is the note", not "throw it away".
   await card.locator('[data-act="add"]').click();
 
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].title).toBe("The header is too big.");
 });

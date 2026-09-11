@@ -113,7 +113,7 @@ test("writing help is one switch, and it is off", async ({ demo, seed, worker })
   await expect(page.locator('#bmq-host .card [data-act="tidy"]')).toHaveCount(0);
   await page.locator("#bmq-host .card #t").fill("One");
   await page.locator('#bmq-host .card [data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator("#bmq-host .panel .note-row")).toHaveCount(1);
   await expect(page.locator('#bmq-host .panel [data-act="summary"]')).toHaveCount(0);
 
   await openSettings(page);
@@ -149,7 +149,7 @@ test("Tidy offers a rewrite rather than applying one", async ({ demo, seed, fake
   await expect(card.locator('[data-act="tidy"]')).toHaveCount(0);
   await card.locator("#t").fill("the button is to small");
   await card.locator('[data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator("#bmq-host .panel .note-row")).toHaveCount(1);
 
   await page.locator("#bmq-host .marker").first().click();
   await page.locator('#bmq-host .card [data-act="edit"]').click();
@@ -183,7 +183,7 @@ test("with writing help off there is no Tidy and no summarize", async ({ demo, s
   await expect(page.locator('#bmq-host .card [data-act="tidy"]')).toHaveCount(0);
   await page.locator("#bmq-host .card #t").fill("A note");
   await page.locator('#bmq-host .card [data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator("#bmq-host .panel .note-row")).toHaveCount(1);
   await expect(page.locator('#bmq-host .panel [data-act="summary"]')).toHaveCount(0);
 });
 
@@ -194,7 +194,7 @@ test("auto-send makes Report send the pending notes too", async ({ demo, seed, f
   await page.locator('[data-testid="hero-heading"]').click();
   await page.locator("#bmq-host .card #t").fill("Send me with the report");
   await page.locator('#bmq-host .card [data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator("#bmq-host .panel .note-row")).toHaveCount(1);
 
   const [report] = await Promise.all([
     page.context().waitForEvent("page"),
@@ -203,7 +203,7 @@ test("auto-send makes Report send the pending notes too", async ({ demo, seed, f
   await report.waitForLoadState();
 
   // The report opened and the note went, on one press.
-  await expect(page.locator("#bmq-host .panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.locator("#bmq-host .panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator("#bmq-host .panel #hint")).toContainText("1 note sent to Asana");
   expect([...fake.state.tasks.values()].filter((t) => t.parent)).toHaveLength(1);
 });
@@ -215,7 +215,7 @@ test("without auto-send, Report sends nothing", async ({ demo, seed, fake }) => 
   await page.locator('[data-testid="hero-heading"]').click();
   await page.locator("#bmq-host .card #t").fill("Report only");
   await page.locator('#bmq-host .card [data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator("#bmq-host .panel .note-row")).toHaveCount(1);
 
   const [report] = await Promise.all([
     page.context().waitForEvent("page"),
@@ -225,7 +225,7 @@ test("without auto-send, Report sends nothing", async ({ demo, seed, fake }) => 
   await page.waitForTimeout(500);
 
   expect([...fake.state.tasks.values()]).toHaveLength(0);
-  await expect(page.locator("#bmq-host .panel .item.sent")).toHaveCount(0);
+  await expect(page.locator("#bmq-host .panel .note-row.sent")).toHaveCount(0);
 });
 
 test("report preferences change the report", async ({ demo, seed }) => {
@@ -249,7 +249,7 @@ test("report preferences change the report", async ({ demo, seed }) => {
   await page.locator('#bmq-host .card [data-act="labels"]').click();
   await page.locator("#bmq-host .card #t").fill("A note");
   await page.locator('#bmq-host .card [data-act="add"]').click();
-  await expect(page.locator("#bmq-host .panel .item")).toHaveCount(1);
+  await expect(page.locator("#bmq-host .panel .note-row")).toHaveCount(1);
 
   const [report] = await Promise.all([
     page.context().waitForEvent("page"),

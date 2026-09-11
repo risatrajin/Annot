@@ -23,7 +23,7 @@ test("an SPA that rewrites its body every two seconds keeps its notes", async ({
   await page.evaluate(() => window.__spaGo(1));
   await expect.poll(() => page.evaluate(() => location.hash), { timeout: 3000 }).toBe("#/pricing");
   await host(page).locator('.bar [data-act="feedback"]').click();
-  const row = host(page).locator(".panel .item");
+  const row = host(page).locator(".panel .note-row");
   await expect(row).toHaveCount(1);
   // Its note is from another screen now, and the row says so.
   await expect(row.locator(".st")).toContainText("/brutal/spa.html");
@@ -104,7 +104,7 @@ test("an element that leaves 500 ms after the click keeps the note being written
 
   await card.locator("#t").fill("This toast is on screen too briefly to read");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const notes = await settled(worker, 1);
   expect(notes[0].title).toBe("This toast is on screen too briefly to read");
@@ -155,7 +155,7 @@ test("three thousand nodes and a twenty-thousand-pixel body", async ({ open, wor
 
   // The panel opens and is usable on a page this size.
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 });
 
 test("a strict CSP does not reach the overlay", async ({ open }) => {
@@ -170,7 +170,7 @@ test("a strict CSP does not reach the overlay", async ({ open }) => {
   await write(page, '[data-testid="c-box"]', "Written on a page with a strict CSP");
   await expect(host(page).locator(".marker")).toHaveCount(1);
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await expect(host(page).locator(".panel .item .t")).toHaveText("Written on a page with a strict CSP");
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText("Written on a page with a strict CSP");
 });
 
 test("a body with zoom and overflow: hidden", async ({ open, worker }) => {
@@ -256,7 +256,7 @@ test("two tabs on one origin, notes in both, and a reload of each", async ({ ope
 
   for (const page of [a, b]) {
     await host(page).locator('.bar [data-act="feedback"]').click();
-    await expect(host(page).locator(".panel .item")).toHaveCount(2);
+    await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
   }
   // And still two, not four.
   await settled(worker, 2);

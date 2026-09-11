@@ -43,7 +43,7 @@ async function write(page, target, title) {
   await page.locator(target).click();
   await host(page).locator(".card #t").fill(title);
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 }
 
 test("the element is lit and the rest of the page is dimmed around it", async ({ demo, seed, worker }) => {
@@ -100,7 +100,7 @@ test("the element sits on white, so it is found at a glance", async ({ demo, see
   await page.locator('[data-testid="hero-cta"]').click();
   await host(page).locator(".card #t").fill("The button is too quiet");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
 
@@ -144,7 +144,7 @@ test("how much page a picture holds is a setting, and every picture answers it",
     await page.locator('[data-testid="hero-cta"]').click();
     await host(page).locator(".card #t").fill(`Note ${n}`);
     await host(page).locator('.card [data-act="add"]').click();
-    await expect(host(page).locator(".panel .item")).toHaveCount(n);
+    await expect(host(page).locator(".panel .note-row")).toHaveCount(n);
     const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
     return page.evaluate((url) => new Promise((r) => {
       const i = new Image();
@@ -160,7 +160,7 @@ test("how much page a picture holds is a setting, and every picture answers it",
   };
 
   // The default is what every note has always been taken with.
-  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
   const context = await shoot(1);
   // Its marker is sitting on the button now, so the rest are written with the
   // markers out of the way. The capture hides the overlay either way.

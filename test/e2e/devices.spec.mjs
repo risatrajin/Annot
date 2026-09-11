@@ -136,14 +136,14 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
   await expect(card.locator(".note-grip")).toHaveAttribute("title", /Heading/);
   await card.locator("#t").fill("Cramped on the fold");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // The note remembers the screen it was written on.
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].device).toBe("Galaxy S24 360×780");
   expect(saved[0].meta.viewport).toBe("360x780 Galaxy S24 (device frame)");
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
-  await expect(host(page).locator(".panel .item .m")).toContainText("Galaxy S24 360×780");
+  await expect(host(page).locator(".panel .note-row .m")).toContainText("Galaxy S24 360×780");
 });
 
 test("the devices are chosen from the wall's own dropdown", async ({ demo, seed, worker }) => {
@@ -270,7 +270,7 @@ test("a note's marker stays on the device it was written on", async ({ demo, see
   });
   await host(page).locator(".card #t").fill("Cramped here");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // On its own device, and on no other — it used to be drawn on the page
   // behind the wall, which put it over whichever frame was at those pixels.
@@ -302,8 +302,8 @@ test("a note's marker stays on the device it was written on", async ({ demo, see
   await expect(host(page).locator(".layer .marker")).toHaveCount(0);
 
   // It is still in the list, and opening it from there says where it lives.
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
-  await host(page).locator(".panel .item .open").first().click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await host(page).locator(".panel .note-row .open").first().click();
   await expect(host(page).locator(".card")).toContainText("Written on Galaxy S24 360×780");
 });
 
@@ -321,7 +321,7 @@ test("the marks scroll with the frame they are in", async ({ demo, seed }) => {
   });
   await host(page).locator(".card #t").fill("Scrolls with it");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const top = await wall.locator('.dev[data-id="s24"] .marks .marker').evaluate((m) => parseFloat(m.style.top));
   await frame.evaluate(() => scrollTo(0, 200));
@@ -344,7 +344,7 @@ test("a note on a device opens beside its marker, not across the wall", async ({
   });
   await host(page).locator(".card #t").fill("Cramped");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const mark = wall.locator(".marks .marker").first();
   const at = await mark.boundingBox();
@@ -394,7 +394,7 @@ test("a note written in the fourth frame is marked in the fourth frame", async (
   });
   await host(page).locator(".card #t").fill("Cramped on the iPhone 15");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const marks = await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
     .map((f) => ({ id: f.dataset.id, n: f.querySelectorAll(".marks .marker").length }))
@@ -455,7 +455,7 @@ test("a note written on the fourth copy inside a frame stays there, and survives
   await target.click();
   await host(page).locator(".card #t").fill("Fourth copy, in the iPhone 15 frame");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   expect(await frameMarks(page)).toEqual([{ dev: "ip15", copy: 4, approx: false }]);
   const [it] = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []));
@@ -507,7 +507,7 @@ test("a note in a frame whose element has gone says it is a guess", async ({ dem
   await target.click();
   await host(page).locator(".card #t").fill("Gone by the next build");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // The next build of the prototype does not have that phone any more. The
   // element itself goes, so the note has only its selector to go on.
@@ -559,7 +559,7 @@ test("the page's own markers are not left over the wall", async ({ demo, seed })
   await inner.locator("#pricing-copy").click();
   await host(page).locator(".card #t").fill("Cramped on the iPhone 15");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(3);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
   await expect(host(page).locator(".layer .marker")).toHaveCount(0);
   expect(await host(page).locator(".wall").evaluate((w) => [...w.querySelectorAll(".dev")]
     .map((d) => ({ id: d.dataset.id, n: d.querySelectorAll(".marks .marker").length })).filter((x) => x.n)))
@@ -599,7 +599,7 @@ test("the composer's own marker is not drawn over the wall", async ({ demo, seed
   // And once it is written it is on its own phone, numbered 3, and nowhere else.
   await host(page).locator(".card #t").fill("Three, on the iPhone 16 Pro");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(3);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
   expect(await wall.evaluate((w) => [...w.querySelectorAll(".dev")]
     .map((d) => ({ id: d.dataset.id, marks: [...d.querySelectorAll(".marks .marker")].map((m) => m.textContent) }))
     .filter((x) => x.marks.length))).toEqual([{ id: "ip16p", marks: ["3"] }]);

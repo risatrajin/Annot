@@ -6,7 +6,7 @@ import { test, expect, sendNow, openSettings } from "../fixtures.mjs";
 const host = (p) => p.locator("#bmq-host");
 
 async function addNote(page, target, title) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click();
   await host(page).locator(".card #t").fill(title);
@@ -90,7 +90,7 @@ test("Add to list with no title says what is missing", async ({ demo, seed }) =>
 
   await card.locator("#t").fill("Now it has one");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 });
 
 test("Remove offers an undo, and the undo puts the note back", async ({ demo, seed, worker }) => {
@@ -101,12 +101,12 @@ test("Remove offers an undo, and the undo puts the note back", async ({ demo, se
 
   await host(page).locator(".marker").first().click();
   await host(page).locator('.card [data-act="del"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   await expect(host(page).locator(".panel #hint")).toContainText("Note removed.");
 
   await host(page).locator('.panel #hint [data-act="undo"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
-  await expect(host(page).locator(".panel .item .t").first()).toHaveText("Headline is too long");
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row .t").first()).toHaveText("Headline is too long");
 
   // And the storage agrees, so a reload does not bring the deletion back.
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
@@ -122,11 +122,11 @@ test("Clear list is undoable, and asks nothing", async ({ demo, seed }) => {
   // No native confirm to accept: if one appeared, this click would hang.
   page.on("dialog", (d) => d.dismiss());
   await host(page).locator('.panel [data-act="clear"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
   await expect(host(page).locator(".panel #hint")).toContainText("2 notes removed.");
 
   await host(page).locator('.panel #hint [data-act="undo"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 });
 
 test("a note can be edited after it is written", async ({ demo, seed, worker }) => {
@@ -155,7 +155,7 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   await expect(card.locator(".d-desc")).toHaveText("Cut it to six.");
   await expect(card.locator(".d-meta .tag.must")).toHaveText("# Must");
   await expect(card.locator(".d-who")).toContainText("edited");
-  await expect(host(page).locator(".panel .item .t")).toHaveText("Headline is three words too long");
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText("Headline is three words too long");
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].title).toBe("Headline is three words too long");
@@ -210,16 +210,16 @@ test("Clear sent takes only the sent ones, and is undoable too", async ({ demo, 
   await addNote(page, '[data-testid="hero-heading"]', "Goes to Asana");
 
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
   await addNote(page, "#pricing-copy", "Written after the send");
 
   await host(page).locator('.panel [data-act="clear-sent"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
-  await expect(host(page).locator(".panel .item .t")).toHaveText("Written after the send");
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText("Written after the send");
   await expect(host(page).locator(".panel #hint")).toContainText("1 sent note removed.");
 
   await host(page).locator('.panel #hint [data-act="undo"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 
   // With nothing sent, there is nothing to offer.
   await host(page).locator('.panel [data-act="clear"]').click();
@@ -238,7 +238,7 @@ test("Browse hands the page back without taking the list away", async ({ demo, s
   // put both out of reach of anyone browsing.
   await host(page).locator('.bar [data-act="mode"]').click();
   await expect(host(page).locator('.bar [data-act="mode"]')).toHaveAttribute("aria-checked", "false");
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   await expect(host(page).locator('.panel [data-act="settings"]')).toBeVisible();
   await expect(host(page).locator('.panel [data-act="history"]')).toBeVisible();
 
@@ -246,7 +246,7 @@ test("Browse hands the page back without taking the list away", async ({ demo, s
   await host(page).locator('.panel [data-act="close"]').click();
   await expect(host(page).locator(".panel")).toHaveCount(0);
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 });
 
 test("everything BMQ stored can be removed from this browser", async ({ demo, seed, worker }) => {
@@ -302,7 +302,7 @@ test("the grip moves the card, and what is written comes with it", async ({ demo
   // A card that moved is still the card that was being written in.
   await expect(card.locator("#t")).toHaveValue("Written before it was moved");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item .t")).toHaveText("Written before it was moved");
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText("Written before it was moved");
 });
 
 test("the card cannot be dragged off the screen", async ({ demo, seed }) => {

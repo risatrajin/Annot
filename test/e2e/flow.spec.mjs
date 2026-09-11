@@ -30,11 +30,11 @@ test("add two notes, send them to Asana, then export the report", async ({ demo,
 
   // Both notes show as markers on the page and rows in the panel.
   await expect(host.locator(".marker")).toHaveCount(2);
-  await expect(host.locator(".panel .item")).toHaveCount(2);
+  await expect(host.locator(".panel .note-row")).toHaveCount(2);
   await expect(host.locator('.panel [data-act="send"]')).toHaveText("Send 2 to Asana");
 
   await sendNow(host.locator(".panel"));
-  await expect(host.locator(".panel .item.sent")).toHaveCount(2, { timeout: 20_000 });
+  await expect(host.locator(".panel .note-row.sent")).toHaveCount(2, { timeout: 20_000 });
 
   // Asana saw a parent task, then a subtask + tag + attachment per note.
   const paths = callPaths(fake);
@@ -101,13 +101,13 @@ test("the composer and the detail card both close from their ✕", async ({ demo
   await page.locator("#pricing-copy").click();
   await host.locator(".card #t").fill("A note to reopen");
   await host.locator('.card [data-act="add"]').click();
-  await expect(host.locator(".panel .item")).toHaveCount(1);
+  await expect(host.locator(".panel .note-row")).toHaveCount(1);
 
   await host.locator(".marker").first().click();
   await expect(host.locator(".card")).toBeVisible();
   await host.locator('.card [data-act="close"]').click();
   await expect(host.locator(".card")).toHaveCount(0);
   // Closing a detail card must not delete the note it was showing.
-  await expect(host.locator(".panel .item")).toHaveCount(1);
+  await expect(host.locator(".panel .note-row")).toHaveCount(1);
   await expect(host.locator(".marker")).toHaveCount(1);
 });

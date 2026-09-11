@@ -55,9 +55,9 @@ test("a note from every shape this project has written still loads", async ({ de
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
   await host(page).locator('.bar [data-act="feedback"]').click();
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   await expect(rows).toHaveCount(shapes.length);
-  await expect(host(page).locator(".panel .item .t")).toHaveText(shapes.map((n) => n.title));
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText(shapes.map((n) => n.title));
 
   // They were all written on the same heading, so they are drawn as the one
   // marker that says how many — which is itself the proof that every shape
@@ -90,8 +90,8 @@ test("a note an older build labelled is still labelled, and can be relabelled", 
   await host(page).locator('.bar [data-act="feedback"]').click();
 
   // The first shape has labels[], so its tile is the one Bug gave it.
-  await expect(host(page).locator(".panel .item .tile img")).toHaveCount(1);
-  await host(page).locator(".panel .item .tile").click();
+  await expect(host(page).locator(".panel .note-row .tile img")).toHaveCount(1);
+  await host(page).locator(".panel .note-row .tile").click();
   await expect(host(page).locator('.pmenu [data-l="Bug"]')).toHaveAttribute("aria-checked", "true");
   await host(page).locator('.pmenu [data-l="Idea"]').click();
 

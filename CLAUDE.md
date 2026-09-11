@@ -123,6 +123,7 @@ protocol that looks nothing like Asana's.
 
 ## Conventions
 
+- One vocabulary, everywhere. A thing a reviewer writes is a **note** — never an item, a mark, a pin or an annotation. Where notes go is a **destination** — never a tool, a PM or a target. Who writes them is the **reviewer** — never a user or an author. The one exception is `words: { container, parent, item }` on a destination adapter: that is the destination's own noun for its unit — Asana's "subtask", a board's "card" — and borrowing BMQ's word there would make the copy read wrong in the tool it names.
 - Plain JS, no bundler, no frameworks. Files stay readable in the store review.
 - Every user-visible string is a message in `_locales`.
 - Never `innerHTML` with unescaped user text; use the `esc()` helper. A label is text, and its pill's class comes from a fixed list, never from the label. A URL BMQ offers as a link goes through `safeUrl()` (http/https only — an iframe's `src` is written by the page under review); a picture goes through `safeShot()` (an image data URL and nothing else), because the report is an extension page and an `<img onerror>` there would run with the extension's privileges.

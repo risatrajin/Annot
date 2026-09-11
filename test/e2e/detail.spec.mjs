@@ -17,7 +17,7 @@ async function write(page, target, title, { desc = "", label = "Bug", priority =
   await card.locator('[data-act="priority"]').click();
   await card.locator(`.note-menu [data-p="${priority}"]`).click();
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 }
 
 /** The card a second press on the marker opens. */
@@ -98,15 +98,15 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   // ✕ closes it and keeps the note.
   await card.locator('[data-act="close"]').click();
   await expect(host(page).locator(".card")).toHaveCount(0);
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // Remove takes the note away, with the undo the panel has always offered.
   card = await open(page);
   await card.locator('[data-act="del"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
   await expect(host(page).locator(".panel #hint")).toContainText("Note removed.");
   await host(page).locator('.panel #hint [data-act="undo"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].title).toBe("Headline is too long");
 });

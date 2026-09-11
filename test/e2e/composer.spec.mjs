@@ -12,7 +12,7 @@ async function compose(page, target) {
 }
 
 async function write(page, target, title, { priority, label } = {}) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   const card = await compose(page, target);
   await card.locator("#t").fill(title);
@@ -68,7 +68,7 @@ test("a new note starts where the last one was filed", async ({ demo, seed, work
 
   await card.locator("#t").fill("The second one");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[1].labels).toEqual(["Design"]);
@@ -107,7 +107,7 @@ test("the first note of a cleared list starts on nothing", async ({ demo, seed }
 
   page.on("dialog", (d) => d.dismiss());
   await host(page).locator('.panel [data-act="clear"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
 
   const card = await compose(page, "#pricing-copy");
   await expect(card.locator("#noteTags")).toBeHidden();
@@ -126,7 +126,7 @@ test("a picture on the clipboard can be pasted into the note it is about", async
 
   await card.locator("#t").fill("Should look like this");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[0].ref.startsWith("data:image/jpeg")).toBe(true);
@@ -185,7 +185,7 @@ test("a line written before can be put in again", async ({ demo, seed, worker })
   await expect(card.locator('[data-act="again"]')).toHaveCount(0);
   await card.locator("#t").fill("Spacing is off");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   card = await compose(page, "#pricing-copy");
   const again = card.locator('[data-act="again"]');
@@ -206,7 +206,7 @@ test("a line written before can be put in again", async ({ demo, seed, worker })
   await expect(card.locator("#t")).toHaveValue("Spacing is off here too");
 
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
   const saved = await worker.evaluate(() => chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]));
   expect(saved[1].title).toBe("Spacing is off here too");
 });

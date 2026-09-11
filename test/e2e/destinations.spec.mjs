@@ -26,7 +26,7 @@ async function addNote(page, target, title, count, label) {
     if ((await row.getAttribute("aria-checked")) !== "true") await row.click();
   }
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(count);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(count);
 }
 
 /**
@@ -143,7 +143,7 @@ test("the core sends a whole batch through a destination it has never heard of",
   await expect(panel.locator('[data-act="send"]')).toHaveText("Send 2 to Shim");
 
   await sendNow(panel);
-  await expect(panel.locator(".item.sent")).toHaveCount(2, { timeout: 20_000 });
+  await expect(panel.locator(".note-row.sent")).toHaveCount(2, { timeout: 20_000 });
   await expect(panel.locator(".pill.sent").first()).toHaveText("In Shim");
 
   // Only the shim's own protocol was spoken.
@@ -169,14 +169,14 @@ test("retry and resume work the same on a destination that is not Asana", async 
   const panel = host(page).locator(".panel");
   await sendNow(panel);
   // Wait for the batch to finish, not just for the first failure to show.
-  await expect(panel.locator(".item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(panel.locator(".note-row.sent")).toHaveCount(1, { timeout: 20_000 });
   await expect(panel.locator(".pill.failed")).toHaveCount(1);
   await expect(panel.locator(".why")).toContainText("server error");
   expect([...fake.state.tasks.values()].filter((t) => t.parent)).toHaveLength(1);
 
   // Press again: the pending one goes, the sent one is not recreated.
   await sendNow(panel);
-  await expect(panel.locator(".item.sent")).toHaveCount(2, { timeout: 20_000 });
+  await expect(panel.locator(".note-row.sent")).toHaveCount(2, { timeout: 20_000 });
   expect([...fake.state.tasks.values()].filter((t) => t.parent)).toHaveLength(2);
   expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);
 });

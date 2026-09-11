@@ -6,7 +6,7 @@ import { test, expect, openSettings } from "../fixtures.mjs";
 const host = (p) => p.locator("#bmq-host");
 
 async function addNote(page, target, title) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click();
   await host(page).locator(".card #t").fill(title);
@@ -46,7 +46,7 @@ test("a note can be opened from the list with a keyboard", async ({ demo, seed }
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
 
-  const open = host(page).locator(".panel .item .open");
+  const open = host(page).locator(".panel .note-row .open");
   await expect(open).toHaveJSProperty("tagName", "BUTTON");
   await open.focus();
   await page.keyboard.press("Enter");
@@ -98,7 +98,7 @@ test("things arrive rather than appearing", async ({ demo, seed }) => {
   expect(await animation(".card")).toBe("bmq-pop");
   await host(page).locator(".card #t").fill("One");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // The panel slides in when it opens, and the marker that has just been
   // added is the only one that lands.
@@ -109,7 +109,7 @@ test("things arrive rather than appearing", async ({ demo, seed }) => {
   await page.locator("#pricing-copy").click();
   await host(page).locator(".card #t").fill("Two");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(2);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
   expect(await animation(".toast")).toBe("bmq-toast-in");
 
   await openSettings(page);
@@ -118,8 +118,8 @@ test("things arrive rather than appearing", async ({ demo, seed }) => {
   await page.keyboard.press("Escape");
 
   // A repaint is not an opening: the panel does not slide in again.
-  await host(page).locator(".panel .item").first().locator(".pick").click();
-  await expect(host(page).locator(".panel .item").first()).toHaveClass(/picked/);
+  await host(page).locator(".panel .note-row").first().locator(".pick").click();
+  await expect(host(page).locator(".panel .note-row").first()).toHaveClass(/picked/);
   await page.waitForTimeout(320); // the opening is allowed to finish first
   expect(await animation(".panel")).toBe("none");
 

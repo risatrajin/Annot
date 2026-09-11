@@ -72,7 +72,7 @@ test("notes carry the name that was typed", async ({ context, fake, seed }) => {
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator(".card #t").fill("Headline is too long");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   // The row carries the note's number, its device and its day; who wrote it
   // is on the note itself.
   await host(page).locator(".marker").first().click();

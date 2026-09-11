@@ -52,7 +52,7 @@ test("a note written on a side-on device says which way round it was", async ({ 
   });
   await host(page).locator(".card #t").fill("Wrong at this width");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const saved = await stored(worker);
   expect(saved[0].device).toBe("iPhone 15 852×393");

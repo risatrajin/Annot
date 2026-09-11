@@ -23,8 +23,8 @@ test("a label is text, never markup", async ({ demo, seed }) => {
   await card.locator(".note-menu [data-l]").nth(1).click();
   await card.locator("#t").fill("A note with an awkward label");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
-  await expect(host(page).locator(".panel .item img")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row img")).toHaveCount(0);
 
   await host(page).locator(".marker").first().click();
   await expect(host(page).locator(".card .d-meta .tag").last()).toHaveText(`# ${NASTY}`);
@@ -41,13 +41,13 @@ test("a label does not borrow another label's picture, or any class", async ({ d
   await card.locator('[data-act="labels"]').click();
   await card.locator('.note-menu [data-l="sent"]').click();
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // A label is text. "sent" is also a state and "../bug-01" is also a path,
   // and neither buys the label anything: the picture on a tile comes from a
   // fixed list of five, and a label that is not one of them gets its own
   // first letter rather than a file named after it.
-  const tile = host(page).locator(".panel .item .tile");
+  const tile = host(page).locator(".panel .note-row .tile");
   expect(await tile.evaluate((n) => n.className)).toBe("tile");
   await expect(tile.locator("img")).toHaveCount(0);
   await expect(tile.locator(".ltr")).toHaveText("S");
@@ -94,9 +94,9 @@ test("links out of BMQ do not hand over the tab", async ({ demo, seed, fake }) =
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator(".card #t").fill("One");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   await sendNow(host(page).locator(".panel"));
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
 
   await host(page).locator(".marker").first().click();
   const link = host(page).locator('.card a[target="_blank"]');
@@ -146,7 +146,7 @@ test("an element outside the body can still be noted", async ({ demo, seed, work
 
   await card.locator("#t").fill("Noted on a stray element");
   await card.locator('[data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // It is written down with what could be worked out about it, and nothing
   // pretends to a selector that would find the wrong thing later.

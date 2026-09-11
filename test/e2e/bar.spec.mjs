@@ -7,7 +7,7 @@ const host = (p) => p.locator("#bmq-host");
 const claimToken = (worker) => worker.evaluate(() => chrome.storage.local.get("bmqClaim").then((r) => r.bmqClaim));
 
 async function addNote(page, target, title) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click();
   await host(page).locator(".card #t").fill(title);

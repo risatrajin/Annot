@@ -6,7 +6,7 @@ import { test, expect, sendNow, openSettings, sift, siftMenu } from "../fixtures
 const host = (p) => p.locator("#bmq-host");
 
 async function write(page, target, title) {
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   const before = await rows.count();
   await page.locator(target).click();
   await host(page).locator(".card #t").fill(title);
@@ -32,10 +32,10 @@ test("Send says what it is about to do, and can be called off", async ({ demo, s
   await expect(ask).toHaveCount(0);
   // Nothing left the browser.
   expect(fake.state.calls.filter((c) => c.method === "POST")).toHaveLength(0);
-  await expect(panel.locator(".item.sent")).toHaveCount(0);
+  await expect(panel.locator(".note-row.sent")).toHaveCount(0);
 
   await sendNow(panel);
-  await expect(panel.locator(".item.sent")).toHaveCount(1, { timeout: 20_000 });
+  await expect(panel.locator(".note-row.sent")).toHaveCount(1, { timeout: 20_000 });
 });
 
 test("a batch that half failed offers to try the rest again", async ({ demo, seed, fake }) => {
@@ -58,7 +58,7 @@ test("a batch that half failed offers to try the rest again", async ({ demo, see
   const ask = host(page).locator(".panel .foot .discard");
   await expect(ask).toContainText("Try 1 again");
   await ask.locator('[data-act="drop"]').click();
-  await expect(host(page).locator(".panel .item.sent")).toHaveCount(2, { timeout: 25_000 });
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(2, { timeout: 25_000 });
 });
 
 test("a note remembers which build it was written against", async ({ demo, seed, worker }) => {
@@ -81,7 +81,7 @@ test("a note remembers which build it was written against", async ({ demo, seed,
   expect(saved.map((n) => n.version)).toEqual(["v1", "v2"]);
 
   // The row says so when a note is not from the build being looked at.
-  const rows = host(page).locator(".panel .item");
+  const rows = host(page).locator(".panel .note-row");
   await expect(rows.nth(0).locator(".pill.where")).toHaveText("v1");
   await expect(rows.nth(1).locator(".pill.where")).toHaveCount(0);
 
@@ -93,5 +93,5 @@ test("a note remembers which build it was written against", async ({ demo, seed,
 
   // A build is searchable like anything else the row shows.
   await host(page).locator(".panel #q").fill("v1");
-  await expect(host(page).locator(".panel .item .t")).toHaveText(["Found in the first build"]);
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText(["Found in the first build"]);
 });

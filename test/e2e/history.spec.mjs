@@ -62,7 +62,7 @@ test("the prototype in front of you is marked, and is not a link to itself", asy
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator(".card #t").fill("Written just now");
   await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .item")).toHaveCount(1);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   const m = await openHistory(page);
   const here = m.locator(".rev.here");
@@ -133,7 +133,7 @@ test("history is a reading of the notes, so another tab's change shows in it", a
   await a.locator('[data-testid="hero-heading"]').click();
   await host(a).locator(".card #t").fill("One");
   await host(a).locator('.card [data-act="add"]').click();
-  await expect(host(a).locator(".panel .item")).toHaveCount(1);
+  await expect(host(a).locator(".panel .note-row")).toHaveCount(1);
 
   const b = await context.newPage();
   await b.goto(fake.demoUrl);
@@ -144,7 +144,7 @@ test("history is a reading of the notes, so another tab's change shows in it", a
   await a.locator("#pricing-copy").click();
   await host(a).locator(".card #t").fill("Two");
   await host(a).locator('.card [data-act="add"]').click();
-  await expect(host(a).locator(".panel .item")).toHaveCount(2);
+  await expect(host(a).locator(".panel .note-row")).toHaveCount(2);
 
   await host(b).locator('.bar [data-act="feedback"]').click();
   const m = await openHistory(b);
