@@ -3904,7 +3904,21 @@
   function openPreview(rows) {
     if (card?.dirty?.()) return nudge(card);
     closeCard();
-    const list = (rows || notes.map((it, i) => ({ it, n: i + 1 })))
+    drawPreview(rows || notes.map((it, i) => ({ it, n: i + 1 })));
+  }
+
+  /**
+   * The preview, drawn on the notes as they are now. Opening it is a press and
+   * closes what is in the way; redrawing it is a repaint and must touch
+   * nothing else — a note changed in another tab used to close the card the
+   * reviewer had open over this one, and nudge a composer holding unsaved work.
+   */
+  function paintPreview() {
+    if (preview) drawPreview(preview.rows);
+  }
+
+  function drawPreview(rows) {
+    const list = rows
       .map(({ it, n }) => ({ it: current(it), n }))
       // A note removed here or in another tab takes its card with it.
       .filter(({ it }) => notes.some((x) => x.id === it.id));
@@ -3942,11 +3956,6 @@
       wireDetail(c, it, n, { leave: closePreview, removed: () => {} });
     }
     if (!held) setTimeout(() => $('[data-act="preview-close"]', preview)?.focus({ preventScroll: true }), 0);
-  }
-
-  /** The preview, redrawn on the notes as they are now. */
-  function paintPreview() {
-    if (preview) openPreview(preview.rows);
   }
 
   function closePreview() {

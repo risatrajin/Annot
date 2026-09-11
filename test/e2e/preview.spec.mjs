@@ -115,3 +115,22 @@ test("editing from the preview opens the composer over the page", async ({ demo,
   await expect(host(page).locator(".preview-all")).toHaveCount(0);
   await expect(host(page).locator(".card.compose #t")).toHaveValue("Headline is too long");
 });
+
+test("a repaint behind the preview leaves what is open over it alone", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "One");
+
+  await host(page).locator('.panel [data-act="preview"]').click();
+  await expect(cards(page)).toHaveCount(1);
+
+  // The panel is in front of the preview, so a note can be opened from it.
+  await host(page).locator(".panel .note-row .open").click();
+  await expect(host(page).locator(".card.detail:not(.preview-all .card.detail)")).toHaveCount(1);
+
+  // Anything that redraws the list redraws the preview with it. That is a
+  // repaint, not an opening: it used to close the card standing over it.
+  await host(page).locator('.panel [data-act="marks"]').click();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(host(page).locator(".card.detail:not(.preview-all .card.detail)")).toHaveCount(1);
+});
