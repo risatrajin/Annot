@@ -41,7 +41,7 @@ test("a note that cannot be saved says so instead of looking saved", async ({ de
   await host(page).locator(".card #t").fill("One that will not stick");
   await host(page).locator('.card [data-act="add"]').click();
 
-  await expect(host(page).locator(".toast, .panel #hint.err").first()).toContainText("would not save the note");
+  await expect(host(page).locator(".toast, .panel #hint.err").first()).toContainText("would not save the annotation");
   await expect(host(page).locator(".toast, .panel #hint.err").first()).toContainText("QUOTA_BYTES");
 });
 
@@ -89,7 +89,7 @@ test("the toolbar icon says when a page cannot be reviewed", async ({ context, w
 
   await worker.evaluate(async (id) => {
     const tab = await chrome.tabs.get(id);
-    await self.BMQ.toggleReview(tab);
+    await self.Annot.toggleReview(tab);
   }, tabId);
 
   const badge = await worker.evaluate((id) => chrome.action.getBadgeText({ tabId: id }), tabId);

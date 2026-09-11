@@ -346,7 +346,7 @@ test("dictated text reaches the draft inside the shadow root", async ({ demo, se
   // "Work worth keeping" is not a flag a test can read from out here; it is
   // the composer refusing to close on it without asking.
   await card.locator('[data-act="cancel"]').first().click();
-  await expect(card).toContainText("Discard this note?");
+  await expect(card).toContainText("Discard this annotation?");
   await card.locator('[data-act="stay"]').click();
 
   // And it saves as the note, first line and all.
@@ -488,7 +488,7 @@ test("what is recorded is added after what was already written", async ({ demo, 
 
   // And it counts as work worth keeping, like anything typed.
   await card.locator('[data-act="cancel"]').first().click();
-  await expect(card).toContainText("Discard this note?");
+  await expect(card).toContainText("Discard this annotation?");
 });
 
 test("a recording nobody spoke into says so, and loses nothing", async ({ demo, seed }) => {
@@ -676,7 +676,7 @@ test("a recording counts as unsaved work, so nothing closes over it", async ({ d
 
   // Nothing is typed, but something is being said: closing has to ask.
   await card.locator('[data-act="cancel"]').first().click();
-  await expect(card).toContainText("Discard this note?");
+  await expect(card).toContainText("Discard this annotation?");
   await card.locator('[data-act="stay"]').click();
 
   // And a route change leaves it standing rather than taking it away.

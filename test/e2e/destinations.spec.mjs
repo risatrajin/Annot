@@ -36,7 +36,7 @@ async function addNote(page, target, title, count, label) {
 async function runContract(worker, kind, token) {
   return worker.evaluate(
     async ({ kind, token }) => {
-      const { ADAPTERS, makeCtx, refOf } = self.BMQ;
+      const { ADAPTERS, makeCtx, refOf } = self.Annot;
       const adapter = ADAPTERS[kind];
       const report = { kind, shape: {}, steps: {} };
 

@@ -431,5 +431,5 @@ test("nothing to search and nothing to narrow without notes", async ({ demo, see
   await host(page).locator('[data-act="feedback"]').click();
   // The search box and the sift button both belong to a list there is none of.
   await expect(host(page).locator(".panel .find")).toHaveCount(0);
-  await expect(host(page).locator(".panel .empty")).toContainText("No notes yet");
+  await expect(host(page).locator(".panel .empty")).toContainText("No annotations yet");
 });

@@ -17,7 +17,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "BMQ — review this page"
+    "default_title": "Annot — annotate this page"
   },
   "content_scripts": [
     {

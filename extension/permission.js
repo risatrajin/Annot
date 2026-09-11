@@ -1,4 +1,4 @@
-// The one time BMQ asks for the microphone.
+// The one time Annot asks for the microphone.
 //
 // Chrome grants the microphone per origin, and dictation now runs at the
 // extension's own origin rather than the prototype's — so this is asked once,
@@ -9,7 +9,7 @@ const ask = document.getElementById("ask");
 const said = document.getElementById("said");
 
 const DENIED =
-  "Chrome refused. Open chrome://extensions → BMQ → Details → Site settings → Microphone and set it to Allow.";
+  "Chrome refused. Open chrome://extensions → Annot → Details → Site settings → Microphone and set it to Allow.";
 const REASONS = {
   NotAllowedError: DENIED,
   SecurityError: DENIED,

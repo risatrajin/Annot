@@ -1,4 +1,4 @@
-// BMQ background: the only file that talks to a destination's API.
+// Annot background: the only file that talks to a destination's API.
 //
 // Everything destination-neutral lives here — pacing, retries, credential
 // storage and renewal, the resumable send loop, screenshots, the report tab.
@@ -74,7 +74,7 @@ const authError = (message) => Object.assign(new Error(message), { code: "auth" 
 const DEST_KEY = "destination";
 const LEGACY_KEYS = ["token", "auth", "project", "projectName", "workspace", "workspaces"];
 
-/** Reads sync.destination, migrating anything an older BMQ left behind. */
+/** Reads sync.destination, migrating anything an older Annot left behind. */
 async function readDestination() {
   const s = await chrome.storage.sync.get([DEST_KEY, ...LEGACY_KEYS, "me"]);
   if (s[DEST_KEY]) return s[DEST_KEY];
@@ -148,7 +148,7 @@ async function cannotReview(tabId, why) {
   try {
     await chrome.action.setBadgeText({ tabId, text: "—" });
     await chrome.action.setBadgeBackgroundColor({ tabId, color: "#a72027" });
-    await chrome.action.setTitle({ tabId, title: `BMQ — ${why}` });
+    await chrome.action.setTitle({ tabId, title: `Annot — ${why}` });
   } catch {
     /* the tab went away; nothing to say it to */
   }
@@ -157,7 +157,7 @@ async function cannotReview(tabId, why) {
 async function clearBadge(tabId) {
   try {
     await chrome.action.setBadgeText({ tabId, text: "" });
-    await chrome.action.setTitle({ tabId, title: "BMQ — review this page" });
+    await chrome.action.setTitle({ tabId, title: "Annot — review this page" });
   } catch {
     /* same */
   }
@@ -184,7 +184,7 @@ async function toggleReview(tab) {
     await chrome.tabs.sendMessage(tab.id, { type: on ? "stop" : "start" });
   } catch {
     // The content script is not in this tab yet — a page that was already open
-    // when BMQ was installed, say.
+    // when Annot was installed, say.
     try {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
@@ -195,7 +195,7 @@ async function toggleReview(tab) {
       // Injection refused: an extension gallery, a file:// page without
       // permission, a tab that is still loading its error page.
       await chrome.storage.local.set({ activeOrigins });
-      return cannotReview(tab.id, `Chrome would not let BMQ open here. ${err.message}`);
+      return cannotReview(tab.id, `Chrome would not let Annot open here. ${err.message}`);
     }
   }
   await clearBadge(tab.id);
@@ -210,7 +210,7 @@ chrome.action.onClicked.addListener(toggleReview);
 const PREFS_KEY = "prefs";
 const DEFAULT_PREFS = {
   writing: { mode: "off" /* or "key" */, provider: "anthropic", key: "" },
-  // How this reviewer starts their own machine's dictation. BMQ cannot read
+  // How this reviewer starts their own machine's dictation. Annot cannot read
   // the setting — no extension can — so it is asked once and remembered.
   // Empty means "whatever this platform's default is". `keys` is what the
   // reviewer typed when none of the presets was theirs.
@@ -270,7 +270,7 @@ async function setAvatar(dataUrl) {
     await chrome.storage.sync.set({ me: rest });
     return rest;
   }
-  if (!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) throw new Error("That is not an image BMQ can store.");
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) throw new Error("That is not an image Annot can store.");
   if (dataUrl.length > AVATAR_LIMIT) throw new Error("That picture is too large to sync. Try a smaller one.");
   const next = { ...(me || {}), avatar: dataUrl };
   await chrome.storage.sync.set({ me: next });
@@ -420,7 +420,7 @@ async function current({ needContainer = false } = {}) {
   const destination = await readDestination();
   if (!destination?.kind) throw new Error(NOT_CONNECTED);
   const adapter = adapterFor(destination.kind);
-  if (!adapter) throw new Error(`BMQ no longer supports ${destination.kind}. Pick another one in ${WHERE}.`);
+  if (!adapter) throw new Error(`Annot no longer supports ${destination.kind}. Pick another one in ${WHERE}.`);
   if (!destination.auth) throw new Error(NOT_CONNECTED);
 
   const { me } = await chrome.storage.sync.get("me");
@@ -528,7 +528,7 @@ async function pickContainer(container) {
 }
 
 // ---- the microphone -------------------------------------------------------
-// BMQ has no recogniser of its own and no server to send audio to. What it has
+// Annot has no recogniser of its own and no server to send audio to. What it has
 // is the reviewer's own API key, already there for Writing help — so the mic
 // records, and the provider they picked turns it into words. That is why it
 // works in browsers where Chrome's own speech API does not: Brave ships that
@@ -642,8 +642,13 @@ const dataUrlToBlob = async (dataUrl) => (await fetch(dataUrl)).blob();
 // Every item carries the note's local id, so a batch that died halfway through
 // can be pressed again without creating the same item twice. The ref lives in
 // the item body because that is the one field every destination has.
-const REF = "BMQ ref:";
-const refOf = (body) => new RegExp(`${REF}\\s*(\\S+)`).exec(body || "")?.[1] || null;
+const REF = "Annot ref:";
+// Items created before the extension was renamed carry "BMQ ref:" instead, and
+// they are still sitting in the destination. Reading only the new one would
+// make a resumed batch fail to recognise what it had already sent and create
+// every one of those a second time.
+const WAS_REF = "BMQ ref:";
+const refOf = (body) => new RegExp(`(?:${REF}|${WAS_REF})\\s*(\\S+)`).exec(body || "")?.[1] || null;
 
 function bodyFor(n) {
   return [
@@ -770,7 +775,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await rewrite(writing, CONFIG.writing, "tidy", "the button is to small");
         return sendResponse({ ok: true });
       }
-      // Everything BMQ has put in this browser, gone. The privacy note
+      // Everything Annot has put in this browser, gone. The privacy note
       // promises the data is the reviewer's to remove; this is that button.
       case "forget-everything": {
         await chrome.storage.local.clear();
@@ -835,7 +840,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       default:
         return sendResponse({
           ok: false,
-          error: `BMQ does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.`,
+          error: `Annot does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.`,
         });
     }
   })().catch((err) => sendResponse({ ok: false, error: err.message, code: err.code || null }));
@@ -844,4 +849,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // The seam the adapter contract tests drive. Inert at runtime: nothing outside
 // the extension's own service worker can reach it.
-self.BMQ = { CONFIG, ADAPTERS, CATALOG, makeCtx, current, refOf, toggleReview };
+self.Annot = { CONFIG, ADAPTERS, CATALOG, makeCtx, current, refOf, toggleReview };

@@ -12,7 +12,7 @@ test("the first review asks who is reviewing, and saves it", async ({ context, f
 
   const modal = host(page).locator(".modal");
   await expect(modal.locator("h2")).toHaveText("Who is reviewing?");
-  await expect(modal.locator(".fine")).toHaveText("Notes stay in this browser until you make a report.");
+  await expect(modal.locator(".fine")).toHaveText("Annotations stay in this browser until you make a report.");
 
   // Nothing to press until there is a name to save.
   const start = modal.locator('[data-act="start"]');

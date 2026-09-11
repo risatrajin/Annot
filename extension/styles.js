@@ -12,13 +12,17 @@
   "use strict";
 
   const css = `
-    :host { all: initial; --bmq-font: "BMQ Plus Jakarta Sans", "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    :host { all: initial; --bmq-font: "BMQ Inter", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     /* Motion: one curve and two durations, everywhere. Fast is a state
        changing under the pointer — a hover, a press, a colour. Normal is
        something arriving or leaving. Anything else was a number somebody
        picked once, and there were twelve of them. */
     :host { --bmq-ease: cubic-bezier(.22,.9,.3,1); --bmq-fast: 120ms; --bmq-slow: 200ms; }
-    * { box-sizing: border-box; font-family: var(--bmq-font); }
+    /* Antialiased rather than the browser default. Subpixel antialiasing is
+       tuned for dark-on-light; the bar, the note card, the device wall and the
+       lightbox are all light-on-dark, where it puts colour fringes on the
+       strokes and reads as a font that has broken. */
+    * { box-sizing: border-box; font-family: var(--bmq-font); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     button { cursor: pointer; }
 
     /* One focus language for the whole overlay. Chrome's own blue ring was
@@ -305,7 +309,7 @@
 
     /* Browse and Feedback are the switch said in words, and each is also the
        way into that mode — Feedback brings the list with it. */
-    .bar .lab { font: 400 14px/1 var(--bmq-font); white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0;
+    .bar .lab { font: 500 14px/1 var(--bmq-font); white-space: nowrap; background: transparent; border: 0; padding: 0; margin: 0;
       transition: color var(--bmq-fast) var(--bmq-ease); }
     .bar .lab.off { color: rgba(255,255,255,.62); }
     .bar .lab.on { color: #fff; }

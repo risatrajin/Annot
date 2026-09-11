@@ -14,7 +14,7 @@ test("the panel: empty, narrowed to nothing, and done", async ({ demo, seed }) =
 
   // Empty says what to do, not that something is missing — a picture, one
   // line, and what to do under it, in the middle of the space it has.
-  await expect(host(page).locator(".panel .empty")).toContainText("No notes yet");
+  await expect(host(page).locator(".panel .empty")).toContainText("No annotations yet");
   await expect(host(page).locator(".panel .empty")).toContainText("Hover the page");
   await expect(host(page).locator(".panel .empty .art")).toBeVisible();
 
@@ -47,7 +47,7 @@ test("the panel: empty, narrowed to nothing, and done", async ({ demo, seed }) =
   // Narrowed to nothing is a different state from empty, and says which of a
   // search or a filter emptied it.
   await host(page).locator(".panel #q").fill("nothing matches this");
-  await expect(host(page).locator(".panel .empty")).toContainText("No note says");
+  await expect(host(page).locator(".panel .empty")).toContainText("No annotation says");
   await expect(host(page).locator(".panel .empty")).toContainText("nothing matches this");
   // No picture for this one: a filter is on, and taking it off is one press
   // away. An illustration here would be making a moment out of a search.

@@ -61,7 +61,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
   // 1. The toolbar button switches review on, and the first run asks who it is.
   await worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    await self.BMQ.toggleReview(tab);
+    await self.Annot.toggleReview(tab);
   });
   await expect(host(page).locator(".modal #who")).toBeVisible();
   await host(page).locator("#who").fill("Ada Lovelace");

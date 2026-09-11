@@ -59,7 +59,7 @@ test("the list can be searched by anything it shows", async ({ demo, seed }) => 
 
   await q.fill("nothing says this");
   await expect(rows(page)).toHaveCount(0);
-  await expect(host(page).locator(".panel .empty")).toContainText("No note says “nothing says this”");
+  await expect(host(page).locator(".panel .empty")).toContainText("No annotation says “nothing says this”");
 });
 
 test("typing keeps the focus, and Escape gives the whole list back", async ({ demo, seed }) => {

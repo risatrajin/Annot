@@ -33,7 +33,7 @@ test("notes on the same thing are gathered into one marker", async ({ demo, seed
   await expect(many).toHaveCount(1);
   // It counts them rather than borrowing one of their numbers.
   await expect(many).toHaveText("2");
-  await expect(many).toHaveAttribute("title", /2 notes here: #1 Too quiet · #2 And the label is wrong/);
+  await expect(many).toHaveAttribute("title", /2 annotations here: #1 Too quiet · #2 And the label is wrong/);
 
   await many.click();
   const pile = host(page).locator(".card.pile");

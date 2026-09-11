@@ -29,7 +29,7 @@ test("the toolbar button opens the bar, and closes it again", async ({ context, 
   const click = () =>
     worker.evaluate(async () => {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      await self.BMQ.toggleReview(tab);
+      await self.Annot.toggleReview(tab);
     });
 
   await click();
@@ -155,13 +155,13 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
 
   const font = await page.evaluate(async () => {
     await document.fonts.ready;
-    const faces = [...document.fonts].filter((f) => f.family.includes("Plus Jakarta"));
+    const faces = [...document.fonts].filter((f) => f.family.includes("BMQ Inter"));
     const name = document.getElementById("bmq-host").shadowRoot.querySelector(".bar #feedbackLabel");
     return {
       subsets: faces.length,
       allLoaded: faces.every((f) => f.status === "loaded"),
       // Every face is served from the extension, never from Google.
-      resolved: document.fonts.check('400 14px "BMQ Plus Jakarta Sans"'),
+      resolved: document.fonts.check('400 14px "BMQ Inter"'),
       used: getComputedStyle(name).fontFamily,
     };
   });
@@ -169,7 +169,7 @@ test("the bar is set in the bundled font, fetched from nobody", async ({ context
   expect(font.subsets).toBe(4);
   expect(font.allLoaded).toBe(true);
   expect(font.resolved).toBe(true);
-  expect(font.used).toContain("BMQ Plus Jakarta Sans");
+  expect(font.used).toContain("BMQ Inter");
   expect(offsite).toEqual([]);
 });
 
@@ -186,7 +186,7 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
     const sw = root.querySelector(".bar .sw").getBoundingClientRect();
     const centre = sw.top + sw.height / 2;
 
-    // Plus Jakarta's ascent and descent are lopsided: centring the line box
+    // A UI face's ascent and descent are lopsided: centring the line box
     // leaves the letters visibly low. These boxes must be the cap box.
     const check = (sel, text) => {
       const el = root.querySelector(sel);
@@ -200,7 +200,7 @@ test("the bar's text is centred on its cap height, not its line box", async ({ d
         offset: Math.abs(r.top + r.height / 2 - centre),
       };
     };
-    return [check(".bar #browseLabel", "Browse"), check(".bar #feedbackLabel", "Feedback")];
+    return [check(".bar #browseLabel", "Browse"), check(".bar #feedbackLabel", "Annotate")];
   });
 
   for (const el of aligned) {
@@ -316,7 +316,7 @@ test("the ✕ keeps a written note rather than taking it down with the bar", asy
 
   await page.locator('#bmq-host .bar [data-act="off"]').click();
   await expect(page.locator("#bmq-host .card #t")).toHaveValue("Half written");
-  await expect(page.locator("#bmq-host .toast")).toContainText("Add this note or cancel it first.");
+  await expect(page.locator("#bmq-host .toast")).toContainText("Add this annotation or cancel it first.");
 });
 
 test("the bar says which mode it is in, and how many notes there are", async ({ demo, seed }) => {
@@ -328,16 +328,16 @@ test("the bar says which mode it is in, and how many notes there are", async ({ 
   await expect(bar.locator("#feedbackLabel")).toHaveClass("lab on");
   await expect(bar.locator("#browseLabel")).toHaveClass("lab off");
   // Nothing written yet, so the label is just the word.
-  await expect(bar.locator("#feedbackLabel")).toHaveText("Feedback");
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Annotate");
 
   await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
   // The count rides in the label — there is no chip of its own any more.
-  await expect(bar.locator("#feedbackLabel")).toHaveText("Feedback (1)");
-  await expect(bar.locator("#feedbackLabel")).toHaveAttribute("aria-label", "Feedback, 1 note");
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Annotate (1)");
+  await expect(bar.locator("#feedbackLabel")).toHaveAttribute("aria-label", "Annotate, 1 annotation");
 
   // Browse is the reading state, so the count is not its business.
   await bar.locator('[data-act="mode"]').click();
-  await expect(bar.locator("#feedbackLabel")).toHaveText("Feedback");
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Annotate");
   await expect(bar.locator("#browseLabel")).toHaveClass("lab on");
 });
 
@@ -484,7 +484,7 @@ test("the bar holds its ground when the window is too narrow for it and the pane
     expect(m.panelWidth, `panel at ${w}px`).toBeLessThanOrEqual(Math.min(380, Math.round(w * 0.62)));
     // Whatever room is left, the lit label keeps its count: it is what the
     // reviewer came to the bar to read.
-    expect(m.feedback, `count at ${w}px`).toBe("Feedback (1)");
+    expect(m.feedback, `count at ${w}px`).toBe("Annotate (1)");
   }
 
   // And the one that gives way first is the mode that is off: the switch

@@ -1,4 +1,4 @@
-// BMQ content script. Sleeps until this origin is switched on from the popup.
+// Annot content script. Sleeps until this origin is switched on from the popup.
 (() => {
   if (window.__bmq) return;
   window.__bmq = true;
@@ -11,7 +11,7 @@
   const CLAIM = "bmq:claim";
   let claiming = false;
   // The page shares this document, so it can dispatch this event too — and
-  // standing BMQ down used to be one line of page script. The token lives in
+  // standing Annot down used to be one line of page script. The token lives in
   // extension storage, which the page cannot read.
   let claimToken = null;
   document.addEventListener(CLAIM, (e) => {
@@ -67,13 +67,13 @@
       return await chrome.runtime.sendMessage(msg);
     } catch (err) {
       const gone = /context invalidated|Receiving end does not exist/i.test(err.message || "");
-      return { ok: false, error: gone ? "BMQ was reloaded. Refresh this page to carry on." : err.message };
+      return { ok: false, error: gone ? "Annot was reloaded. Refresh this page to carry on." : err.message };
     }
   };
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   /**
-   * A link BMQ is willing to offer. Escaping keeps a URL inside its attribute;
+   * A link Annot is willing to offer. Escaping keeps a URL inside its attribute;
    * it does nothing about what the URL then does, and some of these addresses
    * are written by the page under review (an iframe's src).
    */
@@ -84,7 +84,7 @@
       return "";
     }
   };
-  /** A picture BMQ made: a JPEG or PNG data URL, and nothing else. */
+  /** A picture Annot made: a JPEG or PNG data URL, and nothing else. */
   const safeShot = (url) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(url || "")) ? url : "");
   const when = (ts) => {
     const m = (Date.now() - ts) / 6e4;
@@ -118,7 +118,7 @@
   // A label is the reviewer's own words: it is text, never markup, and never a
   // class name of its own — "Copy edit" would be two classes, and a label
   // called "sent" or "failed" would take a state's styling.
-  // The five BMQ ships with have a picture of their own, exported from the
+  // The five Annot ships with have a picture of their own, exported from the
   // panel's Figma. They are the one coloured thing in the overlay: a label is
   // picked out at a glance or it is only a word, and five words down the side
   // of a list read as five of the same thing. A label the reviewer added in
@@ -149,7 +149,7 @@
   const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || "your provider";
 
   // ---- dictation ------------------------------------------------------------
-  // BMQ has no recogniser of its own, and asks for no microphone. Every
+  // Annot has no recogniser of its own, and asks for no microphone. Every
   // desktop already ships dictation that types into whatever field has the
   // focus — including a textarea inside a closed shadow root — and it is
   // better than anything an extension could run: it is the reviewer's own
@@ -161,7 +161,7 @@
   // Which keys those are is a guess, and it has to be correctable: macOS lets
   // dictation be any of four shortcuts, and lets the Globe key be rebound to
   // something else entirely — so a reviewer can press fn twice and get the
-  // emoji picker. BMQ cannot read that setting, because no extension can read
+  // emoji picker. Annot cannot read that setting, because no extension can read
   // System Settings; what it can do is take the reviewer's word for it and
   // say the right thing from then on. `prefs.speech.shortcut` is that word.
   // `caps` are the keys as they are printed on the keyboard, `name` names them
@@ -276,10 +276,10 @@
     // the keys they want, press them, and get nothing.
     const where =
       kind === "mac"
-        ? "Picking here does not change your Mac — it only tells BMQ what to remind you of. The real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on in the first place."
+        ? "Picking here does not change your Mac — it only tells Annot what to remind you of. The real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on in the first place."
         : kind === "windows"
-          ? "Picking here does not change Windows — it only tells BMQ what to remind you of. The real switch is Settings → Accessibility → Speech."
-          : "Picking here does not change your system — it only tells BMQ what to remind you of. The real switch is in your keyboard settings.";
+          ? "Picking here does not change Windows — it only tells Annot what to remind you of. The real switch is Settings → Accessibility → Speech."
+          : "Picking here does not change your system — it only tells Annot what to remind you of. The real switch is in your keyboard settings.";
 
     const m = el(
       "div",
@@ -287,7 +287,7 @@
       `<div class="box">
       <button class="x" data-act="close" aria-label="Close">✕</button>
       <h2>Dictate into this note</h2>
-      <p class="lede">BMQ records nothing and asks for no microphone, and this button does not start anything. Your computer listens, and you start it with the keys below — what it types lands in the note as if you had typed it.</p>
+      <p class="lede">Annot records nothing and asks for no microphone, and this button does not start anything. Your computer listens, and you start it with the keys below — what it types lands in the note as if you had typed it.</p>
       ${
         options.length > 1
           ? `<label for="dictShortcut">Which keys you press</label>
@@ -371,7 +371,7 @@
     light = null;
   // The id of a note waiting to be pointed at something again, and the toast
   // that says so. A note whose element has moved is the reviewer's to fix:
-  // they can see where the thing went, and BMQ cannot.
+  // they can see where the thing went, and Annot cannot.
   let repoint = null,
     repointSaid = null;
   // Markers off, while the page underneath them is being looked at. Browse
@@ -400,7 +400,7 @@
   // Anything worth keeping (sent, lastError) lives on the note itself.
   let sending = false;
   let hint = null; // { html, error } — survives panel re-renders while sending
-  // A tool is connected and a place was chosen. Without it, BMQ makes reports
+  // A tool is connected and a place was chosen. Without it, Annot makes reports
   // and never mentions sending.
   let linked = false;
   let connected = false;
@@ -451,7 +451,7 @@
       // a toolbar press that did nothing and said nothing, because the failure
       // rejected the whole mount.
       notes = [];
-      warn(`This browser would not read the notes for this site: ${err.message}`);
+      warn(`This browser would not read the annotations for this site: ${err.message}`);
     }
   }
   /** Says something went wrong, wherever the reviewer is looking. */
@@ -499,7 +499,7 @@
         return true;
       })
       .catch((err) => {
-        warn(`This browser would not save the note: ${err.message}`);
+        warn(`This browser would not save the annotation: ${err.message}`);
         return false;
       });
     writing = done.then(
@@ -586,7 +586,7 @@
     // unicode-bidi, so on a page with dir="rtl" the whole overlay flipped: the
     // bar's icons swapped ends, the panel's rows read right to left, and the
     // ✕ landed where the history icon should be. They are set by hand.
-    // BMQ's own text is English wherever the page's is not; if the overlay is
+    // Annot's own text is English wherever the page's is not; if the overlay is
     // ever translated, it follows the reviewer's locale, never the page's.
     const host = el("div");
     host.id = "bmq-host";
@@ -1059,7 +1059,7 @@
 
   /**
    * The wall is for reviewing, not only for looking. The frames are the same
-   * origin as the page, so BMQ can listen inside them: hover highlights, a
+   * origin as the page, so Annot can listen inside them: hover highlights, a
    * click writes a note, and the note remembers which device it was taken on.
    *
    * Everything is worked out in screen coordinates — the frame's box plus the
@@ -1224,8 +1224,8 @@
     for (const { name, range } of SUBSETS) {
       try {
         const face = new FontFace(
-          "BMQ Plus Jakarta Sans",
-          `url(${chrome.runtime.getURL(`fonts/plus-jakarta-sans-${name}.woff2`)}) format("woff2")`,
+          "BMQ Inter",
+          `url(${chrome.runtime.getURL(`fonts/inter-${name}.woff2`)}) format("woff2")`,
           {
             weight: "400 700",
             display: "swap",
@@ -1265,8 +1265,8 @@
       <div class="pill">
         <div class="mode">
           <button class="lab off" data-act="browse" id="browseLabel">Browse</button>
-          <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Feedback mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
-          <button class="lab on" data-act="feedback" id="feedbackLabel">Feedback</button>
+          <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Annotation mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
+          <button class="lab on" data-act="feedback" id="feedbackLabel">Annotate</button>
         </div>
         <div class="tools">
           <button class="ico" data-act="desktop" title="Desktop width" aria-label="Desktop width" aria-pressed="true">${icon("modern-tv")}</button>
@@ -1317,9 +1317,12 @@
     // A narrow window truncates a label away; the name has to survive that.
     browse.title = "Browse the page";
     const n = notes.length;
-    feedback.textContent = review && n ? `Feedback (${n > 99 ? "99+" : n})` : "Feedback";
-    feedback.setAttribute("aria-label", !review ? "Feedback" : n === 1 ? "Feedback, 1 note" : `Feedback, ${n} notes`);
-    feedback.title = review && n ? `${n} note${n === 1 ? "" : "s"} — open the list` : "Feedback";
+    feedback.textContent = review && n ? `Annotate (${n > 99 ? "99+" : n})` : "Annotate";
+    feedback.setAttribute(
+      "aria-label",
+      !review ? "Annotate" : n === 1 ? "Annotate, 1 annotation" : `Annotate, ${n} annotations`,
+    );
+    feedback.title = review && n ? `${n} annotation${n === 1 ? "" : "s"} — open the list` : "Annotate";
 
     $('[data-act="desktop"]', ui.bar).setAttribute("aria-pressed", String(viewport === "desktop"));
     $('[data-act="mobile"]', ui.bar).setAttribute("aria-pressed", String(viewport === "mobile"));
@@ -1395,7 +1398,7 @@
    * used to be.
    *
    * Saying it once is right; saying it for ever is not. The overlay stands
-   * down instead, leaving the page as it was before BMQ was on it, and the
+   * down instead, leaving the page as it was before Annot was on it, and the
    * next load of the page brings a working one back.
    */
   function orphaned() {
@@ -1527,7 +1530,7 @@
       <label for="who">Your name</label>
       <input type="text" id="who" placeholder="Your name" autocomplete="name" maxlength="80">
       <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
-      <p class="fine">Notes stay in this browser until you make a report.</p>
+      <p class="fine">Annotations stay in this browser until you make a report.</p>
     </form>`,
     );
     m.dataset.kind = "first-run"; // the one card that has to be answered
@@ -1768,7 +1771,7 @@
           <label for="setKeys">Which keys?</label>
           <input type="text" id="setKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
         </div>
-        <p class="fine">The mic in a note does not record and does not start anything: your computer does the listening, you start it with your own keys, and BMQ never sees the audio. This is the reminder it shows you, so correct it when it is wrong — but it is only a reminder. ${platformKind() === "mac" ? "Choosing here does not change your Mac: the real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on." : "Choosing here does not change your system: the real switch is in your keyboard settings."}</p>
+        <p class="fine">The mic in a note does not record and does not start anything: your computer does the listening, you start it with your own keys, and Annot never sees the audio. This is the reminder it shows you, so correct it when it is wrong — but it is only a reminder. ${platformKind() === "mac" ? "Choosing here does not change your Mac: the real switch is System Settings → Keyboard → Dictation, which is also where dictation is turned on." : "Choosing here does not change your system: the real switch is in your keyboard settings."}</p>
       </section>
 
       <section class="sec">
@@ -1784,7 +1787,7 @@
       <section class="sec">
         <h3>This browser</h3>
         <p class="fine left">Notes, screenshots, your name and picture, your settings and your connection all live in this browser and nowhere else.</p>
-        <button class="btn-t del" type="button" data-act="forget">Remove everything BMQ has stored</button>
+        <button class="btn-t del" type="button" data-act="forget">Remove everything Annot has stored</button>
       </section>
 
       <section class="sec">
@@ -1908,7 +1911,7 @@
           }
           // Nothing is left to show, so the overlay goes with it.
           $(".box", m).innerHTML = `<h2>All gone</h2>
-          <p class="lede">BMQ has forgotten everything on this machine. Press the toolbar icon to start again.</p>
+          <p class="lede">Annot has forgotten everything on this machine. Press the toolbar icon to start again.</p>
           <button class="btn-p" type="button" data-act="done">Close</button>`;
           $('[data-act="done"]', m).onclick = () => unmount();
         },
@@ -2088,7 +2091,7 @@
           r.code === "cancelled"
             ? "No problem, connect whenever you're ready."
             : r.code === "app_approval"
-              ? `Your admin needs to approve BMQ first. ${state.name} has sent them the request.`
+              ? `Your admin needs to approve Annot first. ${state.name} has sent them the request.`
               : r.error;
       };
       $('[data-act="oauth"]', body)?.addEventListener("click", (e) =>
@@ -2167,7 +2170,7 @@
 
   /**
    * What background.js knows, taken whole. The destination is reset rather
-   * than kept when there is none: BMQ works with more than one tool, and after
+   * than kept when there is none: Annot works with more than one tool, and after
    * disconnecting one the copy went on naming it.
    */
   function takeSettings(s, { first = false } = {}) {
@@ -2441,9 +2444,9 @@
   /**
    * Some pages stop every event at the document, in the capture phase, to
    * drive their own menus or drags. Capture reaches the document long before
-   * it reaches anything inside the overlay, so BMQ's own buttons never hear
+   * it reaches anything inside the overlay, so Annot's own buttons never hear
    * the click: the highlight still follows the pointer and the composer still
-   * opens — BMQ's document listener runs either way, because stopPropagation
+   * opens — Annot's document listener runs either way, because stopPropagation
    * is not stopImmediatePropagation — but pressing Add, or Send, or anything
    * in the panel, did nothing at all. An overlay that looks alive and is not
    * is worse than one that never appeared.
@@ -2459,7 +2462,7 @@
   let clickSeq = 0,
     clickLanded = 0;
   function relayClick(e, consumed) {
-    // A click BMQ has already acted on in the capture phase — the one that
+    // A click Annot has already acted on in the capture phase — the one that
     // closes the device dropdown, say — is not a click that went missing. It
     // did its job on the way past, and sending it on again would press
     // whatever the thing it closed was covering.
@@ -2764,7 +2767,7 @@
     c.classList.remove("nudge");
     void c.offsetWidth; // restart the animation
     c.classList.add("nudge");
-    toast("Add this note or cancel it first.");
+    toast("Add this annotation or cancel it first.");
     $("#t", c).focus();
   }
 
@@ -2981,7 +2984,7 @@
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
     return `
       <div class="note-head">
-        <button class="note-grip" type="button" data-act="move" aria-label="Move this note card" title="Drag to move${element ? ` · on ${esc(element)}` : ""}"></button>
+        <button class="note-grip" type="button" data-act="move" aria-label="Move this annotation" title="Drag to move${element ? ` · on ${esc(element)}` : ""}"></button>
         <button class="note-x" data-act="cancel" aria-label="Close">${icon("close")}</button>
       </div>
       <div class="note-tags" id="noteTags" hidden></div>
@@ -2992,7 +2995,7 @@
       <div class="microw"><span class="fine" id="micNote" role="status" aria-live="polite"></span></div>
       ${tidy ? `<div class="tidy" id="tidyRow"></div>` : ""}
       <p class="err" id="cardErr"></p>
-      ${embedded === null || embedded === undefined ? "" : `<p class="note-embed">BMQ cannot see inside an embedded page: this note is about the frame itself.${safeUrl(embedded) ? ` <a href="${esc(safeUrl(embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
+      ${embedded === null || embedded === undefined ? "" : `<p class="note-embed">Annot cannot see inside an embedded page: this annotation is about the frame itself.${safeUrl(embedded) ? ` <a href="${esc(safeUrl(embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
       <div class="note-tools">
         <div class="note-icons">
           <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
@@ -3084,7 +3087,7 @@
       try {
         c.picked.ref = await shrinkPasted(file);
         note.className = "fine";
-        note.textContent = "Picture added to this note.";
+        note.textContent = "Picture added to this annotation.";
         paint();
       } catch (err) {
         note.className = "fine warn";
@@ -3131,7 +3134,7 @@
     render();
     const now = current(it);
     if (now) openDetail(now);
-    toast(`Note #${numberOf(now || it)} now points at ${element}.`);
+    toast(`Annotation #${numberOf(now || it)} now points at ${element}.`);
   }
 
   function openComposer(d) {
@@ -3185,7 +3188,7 @@
     function leave() {
       if (!c.dirty()) return closeCard();
       askFirst(c, {
-        question: "Discard this note?",
+        question: "Discard this annotation?",
         yes: "Discard",
         no: "Keep writing",
         before: $(".note-tools", c),
@@ -3202,7 +3205,7 @@
       const { title, desc } = splitNote($("#t", c).value);
       if (!title) {
         // Silence here read as a broken button. Say what is missing.
-        $("#cardErr", c).textContent = "Say what should change, and this is a note.";
+        $("#cardErr", c).textContent = "Say what should change, and this is an annotation.";
         $("#t", c).focus();
         return;
       }
@@ -3260,7 +3263,9 @@
       togglePanel(true);
       render();
       if (!shot)
-        warn("Added, but Chrome would not give a picture of this tab. Open the note and press Retake screenshot.");
+        warn(
+          "Added, but Chrome would not give a picture of this tab. Open the annotation and press Retake screenshot.",
+        );
       else if (first) hintOnce("firstNote", HINTS.firstNote());
       else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
     }
@@ -3325,7 +3330,7 @@
 
   /**
    * The mic under a note, which is two different things depending on what the
-   * reviewer has given BMQ.
+   * reviewer has given Annot.
    *
    * With an API key that can hear, it is a recorder: press to start, press to
    * stop, and the provider they already chose for Tidy turns the recording
@@ -3459,14 +3464,14 @@
       }
       listening = false;
       paintMic("off");
-      if (r?.code === "busy") return trouble("Another note is already recording. Finish that one first.");
+      if (r?.code === "busy") return trouble("Another annotation is already recording. Finish that one first.");
       if (r?.code === "need-permission")
         return trouble(
-          "BMQ opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.",
+          "Annot opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.",
         );
       if (r?.code === "denied")
         return trouble(
-          "BMQ does not have the microphone. Open brave://extensions or chrome://extensions → BMQ → Details → Site settings → Microphone, set it to Allow, then press the mic again.",
+          "Annot does not have the microphone. Open brave://extensions or chrome://extensions → Annot → Details → Site settings → Microphone, set it to Allow, then press the mic again.",
         );
       trouble(r?.error || `Could not open the microphone${r?.name ? ` (${r.name})` : ""}.`);
     }
@@ -3488,7 +3493,7 @@
         if (r?.ok) {
           note.textContent = "";
           note.className = "fine";
-          if (!write(r.text)) trouble("Written down as far as the note has room for.");
+          if (!write(r.text)) trouble("Written down as far as the annotation has room for.");
           return;
         }
         if (r?.code === "silence") return trouble("Nothing was recorded. Press the mic and speak again.");
@@ -3787,8 +3792,8 @@
       ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
       <div class="d-acts">
         <div class="d-icons">
-          ${ico("del", "delete-02", "Remove this note")}
-          ${ico("edit", "pen-line", "Edit this note")}
+          ${ico("del", "delete-02", "Remove this annotation")}
+          ${ico("edit", "pen-line", "Edit this annotation")}
           ${ico("copyref", "copy-01", "Copy reference")}
         </div>
         <button class="d-retake" type="button" data-act="retake">${it.after ? "Retake again" : "Retake"}</button>
@@ -3949,7 +3954,7 @@
     openDetail(current(it), { at: { x: rect.x + rect.w, y: rect.y } });
   }
 
-  /** Runs `fn` with BMQ's own furniture out of the picture. */
+  /** Runs `fn` with Annot's own furniture out of the picture. */
   async function withOverlayHidden(fn) {
     const hide = [card, ui.layer, ui.bar, ui.panel].filter(Boolean);
     hide.forEach((n) => {
@@ -4057,7 +4062,7 @@
       await c.finishVoice?.();
       const { title, desc } = splitNote($("#t", c).value);
       if (!title) {
-        $("#cardErr", c).textContent = "Say what should change, and this is a note.";
+        $("#cardErr", c).textContent = "Say what should change, and this is an annotation.";
         $("#t", c).focus();
         return;
       }
@@ -4140,7 +4145,7 @@
     {
       id: "list",
       title: "There it is",
-      text: "Every note lands in the list, which opens itself on the first one. Feedback opens it again after you close it, and Browse hands the page back when you want to click through it.",
+      text: "Every annotation lands in the list, which opens itself on the first one. Annotate opens it again after you close it, and Browse hands the page back when you want to click through it.",
       anchor: () => $('[data-act="feedback"]', ui.bar),
     },
     {
@@ -4271,7 +4276,7 @@
 
   /**
    * A page that sets CSS `zoom` on <html> scales everything under it, and the
-   * overlay's host is under it. Every coordinate BMQ works in comes from
+   * overlay's host is under it. Every coordinate Annot works in comes from
    * getBoundingClientRect(), which already reads in the zoomed space — so a
    * marker placed at what it reported was then drawn at that again times the
    * zoom, which put the highlight and every marker off by the zoom factor.
@@ -4323,11 +4328,11 @@
   }
   /**
    * Embedded prototypes. A content script runs in the top frame only, so the
-   * pointer never reaches BMQ while it is over an iframe: no highlight, no
+   * pointer never reaches Annot while it is over an iframe: no highlight, no
    * click, no note, and — until now — no explanation either.
    *
    * So each frame gets a cover of our own while review is on. It carries the
-   * one thing worth saying (open it in its own tab, where BMQ works) and lets
+   * one thing worth saying (open it in its own tab, where Annot works) and lets
    * a note be written about the frame itself.
    */
   // An iframe that loads late, or one the page resizes, would otherwise keep
@@ -4426,7 +4431,7 @@
       cover.style.top = r.top + scrollY + "px";
       cover.style.width = r.width + "px";
       cover.style.height = r.height + "px";
-      cover.title = "BMQ cannot see inside an embedded page. Click to note the frame itself.";
+      cover.title = "Annot cannot see inside an embedded page. Click to annotate the frame itself.";
       cover.onclick = (e) => {
         if (e.target.closest("a")) return; // the link is the link
         e.stopPropagation();
@@ -4517,7 +4522,7 @@
       );
       drawn.add(key);
       m.title = many
-        ? `${sp.notes.length} notes here: ${sp.notes.map((n) => `#${n.i + 1} ${n.it.title}`).join(" · ")}`
+        ? `${sp.notes.length} annotations here: ${sp.notes.map((n) => `#${n.i + 1} ${n.it.title}`).join(" · ")}`
         : markTitle(first.it, first.exact, first.how);
       m.style.left = sp.x + "px";
       m.style.top = sp.y + "px";
@@ -4686,10 +4691,10 @@
         ? `<img src="${esc(iconUrl(icon))}" alt="">`
         : `<span class="ltr" aria-hidden="true">${esc(first.trim().slice(0, 1).toUpperCase())}</span>`;
     const said = !first
-      ? `Label note ${n}`
+      ? `Label annotation ${n}`
       : it.labels.length === 1
-        ? `Note ${n} is labelled ${it.labels[0]} — change it`
-        : `Note ${n} is labelled ${it.labels.join(", ")} — change them`;
+        ? `Annotation ${n} is labelled ${it.labels[0]} — change it`
+        : `Annotation ${n} is labelled ${it.labels.join(", ")} — change them`;
     return `<button type="button" class="tile" data-label="${esc(it.id)}" aria-expanded="false" aria-label="${esc(said)}" title="${esc(said)}">${inside}</button>`;
   }
 
@@ -4836,7 +4841,7 @@
           ${state ? `<div class="st">${state}</div>` : ""}
           ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}
         </button>
-        <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select note ${n}" title="Select">✓</button>
+        <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select annotation ${n}" title="Select">✓</button>
       </div></div>`;
   }
 
@@ -4908,7 +4913,7 @@
     const p = el(
       "div",
       "panel",
-      `<div class="ph"><h3>Notes</h3>
+      `<div class="ph"><h3>Annotations</h3>
         <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl("eye-closed")})"></i></button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
@@ -4916,7 +4921,7 @@
       ${
         notes.length
           ? `<div class="find">
-        <input type="search" id="q" value="${esc(query)}" placeholder="Search" aria-label="Search notes" autocomplete="off" spellcheck="false">
+        <input type="search" id="q" value="${esc(query)}" placeholder="Search" aria-label="Search annotations" autocomplete="off" spellcheck="false">
         <button type="button" class="sift${sifted ? " on" : ""}" data-act="sift" aria-expanded="false" aria-label="Narrow and order the list" title="Narrow and order the list"><i class="glyph" style="--glyph:url(${iconUrl("filter-vertical")})"></i></button>
       </div>`
           : ""
@@ -4940,11 +4945,11 @@
               ? panelList(shown)
               : `<div class="empty narrowed"><b>Nothing here</b><span>${
                   words.length
-                    ? `No note says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
+                    ? `No annotation says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
                     : "Nothing matches that filter. Pick another one, or All."
                 }</span></div>`
             : `<div class="empty"><i class="art" style="--art:url(${iconUrl("empty")})" aria-hidden="true"></i>
-              <b>No notes yet</b><span>Hover the page, click anything, write what should change.</span></div>`
+              <b>No annotations yet</b><span>Hover the page, click anything, write what should change.</span></div>`
         }</div>
         <div class="foot">
           ${
@@ -4958,7 +4963,7 @@
               ? hint.html
               : linked
                 ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
-                : `Notes stay in this browser until you make a report.`
+                : `Annotations stay in this browser until you make a report.`
           }</p>
           ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>Summarize for changelog</button>`}
           <div class="row2">
@@ -5078,7 +5083,7 @@
           setTimeout(() => openDetail(it), 250);
         }),
     );
-    // No native confirm: the same undo the single Remove offers, in BMQ's own
+    // No native confirm: the same undo the single Remove offers, in Annot's own
     // voice rather than the browser's.
     $('[data-act="clear"]', p).onclick = async () => {
       const n = notes.length;
@@ -5319,7 +5324,7 @@
    */
   function reportHtml(rows) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Plus Jakarta Sans","Plus Jakarta Sans",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#696969;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"BMQ Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"BMQ Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--bmq-font:"BMQ Inter",Inter,system-ui,sans-serif}body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--bmq-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#454745;margin:0 0 24px}.sub a{color:#0e0f0c}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#9fe870;color:#0e0f0c;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--bmq-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0e0f0c;color:#9fe870;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--bmq-font);padding:3px 10px;border-radius:999px;background:#e8ebe6;color:#454745;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#696969;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #e8ebe6;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#454745}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#454745;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#a72027}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #e8ebe6}.grp span{border:1px solid #e8ebe6}}</style></head><body><main>
 <h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === notes.length ? `${notes.length} notes` : `${rows.length} of ${notes.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
 ${reportBody(rows)}

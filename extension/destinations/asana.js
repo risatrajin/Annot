@@ -133,7 +133,7 @@ export const asana = {
       url: "https://app.asana.com/",
     },
     // Pasted by "Copy a note for your admin" when a workspace gates new apps.
-    appName: "BMQ",
+    appName: "Annot",
   },
 
   authMethods(config) {
@@ -233,7 +233,7 @@ export const asana = {
       body: {
         data: {
           name,
-          notes: `Live prototype: ${origin}\nOpened by ${reporter} via BMQ.\n\nEvery note from the team lands here as a subtask with a screenshot.`,
+          notes: `Live prototype: ${origin}\nOpened by ${reporter} via Annot.\n\nEvery note from the team lands here as a subtask with a screenshot.`,
           projects: [ctx.container.id],
         },
       },

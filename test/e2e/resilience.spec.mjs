@@ -166,3 +166,47 @@ test("attachments are paced apart", async ({ demo, seed, fake }) => {
   expect(uploads).toHaveLength(3);
   for (let i = 1; i < uploads.length; i++) expect(uploads[i] - uploads[i - 1]).toBeGreaterThanOrEqual(300);
 });
+
+test("a subtask created before the rename is not created a second time", async ({ demo, seed, fake, worker }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Sent by a build that called itself BMQ");
+  const saved = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))] || []),
+  );
+
+  // The parent and its subtask already exist in the destination, carrying the
+  // marker the old build wrote. Nothing in storage says the note was sent —
+  // which is what a batch that died between creating the item and writing that
+  // down looks like — so pressing Send is the resume path.
+  // Shaped the way the server shapes them: a parent carries `projects`, and a
+  // subtask's `parent` is the gid, not an object.
+  const gid = String(Date.now());
+  const site = new URL(page.url()).hostname;
+  fake.state.tasks.set(gid, {
+    gid,
+    name: `Prototype review: ${site}`,
+    notes: "",
+    projects: ["700"],
+    completed: false,
+    parent: null,
+    permalink_url: `https://app.asana.com/0/0/${gid}`,
+    tags: [],
+  });
+  fake.state.tasks.set(`${gid}1`, {
+    gid: `${gid}1`,
+    name: saved[0].title,
+    parent: gid,
+    completed: false,
+    notes: `Something\n\nBMQ ref: ${saved[0].id}`,
+    permalink_url: `https://app.asana.com/0/0/${gid}1`,
+    tags: [],
+  });
+  expect([...fake.state.tasks.values()].filter((t) => t.parent).length).toBe(1);
+
+  await sendNow(host(page).locator(".panel"));
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
+
+  // Still one. Reading only the new marker would have made a second.
+  expect([...fake.state.tasks.values()].filter((t) => t.parent).length).toBe(1);
+});

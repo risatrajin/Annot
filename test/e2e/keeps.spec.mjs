@@ -25,7 +25,7 @@ test("a click on the page keeps a written note, and says so", async ({ demo, see
   await page.locator("#pricing-copy").click();
   await expect(card).toHaveCount(1);
   await expect(card.locator("#t")).toHaveValue("A long note I would hate to lose\nWith a description under it.");
-  await expect(host(page).locator(".toast")).toContainText("Add this note or cancel it first.");
+  await expect(host(page).locator(".toast")).toContainText("Add this annotation or cancel it first.");
 
   // An empty one is not work, so it steps aside as it always did.
   await card.locator("#t").fill("");
@@ -42,7 +42,7 @@ test("Escape on a written note asks before throwing it away", async ({ demo, see
   await card.locator("#t").fill("Worth keeping");
 
   await card.locator("#t").press("Escape");
-  await expect(card.locator(".discard")).toContainText("Discard this note?");
+  await expect(card.locator(".discard")).toContainText("Discard this annotation?");
   await expect(card.locator("#t")).toHaveValue("Worth keeping");
 
   await card.locator('[data-act="stay"]').click();
@@ -85,7 +85,7 @@ test("Add to list with no title says what is missing", async ({ demo, seed }) =>
   const card = host(page).locator(".card");
 
   await card.locator('[data-act="add"]').click();
-  await expect(card.locator("#cardErr")).toHaveText("Say what should change, and this is a note.");
+  await expect(card.locator("#cardErr")).toHaveText("Say what should change, and this is an annotation.");
   await expect(card).toHaveCount(1);
 
   await card.locator("#t").fill("Now it has one");

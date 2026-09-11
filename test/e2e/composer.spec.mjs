@@ -108,7 +108,7 @@ test("what was carried over can be taken off, and is not treated as unsaved work
   await again.locator("#t").press("Escape");
   await expect(again.locator(".note-menu")).toHaveCount(0);
   await again.locator("#t").press("Escape");
-  await expect(again.locator(".discard")).toContainText("Discard this note?");
+  await expect(again.locator(".discard")).toContainText("Discard this annotation?");
 });
 
 test("the first note of a cleared list starts on nothing", async ({ demo, seed }) => {
@@ -160,7 +160,7 @@ test("a pasted picture counts as work, and can be taken off again", async ({ dem
   await pasteImage(page, card);
   // Nothing typed, but there is something to lose.
   await card.locator("#t").press("Escape");
-  await expect(card.locator(".discard")).toContainText("Discard this note?");
+  await expect(card.locator(".discard")).toContainText("Discard this annotation?");
   await card.locator('[data-act="stay"]').click();
 
   await card.locator('[data-act="drop-ref"]').click();

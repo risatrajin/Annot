@@ -1,7 +1,7 @@
 // Writing help. Optional, off by default, and never invoked without a click.
 //
 // One path, off by default: a reviewer's own API key sends the note text to
-// the provider they chose. It is the one place BMQ talks to something other
+// the provider they chose. It is the one place Annot talks to something other
 // than the destination, so it is opt-in, per-provider, and stated plainly in
 // the UI. (Chrome's own on-device model was offered here too; it is not
 // available on the machines this is used on, and an option that only ever
@@ -221,7 +221,7 @@ export async function transcribe(writing, config, audio) {
  * Throws with something a reviewer can act on; never logs the key.
  */
 export async function rewrite(writing, config, kind, text) {
-  if (!PROMPTS[kind]) throw new Error("BMQ asked its writing helper for something it does not do. This is a bug.");
+  if (!PROMPTS[kind]) throw new Error("Annot asked its writing helper for something it does not do. This is a bug.");
   if (!text?.trim()) throw new Error("Nothing to rewrite.");
   if (writing.mode !== "key") throw new Error("Writing help is off. Turn it on in Settings.");
   return runProvider(writing.provider, config[writing.provider] || {}, writing.key, kind, text);

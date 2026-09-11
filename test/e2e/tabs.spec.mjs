@@ -24,7 +24,7 @@ test("a note written in one tab shows up in the other", async ({ demo, seed, con
   // No reload: the other tab hears the change and repaints.
   await expect(host(b).locator(".panel .note-row")).toHaveCount(1);
   await expect(host(b).locator(".panel .note-row .t")).toHaveText("Written in tab A");
-  await expect(host(b).locator("#feedbackLabel")).toHaveText("Feedback (1)");
+  await expect(host(b).locator("#feedbackLabel")).toHaveText("Annotate (1)");
   await expect(host(b).locator(".marker")).toHaveCount(1);
 });
 
@@ -49,7 +49,7 @@ test("the second tab does not save over the first tab's notes", async ({ demo, s
 
   await a.reload();
   await host(a).locator(".bar").waitFor();
-  await expect(host(a).locator("#feedbackLabel")).toHaveText("Feedback (2)");
+  await expect(host(a).locator("#feedbackLabel")).toHaveText("Annotate (2)");
 });
 
 test("editing and removing both reach the other tab", async ({ demo, seed, context, fake }) => {
