@@ -402,7 +402,7 @@ test("the bar is one pill on the bottom edge, with a tail at each corner", async
   expect(shape.plates).toBe(0);
   expect(shape.chain).toBe(0);
   expect(shape.radius).toBe("18px 18px 0px 0px");
-  expect(shape.background).toBe("rgb(74, 21, 75)");
+  expect(shape.background).toBe("rgb(16, 16, 16)");
   expect(shape.height).toBe(52);
   expect(shape.tails).toBe(2);
   expect(shape.tailWidth).toEqual([13, 13]);

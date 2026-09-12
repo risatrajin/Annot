@@ -229,7 +229,7 @@ for (const [name, file, box] of [
       const label = n.querySelector(".lab");
       return { bg: s.backgroundColor, dir: s.direction, label: getComputedStyle(label).fontSize };
     });
-    expect(look.bg).toBe("rgb(74, 21, 75)");
+    expect(look.bg).toBe("rgb(16, 16, 16)");
     expect(look.dir).toBe("ltr");
     expect(look.label).toBe("14px");
 

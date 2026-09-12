@@ -71,8 +71,8 @@ test("the note opens on a second press, and reads as the design does", async ({ 
   expect(look.shot).toBe(202);
   expect(look.ico).toEqual([32, 32]);
   expect(look.pill).toEqual([102, 29]);
-  // Retake is a filled primary, and the primary is the aubergine.
-  expect(look.pillBg).toBe("rgb(74, 21, 75)");
+  // Retake is a filled primary, and the primary is near-black.
+  expect(look.pillBg).toBe("rgb(17, 17, 17)");
   expect(look.icons).toEqual(["del", "edit", "copyref"]);
 });
 

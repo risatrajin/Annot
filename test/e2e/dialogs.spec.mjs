@@ -111,7 +111,7 @@ test("the report tab explains itself when there is no report", async ({ context,
   await expect(page.locator("h1")).toHaveText("No report waiting");
   await expect(page.locator("main")).toContainText("Report with screenshots (PDF)");
   // Styled like Annot, not like a default browser page.
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(244, 237, 228)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(245, 245, 245)");
 });
 
 test("the gear opens Settings whatever else is open", async ({ demo, seed }) => {

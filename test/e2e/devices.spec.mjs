@@ -178,7 +178,7 @@ test("the devices are chosen from the wall's own dropdown", async ({ demo, seed,
   // A row is a checkbox, and its name stays readable whether it is on or off.
   const ink = await picks.locator('.size[data-id="ipadmini"] .nm').evaluate((n) => getComputedStyle(n).color);
   const lit = await picks.locator('.size[data-id="s24"] .nm').evaluate((n) => getComputedStyle(n).color);
-  expect(lit).toBe("rgb(244, 244, 244)");
+  expect(lit).toBe("rgb(255, 255, 255)");
   expect(ink).not.toBe(lit);
   await expect(picks.locator('.size[data-id="s24"] .box')).toBeVisible();
   await expect(wall.locator('[data-act="picks"]')).toContainText("13 of 14 devices");

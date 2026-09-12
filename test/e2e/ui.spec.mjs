@@ -67,8 +67,8 @@ test("focus is Annot's, not Chrome's", async ({ demo, seed }) => {
   });
   expect(ring.style).toBe("solid");
   expect(ring.width).toBe("2px");
-  expect(ring.color).toBe("rgb(29, 29, 29)");
-  expect(ring.halo).toContain("rgba(217, 189, 222");
+  expect(ring.color).toBe("rgb(17, 17, 17)");
+  expect(ring.halo).toContain("rgba(161, 161, 170");
 });
 
 test("a toast keeps clear of the panel", async ({ demo, seed }) => {

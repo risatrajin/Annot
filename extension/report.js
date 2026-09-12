@@ -4,14 +4,14 @@
 
 const EMPTY = `<main style="max-width:820px;margin:0 auto;padding:64px 24px">
   <h1 style="font:900 34px/40px var(--annot-font);letter-spacing:-.03em;margin:0 0 8px">No report waiting</h1>
-  <p style="font:400 16px/24px var(--annot-font);color:#454745;margin:0">
+  <p style="font:400 16px/24px var(--annot-font);color:#374151;margin:0">
     A report is made from the notes on a prototype. Open the prototype, switch Annot on from the
     toolbar, then press <b>Report with screenshots (PDF)</b> in the notes panel.
   </p>
 </main>`;
 
 const FONT = `:root{--annot-font:"Annot Inter",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{margin:0;background:#f4ede4;color:#1d1d1d;font:16px/24px var(--annot-font)}`;
+body{margin:0;background:#f5f5f5;color:#111111;font:16px/24px var(--annot-font)}`;
 
 chrome.storage.local.get("pendingReport").then(({ pendingReport }) => {
   if (!pendingReport) {
