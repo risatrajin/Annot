@@ -3880,8 +3880,8 @@
 
   /**
    * The note card's own markup: what a second press on a marker opens, and
-   * what Preview all lays out one of per annotation — which is why it is a
-   * string rather than the card itself. `repoint` is false where there is no
+   * a string rather than the card itself, so the same markup can be built
+   * somewhere other than over the page. `repoint` is false where there is no
    * page under the card to point at: over a device frame, and in the preview.
    */
   function detailHTML(it, i, where, { repoint = true } = {}) {
@@ -3994,35 +3994,65 @@
   }
 
   /**
-   * Every annotation on one screen: the same card that opens over the page,
-   * laid out from #1 in the order the list is in, comments and pictures side
-   * by side. The device wall's shape — a layer of its own under the bar and
-   * the panel — because this is the other way of looking at a review whole.
+   * The whole review as one sheet (Mavcil 100-1822): a white page on the dark
+   * ground, the prototype's name and address at the top over a hairline, then
+   * every annotation down it — a numbered black disc with a thread running
+   * from it, the labels and when it was written across the top, what was said
+   * under that, and the picture it was said about.
    *
-   * It shows what the panel is showing, the way the report does: a filter and
-   * a search are how a reviewer says which annotations they mean.
+   * It is what the report will say, which is why it is laid out as a page
+   * rather than as the cards it is read from. It shows what the panel is
+   * showing, the way the report does: a filter and a search are how a reviewer
+   * says which annotations they mean.
    */
-  function openPreview(rows) {
+  function openSheet(rows) {
     if (card?.dirty?.()) return nudge(card);
     closeCard();
-    drawPreview(rows || notes.map((it, i) => ({ it, n: i + 1 })));
+    drawSheet(rows || notes.map((it, i) => ({ it, n: i + 1 })));
     renderMarkers(); // the page's own markers have nothing to sit on now
   }
 
   /**
-   * The preview, drawn on the notes as they are now. Opening it is a press and
+   * The sheet, drawn on the notes as they are now. Opening it is a press and
    * closes what is in the way; redrawing it is a repaint and must touch
    * nothing else — a note changed in another tab used to close the card the
    * reviewer had open over this one, and nudge a composer holding unsaved work.
    */
   function paintPreview() {
-    if (preview) drawPreview(preview.rows);
+    if (preview) drawSheet(preview.rows);
   }
 
-  function drawPreview(rows) {
+  /** One annotation on the sheet. */
+  function sheetEntry(it, n) {
+    const shot = safeShot(it.after || it.screenshot);
+    const tags = [
+      ...(it.priority ? [`<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>`] : []),
+      ...it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`),
+    ].join("");
+    return `<li class="entry" data-id="${esc(it.id)}">
+      <div class="mark"><span class="n">${n}</span><span class="thread" aria-hidden="true"></span></div>
+      <div class="said">
+        <div class="top">
+          <div class="tags">${tags || `<span class="tag none">No label</span>`}</div>
+          <span class="ago">${when(it.created)}</span>
+          <button class="more" type="button" data-act="entry-menu" aria-expanded="false" aria-label="What to do with annotation ${n}" title="More"><i class="glyph" style="--glyph:url(${iconUrl("more-vertical")})"></i></button>
+        </div>
+        <h4>${esc(it.title)}</h4>
+        ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
+        <p class="where">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(routeOf(it.page_url))}</p>
+        ${
+          shot
+            ? `<button class="shot" type="button" data-act="open-shot" aria-label="Open this picture full size"><img src="${esc(shot)}" alt=""></button>`
+            : `<p class="where">No screenshot — the capture was refused when this annotation was written.</p>`
+        }
+      </div>
+    </li>`;
+  }
+
+  function drawSheet(rows) {
     const list = rows
       .map(({ it, n }) => ({ it: current(it), n }))
-      // A note removed here or in another tab takes its card with it.
+      // A note removed here or in another tab takes its entry with it.
       .filter(({ it }) => notes.some((x) => x.id === it.id));
     if (!list.length) return closePreview();
     const held = preview && root.activeElement === $('[data-act="preview-close"]', preview);
@@ -4030,17 +4060,15 @@
     preview = el(
       "div",
       "preview-all",
-      `<div class="wall-top">
-        <b>Every annotation</b>
-        <span class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`} · what was said and the picture it was said about, in the order the list is in.</span>
-        <button class="x" type="button" data-act="preview-close" aria-label="Close">✕</button>
-      </div>
-      <div class="preview-list"><div class="preview-run">${list
-        .map(
-          ({ it, n }) =>
-            `<article class="card detail" data-id="${esc(it.id)}">${detailHTML(it, n, locate(it), { repoint: false })}</article>`,
-        )
-        .join("")}</div></div>`,
+      `<button class="x float" type="button" data-act="preview-close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button>
+      <div class="preview-list"><article class="sheet">
+        <header>
+          <h2>Annotations</h2>
+          <p class="url">${esc(location.href)}</p>
+          <p class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`}${version ? ` · ${esc(version)}` : ""}</p>
+        </header>
+        <ol class="run">${list.map(({ it, n }) => sheetEntry(it, n)).join("")}</ol>
+      </article></div>`,
     );
     preview.rows = list;
     root.appendChild(preview);
@@ -4050,14 +4078,54 @@
       if (e.key === "Escape") closePreview();
     });
     for (const { it, n } of list) {
-      const c = $(`.card.detail[data-id="${CSS.escape(it.id)}"]`, preview);
-      if (!c) continue;
-      // The ✕ on a card in here would close nothing: what is over the page is
-      // the preview, and that is what the header's own ✕ is for.
-      $('[data-act="close"]', c)?.remove();
-      wireDetail(c, it, n, { leave: closePreview, removed: () => {} });
+      const li = $(`.entry[data-id="${CSS.escape(it.id)}"]`, preview);
+      if (!li) continue;
+      $('[data-act="open-shot"]', li)?.addEventListener("click", () => {
+        const before = safeShot(it.screenshot),
+          after = safeShot(it.after);
+        const pictures = [
+          ...(before ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created }] : []),
+          ...(after ? [{ src: after, cap: "After", at: it.afterAt }] : []),
+        ];
+        openLightbox(pictures, pictures.length - 1, `#${n} ${it.title}`);
+      });
+      $('[data-act="entry-menu"]', li)?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openEntryMenu(e.currentTarget, it, n);
+      });
     }
     if (!held) setTimeout(() => $('[data-act="preview-close"]', preview)?.focus({ preventScroll: true }), 0);
+  }
+
+  /** What can be done with one annotation from the sheet. */
+  function openEntryMenu(anchor, it, n) {
+    const m = panelMenu(
+      anchor,
+      `entry:${it.id}`,
+      `<button type="button" class="opt" data-act="edit">Edit</button>
+      <button type="button" class="opt" data-act="copyref">Copy reference</button>
+      <button type="button" class="opt clear del" data-act="del">Remove</button>`,
+    );
+    if (!m) return;
+    $('[data-act="edit"]', m).onclick = () => {
+      closePanelMenu();
+      closePreview();
+      openEditor(it);
+    };
+    $('[data-act="copyref"]', m).onclick = async () => {
+      closePanelMenu();
+      const text = referenceTo(it, n);
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("Reference copied.");
+      } catch {
+        toast(text);
+      }
+    };
+    $('[data-act="del"]', m).onclick = async () => {
+      closePanelMenu();
+      await removeWithUndo((x) => x.id === it.id, "Annotation removed.");
+    };
   }
 
   function closePreview() {
@@ -5283,7 +5351,7 @@
           }
           <div class="row2">
             ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>Summarize for changelog</button>`}
-            <button class="lnk" data-act="preview" ${shown.length ? "" : "disabled"}>Preview all</button>
+            <button class="lnk" data-act="preview" ${shown.length ? "" : "disabled"}>Read the review</button>
           </div>
         </div>
       </div>`,
@@ -5395,7 +5463,7 @@
           setTimeout(() => openDetail(it), 250);
         }),
     );
-    $('[data-act="preview"]', p)?.addEventListener("click", () => openPreview(shown));
+    $('[data-act="preview"]', p)?.addEventListener("click", () => openSheet(shown));
     $('[data-act="settings"]', p).onclick = () => openSettings();
     $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);

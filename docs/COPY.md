@@ -1,7 +1,7 @@
 # Annot copy
 
 Every user-visible string, read out of the source by `npm run copy`.
-266 strings, 11 files. Generated — do not edit.
+268 strings, 11 files. Generated — do not edit.
 
 
 ## anchor.js
@@ -173,57 +173,59 @@ Every user-visible string, read out of the source by `npm run copy`.
 - `shot` (3920) — Edit this annotation
 - `shot` (3921) — Copy reference
 - `shot` (3923) — Retake again
-- `drawPreview` (4035) — ${list.length} in this browser
-- `showBubble` (4361) — marks // it done, and
-- `paintTour` (4427) — Got it
-- `paintTour` (4428) — : `<button type=
-- `renderFrameMarks` (4626) — ${it.title} — approximate: this element is not on ${label} any more
-- `renderFrames` (4656) — noopener noreferrer
-- `renderFrames` (4662) — Annot cannot see inside an embedded page. Click to annotate the frame itself.
-- `markTitle` (4711) — ${it.title} — found by its wording, not by the selector it was written with
-- `markTitle` (4712) — ${it.title} — approximate: this element is not on the screen any more
-- `renderMarkers` (4770) — ${sp.notes.length} annotations here: ${sp.notes.map((n) =>
-- `openPileHere` (4790) — card pile
-- `filters` (4819) — Not sent
-- `matches` (4834) — either of these
-- `asked` (4873) — As written
-- `asked` (4875) — As written
-- `asked` (4876) — By priority
-- `asked` (4877) — By screen
-- `asked` (4878) — By version
-- `versionsHere` (4895) — as written
-- `groupOf` (4899) — No priority
-- `groupOf` (4903) — No version
-- `ordered` (4923) — nice to have
-- `bulkLabel` (4964) — s label tile: its first label
-- `first` (4971) — <img src="${esc(iconUrl(icon))}" alt="">
-- `first` (4974) — Label annotation ${n}
-- `first` (4976) — Annotation ${n} is labelled ${it.labels[0]} — change it
-- `first` (4977) — Annotation ${n} is labelled ${it.labels.join(", ")} — change them
-- `panelRow` (5137) — pill where
-- `panelRow` (5138) — pill where
-- `panelRow` (5151) — Select annotation ${n}
-- `renderPanel` (5231) — }" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>
-- `renderPanel` (5235) — Show the markers on the page
-- `renderPanel` (5235) — Hide the markers on the page
-- `renderPanel` (5235) — Show the markers
-- `renderPanel` (5235) — Hide the markers
-- `renderPanel` (5264) — under that filter
-- `renderPanel` (5264) — : "Nothing matches that filter. Pick another one, or All." }</span></div>
-- `renderPanel` (5275) — ${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.
-- `renderPanel` (5276) — Annotations stay in this browser until you make a report.
-- `renderPanel` (5345) — Markers hidden. The notes are still here.
-- `renderPanel` (5345) — Markers back.
-- `makeReport` (5420) — Report opened, and ${pending} note${pending === 1 ? "" : "s"} sent to ${dest.name}.
-- `summarize` (5428) — Writing the summary…
-- `summarize` (5435) — Summary copied to your clipboard.
-- `summarize` (5437) — <span>Summary ready:</span> ${esc(r.text)}
-- `sendBatch` (5540) — , ); hintOnce("firstSend", { title: "Everything landed here", html:
-- `reportNote` (5571) — }${it.version ? ` · written against ${esc(it.version)}` :
-- `reportNote` (5578) — <img src="${esc(safeShot(it.screenshot))}" alt="">
-- `reportHtml` (5632) — }`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name ||
-- `reportHtml` (5633) — ><button id=
-- `reportHtml` (5633) — >Save as PDF</button><button id=
+- `sheetEntry` (4038) — What to do with annotation ${n}
+- `drawSheet` (4068) — ${list.length} in this browser
+- `openEntryMenu` (4107) — opt clear del
+- `showBubble` (4429) — marks // it done, and
+- `paintTour` (4495) — Got it
+- `paintTour` (4496) — : `<button type=
+- `renderFrameMarks` (4694) — ${it.title} — approximate: this element is not on ${label} any more
+- `renderFrames` (4724) — noopener noreferrer
+- `renderFrames` (4730) — Annot cannot see inside an embedded page. Click to annotate the frame itself.
+- `markTitle` (4779) — ${it.title} — found by its wording, not by the selector it was written with
+- `markTitle` (4780) — ${it.title} — approximate: this element is not on the screen any more
+- `renderMarkers` (4838) — ${sp.notes.length} annotations here: ${sp.notes.map((n) =>
+- `openPileHere` (4858) — card pile
+- `filters` (4887) — Not sent
+- `matches` (4902) — either of these
+- `asked` (4941) — As written
+- `asked` (4943) — As written
+- `asked` (4944) — By priority
+- `asked` (4945) — By screen
+- `asked` (4946) — By version
+- `versionsHere` (4963) — as written
+- `groupOf` (4967) — No priority
+- `groupOf` (4971) — No version
+- `ordered` (4991) — nice to have
+- `bulkLabel` (5032) — s label tile: its first label
+- `first` (5039) — <img src="${esc(iconUrl(icon))}" alt="">
+- `first` (5042) — Label annotation ${n}
+- `first` (5044) — Annotation ${n} is labelled ${it.labels[0]} — change it
+- `first` (5045) — Annotation ${n} is labelled ${it.labels.join(", ")} — change them
+- `panelRow` (5205) — pill where
+- `panelRow` (5206) — pill where
+- `panelRow` (5219) — Select annotation ${n}
+- `renderPanel` (5299) — }" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>
+- `renderPanel` (5303) — Show the markers on the page
+- `renderPanel` (5303) — Hide the markers on the page
+- `renderPanel` (5303) — Show the markers
+- `renderPanel` (5303) — Hide the markers
+- `renderPanel` (5332) — under that filter
+- `renderPanel` (5332) — : "Nothing matches that filter. Pick another one, or All." }</span></div>
+- `renderPanel` (5343) — ${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.
+- `renderPanel` (5344) — Annotations stay in this browser until you make a report.
+- `renderPanel` (5413) — Markers hidden. The notes are still here.
+- `renderPanel` (5413) — Markers back.
+- `makeReport` (5488) — Report opened, and ${pending} note${pending === 1 ? "" : "s"} sent to ${dest.name}.
+- `summarize` (5496) — Writing the summary…
+- `summarize` (5503) — Summary copied to your clipboard.
+- `summarize` (5505) — <span>Summary ready:</span> ${esc(r.text)}
+- `sendBatch` (5608) — , ); hintOnce("firstSend", { title: "Everything landed here", html:
+- `reportNote` (5639) — }${it.version ? ` · written against ${esc(it.version)}` :
+- `reportNote` (5646) — <img src="${esc(safeShot(it.screenshot))}" alt="">
+- `reportHtml` (5700) — }`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name ||
+- `reportHtml` (5701) — ><button id=
+- `reportHtml` (5701) — >Save as PDF</button><button id=
 
 ## destinations/asana.js
 

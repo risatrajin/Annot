@@ -566,20 +566,49 @@
     /* A grid rather than a wrapping row: the cards are different heights, and
        flex-wrap staircases them — #3 under #1 with a hole beside it. Rows
        keep the reading order, left to right from #1. */
-    /* One run of cards, one under the next, at the width the report is set in
-       (820px) and centred the same way: the preview is the review read
-       through, and that is what the document it turns into looks like. */
-    .preview-list { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 22px 22px 96px; }
-    .preview-run { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    /* No coordinates, no layer of its own, and no shadow to lift it off a page
-       that is not behind it. Twelve cards arriving at once is a flicker, not an
-       arrival: the screen itself is what appears. */
-    .preview-all .card.detail { position: static; z-index: auto; width: 100%; animation: none; box-shadow: none; }
-    /* Room to actually look at the picture: the window is 202px over the
-       page, where it sits beside what it is about, and this is a screen
-       with nothing else on it. The crop is contained either way, so the
-       picture is never cut — only given more of the screen. */
-    .preview-all .card.detail .d-shot { height: 380px; }
+    /* The sheet (Mavcil 100-1822): a white page on the dark ground, scrolled
+       rather than paged, with the review written down it. */
+    .preview-list { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 40px 24px 96px; }
+    .preview-all .x.float { position: absolute; right: 18px; top: 18px; z-index: 1; width: 36px; height: 36px; padding: 0; border: 0;
+      border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; }
+    .preview-all .x.float:hover { background: rgba(255,255,255,.24); }
+    .preview-all .x.float .glyph { width: 18px; height: 18px; background: #fff;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .sheet { max-width: 720px; margin: 0 auto; background: #fff; color: #0c0a09; border-radius: 10px; padding: 46px 60px 56px;
+      font: 400 15px/22px var(--annot-font); }
+    .sheet header { padding-bottom: 18px; border-bottom: 1px solid #e7e5e4; margin-bottom: 26px; }
+    .sheet header h2 { margin: 0; font: 500 24px/normal var(--annot-font); letter-spacing: -.72px; color: #0c0a09; }
+    .sheet header .url { margin: 6px 0 0; font: 400 12px/16px var(--annot-font); letter-spacing: -.36px; color: #777169;
+      overflow-wrap: anywhere; }
+    .sheet header .fine { margin: 4px 0 0; font: 400 12px/16px var(--annot-font); color: #a8a29e; }
+    .sheet .run { list-style: none; margin: 0; padding: 0; }
+    /* The disc and the thread that runs from it: a review reads as one thread
+       of annotations, the way the panel's rows do. */
+    .sheet .entry { display: grid; grid-template-columns: 32px 1fr; gap: 11px; padding-bottom: 34px; }
+    .sheet .entry:last-child { padding-bottom: 0; }
+    .sheet .entry .mark { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .sheet .entry .n { width: 32px; height: 32px; flex: none; border-radius: 50px; background: #292524; color: #fff;
+      display: grid; place-items: center; font: 500 15px/1 var(--annot-font); }
+    .sheet .entry .thread { flex: 1 1 auto; width: 2px; border-radius: 2px; background: #e7e5e4; }
+    .sheet .entry:last-child .thread { display: none; }
+    .sheet .entry .top { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+    .sheet .entry .tags { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 10px; font: 500 13px/normal var(--annot-font); color: rgba(0,0,0,.6); }
+    .sheet .entry .tags .tag.must { color: #dc2626; } .sheet .entry .tags .tag.should { color: #4e4e4e; } .sheet .entry .tags .tag.nice { color: #16a34a; }
+    .sheet .entry .tags .tag.none { color: #a8a29e; }
+    .sheet .entry .ago { flex: none; font: 500 12px/normal var(--annot-font); color: #989898; }
+    .sheet .entry .more { flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+    .sheet .entry .more .glyph { display: block; width: 20px; height: 20px; background: #777169;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .sheet .entry .more:hover .glyph { background: #0c0a09; }
+    .sheet .entry h4 { margin: 2px 0 0; font: 600 15px/22px var(--annot-font); color: #0c0a09; }
+    .sheet .entry .said > p { margin: 4px 0 0; font: 400 15px/22px var(--annot-font); color: #292524; white-space: pre-wrap; }
+    .sheet .entry .where { font: 400 12px/16px var(--annot-font); color: #777169; }
+    .sheet .entry .shot { display: block; width: 100%; height: 300px; margin-top: 16px; padding: 0; border: 0; border-radius: 9px;
+      overflow: hidden; background: #f5f5f5; cursor: zoom-in; }
+    .sheet .entry .shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .sheet .entry .shot:focus-visible { outline: 2px solid #292524; outline-offset: 2px; }
+    /* Narrow, the page gives up its margins before it gives up the picture. */
+    @media (max-width: 700px) { .sheet { padding: 28px 20px 32px; } }
 
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
     /* Above the bar: a menu the bar opens must not be covered by it. */
