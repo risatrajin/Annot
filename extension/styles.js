@@ -265,11 +265,11 @@
     .toast.shifted { transform: translateX(calc(-50% - var(--annot-panel, 380px) / 2)); }
     /* The tail is the file's own shape, masked so it takes the pill's colour.
        One asset, mirrored for the other end. */
-    .bar .tail { width: 13px; height: 16px; flex: none; background: #0c0a09;
+    .bar .tail { width: 13px; height: 16px; flex: none; background: #292524;
       -webkit-mask: var(--tail) center / contain no-repeat; mask: var(--tail) center / contain no-repeat; }
     .bar .tail.right { transform: scaleX(-1); }
     .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 20px; background: #0c0a09; border-radius: 18px 18px 0 0; }
+      padding: 12px 20px; background: #292524; border-radius: 18px 18px 0 0; }
     /* Narrow, the labels give way before anything else: the switch and the
        icons are what the bar is for, and a truncated word still reads. */
     .bar .mode { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
@@ -517,7 +517,7 @@
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own
        breakpoints answer it — which a narrowed column can never do. */
-    .wall { position: fixed; inset: 0; z-index: 2147482900; background: #0c0a09; color: #ffffff; display: flex; flex-direction: column;
+    .wall { position: fixed; inset: 0; z-index: 2147482900; background: #292524; color: #ffffff; display: flex; flex-direction: column;
       animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
     .wall-top b { font: 600 16px/24px var(--annot-font); }
@@ -560,18 +560,26 @@
        does to it. */
     /* It makes room for the panel it was opened from — the panel stays in
        front of it, and a ✕ underneath one is a ✕ nobody can press. */
-    .preview-all { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482901; background: #0c0a09; color: #ffffff;
+    .preview-all { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482901; background: #292524; color: #ffffff;
       display: flex; flex-direction: column; animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
     /* A grid rather than a wrapping row: the cards are different heights, and
        flex-wrap staircases them — #3 under #1 with a hole beside it. Rows
        keep the reading order, left to right from #1. */
-    .preview-list { flex: 1 1 auto; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, 372px);
-      justify-content: center; align-items: start; gap: 22px; padding: 22px 22px 96px; }
+    /* Scrolling and the columns are two boxes, not one: a multicol box with a
+       height of its own fills that height and then starts a column to the
+       right, which puts half the review off the side of the screen. The
+       scroller has the height; the columns inside it are as tall as they need
+       to be, so the whole board reads downwards. */
+    .preview-list { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 22px 22px 96px; }
+    .preview-cols { columns: 372px; column-gap: 22px; }
+    /* A card is never split across two columns, and every card is the height
+       of what is in it — which is what makes it a board rather than a grid. */
+    .preview-cols > * { break-inside: avoid; -webkit-column-break-inside: avoid; margin: 0 0 22px; }
     /* No coordinates, no layer of its own, and no shadow to lift it off a page
        that is not behind it. Twelve cards arriving at once is a flicker, not an
        arrival: the screen itself is what appears. */
-    .preview-all .card.detail { position: static; z-index: auto; flex: none; margin: 0; animation: none; box-shadow: none; }
+    .preview-all .card.detail { position: static; z-index: auto; width: 100%; animation: none; box-shadow: none; }
 
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
     /* Above the bar: a menu the bar opens must not be covered by it. */
@@ -593,7 +601,7 @@
     .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--annot-font); color: #a8a29e; }
     /* Off is dimmed, not recoloured: the name stays readable either way. */
     .picks .size[aria-checked="false"] .nm { color: #a8a29e; }
-    .coach { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0c0a09; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(41,37,36,.4); font: 400 14px/20px var(--annot-font); pointer-events: none; }
+    .coach { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #292524; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(41,37,36,.4); font: 400 14px/20px var(--annot-font); pointer-events: none; }
     .coach a, .coach button { pointer-events: auto; }
     .coach .tour-acts { margin-top: 12px; gap: 8px; align-items: center; }
     .coach .tour-acts .btn-t { padding: 6px 14px; }
