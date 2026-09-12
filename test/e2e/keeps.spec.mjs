@@ -247,7 +247,7 @@ test("everything Annot stored can be removed from this browser", async ({ demo, 
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
 
-  await openSettings(page);
+  await openSettings(page, "forget");
   await host(page).locator('.modal [data-act="forget"]').click();
   await expect(host(page).locator(".modal .discard")).toContainText("Remove every note, setting and connection");
 

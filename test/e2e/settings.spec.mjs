@@ -1,9 +1,11 @@
-// Settings: one modal, four sections, everything kept in sync storage.
+// Settings: one modal, four tabs over one pane, everything kept in sync
+// storage. Who is reviewing is above the tabs, because it belongs to none of
+// them, and so is the line at the end saying whose this is.
 
-import { test, expect, AI_KEY, openSettings } from "../fixtures.mjs";
+import { test, expect, AI_KEY, openSettings, settingsTab } from "../fixtures.mjs";
 
-const open = async (page) => {
-  return openSettings(page);
+const open = async (page, tab) => {
+  return openSettings(page, tab);
 };
 
 // A 2x2 PNG, so the crop has something real to work on.
@@ -234,7 +236,7 @@ test("without auto-send, Report sends nothing", async ({ demo, seed, fake }) => 
 test("report preferences change the report", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const modal = await open(page);
+  const modal = await open(page, "reports");
 
   // A label of your own, offered on the next note.
   await modal.locator("#newLabel").fill("Perf");
@@ -286,12 +288,18 @@ test("every on/off in Settings is the same switch", async ({ demo, seed, worker 
   const page = await demo();
   const modal = await open(page);
 
-  // No native checkboxes left in here: one shape for on and off.
+  // No native checkboxes left in here: one shape for on and off, on every tab.
   await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
-  await expect(modal.locator('[role="switch"]')).toHaveCount(4);
+  await expect(modal.locator('[role="switch"]')).toHaveCount(1);
 
+  await settingsTab(page, "connection");
+  await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
   await modal.locator("#setAuto").click();
   await expect(modal.locator("#setAuto")).toHaveAttribute("aria-checked", "true");
+
+  await settingsTab(page, "reports");
+  await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
+  await expect(modal.locator('[role="switch"]')).toHaveCount(2);
   await modal.locator("#setShots").click();
   await expect(modal.locator("#setShots")).toHaveAttribute("aria-checked", "false");
 
@@ -306,7 +314,7 @@ test("nothing is offered to send to until something is connected", async ({ cont
   await page.goto(fake.demoUrl);
   await page.locator("#annot-host .bar").waitFor();
 
-  await openSettings(page);
+  await openSettings(page, "connection");
   await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
   // No switch for sending automatically when there is nowhere to send.
   await expect(page.locator("#annot-host #setAuto")).toHaveCount(0);
@@ -315,7 +323,7 @@ test("nothing is offered to send to until something is connected", async ({ cont
 test("disconnecting stops the copy naming the tool that has gone", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const modal = await open(page);
+  const modal = await open(page, "connection");
   await expect(modal.locator("#setAuto")).toHaveCount(1);
   await expect(modal.locator(".switchrow b").nth(1)).toHaveText("Send to Asana automatically");
 
@@ -357,4 +365,119 @@ test("one line at the end says whose this is, and links out to them", async ({ d
   // Last thing in the modal: everything above it is a setting, and this is not.
   const last = await modal.evaluate((m) => m.querySelector(".box").lastElementChild.className);
   expect(last).toContain("about");
+});
+
+test("Settings is four tabs over one pane, and who is reviewing sits above them", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  await expect(modal.locator(".tab")).toHaveText(["Writing help", "Reports", "Connection", "Remove Data"]);
+  await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Writing help");
+
+  // Who is reviewing belongs to no tab, so it is above them and stays put.
+  // Both rects in one reading: the card grows as it arrives, and two readings
+  // taken either side of a frame are two different cards.
+  const above = () =>
+    page.evaluate(() => {
+      const r = document.getElementById("annot-host").shadowRoot;
+      const who = r.querySelector(".modal .who").getBoundingClientRect();
+      const tabs = r.querySelector(".modal .tabs").getBoundingClientRect();
+      return who.bottom <= tabs.top + 1;
+    });
+  expect(await above()).toBe(true);
+
+  // One pane at a time: what another tab holds has not been built.
+  await expect(modal.locator("#setAiOn")).toHaveCount(1);
+  await expect(modal.locator("#setCrop")).toHaveCount(0);
+  await settingsTab(page, "reports");
+  await expect(modal.locator("#setAiOn")).toHaveCount(0);
+  await expect(modal.locator("#setCrop")).toHaveCount(1);
+  expect(await above()).toBe(true);
+  await expect(modal.locator("#setName")).toHaveValue("Test Reviewer");
+  // And the line at the end belongs to none of them either.
+  await expect(modal.locator(".about")).toHaveCount(1);
+
+  // A tablist is walked with the arrows.
+  await modal.locator('.tab[data-tab="reports"]').focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Connection");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Writing help");
+  await expect(modal.locator("#setAiOn")).toHaveCount(1);
+});
+
+test("the tab that was open is the tab that comes back", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page, "reports");
+
+  // Changing the picture rebuilds the card, and it must not lose its place.
+  await modal
+    .locator("#setFile")
+    .setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+  await expect(page.locator("#annot-host .modal #setAv img")).toBeVisible();
+  await expect(page.locator('#annot-host .modal .tab[aria-selected="true"]')).toHaveText("Reports");
+  await expect(page.locator("#annot-host .modal #setCrop")).toHaveCount(1);
+
+  // And it is still where it was the next time Settings is opened.
+  await page.locator('#annot-host .modal [data-act="close"]').click();
+  const again = await open(page);
+  await expect(again.locator('.tab[aria-selected="true"]')).toHaveText("Reports");
+});
+
+test("the camera sits on the picture it changes", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+
+  // Pressing it is pressing the picture: a button beside it was a second place
+  // to look for one thing.
+  const face = await modal.locator(".who .face").boundingBox();
+  const shoot = await modal.locator('.who [data-act="pick"]').boundingBox();
+  expect(shoot.x).toBeGreaterThan(face.x + face.width / 2);
+  expect(shoot.y).toBeGreaterThan(face.y + face.height / 2);
+  expect(shoot.x).toBeLessThan(face.x + face.width);
+
+  // And it is the icon, masked, not a filled square.
+  const mask = await page.evaluate(() => {
+    const g = document.getElementById("annot-host").shadowRoot.querySelector('.who [data-act="pick"] .glyph');
+    return getComputedStyle(g).maskImage || getComputedStyle(g).webkitMaskImage;
+  });
+  expect(mask).toContain("camera-ai.svg");
+
+  // It opens the same file picker the first run does.
+  await expect(modal.locator("#setFile")).toHaveCount(1);
+});
+
+test("a switch that is on still has a knob to see", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page, "reports");
+
+  // On is a black track, so a black knob on it is a plain black pill — which
+  // is what it was, and it said nothing about which way it was thrown.
+  const tone = (checked) =>
+    page.evaluate((sel) => {
+      const n = document.getElementById("annot-host").shadowRoot.querySelector(sel);
+      const s = getComputedStyle(n);
+      const k = getComputedStyle(n.querySelector(".knob"));
+      return { track: s.backgroundColor, knob: k.backgroundColor };
+    }, checked);
+
+  await expect(modal.locator("#setShots")).toHaveAttribute("aria-checked", "true");
+  const on = await tone("#setShots");
+  expect(on.knob).not.toBe(on.track);
+  expect(on.knob).toBe("rgb(255, 255, 255)");
+
+  // And off, once the track has finished travelling — the colour is animated,
+  // so a reading taken on the click is a reading taken mid-way.
+  await modal.locator("#setShots").click();
+  await expect
+    .poll(async () => {
+      const off = await tone("#setShots");
+      return off.knob !== off.track;
+    })
+    .toBe(true);
 });

@@ -19,6 +19,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const PAT = "1/test-personal-access-token";
 export const SHIM_KEY = "shim-test-key";
 // What the fake answers with when it is handed a real recording.
+/**
+ * Audio, read as text: control bytes or the replacement character a decoder
+ * leaves behind. Written as a scan rather than a regex — a character class of
+ * control codes is a lint error in every codebase that has the rule on.
+ */
+const binaryish = (head) =>
+  [...head].some((ch) => {
+    const c = ch.charCodeAt(0);
+    return c === 0xfffd || (c < 32 && c !== 9 && c !== 10 && c !== 13);
+  });
+
 export const HEARD = "This is what the microphone picked up.";
 export const AI_KEY = "sk-ant-test-key";
 export const OAUTH_CLIENT_ID = "1234567890";
@@ -352,7 +363,7 @@ export function createFakeAsana() {
           bytes.startsWith("\x1aE") ||
           bytes.startsWith("RIFF") ||
           bytes.startsWith("OggS") ||
-          (bytes.length > 512 && /[\x00-\x08\x0e-\x1f\ufffd]/.test(bytes.slice(0, 64))));
+          (bytes.length > 512 && binaryish(bytes.slice(0, 64))));
       if (real) return json(res, 200, { text: HEARD, bytes: file.size });
       // The offscreen stand-in records the words as the audio's own bytes, so
       // that round trip is checkable without a microphone at all.

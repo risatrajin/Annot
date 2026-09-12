@@ -68,7 +68,7 @@ test("a note remembers which build it was written against", async ({ demo, seed,
   const page = await demo();
 
   const setVersion = async (v) => {
-    await openSettings(page);
+    await openSettings(page, "reports");
     await host(page).locator("#setVersion").fill(v);
     await host(page).locator("#setVersion").blur();
     await host(page).locator('.modal [data-act="close"]').click();

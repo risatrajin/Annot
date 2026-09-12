@@ -213,6 +213,12 @@ test("every icon the overlay asks for is a file that is there", async ({ demo, s
   await host(page).locator('.panel [data-act="marks"]').click();
   await openSettings(page);
   for (const u of await gather()) urls.add(u);
+  // Settings is four tabs over one pane, and a pane that is not showing has
+  // not been built — so each of them is asked for its own icons.
+  for (const tab of ["reports", "connection", "forget"]) {
+    await host(page).locator(`.modal .tab[data-tab="${tab}"]`).click();
+    for (const u of await gather()) urls.add(u);
+  }
 
   expect(urls.size, "no icons were found at all").toBeGreaterThan(8);
   const missing = await page.evaluate(

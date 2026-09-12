@@ -27,7 +27,11 @@ test("clicking the backdrop closes a modal, clicking the card does not", async (
   const page = await demo();
   await openSettings(page);
 
-  await host(page).locator(".modal .box h2").click();
+  // Somewhere in the card that is not a control: Settings names itself with a
+  // heading nobody can see, so the tab row is what there is to press on.
+  await host(page)
+    .locator(".modal .box .tabs")
+    .click({ position: { x: 4, y: 4 } });
   await expect(host(page).locator(".modal")).toHaveCount(1);
 
   await page.mouse.click(12, 12);
@@ -88,7 +92,7 @@ test("the first-run modal is a dialog, but not one you can dismiss", async ({ co
 test("the connect modal closes the same ways", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await openSettings(page);
+  await openSettings(page, "connection");
   await host(page).locator('.modal [data-act="connect"]').click();
   // Wait for the step to finish painting: it asks background.js what is
   // connected before it knows which of the three states to show.

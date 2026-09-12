@@ -670,17 +670,53 @@
     .modal .fine.warn { color: #dc2626; }
     .modal .fine.ok { color: #16a34a; }
     .modal .err { color: #dc2626; font: 400 13px/18px var(--annot-font); margin: 8px 0 0; min-height: 1px; }
+    /* Settings follows its own Figma (Mavcil 60-1282): who is reviewing across
+       the top, then the tabs, then one pane. The heading is there for the
+       dialog to be named by and for nothing else — the card says what it is by
+       what is on it. */
+    .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
+    .modal .box.settings { padding: 24px; }
+    .modal .settings .who { display: flex; align-items: center; gap: 24px; padding-bottom: 20px; }
+    .modal .settings .face { position: relative; flex: none; width: 80px; height: 80px; display: block; }
+    .modal .settings .av.big { width: 80px; height: 80px; }
+    /* The camera sits on the picture it changes, because that is the thing
+       being pressed — a button beside it was a second place to look. */
+    .modal .settings .shoot { position: absolute; right: 2px; bottom: -2px; width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #292524; display: grid; place-items: center; cursor: pointer; }
+    .modal .settings .shoot .glyph { width: 16px; height: 16px; background: #fff;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .modal .settings .nm { flex: 1 1 auto; min-width: 0; }
+    .modal .settings .nm label { margin: 0 0 4px; font: 500 14px/20px var(--annot-font); color: #777169; }
+    /* The name is what it says it is, and still a field: a box drawn round it
+       at rest would make a form out of a heading. */
+    .modal .settings .nm input[type=text] { border: 1px solid transparent; border-radius: 8px; padding: 2px 6px; margin-left: -6px; font: 500 26px/34px var(--annot-font); letter-spacing: -.02em; }
+    .modal .settings .nm input[type=text]:hover { border-color: #e7e5e4; }
+    .modal .settings .tabs { display: flex; align-items: center; gap: 19px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4; }
+    .modal .settings .tab { position: relative; border: 0; background: transparent; padding: 0 8px; font: 500 14px/20px var(--annot-font); color: #777169; cursor: pointer; }
+    .modal .settings .tab.end { margin-left: auto; }
+    .modal .settings .tab[aria-selected="true"] { color: #292524; }
+    .modal .settings .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 3px; background: #292524; }
+    .modal .settings .pane { border-top: 0; margin-top: 16px; padding-top: 0; }
+    .modal .settings .about { margin-top: 20px; }
+    .modal .settings .err:empty { margin: 0; }
     .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 14px 0 0; }
     .switchrow:first-of-type { margin-top: 0; }
     .switchrow.off { opacity: .45; }
     .switchrow .grow { flex: 1 1 auto; font: 400 14px/20px var(--annot-font); color: #4e4e4e; }
     .switchrow .grow b { display: block; font: 600 15px/22px var(--annot-font); color: #292524; }
     .switchrow .fine { margin: 4px 0 0; }
+    .switchrow.boxed { align-items: center; gap: 17px; margin-top: 10px; padding: 15px 14px; border: 1px solid #e7e5e4; border-radius: 10px; }
+    .switchrow.boxed .grow b { margin-bottom: 6px; }
+    .switchrow.boxed .fine { margin: 0; color: #4e4e4e; }
+    .switchrow.boxed .sw2 { margin-top: 0; }
+    .switchrow .ico { flex: none; width: 26px; height: 26px; background: #292524;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .sw2:disabled { cursor: default; }
     .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #292524; background: #fff; padding: 2px; display: flex; align-items: center; transition: background var(--annot-slow) var(--annot-ease), border-color var(--annot-slow) var(--annot-ease); }
     .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #292524; transition: transform var(--annot-slow) var(--annot-ease); }
     .sw2[aria-checked="true"] { background: #292524; border-color: #292524; }
-    .sw2[aria-checked="true"] .knob { transform: translateX(20px); }
+    /* A knob the colour of the track it has slid onto is no knob at all: on
+       read as a plain black pill with nothing in it. */
+    .sw2[aria-checked="true"] .knob { background: #fff; transform: translateX(20px); }
     .modal .av.big { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
     .modal .av img, .bar .av img, .card .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .modal .chip.set { display: inline-flex; align-items: center; gap: 6px; }

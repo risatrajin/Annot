@@ -121,7 +121,13 @@ test("every word in Settings, the history and a hint passes AA", async ({ demo, 
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await expect(host(page).locator(".modal")).toBeVisible();
+  // Every tab, because a pane that is not showing has not been built — and an
+  // unreadable word on the one nobody checked is still an unreadable word.
   await check(page, ".modal", "Settings");
+  for (const tab of ["reports", "connection", "forget"]) {
+    await host(page).locator(`.modal .tab[data-tab="${tab}"]`).click();
+    await check(page, ".modal", `Settings → ${tab}`);
+  }
   await host(page).locator('.modal [data-act="close"]').click();
 
   await host(page).locator('.panel [data-act="history"]').click();

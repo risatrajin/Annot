@@ -305,7 +305,7 @@ test("a version typed once rides on every report from that site", async ({ demo,
   await expect(report.locator(".sub")).not.toContainText("Version");
   await report.close();
 
-  await openSettings(page);
+  await openSettings(page, "reports");
   await host(page).locator("#setVersion").fill("v3");
   await host(page).locator("#setVersion").blur();
   await host(page).locator('.modal [data-act="close"]').click();

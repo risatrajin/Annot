@@ -100,6 +100,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
 
   // 6. Connect Asana with a token, through the fake server.
   await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-act="connect"]').click();
   await host(page).locator('.modal [data-kind="asana"]').click();
   // This build has a client id, so both paths are offered; the token one is
@@ -134,6 +135,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
 
   // 8. Disconnect, and the copy stops naming a tool that has gone.
   await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-act="disconnect"]').click();
   // It asks first: a credential is not thrown away on one press.
   await host(page).locator('.modal .discard [data-act="drop"]').click();

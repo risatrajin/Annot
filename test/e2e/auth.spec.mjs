@@ -108,7 +108,7 @@ test("a dead refresh token disconnects with an instruction, not a stack trace", 
   const r = await bg({ type: "containers" });
   expect(r.ok).toBe(false);
   // It says where to fix it. There is no popup to send anyone to.
-  expect(r.error).toBe("Your Asana sign-in expired. Connect again in Settings → Destinations.");
+  expect(r.error).toBe("Your Asana sign-in expired. Connect again in Settings → Connection.");
 
   // The credential is gone but the chosen destination is remembered, so
   // Settings asks for a sign-in rather than starting from scratch. The

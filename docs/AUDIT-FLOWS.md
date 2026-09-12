@@ -98,7 +98,7 @@ button the first-timer has not seen yet. The first bubble could say it.
 
 ## 2. Connecting a tool mid-session — works
 
-Settings → Destinations → Connect → pick the tool → paste a token or run OAuth
+Settings → Connection → Connect → pick the tool → paste a token or run OAuth
 → choose a project → Done. Done returns to Settings, closing Settings returns
 to the page, **and the panel that was already open has already changed its
 primary button to "Send 1 to Asana"** with the copy underneath naming the
@@ -213,7 +213,7 @@ other removal.
 ## 14. Turning it off and taking the data back — fixed
 
 Per site: Clear list, or Clear sent. Per tool: Disconnect. Everything at once:
-Settings → This browser → "Remove everything Annot has stored", which clears
+Settings → Remove Data → "Remove everything Annot has stored", which clears
 both storages and takes the overlay down with it. `docs/PRIVACY.md` says so.
 
 ## Fix order

@@ -1515,9 +1515,14 @@
    * Settings: one card, four sections. Everything here is stored in sync, so
    * it follows the reviewer between machines.
    */
-  /** One row of Settings that is on or off. The same switch throughout. */
-  const switchRow = (id, title, note, on, { off = false } = {}) =>
-    `<div class="switchrow${off ? " off" : ""}">
+  /**
+   * One row of Settings that is on or off. The same switch throughout — with
+   * an icon it stands in a card of its own, which is what the design gives the
+   * two switches that are a feature rather than a preference.
+   */
+  const switchRow = (id, title, note, on, { off = false, icon = "" } = {}) =>
+    `<div class="switchrow${off ? " off" : ""}${icon ? " boxed" : ""}">
+      ${icon ? `<i class="ico" style="--glyph:url(${iconUrl(icon)})"></i>` : ""}
       <span class="grow"><b>${esc(title)}</b>${note ? `<span class="fine left">${esc(note)}</span>` : ""}</span>
       <button type="button" class="sw2" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(title)}"${off ? " disabled" : ""}><span class="knob"></span></button>
     </div>`;
@@ -1600,7 +1605,7 @@
       </div>`,
         )
         .join("")}</div>
-      <p class="fine">All of it is in this browser and nowhere else. Settings → This browser removes it.</p>
+      <p class="fine">All of it is in this browser and nowhere else. Settings → Remove Data removes it.</p>
     </div>`,
     );
     root.appendChild(m);
@@ -1619,83 +1624,56 @@
     );
   }
 
-  function openSettings() {
+  /**
+   * Which of Settings is showing. Kept outside the modal because the modal is
+   * rebuilt whenever the picture changes, and coming back on a different tab
+   * from the one that was open reads as the card having lost its place.
+   */
+  let settingsTab = "writing";
+  const SETTINGS_TABS = [
+    { id: "writing", name: "Writing help" },
+    { id: "reports", name: "Reports" },
+    { id: "connection", name: "Connection" },
+    { id: "forget", name: "Remove Data", end: true },
+  ];
+
+  function openSettings(tab) {
     const already = $(".modal");
     // Only the first run has to be answered before anything else; any other
     // card left open must not be able to jam the gear shut.
     if (already?.dataset.kind === "first-run") return;
     already?.remove();
-    const w = prefs.writing;
-    const rp = prefs.reports;
+    if (tab) settingsTab = tab;
+    if (!SETTINGS_TABS.some((t) => t.id === settingsTab)) settingsTab = "writing";
 
     const m = el(
       "div",
       "modal",
-      `<div class="box wide">
+      `<div class="box wide settings">
       <button class="x" data-act="close" aria-label="Close">✕</button>
-      <h2>Settings</h2>
+      <h2 class="vh">Settings</h2>
 
-      <section class="sec">
-        <h3>Profile</h3>
-        <div class="preview">
+      <div class="who">
+        <span class="face">
           <span class="av big" id="setAv">${myAvatar()}</span>
-          <div class="grow">
-            <button class="btn-t" type="button" data-act="pick">Upload a picture</button>
-            ${me?.avatar ? `<button class="btn-t del" type="button" data-act="drop-avatar">Remove</button>` : ""}
-            <p class="fine left">A square crop, kept small so it syncs. Without one you get the generated avatar.</p>
-          </div>
-        </div>
-        <input type="file" id="setFile" accept="image/*" hidden>
-        <label for="setName">Your name</label>
-        <input type="text" id="setName" maxlength="80" autocomplete="name" value="${esc(me?.name || "")}">
-        <p class="err" id="profileErr"></p>
-      </section>
+          <button class="shoot" type="button" data-act="pick" aria-label="Upload a picture" title="Upload a picture"><i class="glyph" style="--glyph:url(${iconUrl("camera-ai")})"></i></button>
+        </span>
+        <span class="nm">
+          <label for="setName">Display name</label>
+          <input type="text" id="setName" maxlength="80" autocomplete="name" value="${esc(me?.name || "")}">
+        </span>
+        ${me?.avatar ? `<button class="btn-t del" type="button" data-act="drop-avatar">Remove picture</button>` : ""}
+      </div>
+      <input type="file" id="setFile" accept="image/*" hidden>
+      <p class="err" id="profileErr"></p>
 
-      <section class="sec">
-        <h3>Writing help</h3>
-        ${switchRow("setAiOn", "Use my own API key", "One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them.", w.mode === "key")}
-        <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
-          <label for="setProvider">Provider</label>
-          <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
-          <label for="setKey">API key</label>
-          <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
-          <div class="row2"><button class="btn-t" type="button" data-act="test">Test</button><span class="fine" id="testOut"></span></div>
-          <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy, Summarize or the mic. ${providers.find((p) => p.id === w.provider)?.hears === false ? `${esc(providerName())} takes no audio, so the mic falls back to your system's own dictation — pick another provider to record into a note.` : "A recording goes the same way, once, and is kept by nobody here."}</p>
-        </div>
-      </section>
-
-      <section class="sec">
-        <h3>Destinations</h3>
-        <p class="fine" id="destWhere"></p>
-        <div class="row2">
-          <button class="btn-t" type="button" data-act="connect">${connected ? "Change" : "Connect a tool"}</button>
-          ${connected ? `<button class="btn-t del" type="button" data-act="disconnect">Disconnect</button>` : ""}
-        </div>
-        ${linked ? switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend) : ""}
-      </section>
-
-      <section class="sec">
-        <h3>This browser</h3>
-        <p class="fine left">Notes, screenshots, your name and picture, your settings and your connection all live in this browser and nowhere else.</p>
-        <button class="btn-t del" type="button" data-act="forget">Remove everything Annot has stored</button>
-      </section>
-
-      <section class="sec">
-        <h3>Reports</h3>
-        <label>Labels offered on a note</label>
-        <div class="chips" id="setLabels"></div>
-        <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
-        <label for="setCrop">How much page a picture holds</label>
-        <select id="setCrop">${CROPS.map((c) => `<option value="${c.id}"${rp.crop === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-        <p class="fine">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
-        <label for="setPage">Page size</label>
-        <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
-        ${switchRow("setShots", "Include screenshots", "", rp.screenshots)}
-        ${switchRow("setWho", "Include the reporter's name", "", rp.reporter)}
-        <label for="setVersion">Version of ${esc(SITE)}</label>
-        <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
-        <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>
-      </section>
+      <div class="tabs" role="tablist" aria-label="Settings">
+        ${SETTINGS_TABS.map(
+          (t) =>
+            `<button type="button" role="tab" class="tab${t.end ? " end" : ""}" data-tab="${t.id}" aria-selected="${t.id === settingsTab}" tabindex="${t.id === settingsTab ? 0 : -1}">${esc(t.name)}</button>`,
+        ).join("")}
+      </div>
+      <section class="sec pane" role="tabpanel" id="setBody"></section>
 
       <p class="fine about">Annot${VERSION ? ` ${esc(VERSION)}` : ""} — made by Risat Rajin. <a href="https://risatrajin.com" target="_blank" rel="noopener noreferrer">About Me ↗</a></p>
     </div>`,
@@ -1704,7 +1682,7 @@
     const shut = asDialog(m, () => m.remove());
     $('[data-act="close"]', m).onclick = shut;
 
-    // ---- profile ----
+    // ---- who is reviewing ----
     const name = $("#setName", m);
     const fail = $("#profileErr", m);
     name.addEventListener("input", () => {
@@ -1747,94 +1725,170 @@
       }
     });
 
-    // ---- writing help ----
-    wireSwitch(m, "setAiOn", async (on) => {
-      $("#keyBox", m).classList.toggle("hide", !on);
-      await savePrefs({ writing: { mode: on ? "key" : "off" } });
-      render(); // Tidy and the summary come and go with it
-      if (on) $("#setKey", m)?.focus();
+    // ---- the tabs ----
+    const body = $("#setBody", m);
+    const tabs = $$(".tab", m);
+    const show = (id) => {
+      settingsTab = id;
+      tabs.forEach((t) => {
+        const on = t.dataset.tab === id;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      paintTab(m, body);
+    };
+    tabs.forEach((t) => (t.onclick = () => show(t.dataset.tab)));
+    // A tablist is walked with the arrows, and the tab that is reached is the
+    // tab that is shown — there is nothing here to confirm.
+    $(".tabs", m).addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const i = tabs.findIndex((t) => t.dataset.tab === settingsTab);
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      show(next.dataset.tab);
+      next.focus();
     });
+    paintTab(m, body);
+  }
 
-    const provider = $("#setProvider", m);
-    const key = $("#setKey", m);
-    provider?.addEventListener("change", async () => {
-      key.placeholder = providers.find((p) => p.id === provider.value)?.placeholder || "";
-      await savePrefs({ writing: { provider: provider.value } });
-    });
-    key?.addEventListener("change", async () => {
-      const value = key.value.trim();
-      if (!value || /^\s+$/.test(value)) return;
-      await savePrefs({ writing: { key: value } });
-      $("#testOut", m).textContent = "Saved.";
-    });
-    const testBtn = $('[data-act="test"]', m);
-    testBtn?.addEventListener("click", async () => {
-      const out = $("#testOut", m);
-      const typed = key.value.trim();
-      testBtn.disabled = true;
-      out.className = "fine";
-      out.textContent = "Testing…";
-      // finally, so a button can never be left disabled by a failed call.
-      try {
-        if (typed) await savePrefs({ writing: { key: typed } });
-        const r = await send({ type: "ai-test", writing: { mode: "key", provider: provider.value } });
-        out.className = r?.ok ? "fine ok" : "fine warn";
-        out.textContent = r?.ok ? "That key works." : r.error;
-      } catch (err) {
-        out.className = "fine warn";
-        out.textContent = err.message;
-      } finally {
-        testBtn.disabled = false;
-      }
-    });
+  /** One tab of Settings: its markup, and the wiring that belongs to it. */
+  function paintTab(m, body) {
+    const w = prefs.writing;
+    const rp = prefs.reports;
 
-    // ---- this browser ----
-    const forget = $('[data-act="forget"]', m);
-    forget.onclick = () =>
-      askFirst(forget.closest(".sec"), {
-        question:
-          "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.",
-        yes: "Remove everything",
-        onYes: async (row) => {
-          const r = await send({ type: "forget-everything" });
-          if (!r?.ok) {
-            row.innerHTML = `<span class="grow">Nothing was removed${r?.error ? `: ${esc(r.error)}` : ", and Chrome did not say why"}. Everything is still here — try again.</span>`;
-            return;
-          }
-          // Nothing is left to show, so the overlay goes with it.
-          $(".box", m).innerHTML = `<h2>All gone</h2>
-          <p class="lede">Annot has forgotten everything on this machine. Press the toolbar icon to start again.</p>
-          <button class="btn-p" type="button" data-act="done">Close</button>`;
-          $('[data-act="done"]', m).onclick = () => unmount();
-        },
+    if (settingsTab === "writing") {
+      const hears = providers.find((p) => p.id === w.provider)?.hears !== false;
+      body.innerHTML = `
+        ${switchRow("setAiOn", "Use my own API key", "One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them.", w.mode === "key", { icon: "stars" })}
+        <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
+          <label for="setProvider">Provider</label>
+          <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
+          <label for="setKey">API key</label>
+          <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
+          <div class="row2"><button class="btn-t" type="button" data-act="test">Test</button><span class="fine" id="testOut"></span></div>
+          <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy, Summarize or the mic. ${hears ? "A recording goes the same way, once, and is kept by nobody here." : `${esc(providerName())} takes no audio, so there is no mic on a note — pick a provider that hears to record into one.`}</p>
+        </div>`;
+
+      wireSwitch(m, "setAiOn", async (on) => {
+        $("#keyBox", m).classList.toggle("hide", !on);
+        await savePrefs({ writing: { mode: on ? "key" : "off" } });
+        render(); // Tidy and the summary come and go with it
+        if (on) $("#setKey", m)?.focus();
       });
 
-    // ---- voice ----
+      const provider = $("#setProvider", m);
+      const key = $("#setKey", m);
+      provider?.addEventListener("change", async () => {
+        key.placeholder = providers.find((p) => p.id === provider.value)?.placeholder || "";
+        await savePrefs({ writing: { provider: provider.value } });
+        render(); // whether a note has a mic follows the provider
+      });
+      key?.addEventListener("change", async () => {
+        const value = key.value.trim();
+        if (!value || /^\s+$/.test(value)) return;
+        await savePrefs({ writing: { key: value } });
+        $("#testOut", m).textContent = "Saved.";
+      });
+      const testBtn = $('[data-act="test"]', m);
+      testBtn?.addEventListener("click", async () => {
+        const out = $("#testOut", m);
+        const typed = key.value.trim();
+        testBtn.disabled = true;
+        out.className = "fine";
+        out.textContent = "Testing…";
+        // finally, so a button can never be left disabled by a failed call.
+        try {
+          if (typed) await savePrefs({ writing: { key: typed } });
+          const r = await send({ type: "ai-test", writing: { mode: "key", provider: provider.value } });
+          out.className = r?.ok ? "fine ok" : "fine warn";
+          out.textContent = r?.ok ? "That key works." : r.error;
+        } catch (err) {
+          out.className = "fine warn";
+          out.textContent = err.message;
+        } finally {
+          testBtn.disabled = false;
+        }
+      });
+      return;
+    }
 
-    // ---- destinations ----
-    $("#destWhere", m).textContent = linked
-      ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}`
-      : "Reports only. Nothing is connected.";
-    $('[data-act="connect"]', m).onclick = () => {
-      m.remove();
-      openConnect();
-    };
-    const drop = $('[data-act="disconnect"]', m);
-    drop?.addEventListener("click", () =>
-      askFirst(drop.closest(".sec"), {
-        question: `Disconnect ${dest.name}? Notes already sent stay where they are.`,
-        yes: "Disconnect",
-        onYes: async () => {
-          await send({ type: "disconnect" });
-          m.remove();
-          await refreshSettings();
-          openSettings();
-        },
-      }),
-    );
-    wireSwitch(m, "setAuto", (on) => savePrefs({ destinations: { autoSend: on } }));
+    if (settingsTab === "connection") {
+      body.innerHTML = `
+        <div class="switchrow boxed">
+          <i class="ico" style="--glyph:url(${iconUrl("network")})"></i>
+          <span class="grow"><b>${linked ? `Connected to ${esc(dest.name)}` : "Nothing is connected"}</b><span class="fine left" id="destWhere"></span></span>
+          <button class="btn-t" type="button" data-act="connect">${connected ? "Change" : "Connect"}</button>
+        </div>
+        ${connected ? `<div class="row2"><button class="btn-t del" type="button" data-act="disconnect">Disconnect</button></div>` : ""}
+        ${linked ? switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend) : ""}`;
+
+      $("#destWhere", m).textContent = linked
+        ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}`
+        : "Reports only. Nothing is connected.";
+      $('[data-act="connect"]', m).onclick = () => {
+        m.remove();
+        openConnect();
+      };
+      const drop = $('[data-act="disconnect"]', m);
+      drop?.addEventListener("click", () =>
+        askFirst(body, {
+          question: `Disconnect ${dest.name}? Notes already sent stay where they are.`,
+          yes: "Disconnect",
+          onYes: async () => {
+            await send({ type: "disconnect" });
+            m.remove();
+            await refreshSettings();
+            openSettings();
+          },
+        }),
+      );
+      wireSwitch(m, "setAuto", (on) => savePrefs({ destinations: { autoSend: on } }));
+      return;
+    }
+
+    if (settingsTab === "forget") {
+      body.innerHTML = `
+        <p class="fine left">Notes, screenshots, your name and picture, your settings and your connection all live in this browser and nowhere else.</p>
+        <button class="btn-t del" type="button" data-act="forget">Remove everything Annot has stored</button>`;
+      const forget = $('[data-act="forget"]', m);
+      forget.onclick = () =>
+        askFirst(body, {
+          question:
+            "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.",
+          yes: "Remove everything",
+          onYes: async (row) => {
+            const r = await send({ type: "forget-everything" });
+            if (!r?.ok) {
+              row.innerHTML = `<span class="grow">Nothing was removed${r?.error ? `: ${esc(r.error)}` : ", and Chrome did not say why"}. Everything is still here — try again.</span>`;
+              return;
+            }
+            // Nothing is left to show, so the overlay goes with it.
+            $(".box", m).innerHTML = `<h2>All gone</h2>
+            <p class="lede">Annot has forgotten everything on this machine. Press the toolbar icon to start again.</p>
+            <button class="btn-p" type="button" data-act="done">Close</button>`;
+            $('[data-act="done"]', m).onclick = () => unmount();
+          },
+        });
+      return;
+    }
 
     // ---- reports ----
+    body.innerHTML = `
+      <label>Labels offered on a note</label>
+      <div class="chips" id="setLabels"></div>
+      <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
+      <label for="setCrop">How much page a picture holds</label>
+      <select id="setCrop">${CROPS.map((c) => `<option value="${c.id}"${rp.crop === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+      <p class="fine">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
+      <label for="setPage">Page size</label>
+      <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
+      ${switchRow("setShots", "Include screenshots", "", rp.screenshots)}
+      ${switchRow("setWho", "Include the reporter's name", "", rp.reporter)}
+      <label for="setVersion">Version of ${esc(SITE)}</label>
+      <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
+      <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>`;
+
     const paintLabels = () => {
       const box = $("#setLabels", m);
       box.innerHTML = labels()

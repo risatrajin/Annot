@@ -53,7 +53,7 @@ const CONFIG = {
 
 // There is no popup: everything it used to hold is in the panel's Settings,
 // so that is where the copy sends anyone who has to fix something.
-const WHERE = "Settings → Destinations";
+const WHERE = "Settings → Connection";
 const NOT_CONNECTED = `Connect a destination first (${WHERE}).`;
 const SIGN_IN_AGAIN = (name) => `Your ${name} sign-in expired. Connect again in ${WHERE}.`;
 const REJECTED = (name) => `${name} rejected your credential. Connect again in ${WHERE}.`;

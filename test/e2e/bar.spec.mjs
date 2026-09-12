@@ -111,7 +111,7 @@ test("settings says Reports only when no tool is connected, and Esc closes it", 
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
 
-  await openSettings(page);
+  await openSettings(page, "connection");
   await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
   // Nothing to disconnect from.
   await expect(page.locator('#annot-host .modal [data-act="disconnect"]')).toHaveCount(0);
@@ -124,7 +124,7 @@ test("disconnecting from settings keeps the reviewer", async ({ demo, seed, work
   await seed();
   const page = await demo();
 
-  await openSettings(page);
+  await openSettings(page, "connection");
   await page.locator('#annot-host .modal [data-act="disconnect"]').click();
 
   // Disconnecting drops a credential, so it asks first — and Cancel means it.

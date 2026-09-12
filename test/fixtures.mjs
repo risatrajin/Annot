@@ -241,14 +241,23 @@ export async function sendNow(scope) {
 
 /**
  * Opens Settings. The bar has no gear any more — Settings is the panel
- * header's, and the panel is what pressing Feedback brings up.
+ * header's, and the panel is what pressing Feedback brings up. Settings is
+ * four tabs over one pane, so everything but Writing help has to be asked for.
  */
-export async function openSettings(page) {
+export async function openSettings(page, tab) {
   const host = page.locator("#annot-host");
   if (!(await host.locator(".panel").count())) await host.locator('.bar [data-act="feedback"]').click();
   await host.locator('.panel [data-act="settings"]').click();
   await expect(host.locator(".modal h2")).toHaveText("Settings");
+  if (tab) await settingsTab(page, tab);
   return host.locator(".modal");
+}
+
+/** Moves an open Settings to one of its tabs. */
+export async function settingsTab(page, tab) {
+  const host = page.locator("#annot-host");
+  await host.locator(`.modal .tab[data-tab="${tab}"]`).click();
+  await expect(host.locator(`.modal .tab[data-tab="${tab}"]`)).toHaveAttribute("aria-selected", "true");
 }
 
 /** All calls the fake Asana has seen, in order. */

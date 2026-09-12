@@ -1,6 +1,6 @@
 # Annot Privacy Policy
 
-Last updated: September 11, 2026
+Last updated: September 12, 2026
 
 Annot is a browser extension for reviewing live web pages: you click something,
 write what should change, and send the list to Asana. There is no Annot server.
@@ -53,22 +53,22 @@ annotations in your list. Your key is stored in your browser, is sent only to th
 is never shown back to the page, and is never written to a log or put in a URL.
 Neither is your Asana credential.
 
-**Dictation, if you use it.** What the microphone button does depends on
-whether you have given Annot an API key that can hear — OpenAI, Google Gemini,
-Groq and Mistral can; Anthropic, Kimi and DeepSeek cannot.
+**Dictation, if you use it.** There is a microphone on an annotation only when
+you have given Annot an API key that can hear — OpenAI, Google Gemini, Groq and
+Mistral can; Anthropic, Kimi and DeepSeek cannot. Without one there is no mic
+and Annot never opens your microphone at all.
 
-- **With one**, pressing the mic records you. Chrome asks for microphone
-  permission the first time, in a tab of its own. The recording is sent once to
-  the provider you already chose, which sends back the words. Annot does not keep
-  the audio — not on your machine, not anywhere — and nothing is recorded or
-  sent until you press the mic.
-- **Without one**, Annot never opens your microphone at all. The mic button only
-  puts the cursor in the field and tells you which keys start your own
-  computer's dictation. Annot cannot read that setting from your machine, which
-  is why Settings → Voice asks which shortcut you use. What your operating
-  system then types is typing: it arrives in the annotation like anything else, and
-  Annot neither knows nor records that you spoke it. Whatever your OS does with
-  that audio is between you and it.
+With one, pressing the mic records you. Chrome asks for microphone permission
+the first time, in a tab of its own. The recording is sent once to the provider
+you already chose, which sends back the words. Annot does not keep the audio —
+not on your machine, not anywhere — and nothing is recorded or sent until you
+press the mic.
+
+Your own computer's dictation works in an annotation whichever way that is set,
+because it types wherever your cursor is. That is typing: it arrives in the
+annotation like anything else, and Annot neither knows nor records that you
+spoke it. Whatever your operating system does with that audio is between you
+and it.
 
 **Why Annot asks to read every site.** Review has to work on whatever URL your
 prototype is at, so Annot asks for access to all sites. It does nothing on a site
@@ -82,9 +82,9 @@ keys, because they never reach us.
 
 **Removing your data.** Remove on an annotation deletes that one; ticking
 annotations in the panel and pressing Remove deletes those, and both can be
-undone for fifteen seconds. "Disconnect" in Settings → Destinations removes
+undone for fifteen seconds. "Disconnect" in Settings → Connection removes
 your Asana credential. "Remove everything Annot has stored" under Settings →
-This browser clears the lot at once. Uninstalling Annot also removes
+Remove Data clears the lot at once. Uninstalling Annot also removes
 everything.
 
 **Contact.** <!-- TODO before publishing: an address you are happy to make
