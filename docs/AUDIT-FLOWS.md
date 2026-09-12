@@ -1,7 +1,7 @@
-# BMQ — user flow audit
+# Annot — user flow audit
 
 The first audit (`docs/AUDIT.md`) went control by control. This one walks the
-journeys: what a reviewer actually does, in order, from installing BMQ to
+journeys: what a reviewer actually does, in order, from installing Annot to
 handing the report over. Every flow below was driven in the harness.
 
 Verdict: the main journey is clean end to end — first run, first note, connect
@@ -162,7 +162,7 @@ Driven: one note on `/demo/index.html`, `history.pushState` to `/demo/other`,
 marker still on screen.
 
 Notes also keyed on `pathname` alone, so `#/pricing` and `?tab=pricing` — the
-two commonest prototype routers — were the same page as far as BMQ was
+two commonest prototype routers — were the same page as far as Annot was
 concerned.
 
 A screen is now the whole address after the origin, and route changes are
@@ -179,7 +179,7 @@ The content script is top-frame only (`all_frames` is not set), so inside an
 embedded prototype there was no highlight, no click, no note — and no
 explanation either, because nothing in the frame was listening to say one.
 
-The pointer cannot be intercepted over a frame, so BMQ now covers each one
+The pointer cannot be intercepted over a frame, so Annot now covers each one
 while review is on: a dashed cover carrying "Embedded page · open in its own
 tab ↗", and a click on it writes a note about the frame itself. Browse takes
 the covers away, because Browse is for using the page.
@@ -213,7 +213,7 @@ other removal.
 ## 14. Turning it off and taking the data back — fixed
 
 Per site: Clear list, or Clear sent. Per tool: Disconnect. Everything at once:
-Settings → This browser → "Remove everything BMQ has stored", which clears
+Settings → This browser → "Remove everything Annot has stored", which clears
 both storages and takes the overlay down with it. `docs/PRIVACY.md` says so.
 
 ## Fix order

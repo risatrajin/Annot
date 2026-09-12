@@ -643,12 +643,7 @@ const dataUrlToBlob = async (dataUrl) => (await fetch(dataUrl)).blob();
 // can be pressed again without creating the same item twice. The ref lives in
 // the item body because that is the one field every destination has.
 const REF = "Annot ref:";
-// Items created before the extension was renamed carry "BMQ ref:" instead, and
-// they are still sitting in the destination. Reading only the new one would
-// make a resumed batch fail to recognise what it had already sent and create
-// every one of those a second time.
-const WAS_REF = "BMQ ref:";
-const refOf = (body) => new RegExp(`(?:${REF}|${WAS_REF})\\s*(\\S+)`).exec(body || "")?.[1] || null;
+const refOf = (body) => new RegExp(`${REF}\\s*(\\S+)`).exec(body || "")?.[1] || null;
 
 function bodyFor(n) {
   return [

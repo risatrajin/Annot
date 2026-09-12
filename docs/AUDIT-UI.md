@@ -1,4 +1,4 @@
-# BMQ — UI and motion audit
+# Annot — UI and motion audit
 
 Every surface was rendered at 2x, measured, and its computed styles read. This
 one is about how it looks and how it responds: layout, stacking, hover, focus,
@@ -44,11 +44,11 @@ The resolve check inside the row is a button, so it is reachable; the row
 around it is not. (Resolving has since been taken out; the row's own checkbox
 is what sits there now, and it is a button too.)
 
-## 3. Focus looks like a browser, not like BMQ
+## 3. Focus looks like a browser, not like Annot
 
 Measured on a focused control: `.card .btn-p`, `.card .chip` and `.card .x`
 all show `auto 1px rgb(0, 95, 204)` — Chrome's default blue. The bar's icons
-show `solid 2px rgb(153, 255, 93)`, which is BMQ's. Two focus languages in one
+show `solid 2px rgb(153, 255, 93)`, which is Annot's. Two focus languages in one
 overlay, and the more common one is the browser's.
 
 Inputs are the exception: they already take a 2px lime outline.
@@ -105,7 +105,7 @@ cursor rather than a box being redrawn.
 
 1. The bar clears the panel — and travels when the panel opens and closes.
 2. Rows are buttons: focusable, Enter and Space, one focus language.
-3. A BMQ focus ring everywhere, and a pressed state on every button.
+3. A Annot focus ring everywhere, and a pressed state on every button.
 4. Motion: the bar, the panel, cards, modals, toasts, new markers, the hover
    highlight, and rows that open. All of it off under
    `prefers-reduced-motion`.

@@ -1,7 +1,7 @@
 # Annot copy
 
 Every user-visible string, read out of the source by `npm run copy`.
-286 strings, 11 files. Generated — do not edit.
+284 strings, 11 files. Generated — do not edit.
 
 
 ## anchor.js
@@ -43,207 +43,205 @@ Every user-visible string, read out of the source by `npm run copy`.
 - `toOffscreen` (620) — Could not establish connection
 - `toOffscreen` (622) — The recorder stopped. Press the mic again to start a new one.
 - `dataUrlToBlob` (645) — Annot ref:
-- `dataUrlToBlob` (646) — BMQ ref:
-- `dataUrlToBlob` (650) — BMQ ref:
-- `bodyFor` (660) — Reported by: ${n.author_name}
-- `sendBatch` (727) — In ${adapter.name}, but could not attach ${warnings.join(" and ")}. Press Send again to try the attachment on its own.
-- `sendBatch` (775) — the button is to small
-- `sendBatch` (787) — no tab
-- `progress` (843) — Annot does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.
+- `bodyFor` (655) — Reported by: ${n.author_name}
+- `sendBatch` (722) — In ${adapter.name}, but could not attach ${warnings.join(" and ")}. Press Send again to try the attachment on its own.
+- `sendBatch` (770) — the button is to small
+- `sendBatch` (782) — no tab
+- `progress` (838) — Annot does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.
 
 ## content.js
 
-- `send` (87) — Annot was reloaded. Refresh this page to carry on.
-- `m` (109) — just now
-- `sentence` (136) — Copy edit
-- `providerName` (166) — your provider
-- `providerName` (186) — place of interest sign
-- `providerName` (187) — Right Command
-- `providerName` (195) — ⌘ Right Command twice
-- `providerName` (196) — Press Right Command twice, then speak. Text lands here.
-- `providerName` (200) — ⌘ ⌘ Both Command keys
-- `providerName` (201) — Press both Command keys, then speak. Text lands here.
-- `providerName` (210) — Some other keys — I'll type them
-- `dictationSwitch` (229) — System Settings → Keyboard → Dictation
-- `dictationSwitch` (230) — your keyboard settings
-- `shortcutId` (247) — s own, or the reviewer
-- `keys` (254) — Start your system's dictation, then speak. Text lands here.
-- `keys` (261) — Press ${keys}, then speak. Text lands here.
-- `openDictation` (303) — your Mac
-- `openDictation` (303) — your system
-- `openDictation` (304) — Picking here does not change ${whose} — it only tells Annot what to remind you of. The real switch is ${dictationSwitch()}, which is also where dictation is turned on in the first place.
-- `openDictation` (316) — <option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>
-- `redraw` (419) — your tool
-- `avatarFor` (447) — <img src="${esc(safeShot(uploaded))}" alt="${esc(name || "Reviewer")}" width="100" height="100">
-- `load` (476) — This browser would not read the annotations for this site: ${err.message}
-- `commit` (524) — This browser would not save the annotation: ${err.message}
-- `saveVersion` (580) — Chrome would not save the version: ${err.message}
-- `build` (609) — s icons swapped ends, the panel
-- `build` (611) — s own text is English wherever the page
-- `build` (612) — s locale, never the page
-- `panelWidth` (664) — s edge, or the panel
-- `panelWidth` (681) — Clear list
-- `placeBar` (738) — and Pixel 8
-- `placeBar` (739) — iPhone 16 Pro Max
-- `placeBar` (739) — the widest phone
-- `placeBar` (740) — Pixel 9 Pro XL
-- `placeBar` (741) — the narrowest screen there is
-- `placeBar` (742) — a tablet in a pocket
-- `placeBar` (743) — iPad mini
-- `placeBar` (744) — iPad Air
-- `placeBar` (744) — portrait tablet
-- `placeBar` (745) — iPad Pro 13"
-- `placeBar` (745) — where a desktop layout starts
-- `openWall` (943) — Turn every device on its side
-- `openWall` (944) — Scrolling one frame scrolls the rest
-- `icon` (1289) — tail left
-- `icon` (1292) — lab off
-- `icon` (1294) — lab on
-- `icon` (1302) — tail right
-- `paintBar` (1350) — ${n} annotation${n === 1 ? "" : "s"} — open the list
-- `leave` (1545) — already set up
-- `askWhoIsReviewing` (1574) — Your avatar
-- `cropToCircle` (1602) — That file could not be read. Pick a JPEG or a PNG.
-- `cropToCircle` (1605) — That file is not an image.
-- `savePrefs` (1631) — That setting did not save${r?.error ?
-- `savePrefs` (1631) — : ", and Chrome did not say why"}. Try it again.
-- `switchRow` (1645) — fine left
-- `openHistory` (1714) — }, most recently worked on first.` :
-- `openSettings` (1758) — box wide
-- `openSettings` (1765) — av big
-- `openSettings` (1769) — fine left
-- `openSettings` (1780) — Use my own API key
-- `openSettings` (1780) — One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them.
-- `openSettings` (1783) — <option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>
-- `openSettings` (1787) — ${esc(providerName())} takes no audio, so the mic falls back to your system's own dictation — pick another provider to record into a note.
-- `openSettings` (1787) — A recording goes the same way, once, and is kept by nobody here.
-- `openSettings` (1794) — <option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>
-- `openSettings` (1799) — your Mac
-- `openSettings` (1799) — your system
-- `openSettings` (1809) — Send to ${dest.name} automatically
-- `openSettings` (1809) — When you make a report, anything not sent yet goes too.
-- `openSettings` (1814) — fine left
-- `openSettings` (1824) — <option value="${c.id}"${rp.crop === c.id ? " selected" : ""}>${esc(c.name)}</option>
-- `openSettings` (1827) — }>A4</option><option value=
-- `openSettings` (1828) — Include screenshots
-- `openSettings` (1829) — Include the reporter's name
-- `openSettings` (1835) — fine about
-- `openSettings` (1835) — } — made by Risat Rajin. <a href=
-- `openSettings` (1856) — , and Chrome did not say why
-- `openSettings` (1936) — , and Chrome did not say why
-- `paintLabels` (1988) — chip set
-- `openConnect` (2034) — >✕</button><div id=
-- `paintPlace` (2141) — outcome hide
-- `paintPlace` (2150) — fine warn
-- `paintList` (2168) — There is nothing to send to yet.
-- `paintList` (2169) — <a href="${esc(help.url)}" target="_blank" rel="noreferrer">${esc(help.linkLabel || "Open it")} ↗</a>
-- `openLightbox` (2724) — The picture before this one
-- `openLightbox` (2725) — The next picture
-- `open` (2899) — opt line
-- `icon` (3030) — Move this annotation
-- `icon` (3030) — Drag to move${element ? ` · on ${esc(element)}` :
-- `icon` (3041) — >Annot cannot see inside an embedded page: this annotation is about the frame itself.${safeUrl(embedded) ? ` <a href=
-- `icon` (3041) — >Open it in its own tab</a>.` :
-- `icon` (3046) — Something written before
-- `icon` (3046) — Something written before
-- `splitNote` (3060) — Spacing is off
-- `splitNote` (3060) — Copy is unclear
-- `shrinkPasted` (3088) — That picture could not be read. Copy it again, or paste a JPEG or a PNG.
-- `shrinkPasted` (3091) — That is not a picture.
-- `paint` (3133) — Picture added to this annotation.
-- `paint` (3136) — fine warn
-- `paint` (3143) — Point at it
-- `pointHere` (3180) — Annotation #${numberOf(now || it)} now points at ${element}.
-- `openComposer` (3186) — marker active
-- `openComposer` (3194) — card compose
-- `leave` (3234) — Discard this annotation?
-- `leave` (3236) — Keep writing
-- `submit` (3243) — this is the note
-- `submit` (3251) — Say what should change, and this is an annotation.
-- `submit` (3258) — add this note or cancel it first
-- `submit` (3310) — Added, but Chrome would not give a picture of this tab. Open the annotation and press Retake screenshot.
-- `submit` (3313) — Added. Send when the list is done.
-- `submit` (3313) — Added. Make the report when the list is done.
-- `wireTidy` (3352) — fine warn
-- `say` (3410) — fine keys
-- `say` (3415) — link inline
-- `say` (3415) — Not these keys?
-- `say` (3430) — mic tool
-- `paintMic` (3439) — Stop and write it down
-- `paintMic` (3441) — Writing down what you said
-- `paintMic` (3444) — How to dictate
-- `trouble` (3469) — fine warn
-- `record` (3504) — fine live
-- `record` (3505) — Listening… press the mic again to stop.
-- `record` (3510) — Another annotation is already recording. Finish that one first.
-- `record` (3513) — Annot opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.
-- `record` (3517) — Annot does not have the microphone. Open brave://extensions or chrome://extensions → Annot → Details → Site settings → Microphone, set it to Allow, then press the mic again.
-- `record` (3519) — Could not open the microphone${r?.name ?
-- `transcribeIt` (3527) — fine live
-- `transcribeIt` (3528) — Writing down what you said…
-- `transcribeIt` (3539) — Written down as far as the annotation has room for.
-- `transcribeIt` (3542) — Nothing was recorded. Press the mic and speak again.
-- `transcribeIt` (3543) — That recording is no longer there. Press the mic and speak again.
-- `transcribeIt` (3544) — ${providerName()} could not write that down. Say it again, or type it.
-- `mine` (3626) — With context
-- `mine` (3636) — Just the element
-- `mine` (3637) — With some page around it
-- `mine` (3638) — The whole screen
-- `undoRemove` (3789) — Put back.
-- `shot` (3835) — Remove this annotation
-- `shot` (3836) — Edit this annotation
-- `shot` (3837) — Copy reference
-- `shot` (3839) — Retake again
-- `drawPreview` (3951) — ${list.length} in this browser
-- `showBubble` (4277) — marks // it done, and
-- `paintTour` (4343) — Got it
-- `paintTour` (4344) — : `<button type=
-- `renderFrameMarks` (4542) — ${it.title} — approximate: this element is not on ${label} any more
-- `renderFrames` (4572) — noopener noreferrer
-- `renderFrames` (4578) — Annot cannot see inside an embedded page. Click to annotate the frame itself.
-- `markTitle` (4627) — ${it.title} — found by its wording, not by the selector it was written with
-- `markTitle` (4628) — ${it.title} — approximate: this element is not on the screen any more
-- `renderMarkers` (4671) — ${sp.notes.length} annotations here: ${sp.notes.map((n) =>
-- `openPileHere` (4689) — card pile
-- `filters` (4718) — Not sent
-- `asked` (4750) — As written
-- `asked` (4752) — As written
-- `asked` (4753) — By priority
-- `asked` (4754) — By screen
-- `asked` (4755) — By version
-- `versionsHere` (4772) — as written
-- `groupOf` (4776) — No priority
-- `groupOf` (4780) — No version
-- `ordered` (4800) — nice to have
-- `bulkLabel` (4841) — s label tile: its first label
-- `first` (4848) — <img src="${esc(iconUrl(icon))}" alt="">
-- `first` (4851) — Label annotation ${n}
-- `first` (4853) — Annotation ${n} is labelled ${it.labels[0]} — change it
-- `first` (4854) — Annotation ${n} is labelled ${it.labels.join(", ")} — change them
-- `panelRow` (4987) — pill where
-- `panelRow` (4988) — pill where
-- `panelRow` (5001) — Select annotation ${n}
-- `renderPanel` (5081) — }" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>
-- `renderPanel` (5085) — Show the markers on the page
-- `renderPanel` (5085) — Hide the markers on the page
-- `renderPanel` (5085) — Show the markers
-- `renderPanel` (5085) — Hide the markers
-- `renderPanel` (5114) — under that filter
-- `renderPanel` (5114) — : "Nothing matches that filter. Pick another one, or All." }</span></div>
-- `renderPanel` (5125) — ${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.
-- `renderPanel` (5126) — Annotations stay in this browser until you make a report.
-- `renderPanel` (5195) — Markers hidden. The notes are still here.
-- `renderPanel` (5195) — Markers back.
-- `makeReport` (5270) — Report opened, and ${pending} note${pending === 1 ? "" : "s"} sent to ${dest.name}.
-- `summarize` (5278) — Writing the summary…
-- `summarize` (5285) — Summary copied to your clipboard.
-- `summarize` (5287) — <span>Summary ready:</span> ${esc(r.text)}
-- `sendBatch` (5390) — , ); hintOnce("firstSend", { title: "Everything landed here", html:
-- `reportNote` (5421) — }${it.version ? ` · written against ${esc(it.version)}` :
-- `reportNote` (5428) — <img src="${esc(safeShot(it.screenshot))}" alt="">
-- `reportHtml` (5481) — }`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name ||
-- `reportHtml` (5482) — ><button id=
-- `reportHtml` (5482) — >Save as PDF</button><button id=
+- `send` (81) — Annot was reloaded. Refresh this page to carry on.
+- `m` (103) — just now
+- `sentence` (130) — Copy edit
+- `providerName` (160) — your provider
+- `providerName` (180) — place of interest sign
+- `providerName` (181) — Right Command
+- `providerName` (189) — ⌘ Right Command twice
+- `providerName` (190) — Press Right Command twice, then speak. Text lands here.
+- `providerName` (194) — ⌘ ⌘ Both Command keys
+- `providerName` (195) — Press both Command keys, then speak. Text lands here.
+- `providerName` (204) — Some other keys — I'll type them
+- `dictationSwitch` (223) — System Settings → Keyboard → Dictation
+- `dictationSwitch` (224) — your keyboard settings
+- `shortcutId` (241) — s own, or the reviewer
+- `keys` (248) — Start your system's dictation, then speak. Text lands here.
+- `keys` (255) — Press ${keys}, then speak. Text lands here.
+- `openDictation` (297) — your Mac
+- `openDictation` (297) — your system
+- `openDictation` (298) — Picking here does not change ${whose} — it only tells Annot what to remind you of. The real switch is ${dictationSwitch()}, which is also where dictation is turned on in the first place.
+- `openDictation` (310) — <option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>
+- `redraw` (413) — your tool
+- `avatarFor` (441) — <img src="${esc(safeShot(uploaded))}" alt="${esc(name || "Reviewer")}" width="100" height="100">
+- `load` (470) — This browser would not read the annotations for this site: ${err.message}
+- `commit` (518) — This browser would not save the annotation: ${err.message}
+- `saveVersion` (574) — Chrome would not save the version: ${err.message}
+- `build` (603) — s icons swapped ends, the panel
+- `build` (605) — s own text is English wherever the page
+- `build` (606) — s locale, never the page
+- `panelWidth` (658) — s edge, or the panel
+- `panelWidth` (675) — Clear list
+- `placeBar` (732) — and Pixel 8
+- `placeBar` (733) — iPhone 16 Pro Max
+- `placeBar` (733) — the widest phone
+- `placeBar` (734) — Pixel 9 Pro XL
+- `placeBar` (735) — the narrowest screen there is
+- `placeBar` (736) — a tablet in a pocket
+- `placeBar` (737) — iPad mini
+- `placeBar` (738) — iPad Air
+- `placeBar` (738) — portrait tablet
+- `placeBar` (739) — iPad Pro 13"
+- `placeBar` (739) — where a desktop layout starts
+- `openWall` (937) — Turn every device on its side
+- `openWall` (938) — Scrolling one frame scrolls the rest
+- `icon` (1283) — tail left
+- `icon` (1286) — lab off
+- `icon` (1288) — lab on
+- `icon` (1296) — tail right
+- `paintBar` (1344) — ${n} annotation${n === 1 ? "" : "s"} — open the list
+- `leave` (1539) — already set up
+- `askWhoIsReviewing` (1568) — Your avatar
+- `cropToCircle` (1596) — That file could not be read. Pick a JPEG or a PNG.
+- `cropToCircle` (1599) — That file is not an image.
+- `savePrefs` (1625) — That setting did not save${r?.error ?
+- `savePrefs` (1625) — : ", and Chrome did not say why"}. Try it again.
+- `switchRow` (1639) — fine left
+- `openHistory` (1708) — }, most recently worked on first.` :
+- `openSettings` (1752) — box wide
+- `openSettings` (1759) — av big
+- `openSettings` (1763) — fine left
+- `openSettings` (1774) — Use my own API key
+- `openSettings` (1774) — One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them.
+- `openSettings` (1777) — <option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>
+- `openSettings` (1781) — ${esc(providerName())} takes no audio, so the mic falls back to your system's own dictation — pick another provider to record into a note.
+- `openSettings` (1781) — A recording goes the same way, once, and is kept by nobody here.
+- `openSettings` (1788) — <option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>
+- `openSettings` (1793) — your Mac
+- `openSettings` (1793) — your system
+- `openSettings` (1803) — Send to ${dest.name} automatically
+- `openSettings` (1803) — When you make a report, anything not sent yet goes too.
+- `openSettings` (1808) — fine left
+- `openSettings` (1818) — <option value="${c.id}"${rp.crop === c.id ? " selected" : ""}>${esc(c.name)}</option>
+- `openSettings` (1821) — }>A4</option><option value=
+- `openSettings` (1822) — Include screenshots
+- `openSettings` (1823) — Include the reporter's name
+- `openSettings` (1829) — fine about
+- `openSettings` (1829) — } — made by Risat Rajin. <a href=
+- `openSettings` (1850) — , and Chrome did not say why
+- `openSettings` (1930) — , and Chrome did not say why
+- `paintLabels` (1982) — chip set
+- `openConnect` (2028) — >✕</button><div id=
+- `paintPlace` (2135) — outcome hide
+- `paintPlace` (2144) — fine warn
+- `paintList` (2162) — There is nothing to send to yet.
+- `paintList` (2163) — <a href="${esc(help.url)}" target="_blank" rel="noreferrer">${esc(help.linkLabel || "Open it")} ↗</a>
+- `openLightbox` (2718) — The picture before this one
+- `openLightbox` (2719) — The next picture
+- `open` (2893) — opt line
+- `icon` (3024) — Move this annotation
+- `icon` (3024) — Drag to move${element ? ` · on ${esc(element)}` :
+- `icon` (3035) — >Annot cannot see inside an embedded page: this annotation is about the frame itself.${safeUrl(embedded) ? ` <a href=
+- `icon` (3035) — >Open it in its own tab</a>.` :
+- `icon` (3040) — Something written before
+- `icon` (3040) — Something written before
+- `splitNote` (3054) — Spacing is off
+- `splitNote` (3054) — Copy is unclear
+- `shrinkPasted` (3082) — That picture could not be read. Copy it again, or paste a JPEG or a PNG.
+- `shrinkPasted` (3085) — That is not a picture.
+- `paint` (3127) — Picture added to this annotation.
+- `paint` (3130) — fine warn
+- `paint` (3137) — Point at it
+- `pointHere` (3174) — Annotation #${numberOf(now || it)} now points at ${element}.
+- `openComposer` (3180) — marker active
+- `openComposer` (3188) — card compose
+- `leave` (3228) — Discard this annotation?
+- `leave` (3230) — Keep writing
+- `submit` (3237) — this is the note
+- `submit` (3245) — Say what should change, and this is an annotation.
+- `submit` (3252) — add this note or cancel it first
+- `submit` (3304) — Added, but Chrome would not give a picture of this tab. Open the annotation and press Retake screenshot.
+- `submit` (3307) — Added. Send when the list is done.
+- `submit` (3307) — Added. Make the report when the list is done.
+- `wireTidy` (3346) — fine warn
+- `say` (3404) — fine keys
+- `say` (3409) — link inline
+- `say` (3409) — Not these keys?
+- `say` (3424) — mic tool
+- `paintMic` (3433) — Stop and write it down
+- `paintMic` (3435) — Writing down what you said
+- `paintMic` (3438) — How to dictate
+- `trouble` (3463) — fine warn
+- `record` (3498) — fine live
+- `record` (3499) — Listening… press the mic again to stop.
+- `record` (3504) — Another annotation is already recording. Finish that one first.
+- `record` (3507) — Annot opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.
+- `record` (3511) — Annot does not have the microphone. Open brave://extensions or chrome://extensions → Annot → Details → Site settings → Microphone, set it to Allow, then press the mic again.
+- `record` (3513) — Could not open the microphone${r?.name ?
+- `transcribeIt` (3521) — fine live
+- `transcribeIt` (3522) — Writing down what you said…
+- `transcribeIt` (3533) — Written down as far as the annotation has room for.
+- `transcribeIt` (3536) — Nothing was recorded. Press the mic and speak again.
+- `transcribeIt` (3537) — That recording is no longer there. Press the mic and speak again.
+- `transcribeIt` (3538) — ${providerName()} could not write that down. Say it again, or type it.
+- `mine` (3620) — With context
+- `mine` (3630) — Just the element
+- `mine` (3631) — With some page around it
+- `mine` (3632) — The whole screen
+- `undoRemove` (3783) — Put back.
+- `shot` (3829) — Remove this annotation
+- `shot` (3830) — Edit this annotation
+- `shot` (3831) — Copy reference
+- `shot` (3833) — Retake again
+- `drawPreview` (3945) — ${list.length} in this browser
+- `showBubble` (4271) — marks // it done, and
+- `paintTour` (4337) — Got it
+- `paintTour` (4338) — : `<button type=
+- `renderFrameMarks` (4536) — ${it.title} — approximate: this element is not on ${label} any more
+- `renderFrames` (4566) — noopener noreferrer
+- `renderFrames` (4572) — Annot cannot see inside an embedded page. Click to annotate the frame itself.
+- `markTitle` (4621) — ${it.title} — found by its wording, not by the selector it was written with
+- `markTitle` (4622) — ${it.title} — approximate: this element is not on the screen any more
+- `renderMarkers` (4665) — ${sp.notes.length} annotations here: ${sp.notes.map((n) =>
+- `openPileHere` (4683) — card pile
+- `filters` (4712) — Not sent
+- `asked` (4744) — As written
+- `asked` (4746) — As written
+- `asked` (4747) — By priority
+- `asked` (4748) — By screen
+- `asked` (4749) — By version
+- `versionsHere` (4766) — as written
+- `groupOf` (4770) — No priority
+- `groupOf` (4774) — No version
+- `ordered` (4794) — nice to have
+- `bulkLabel` (4835) — s label tile: its first label
+- `first` (4842) — <img src="${esc(iconUrl(icon))}" alt="">
+- `first` (4845) — Label annotation ${n}
+- `first` (4847) — Annotation ${n} is labelled ${it.labels[0]} — change it
+- `first` (4848) — Annotation ${n} is labelled ${it.labels.join(", ")} — change them
+- `panelRow` (4981) — pill where
+- `panelRow` (4982) — pill where
+- `panelRow` (4995) — Select annotation ${n}
+- `renderPanel` (5075) — }" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>
+- `renderPanel` (5079) — Show the markers on the page
+- `renderPanel` (5079) — Hide the markers on the page
+- `renderPanel` (5079) — Show the markers
+- `renderPanel` (5079) — Hide the markers
+- `renderPanel` (5108) — under that filter
+- `renderPanel` (5108) — : "Nothing matches that filter. Pick another one, or All." }</span></div>
+- `renderPanel` (5119) — ${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.
+- `renderPanel` (5120) — Annotations stay in this browser until you make a report.
+- `renderPanel` (5189) — Markers hidden. The notes are still here.
+- `renderPanel` (5189) — Markers back.
+- `makeReport` (5264) — Report opened, and ${pending} note${pending === 1 ? "" : "s"} sent to ${dest.name}.
+- `summarize` (5272) — Writing the summary…
+- `summarize` (5279) — Summary copied to your clipboard.
+- `summarize` (5281) — <span>Summary ready:</span> ${esc(r.text)}
+- `sendBatch` (5384) — , ); hintOnce("firstSend", { title: "Everything landed here", html:
+- `reportNote` (5415) — }${it.version ? ` · written against ${esc(it.version)}` :
+- `reportNote` (5422) — <img src="${esc(safeShot(it.screenshot))}" alt="">
+- `reportHtml` (5475) — }`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name ||
+- `reportHtml` (5476) — ><button id=
+- `reportHtml` (5476) — >Save as PDF</button><button id=
 
 ## destinations/asana.js
 

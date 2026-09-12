@@ -1,4 +1,4 @@
-# BMQ — UX audit
+# Annot — UX audit
 
 Every control on every surface was driven in the harness (headless Chromium at
 2x, the same build the suite runs), and the code behind each one read. This is
@@ -25,7 +25,7 @@ would try first.
 | ~~P2~~ | ~~A failed save is silent~~ — fixed | `failures.spec.mjs` |
 | ~~P2~~ | ~~A failed preference or version write is silent~~ — fixed | `failures.spec.mjs` |
 | ~~P2~~ | ~~A failed rename is silent~~ — fixed | `failures.spec.mjs` |
-| ~~P2~~ | ~~Clicking the toolbar icon on a page BMQ cannot review does nothing~~ — fixed | `failures.spec.mjs` |
+| ~~P2~~ | ~~Clicking the toolbar icon on a page Annot cannot review does nothing~~ — fixed | `failures.spec.mjs` |
 | ~~P2~~ | ~~Remove is instant and irreversible; Clear list asks~~ — both are undoable now; Disconnect still instant | `keeps.spec.mjs` |
 | ~~P2~~ | ~~Opening a note from another page navigates away without warning~~ — fixed | `lifecycle.spec.mjs` |
 | ~~P2~~ | ~~Modals are not dialogs: no role, no focus, no trap~~ — fixed | `dialogs.spec.mjs` |
@@ -130,7 +130,7 @@ Weak:
 ## 7. Copy and consistency
 
 - "Clear list" is the only native `confirm()` in a product that otherwise
-  draws its own dialogs; it also blocks the page and looks nothing like BMQ.
+  draws its own dialogs; it also blocks the page and looks nothing like Annot.
 - The report header prints the prototype URL as text. It is the one thing a
   reader will want to click.
 - Panel rows show `element · author · time` but never the page, even though
@@ -143,7 +143,7 @@ Weak:
 2. **Modals** — Escape and backdrop close, focus moves in and is trapped, focus
    returns on close, dialog semantics.
 3. **Silence** — a line for every one of the four failures, a badge for the
-   pages BMQ cannot review, and the panel's status line announced.
+   pages Annot cannot review, and the panel's status line announced.
 4. **The rest** — sent/not-sent filter, report empty state, the missing labels
    and the page a note belongs to.
 

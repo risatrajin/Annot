@@ -83,7 +83,7 @@ async function runContract(worker, kind, token) {
       report.steps.findOrCreateParent = { parent, sameOnSecondCall: parent.id === parentAgain.id };
 
       // 4. createItem, carrying the ref line the core uses to resume
-      const body = `Something to fix\n\nBMQ ref: note-1`;
+      const body = `Something to fix\n\nAnnot ref: note-1`;
       const item = await adapter.createItem(ctx, { parent, title: "Contract note", body, ref: "note-1" });
       report.steps.createItem = item;
 

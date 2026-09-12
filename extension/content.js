@@ -9,11 +9,7 @@
   // page's clicks. The DOM is shared across worlds, so a claim event on it is
   // how a new instance tells any older one to stand down.
   const CLAIM = "annot:claim";
-  // An overlay left in the page by the build before the rename answers to the
-  // old name and calls itself #bmq-host. Both are said and both are swept, so
-  // updating the extension under an open page still leaves one bar.
-  const WAS_CLAIM = "bmq:claim";
-  const HOSTS = "#annot-host, #bmq-host";
+  const HOSTS = "#annot-host";
   let claiming = false;
   // The page shares this document, so it can dispatch this event too — and
   // standing Annot down used to be one line of page script. The token lives in
@@ -24,7 +20,6 @@
     unmount();
   };
   document.addEventListener(CLAIM, stand);
-  document.addEventListener(WAS_CLAIM, stand);
 
   /** Switches review off for this site, the same as pressing the toolbar icon. */
   async function stopReview() {
@@ -45,8 +40,7 @@
       claimToken = null;
     }
     claiming = true;
-    if (claimToken)
-      for (const name of [CLAIM, WAS_CLAIM]) document.dispatchEvent(new CustomEvent(name, { detail: claimToken }));
+    if (claimToken) document.dispatchEvent(new CustomEvent(CLAIM, { detail: claimToken }));
     claiming = false;
     // And sweep up after any instance that died without unmounting.
     document.querySelectorAll(HOSTS).forEach((n) => n.remove());

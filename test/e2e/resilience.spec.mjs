@@ -167,16 +167,16 @@ test("attachments are paced apart", async ({ demo, seed, fake }) => {
   for (let i = 1; i < uploads.length; i++) expect(uploads[i] - uploads[i - 1]).toBeGreaterThanOrEqual(300);
 });
 
-test("a subtask created before the rename is not created a second time", async ({ demo, seed, fake, worker }) => {
+test("a subtask the destination already has is not created a second time", async ({ demo, seed, fake, worker }) => {
   await seed();
   const page = await demo();
-  await addNote(page, '[data-testid="hero-heading"]', "Sent by a build that called itself Annot");
+  await addNote(page, '[data-testid="hero-heading"]', "Sent by a batch that died halfway");
   const saved = await worker.evaluate(() =>
     chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))] || []),
   );
 
   // The parent and its subtask already exist in the destination, carrying the
-  // marker the old build wrote. Nothing in storage says the note was sent —
+  // marker Send writes. Nothing in storage says the note was sent —
   // which is what a batch that died between creating the item and writing that
   // down looks like — so pressing Send is the resume path.
   // Shaped the way the server shapes them: a parent carries `projects`, and a
@@ -198,7 +198,7 @@ test("a subtask created before the rename is not created a second time", async (
     name: saved[0].title,
     parent: gid,
     completed: false,
-    notes: `Something\n\nBMQ ref: ${saved[0].id}`,
+    notes: `Something\n\nAnnot ref: ${saved[0].id}`,
     permalink_url: `https://app.asana.com/0/0/${gid}1`,
     tags: [],
   });
@@ -207,6 +207,6 @@ test("a subtask created before the rename is not created a second time", async (
   await sendNow(host(page).locator(".panel"));
   await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
 
-  // Still one. Reading only the new marker would have made a second.
+  // Still one. Sending without reading the marker would have made a second.
   expect([...fake.state.tasks.values()].filter((t) => t.parent).length).toBe(1);
 });

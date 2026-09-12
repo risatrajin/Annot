@@ -23,7 +23,7 @@
   flipped.
 - A page that stops every event at the document — some do, to drive their own
   menus — no longer leaves the overlay looking alive and doing nothing. The
-  click reaches BMQ's own buttons again.
+  click reaches Annot's own buttons again.
 - After a 401 the panel says the sign-in has to be renewed, instead of offering
   to try a batch again that cannot succeed until it is.
 - When the extension is reloaded or updated under an open page, the overlay
@@ -38,7 +38,7 @@ First release, unlisted on the Chrome Web Store.
   them holding the list. A row is now a label tile beside its body, the tiles
   strung together by a short connector; the body carries the note's number, the
   device it was written on and the day, then the title. Pressing a tile is how
-  a label is chosen — a note with none shows a +. The five labels BMQ ships
+  a label is chosen — a note with none shows a +. The five labels Annot ships
   with have a picture of their own.
 - The All / Must / Should / Nice chips are gone. The filters and the order are
   behind the sift button beside the search, which carries a dot when the list
@@ -161,7 +161,7 @@ First release, unlisted on the Chrome Web Store.
   "Resolved" heading of its own. They were mixed into the same run, so a
   reader had to read every note to find out which was which.
 - A report can be saved as one self-contained HTML file — every picture in it
-  is already a data URL — so it can be sent to someone who has no BMQ. The
+  is already a data URL — so it can be sent to someone who has no Annot. The
   bundled font and the report's own two buttons are left out of that copy,
   because neither works away from the extension.
 - A new note opens already carrying the labels the last note on this prototype
@@ -283,7 +283,7 @@ First release, unlisted on the Chrome Web Store.
 - A key added in another tab or on another machine reaches this one: the mic
   becomes a recorder there and then, and says so, instead of staying a signpost
   until the page is reloaded.
-- The mic records again, and this time it works in every browser. BMQ captures
+- The mic records again, and this time it works in every browser. Annot captures
   the audio itself and the provider you already gave a key to writes it down —
   press to start, press to stop, and the words land in the note. It never goes
   near the speech API Brave switches off, which is why it works there, and it
@@ -302,7 +302,7 @@ First release, unlisted on the Chrome Web Store.
   — that it records and writes the note for you — and has a button straight to
   the switch. There was no way to find out from the mic itself that the other
   half existed.
-- The microphone is asked for once, on a page of BMQ's own, and never again on
+- The microphone is asked for once, on a page of Annot's own, and never again on
   any site — and only ever when there is a key that can turn a recording into
   words. Without one, nothing is opened and nothing is recorded.
 - Dictation without a key is still your computer's own.
@@ -319,8 +319,8 @@ First release, unlisted on the Chrome Web Store.
   After that the mic goes straight to the field, and "Not these keys?" under it
   opens the card again. Settings → Voice holds the same choice.
 - The dictation card says plainly that neither it nor the mic starts anything,
-  and that picking a shortcut in BMQ does not change the shortcut on your
-  machine — it only tells BMQ what to remind you of. Both were readable the
+  and that picking a shortcut in Annot does not change the shortcut on your
+  machine — it only tells Annot what to remind you of. Both were readable the
   other way round, which meant picking the keys you wanted, pressing them, and
   getting nothing. macOS ships with dictation switched off, and the card now
   says where that switch is too.
@@ -340,8 +340,8 @@ First release, unlisted on the Chrome Web Store.
 - Gone with it: the offscreen document Chrome's recogniser ran in, the page that
   asked for the microphone, the grey interim words while it listened, and the
   dictation language in Settings — the operating system already knows what
-  language you speak, and none of the audio was ever BMQ's to handle.
-- What settled it: Brave, which is what BMQ is reviewed in, ships Chrome's
+  language you speak, and none of the audio was ever Annot's to handle.
+- What settled it: Brave, which is what Annot is reviewed in, ships Chrome's
   speech API with Google's backend switched off. It exists, it passes every
   feature check, and then it dies with a network error a second in — on every
   site, with nothing to turn back on. A mic built on it looks healthy and is
@@ -405,7 +405,7 @@ First release, unlisted on the Chrome Web Store.
   note written at a phone size records the device and both numbers.
 - With nothing connected, nothing names a tool: the "Send to … automatically"
   switch is not there at all, and disconnecting one tool stops the copy
-  referring to it. BMQ works with more than one destination, and the core no
+  referring to it. Annot works with more than one destination, and the core no
   longer says "Asana" anywhere.
 - Settings reads as one form again: air under the card's title, a rhythm
   between a label and the control above it, footnotes left-aligned inside a
@@ -413,7 +413,7 @@ First release, unlisted on the Chrome Web Store.
   gone.
 - Writing help is one switch — "Use my own API key" — instead of a menu with
   an option that could not run. Chrome's built-in on-device model is gone: it
-  is unavailable on the machines BMQ is used on, and a choice that only ever
+  is unavailable on the machines Annot is used on, and a choice that only ever
   explains why it cannot work is worse than no choice. Anyone left on it lands
   back on off.
 - Chrome's built-in AI was being looked for in the service worker, where those
@@ -433,12 +433,12 @@ First release, unlisted on the Chrome Web Store.
 - Fixed a label being written into the page as markup rather than text, and a
   label being used as a CSS class (so "Copy edit" was two classes and a label
   called "sent" took a state's styling).
-- A page can no longer switch BMQ off: the claim an overlay makes when it
+- A page can no longer switch Annot off: the claim an overlay makes when it
   takes over a page is signed with a token from extension storage.
-- Links out of BMQ carry rel="noopener noreferrer", an embedded page's link is
-  only offered when it is http(s), and the report only renders pictures BMQ
+- Links out of Annot carry rel="noopener noreferrer", an embedded page's link is
+  only offered when it is http(s), and the report only renders pictures Annot
   itself made.
-- A message to the extension that cannot be delivered — because BMQ was
+- A message to the extension that cannot be delivered — because Annot was
   reloaded under an open tab — says so instead of failing silently.
 - Motion: the bar rises in, the panel slides in and out, cards and modals grow
   from where they belong, a new marker drops onto the page, toasts fade rather
@@ -454,11 +454,11 @@ First release, unlisted on the Chrome Web Store.
   Chrome's blue on everything but the bar. Every button answers a press.
 - "Clear sent" empties the notes that have already been sent and leaves the
   rest, so a prototype reviewed every week stops becoming a history.
-- Settings has a "This browser" section that removes everything BMQ has
+- Settings has a "This browser" section that removes everything Annot has
   stored, in one press, with the overlay going with it.
 - Switching to Browse closes the notes panel instead of stranding it open
   with no way to reopen it.
-- An embedded prototype is no longer a dead area of the page: BMQ lays its own
+- An embedded prototype is no longer a dead area of the page: Annot lays its own
   cover over each iframe while review is on, saying the embed has to be opened
   in its own tab to be reviewed, and letting a note be written about the frame
   itself. Browse takes the cover away again.
@@ -483,7 +483,7 @@ First release, unlisted on the Chrome Web Store.
   refused (and the note says it, with Retake to fix it), a note the browser
   would not save, a setting or version that would not stick, and a name that
   could not be saved.
-- Clicking the toolbar icon on a page BMQ cannot review marks the icon and
+- Clicking the toolbar icon on a page Annot cannot review marks the icon and
   says why, instead of doing nothing.
 - The panel's status line is announced to screen readers, and the bar's
   viewport buttons have labels.
@@ -552,7 +552,7 @@ First release, unlisted on the Chrome Web Store.
 - Click your name on the bar to change it there. Enter or clicking away keeps
   it, Escape puts it back, and the avatar follows as you type.
 - Plus Jakarta Sans throughout, bundled under the OFL rather than fetched from
-  Google Fonts, which would be the third-party request BMQ does not make.
+  Google Fonts, which would be the third-party request Annot does not make.
 - No popup. Clicking the toolbar icon switches review on for the site you are
   on, and a bar appears at the bottom of the page: avatar and name, a
   Browse/Feedback switch, a settings gear, and the note count. Settings — your
@@ -595,14 +595,14 @@ First release, unlisted on the Chrome Web Store.
   connect; personal access token kept as the fallback for internal teams. The
   popup says which one is in use. Access tokens refresh on their own and on a
   401; disconnect revokes with Asana. A 0.1.0 `token` in storage is migrated.
-- Overlay shadow root is closed in production (`local.bmqDebug` opens it).
+- Overlay shadow root is closed in production (`local.annotDebug` opens it).
 - Playwright suite against a fake Asana (`test/`), run before every commit.
 - Asana calls retry on 408/429/5xx and on network errors, honouring
   `Retry-After` and backing off exponentially otherwise. Requests are paced
   under Asana's 150/minute limit and attachments are spaced apart.
 - Send is resumable. A note counts as sent the moment its subtask exists, one
   failure no longer strands the rest of the batch, and every subtask carries a
-  `BMQ ref:` line so pressing Send again never creates it twice.
+  `Annot ref:` line so pressing Send again never creates it twice.
 - The panel shows each note as queued, sending, sent or failed, with the reason
   on the row.
 - Fixed: a composer whose screenshot was still being captured could close the

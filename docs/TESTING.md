@@ -205,7 +205,7 @@ In-process tests reach the same state directly through the `fake` fixture
   row staying away until there are notes.
 - `destinations.spec.mjs` — the adapter contract, run against Asana and against
   the shim by the same destination-blind driver: interface shape, connect,
-  containers, an idempotent parent, an item whose `Annot ref:` (or the `BMQ ref:` of anything sent before the rename) survives a
+  containers, an idempotent parent, an item whose `Annot ref:` survives a
   round trip, tag and attach. Then a whole batch sent through the shim, retry
   and resume through the shim, and a catalogued destination being offered on
   its own.

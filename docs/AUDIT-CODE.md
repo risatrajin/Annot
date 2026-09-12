@@ -1,4 +1,4 @@
-# BMQ — bug, security and code audit
+# Annot — bug, security and code audit
 
 Three passes over the extension: what is wrong, what could be abused, and what
 will be hard to keep working. Findings that were driven in the harness say so.
@@ -18,7 +18,7 @@ with an inconsistent hand on the escape helper.
 | ~~P1~~ | ~~A label is written into the page unescaped~~ — fixed (`hardening.spec.mjs`) | bug + security |
 | ~~P2~~ | ~~A label becomes a CSS class~~ — fixed (`hardening.spec.mjs`) | bug |
 | ~~P2~~ | ~~`send()` has no guard~~ — fixed: one catch, one sentence | bug |
-| ~~P2~~ | ~~Any page can stand BMQ down with one `bmq:claim` event~~ — fixed: the claim is signed (`bar.spec.mjs`) | security |
+| ~~P2~~ | ~~Any page can stand Annot down with one `annot:claim` event~~ — fixed: the claim is signed (`bar.spec.mjs`) | security |
 | ~~P3~~ | ~~`target="_blank"` with no `rel`~~ — fixed | security |
 | ~~P3~~ | ~~An iframe's `src` becomes a link with no scheme check~~ — fixed: `safeUrl()` | security |
 | ~~P3~~ | ~~Screenshot data URLs go into the report unvalidated~~ — fixed: `safeShot()` | security |
@@ -72,15 +72,15 @@ The parts that hold:
   `chromiumapp.org` URL.
 - **No token in a URL.** Everything goes in headers, through one `ctx.http`.
 - **No page can talk to the service worker.** `externally_connectable` is not
-  set, so a page cannot send messages; only BMQ's own content script can.
+  set, so a page cannot send messages; only Annot's own content script can.
 - **The report page cannot execute what it renders.** It is an extension page,
   so its CSP blocks inline script, and the HTML is swapped in with
   `innerHTML`, which does not run `<script>`.
 
 What to harden:
 
-**Any page can switch BMQ off.** The overlay stands down when it sees a
-`bmq:claim` event on the document — that is how a newly injected instance
+**Any page can switch Annot off.** The overlay stands down when it sees a
+`annot:claim` event on the document — that is how a newly injected instance
 retires the old one. A page can dispatch the same event: driven, one line of
 page script removed the bar. Denial of service only, on a page the reviewer is
 already choosing to review, but it is a control the page should not have.
@@ -96,7 +96,7 @@ that link a `javascript:` or `data:` URL.
 
 **Screenshot data URLs go into the report unescaped.** `it.screenshot` and
 `it.after` are interpolated into `src="..."` in the report's HTML without
-`esc()` and without checking they are `data:image/`. They are BMQ's own canvas
+`esc()` and without checking they are `data:image/`. They are Annot's own canvas
 output today, so there is no path to abuse them — but the report is rendered
 in an **extension page**, which is the one place in this product where an
 `<img onerror>` would run with the extension's privileges. It should be
@@ -136,7 +136,7 @@ tests that made every one of these findings safe to go and check.
 
 1. Escape labels, and stop using them as class names.
 2. Guard `send()` once, so every call site reports instead of rejecting.
-3. Make `bmq:claim` something only BMQ can say.
+3. Make `annot:claim` something only Annot can say.
 4. `rel="noopener noreferrer"`, a scheme check on the frame link, and escaped,
    validated data URLs in the report.
 5. Reset per-mount state; keep the covers on embedded pages up to date.
