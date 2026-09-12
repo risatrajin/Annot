@@ -638,6 +638,11 @@
     // name exists this never appears again.
     if (!me) return askWhoIsReviewing();
     render();
+    // The mode carries the list, and review is on when the overlay arrives:
+    // the list is part of what was switched on, not something to ask for
+    // again. Without this the first press left Annotate lit and no panel,
+    // and turning it off and on again was what brought it.
+    if (review) togglePanel(true);
     // Text metrics settle once the face is in, and the plates resize with them.
     document.fonts?.ready?.then(placeBar).catch(() => {});
     startTour();
@@ -667,22 +672,31 @@
    * Reflowing moves every element the markers are drawn against, so the
    * markers are drawn again when it settles.
    */
+  const PUSH_MIN = 400;
   function pushPage() {
     const html = document.documentElement;
     const w = panelWidth();
-    if (!w) {
+    // On a narrow window there is nothing left to push the page into: the
+    // panel is 62vw there, and 120px of prototype is not a prototype. It goes
+    // back to standing over the page, which is what it did before and is the
+    // lesser of the two on a window that size.
+    if (w && innerWidth - w < PUSH_MIN) {
       html.style.removeProperty("margin-right");
-      html.style.removeProperty("transition");
       return;
     }
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    html.style.transition = still ? "none" : "margin-right .2s cubic-bezier(.22,.9,.3,1)";
+    if (!w) {
+      html.style.removeProperty("margin-right");
+      return;
+    }
+    // The page moves in one step, not over 200ms. The panel slides in — that
+    // is Annot's own furniture arriving — but the prototype under review is
+    // not Annot's to animate, and a screenshot taken while it is still sliding
+    // is a crop of where the element was a frame ago.
     html.style.marginRight = w + "px";
   }
   /** The page as it was found, whatever state the overlay was in. */
   function unpushPage() {
     document.documentElement.style.removeProperty("margin-right");
-    document.documentElement.style.removeProperty("transition");
   }
   const panelWidth = () => (panelOpen ? Math.round(ui.panel?.getBoundingClientRect().width || PANEL_W) : 0);
   const EDGE = 8; // how close the bar may come to the window's edge, or the panel's
@@ -1381,6 +1395,9 @@
   function onResize() {
     if (orphaned()) return;
     zoomAt = null;
+    // The room beside the panel changes with the window, and so does whether
+    // there is enough of it to push the page into at all.
+    pushPage();
     holdScale();
     renderMarkers();
     renderFrames();
@@ -1658,6 +1675,7 @@
       me = r.me;
       m.remove();
       render();
+      if (review) togglePanel(true);
       startTour();
     });
   }
@@ -2360,18 +2378,14 @@
     paintBar(); // the bar moves over to make room for it
     // And so does the page: the panel stands beside it rather than over it.
     pushPage();
-    // The page reflows under the markers over the next 200ms, so they follow
-    // it frame by frame rather than jumping when it stops.
-    clearTimeout(togglePanel.settle);
-    const until = Date.now() + 260;
-    const follow = () => {
+    // The page has reflowed under the markers, so they are drawn again on the
+    // frame after it.
+    requestAnimationFrame(() => {
       if (!root) return;
       renderMarkers();
       renderFrames();
       placeBar();
-      if (Date.now() < until) requestAnimationFrame(follow);
-    };
-    requestAnimationFrame(follow);
+    });
   }
   // Capture, so the page cannot swallow Escape first. A mic that is listening
   // takes it before the composer does, and keeps it from travelling on.

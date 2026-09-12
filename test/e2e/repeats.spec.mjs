@@ -8,9 +8,19 @@ import { test, expect } from "../fixtures.mjs";
 const host = (p) => p.locator("#annot-host");
 
 /** The preview page: five phones, identical markup, one colour each. */
+/** The list is up, which is when the page has made room for it. */
+async function settled(page) {
+  await host(page).locator(".panel").waitFor();
+  await page.waitForTimeout(60); // the frame the markers are redrawn on
+}
+
 async function preview(page, fake) {
   await page.goto(`${fake.url}/demo/repeats.html`);
   await host(page).locator(".bar").waitFor();
+  // The list comes up with the mode and the page makes room for it, which
+  // reflows everything on this page. Measuring a copy before that has settled
+  // measures a width the note will never be written against.
+  await settled(page);
   return page;
 }
 
@@ -73,11 +83,21 @@ test("a note written on the fourth copy stays on the fourth copy", async ({ demo
   const box = await target.boundingBox();
   await target.click();
 
-  // The composer opens where the click was, not where the first copy is.
-  const composer = await host(page).locator(".card").first().boundingBox();
-  expect(Math.abs(composer.x - box.x)).toBeLessThan(360);
-  const firstCopy = await page.locator(".phone:nth-child(1) .card").first().boundingBox();
-  expect(Math.abs(composer.x - box.x)).toBeLessThan(Math.abs(composer.x - firstCopy.x));
+  // The composer opens where the click was, not where the first copy is. It
+  // is allowed to flip to the left of the click — it does that rather than
+  // slide under the panel — so "where the click was" is within its own width
+  // of it, not on top of it.
+  // 520 is the card's own 340 and then some: measuring its width here would
+  // catch it mid-arrival, when it is still scaling up from nothing.
+  const composer = await host(page).locator(".card.compose").first().boundingBox();
+  expect(Math.abs(composer.x - box.x)).toBeLessThan(520);
+  // What it will not do is run under the panel, which is why it flips at all.
+  // On this page — five 220px copies in a row, with the panel taking 380 of
+  // the window — flipping left crosses two of them, so "beside the click" is
+  // as much as can be said: which copy the note is actually on is the marker's
+  // job below, and the selector's.
+  const panel = await host(page).locator(".panel").boundingBox();
+  expect(composer.x + composer.width).toBeLessThanOrEqual(panel.x + 1);
 
   await host(page).locator(".card #t").fill("Chase card is the wrong blue");
   await host(page).locator('.card [data-act="add"]').click();
@@ -110,6 +130,7 @@ test("a note written on the fourth copy stays on the fourth copy", async ({ demo
   // marker back on the same copy.
   await page.reload();
   await host(page).locator(".bar").waitFor();
+  await settled(page);
   await expect(host(page).locator(".marker")).toHaveCount(1);
   const again = await markerAt(page);
   expect(await phoneAt(page, again.x, again.y)).toBe(4);
@@ -178,6 +199,7 @@ test("a note from an older build is placed by the box it recorded", async ({ dem
   });
   await page.reload();
   await host(page).locator(".bar").waitFor();
+  await settled(page);
 
   // Ten elements answer to that selector; the one the note recorded a box for
   // is the fourth phone's.
@@ -221,6 +243,7 @@ test("a note with nothing to tell the copies apart says it is a guess", async ({
   });
   await page.reload();
   await host(page).locator(".bar").waitFor();
+  await settled(page);
 
   // No box on the note, ten answers to the selector: Annot places it where it
   // was written and marks it approximate rather than picking one at random.

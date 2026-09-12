@@ -101,10 +101,14 @@ test("things arrive rather than appearing", async ({ demo, seed }) => {
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  // The panel slides in when it opens, and the marker that has just been
-  // added is the only one that lands.
-  expect(await animation(".panel")).toBe("annot-panel-in");
+  // The panel slides in when it opens. It is already open — the mode brings
+  // it — so this closes it and asks for it again, which is the opening a
+  // reviewer actually sees a second time.
   expect(await animation(".marker")).toBe("annot-drop");
+  await host(page).locator('.panel [data-act="close"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  expect(await animation(".panel")).toBe("annot-panel-in");
   // The first note gets the one-time bubble; a second one gets the toast.
   expect(await animation(".coach")).toBe("annot-pop");
   await page.locator("#pricing-copy").click();
@@ -235,6 +239,10 @@ test("the panel stands beside the page rather than over it", async ({ demo, seed
   await seed();
   const page = await demo();
   const room = () => page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+  // The list comes up with the mode, so the page is already making room for
+  // it: this closes it to see the page whole first.
+  await host(page).locator('.panel [data-act="close"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
   const full = await room();
 
   await host(page).locator('.bar [data-act="feedback"]').click();

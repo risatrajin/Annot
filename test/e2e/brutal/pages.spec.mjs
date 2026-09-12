@@ -102,6 +102,15 @@ for (const zoom of [1.5, 0.67]) {
 test("an element that leaves 500 ms after the click keeps the note being written", async ({ open, worker }) => {
   const page = await open("vanishing.html");
 
+  // This page pins its toast to the bottom right, which is where the panel
+  // stands. The page makes room for the panel in normal flow, but nothing a
+  // content script can do moves what the page itself has fixed to the
+  // viewport — so reaching that toast means closing the list first. That is
+  // the limit of standing beside the page rather than over it, and it is
+  // written down here rather than left to be met.
+  await host(page).locator('.panel [data-act="close"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+
   await page.locator('[data-testid="v-toast"]').click();
   const card = host(page).locator(".card");
   await expect(card).toBeVisible();

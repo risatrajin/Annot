@@ -517,7 +517,9 @@
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own
        breakpoints answer it — which a narrowed column can never do. */
-    .wall { position: fixed; inset: 0; z-index: 2147482900; background: #292524; color: #ffffff; display: flex; flex-direction: column;
+    /* Beside the panel, not under it: the wall's own ✕ and Reload sit at its
+       top right, which is exactly where the panel stands. */
+    .wall { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482900; background: #292524; color: #ffffff; display: flex; flex-direction: column;
       animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
     .wall-top b { font: 600 16px/24px var(--annot-font); }
