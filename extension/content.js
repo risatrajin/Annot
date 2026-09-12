@@ -4035,7 +4035,7 @@
         <span class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`} · what was said and the picture it was said about, in the order the list is in.</span>
         <button class="x" type="button" data-act="preview-close" aria-label="Close">✕</button>
       </div>
-      <div class="preview-list"><div class="preview-cols">${list
+      <div class="preview-list"><div class="preview-run">${list
         .map(
           ({ it, n }) =>
             `<article class="card detail" data-id="${esc(it.id)}">${detailHTML(it, n, locate(it), { repoint: false })}</article>`,

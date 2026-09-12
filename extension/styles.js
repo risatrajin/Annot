@@ -566,20 +566,20 @@
     /* A grid rather than a wrapping row: the cards are different heights, and
        flex-wrap staircases them — #3 under #1 with a hole beside it. Rows
        keep the reading order, left to right from #1. */
-    /* Scrolling and the columns are two boxes, not one: a multicol box with a
-       height of its own fills that height and then starts a column to the
-       right, which puts half the review off the side of the screen. The
-       scroller has the height; the columns inside it are as tall as they need
-       to be, so the whole board reads downwards. */
+    /* One run of cards, one under the next, at the width the report is set in
+       (820px) and centred the same way: the preview is the review read
+       through, and that is what the document it turns into looks like. */
     .preview-list { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 22px 22px 96px; }
-    .preview-cols { columns: 372px; column-gap: 22px; }
-    /* A card is never split across two columns, and every card is the height
-       of what is in it — which is what makes it a board rather than a grid. */
-    .preview-cols > * { break-inside: avoid; -webkit-column-break-inside: avoid; margin: 0 0 22px; }
+    .preview-run { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
     /* No coordinates, no layer of its own, and no shadow to lift it off a page
        that is not behind it. Twelve cards arriving at once is a flicker, not an
        arrival: the screen itself is what appears. */
     .preview-all .card.detail { position: static; z-index: auto; width: 100%; animation: none; box-shadow: none; }
+    /* Room to actually look at the picture: the window is 202px over the
+       page, where it sits beside what it is about, and this is a screen
+       with nothing else on it. The crop is contained either way, so the
+       picture is never cut — only given more of the screen. */
+    .preview-all .card.detail .d-shot { height: 380px; }
 
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
     /* Above the bar: a menu the bar opens must not be covered by it. */

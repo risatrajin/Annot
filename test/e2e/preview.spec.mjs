@@ -31,20 +31,20 @@ test("every annotation on one screen, numbered from 1 and side by side", async (
   await expect(host(page).locator(".preview-all .card.detail .d-meta .n")).toHaveText(["#1", "#2", "#3"]);
   await expect(host(page).locator(".preview-all .card.detail h4")).toHaveText(["One", "Two", "Three"]);
 
-  // Packed into columns, the way a board of pictures is: more than one column,
-  // every card as tall as what is in it, and the first one at the top of the
-  // first column.
+  // One run of cards, one under the next, the way the report reads: same
+  // column, in order, never overlapping.
   const boxes = [];
   for (let i = 0; i < 3; i++) boxes.push(await cards(page).nth(i).boundingBox());
   const columns = new Set(boxes.map((b) => Math.round(b.x)));
-  expect(columns.size, "everything landed in one column").toBeGreaterThan(1);
-  expect(Math.min(...boxes.map((b) => b.y))).toBeCloseTo(boxes[0].y, 0);
-  expect(Math.min(...boxes.map((b) => b.x))).toBeCloseTo(boxes[0].x, 0);
-  // Two cards in the same column do not overlap, and each is its own height.
-  const stacked = boxes.filter((b) => Math.round(b.x) === Math.round(boxes[0].x)).sort((p, q) => p.y - q.y);
-  for (let i = 1; i < stacked.length; i++) {
-    expect(stacked[i].y).toBeGreaterThanOrEqual(stacked[i - 1].y + stacked[i - 1].height);
+  expect(columns.size, "the cards are not in one column").toBe(1);
+  for (let i = 1; i < boxes.length; i++) {
+    expect(boxes[i].y).toBeGreaterThanOrEqual(boxes[i - 1].y + boxes[i - 1].height);
   }
+  // At the width the report is set in, and centred in what is left of the
+  // screen beside the panel.
+  const room = await host(page).locator(".preview-all").boundingBox();
+  expect(boxes[0].width).toBeLessThanOrEqual(820);
+  expect(boxes[0].x + boxes[0].width / 2).toBeCloseTo(room.x + room.width / 2, 0);
 
   // And the picture each was written with, once the capture lands.
   await expect(host(page).locator(".preview-all .card.detail .d-shot img")).toHaveCount(3, { timeout: 15_000 });
