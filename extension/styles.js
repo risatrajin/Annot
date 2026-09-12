@@ -472,6 +472,10 @@
     .pmenu .opt[aria-checked="true"] .box { background: #292524; border-color: #292524; color: #fff; }
     .pmenu .opt .n { margin-left: auto; color: #777169; font: 500 13px/20px var(--annot-font); }
     .pmenu .pmenu-t { font: 600 11px/16px var(--annot-font); letter-spacing: .08em; text-transform: uppercase; color: #777169; padding: 8px 8px 4px; }
+    /* The way out of all of it: one row under the lot, separated from the
+       options it undoes rather than sitting among them as a fourth order. */
+    .pmenu .opt.clear { margin-top: 6px; border-top: 1px solid #e7e5e4; border-radius: 0 0 8px 8px; padding-top: 10px; color: #4e4e4e; }
+    .pmenu .opt.clear:hover { color: #0c0a09; }
     .pill.where { background: #fff; color: #4e4e4e; border: 1px solid #f5f5f5; }
     .pill.must { background: #fee2e2; color: #dc2626; } .pill.should { background: #f5f5f5; color: #4e4e4e; } .pill.nice { background: #f0efed; color: #16a34a; }
     /* Nothing in the list is not a problem to be boxed off and explained at

@@ -230,3 +230,43 @@ test("every icon the overlay asks for is a file that is there", async ({ demo, s
   );
   expect(missing, `icons that are asked for and are not there:\n${missing.join("\n")}`).toEqual([]);
 });
+
+test("the panel stands beside the page rather than over it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const room = () => page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+  const full = await room();
+
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await expect(host(page).locator(".panel")).toBeVisible();
+  const panel = await host(page).locator(".panel").boundingBox();
+
+  // The page is narrower by exactly the panel, so nothing of it is underneath.
+  await expect.poll(room, { timeout: 3000 }).toBeCloseTo(full - panel.width, 0);
+  const hero = await page.locator('[data-testid="hero-heading"]').boundingBox();
+  expect(hero.x + hero.width).toBeLessThanOrEqual(panel.x + 1);
+
+  // And the page is handed back when the panel goes.
+  await host(page).locator('.panel [data-act="close"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+  await expect.poll(room, { timeout: 3000 }).toBe(full);
+  expect(await page.evaluate(() => document.documentElement.getAttribute("style") || "")).not.toContain("margin-right");
+});
+
+test("the mode carries the list: Annotate brings it, Browse takes it away", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await expect(host(page).locator(".panel")).toBeVisible();
+
+  // Browse is the page on its own: nothing over it, and nothing beside it.
+  await host(page).locator('.bar [data-act="browse"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.marginRight || ""), { timeout: 3000 })
+    .toBe("");
+
+  // And Annotate brings it back without being asked twice.
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await expect(host(page).locator(".panel")).toBeVisible();
+});

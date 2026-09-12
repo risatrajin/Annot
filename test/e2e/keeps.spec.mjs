@@ -216,23 +216,26 @@ test("an edit in progress is not thrown away by a stray click", async ({ demo, s
   await expect(host(page).locator(".card h4")).toHaveText("Headline is too long");
 });
 
-test("Browse hands the page back without taking the list away", async ({ demo, seed }) => {
+test("Browse hands the page back whole, and Annotate brings the list again", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
   await expect(host(page).locator(".panel")).toHaveCount(1);
 
-  // It used to close here: a chip on the bar was the only way to reopen it,
-  // so a panel left open in Browse could be stranded. That chip is gone, and
-  // the panel header is where Settings and the history are — closing it would
-  // put both out of reach of anyone browsing.
+  // The mode carries the list. Browse is the page on its own: nothing of
+  // Annot's over it, and nothing of Annot's beside it either.
   await host(page).locator('.bar [data-act="mode"]').click();
   await expect(host(page).locator('.bar [data-act="mode"]')).toHaveAttribute("aria-checked", "false");
-  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  await expect(host(page).locator('.panel [data-act="settings"]')).toBeVisible();
-  await expect(host(page).locator('.panel [data-act="history"]')).toBeVisible();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.marginRight || ""), { timeout: 3000 })
+    .toBe("");
 
-  // Closed by hand while browsing, Feedback is what brings it back.
+  // Nothing written is lost by switching: the list comes back with the mode.
+  await host(page).locator('.bar [data-act="mode"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // Closed by hand while annotating, Feedback is what brings it back.
   await host(page).locator('.panel [data-act="close"]').click();
   await expect(host(page).locator(".panel")).toHaveCount(0);
   await host(page).locator('.bar [data-act="feedback"]').click();

@@ -180,17 +180,24 @@ test("history is a reading of the notes, so another tab's change shows in it", a
   await expect(m.locator(".rev").first()).toContainText("2 notes");
 });
 
-test("the tools are reachable while browsing the page", async ({ demo, seed }) => {
+test("the tools are one press away from browsing the page", async ({ demo, seed }) => {
   await seed({ local: seenBefore });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
   await expect(host(page).locator(".panel")).toBeVisible();
 
-  // Browse gives the page its clicks back. It does not take the panel with it,
-  // because the panel header is the only way to Settings and to this list.
+  // Browse gives the page its clicks back and takes the list with it: the mode
+  // carries the panel. Settings and the history live in the panel's header, so
+  // browsing is one press from either rather than none.
   await host(page).locator('.bar [data-act="mode"]').click();
   await expect(host(page).locator('.bar [data-act="mode"]')).toHaveAttribute("aria-checked", "false");
+  await expect(host(page).locator(".panel")).toHaveCount(0);
 
+  // And the page really is the page's again while it is off.
+  await page.locator("#pricing-copy").click();
+  await expect(host(page).locator(".card")).toHaveCount(0);
+
+  await host(page).locator('.bar [data-act="feedback"]').click();
   const m = await openHistory(page);
   await expect(m.locator(".rev")).toHaveCount(2);
   await page.keyboard.press("Escape");
@@ -198,8 +205,4 @@ test("the tools are reachable while browsing the page", async ({ demo, seed }) =
   await openSettings(page);
   await expect(host(page).locator("#setName")).toBeVisible();
   await page.keyboard.press("Escape");
-
-  // And the page really is the page's again: a click writes nothing.
-  await page.locator("#pricing-copy").click();
-  await expect(host(page).locator(".card")).toHaveCount(0);
 });

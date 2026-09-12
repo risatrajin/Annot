@@ -654,6 +654,36 @@
   // written down twice. 380 is what the CSS starts from, and what to assume
   // before there is a panel to measure.
   const PANEL_W = 380;
+  /**
+   * The page makes room for the panel instead of being covered by it: a margin
+   * on the document, which is what the reviewer means by "it overlaps".
+   *
+   * It is an approximation and says so: normal flow reflows into the narrower
+   * width, but anything the page positions against the viewport — a fixed
+   * header, a cookie bar — still runs under the panel, because a content
+   * script cannot narrow the viewport itself. The page's own scrollbar is at
+   * the viewport's edge for the same reason.
+   *
+   * Reflowing moves every element the markers are drawn against, so the
+   * markers are drawn again when it settles.
+   */
+  function pushPage() {
+    const html = document.documentElement;
+    const w = panelWidth();
+    if (!w) {
+      html.style.removeProperty("margin-right");
+      html.style.removeProperty("transition");
+      return;
+    }
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    html.style.transition = still ? "none" : "margin-right .2s cubic-bezier(.22,.9,.3,1)";
+    html.style.marginRight = w + "px";
+  }
+  /** The page as it was found, whatever state the overlay was in. */
+  function unpushPage() {
+    document.documentElement.style.removeProperty("margin-right");
+    document.documentElement.style.removeProperty("transition");
+  }
   const panelWidth = () => (panelOpen ? Math.round(ui.panel?.getBoundingClientRect().width || PANEL_W) : 0);
   const EDGE = 8; // how close the bar may come to the window's edge, or the panel's
   // What the pill needs, in the order things are given up — decided here
@@ -1456,6 +1486,7 @@
     frameWatch?.disconnect();
     zoomWatch?.disconnect();
     // Leave the page exactly as it was found.
+    unpushPage();
     closeWall();
     viewport = "desktop";
     root?.host.remove();
@@ -2293,13 +2324,12 @@
     // Browse has no hover to pick with, so a note waiting to be pointed at
     // something would wait for a click that can never come.
     if (!review) stopRepoint(true);
-    // Feedback brings the list with it, because pressing Feedback is how the
-    // list is asked for now. Browse does not take it away again: the panel
-    // header is where Settings and the history are, and a mode that silently
-    // removed them would leave no way to either without leaving the mode. It
-    // used to close here, back when a chip on the bar was the only way to
-    // reopen it — that chip is gone, and Feedback reopens it now.
-    if (review) togglePanel(true);
+    // The mode carries the list: Annotate brings it, Browse takes it away.
+    // Browse is the page on its own — nothing of Annot's over it and nothing
+    // of Annot's beside it — and the list comes back with one press. What it
+    // costs is that Settings and the history, which live in the panel header,
+    // are reachable from Annotate only.
+    togglePanel(review);
     // render, not paintBar: the covers over embedded pages belong to Feedback.
     render();
   }
@@ -2328,6 +2358,20 @@
     }
     if (panelOpen) renderPanel();
     paintBar(); // the bar moves over to make room for it
+    // And so does the page: the panel stands beside it rather than over it.
+    pushPage();
+    // The page reflows under the markers over the next 200ms, so they follow
+    // it frame by frame rather than jumping when it stops.
+    clearTimeout(togglePanel.settle);
+    const until = Date.now() + 260;
+    const follow = () => {
+      if (!root) return;
+      renderMarkers();
+      renderFrames();
+      placeBar();
+      if (Date.now() < until) requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
   }
   // Capture, so the page cannot swallow Escape first. A mic that is listening
   // takes it before the composer does, and keeps it from travelling on.
@@ -4677,7 +4721,11 @@
       $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
       return;
     }
-    $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
+    // Markers are kept and moved rather than rebuilt: a marker rebuilt while
+    // it is still landing loses the animation mid-air, and the page reflows
+    // under them every time the panel opens.
+    const had = new Map();
+    for (const m of $$(".marker:not(.active)", ui.layer)) had.set(m.dataset.key, m);
 
     // Notes written on the same button land on the same pixels, and the
     // numbers stack until only the last one can be read or pressed. They are
@@ -4694,18 +4742,29 @@
       else spots.push({ x, y, notes: [{ it, i, exact, how }] });
     });
 
+    const kept = new Set();
     for (const sp of spots) {
       const [first] = sp.notes;
       const many = sp.notes.length > 1;
       const key = many ? `many:${sp.notes.map((n) => n.it.id).join(",")}` : first.it.id;
-      const m = el(
-        "button",
+      const label = many ? String(sp.notes.length) : String(first.i + 1);
+      const look =
         "marker" +
-          (many ? " many" : first.it.sent ? " sent" : "") +
-          (many || first.exact ? "" : " approx") +
-          (drawn.has(key) ? "" : " new"),
-        many ? String(sp.notes.length) : String(first.i + 1),
-      );
+        (many ? " many" : first.it.sent ? " sent" : "") +
+        (many || first.exact ? "" : " approx") +
+        (drawn.has(key) ? "" : " new");
+      kept.add(key);
+      const m = had.get(key) || el("button", look, label);
+      if (!had.has(key)) {
+        // The arrival is a one-off: the class goes when it has played, so a
+        // redraw mid-flight neither restarts it nor cuts it off.
+        m.addEventListener("animationend", () => m.classList.remove("new"), { once: true });
+      } else {
+        const want = m.classList.contains("new") ? look.replace(" new", "") + " new" : look.replace(" new", "");
+        if (m.className !== want) m.className = want;
+        if (m.textContent !== label) m.textContent = label;
+      }
+      m.dataset.key = key;
       drawn.add(key);
       m.title = many
         ? `${sp.notes.length} annotations here: ${sp.notes.map((n) => `#${n.i + 1} ${n.it.title}`).join(" · ")}`
@@ -4717,8 +4776,10 @@
         if (!many) return openDetail(first.it);
         openPileHere(sp);
       };
-      ui.layer.appendChild(m);
+      if (!m.isConnected) ui.layer.appendChild(m);
     }
+    // Whatever has no note under it any more.
+    for (const [key, m] of had) if (!kept.has(key)) m.remove();
   }
 
   /** The notes under one gathered marker, to pick from. */
@@ -4763,8 +4824,30 @@
     return out;
   }
 
+  // Which labels the list is narrowed to. Kept the way the filter, the search
+  // and the order are: this is what the reviewer is doing this minute, not a
+  // setting, so nothing about it is stored.
+  const onLabels = new Set();
   const matches = (it) =>
-    filter === "all" || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter);
+    (filter === "all" || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter)) &&
+    // A note matches if it carries any of the ticked labels: ticking two is
+    // "either of these", which is what picking two things off a list means.
+    (!onLabels.size || (it.labels || []).some((l) => onLabels.has(l)));
+
+  /** Every label that is actually on a note here, plus the ones Settings offers. */
+  function labelsInUse() {
+    const seen = new Set(labels());
+    for (const it of notes) for (const l of it.labels || []) seen.add(l);
+    return [...seen];
+  }
+  /** Is the list narrowed by anything at all? */
+  const narrowed = () => filter !== "all" || order !== "written" || onLabels.size > 0 || !!query;
+  function clearNarrowing() {
+    filter = "all";
+    order = "written";
+    onLabels.clear();
+    query = "";
+  }
 
   // Searched by everything the panel shows about a note, so what is on screen
   // is what can be typed. The screen it was written on is in there too: it is
@@ -4991,14 +5074,41 @@
         <span class="box" aria-hidden="true">✓</span><span>${esc(f.name)}</span>${f.count === null ? "" : `<span class="n">${f.count}</span>`}</button>`,
         )
         .join("")}
+      <div class="pmenu-t">Labels</div>${labelsInUse()
+        .map(
+          (
+            l,
+          ) => `<button type="button" class="opt" data-l="${esc(l)}" role="checkbox" aria-checked="${onLabels.has(l)}">
+        <span class="box" aria-hidden="true">✓</span><span>${esc(l)}</span><span class="n">${notes.filter((it) => (it.labels || []).includes(l)).length}</span></button>`,
+        )
+        .join("")}
       <div class="pmenu-t">Order</div>${orders()
         .map(
           (o) => `<button type="button" class="opt" data-o="${o.id}" role="checkbox" aria-checked="${order === o.id}">
         <span class="box" aria-hidden="true">✓</span><span>${esc(o.name)}</span></button>`,
         )
-        .join("")}`,
+        .join("")}
+      ${narrowed() ? `<button type="button" class="opt clear" data-act="clear-sift">Clear</button>` : ""}`,
     );
     if (!m) return;
+    $$("[data-l]", m).forEach(
+      (b) =>
+        (b.onclick = () => {
+          const l = b.dataset.l;
+          if (onLabels.has(l)) onLabels.delete(l);
+          else onLabels.add(l);
+          // The menu stays up while labels are picked — ticking one is rarely
+          // the whole of what someone came here to do — and says so by
+          // repainting itself where it stands.
+          renderPanel();
+          openSiftMenu($('[data-act="sift"]', ui.panel));
+        }),
+    );
+    $('[data-act="clear-sift"]', m)?.addEventListener("click", () => {
+      clearNarrowing();
+      closePanelMenu();
+      renderPanel();
+    });
     $$("[data-f]", m).forEach(
       (b) =>
         (b.onclick = () => {
@@ -5106,7 +5216,7 @@
         .filter(({ it }) => matches(it))
         .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))),
     );
-    const sifted = filter !== "all" || order !== "written";
+    const sifted = narrowed();
     // Every row that is showing, ticked or not. "Clear list" used to be the
     // way a list was emptied; ticking thirty rows one at a time is not a
     // replacement for it, so the header ticks them all.
@@ -5506,6 +5616,7 @@
   function narrowing() {
     const bits = [];
     if (filter !== "all") bits.push(filters().find((f) => f.id === filter)?.name || filter);
+    if (onLabels.size) bits.push([...onLabels].join(" or "));
     if (asked().length) bits.push(`“${query.trim()}”`);
     return bits.join(" · ");
   }

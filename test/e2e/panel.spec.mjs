@@ -8,6 +8,9 @@ const host = (p) => p.locator("#annot-host");
 const rows = (p) => host(p).locator(".panel .note-row");
 const titles = (p) => host(p).locator(".panel .note-row .t");
 
+/** Open the sift menu and leave it open. `sift()` opens it and picks one thing. */
+const openSift = (p) => host(p).locator('.panel [data-act="sift"]').click();
+
 async function write(page, target, title, { priority, label } = {}) {
   const before = await rows(page).count();
   await page.locator(target).click();
@@ -142,11 +145,62 @@ test("the orders on offer are the ones a note can actually be sorted into", asyn
     "Must 0",
     "Should 0",
     "Nice 0",
+    "Labels",
+    "Bug 0",
+    "Design 0",
+    "Copy 0",
+    "Question 0",
+    "Idea 0",
     "Order",
     "As written",
     "By priority",
     "By screen",
   ]);
+});
+
+test("the list can be narrowed to a label, and cleared again", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "A bug", { label: "Bug" });
+  await write(page, "#pricing-copy", "A question", { label: "Question" });
+  await write(page, "#hero-copy", "Another bug", { label: "Bug" });
+
+  await openSift(page);
+  await host(page).locator('.pmenu [data-l="Bug"]').click();
+  await expect(titles(page)).toHaveText(["A bug", "Another bug"]);
+  // The menu stays up: ticking one label is rarely the whole of what someone
+  // came here to do.
+  await expect(host(page).locator('.pmenu [data-l="Bug"]')).toHaveAttribute("aria-checked", "true");
+
+  // Two ticked is either of them, not both at once.
+  await host(page).locator('.pmenu [data-l="Question"]').click();
+  await expect(titles(page)).toHaveText(["A bug", "A question", "Another bug"]);
+
+  // And there is a way back out of it, which is the whole point.
+  await host(page).locator('.pmenu [data-act="clear-sift"]').click();
+  await expect(host(page).locator(".pmenu")).toHaveCount(0);
+  await expect(titles(page)).toHaveText(["A bug", "A question", "Another bug"]);
+  await openSift(page);
+  await expect(host(page).locator('.pmenu [data-l="Bug"]')).toHaveAttribute("aria-checked", "false");
+  await expect(host(page).locator('.pmenu [data-act="clear-sift"]')).toHaveCount(0);
+});
+
+test("Clear takes the search, the filter and the order with it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "One", { priority: "must" });
+  await write(page, "#pricing-copy", "Two");
+
+  await host(page).locator(".panel #q").fill("one");
+  await sift(page, "must");
+  await sift(page, "priority");
+  await expect(host(page).locator('.panel [data-act="sift"]')).toHaveClass(/on/);
+
+  await openSift(page);
+  await host(page).locator('.pmenu [data-act="clear-sift"]').click();
+  await expect(host(page).locator(".panel #q")).toHaveValue("");
+  await expect(titles(page)).toHaveText(["One", "Two"]);
+  await expect(host(page).locator('.panel [data-act="sift"]')).not.toHaveClass(/on/);
 });
 
 test("By screen keeps the screens in the order they were walked through", async ({ demo, seed }) => {
