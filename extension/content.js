@@ -47,15 +47,33 @@
   }
 
   const DEFAULT_LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
+  // Everything an annotation can carry beyond its title and description, in
+  // the order it is read in. The title and the description are not on the list
+  // because a note without them is not a note.
+  const FIELDS = [
+    { id: "screenshot", name: "The picture" },
+    { id: "element", name: "The element it is on" },
+    { id: "page", name: "The screen's address" },
+    { id: "device", name: "The device it was written on" },
+    { id: "version", name: "The build it was written against" },
+    { id: "priority", name: "How badly it is wanted" },
+    { id: "labels", name: "Its labels" },
+    { id: "author", name: "Who wrote it" },
+    { id: "browser", name: "Browser and viewport" },
+  ];
+  const DEFAULT_FIELDS = Object.fromEntries(FIELDS.map((f) => [f.id, true]));
   // How badly it is wanted. A note without one is not nagged about: older
   // notes have none, and neither does one written in a hurry.
-  const PRIORITIES = [
-    { id: "must", name: "Must" },
-    { id: "should", name: "Should" },
-    { id: "nice", name: "Nice" },
-  ];
-  const priorityName = (id) => PRIORITIES.find((p) => p.id === id)?.name || "";
+  // The ids are what a note stores, and they never change. The words are the
+  // reviewer's: a team that says "Blocker" and "Someday" is not going to start
+  // saying Must and Nice because a settings screen does.
+  const PRIORITY_IDS = ["must", "should", "nice"];
+  const PRIORITY_WORDS = { must: "Must", should: "Should", nice: "Nice" };
+  const priorityName = (id) => prefs.priorities?.[id] || PRIORITY_WORDS[id] || "";
+  const priorities = () => PRIORITY_IDS.map((id) => ({ id, name: priorityName(id) }));
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
+  /** Which lines an annotation carries. A build that stored none carries all. */
+  const fields = () => ({ ...DEFAULT_FIELDS, ...(prefs.fields || {}) });
   const SITE = location.hostname;
   // Which build of Annot this is, for the one line that says so. Read once and
   // guarded: an overlay left behind by a reload has no runtime to ask.
@@ -419,6 +437,7 @@
     // The first review on any site starts by asking who is reviewing. Once a
     // name exists this never appears again.
     if (!me) return askWhoIsReviewing();
+    applyLook();
     render();
     // The mode carries the list, and review is on when the overlay arrives:
     // the list is part of what was switched on, not something to ask for
@@ -440,6 +459,22 @@
   // The panel narrows on a small window, so its width is asked for rather than
   // written down twice. 380 is what the CSS starts from, and what to assume
   // before there is a panel to measure.
+  // Three steps, because a slider over a number nobody can picture is a way
+  // of asking the reviewer to guess. The middle of each is what the overlay
+  // was before any of this was a choice.
+  const LOOKS = {
+    markers: { small: 24, medium: 30, large: 38 },
+    panel: { medium: 380, narrow: 320, wide: 460 },
+    text: { small: 0.92, medium: 1, large: 1.14 },
+  };
+  const lookStep = (of, fallback) => LOOKS[of][prefs.look?.[of]] ?? LOOKS[of][fallback];
+  /** The overlay's own size, as three custom properties on the host. */
+  function applyLook() {
+    if (!root) return;
+    root.host.style.setProperty("--annot-mark", `${lookStep("markers", "medium")}px`);
+    root.host.style.setProperty("--annot-wide", `${lookStep("panel", "medium")}px`);
+    root.host.style.setProperty("--annot-text", String(lookStep("text", "medium")));
+  }
   const PANEL_W = 380;
   /**
    * The page makes room for the panel instead of being covered by it: a margin
@@ -480,7 +515,8 @@
   function unpushPage() {
     document.documentElement.style.removeProperty("margin-right");
   }
-  const panelWidth = () => (panelOpen ? Math.round(ui.panel?.getBoundingClientRect().width || PANEL_W) : 0);
+  const panelWidth = () =>
+    panelOpen ? Math.round(ui.panel?.getBoundingClientRect().width || lookStep("panel", "medium") || PANEL_W) : 0;
   const EDGE = 8; // how close the bar may come to the window's edge, or the panel's
   // What the pill needs, in the order things are given up — decided here
   // rather than left to flex, which would rather show seven pixels of a word
@@ -1508,6 +1544,7 @@
       return prefs;
     }
     prefs = r.prefs;
+    applyLook();
     return r;
   };
 
@@ -1632,7 +1669,9 @@
   let settingsTab = "writing";
   const SETTINGS_TABS = [
     { id: "writing", name: "Writing help" },
+    { id: "annotations", name: "Annotations" },
     { id: "reports", name: "Reports" },
+    { id: "look", name: "Appearance" },
     { id: "connection", name: "Connection" },
     { id: "forget", name: "Remove Data", end: true },
   ];
@@ -1752,6 +1791,37 @@
     paintTab(m, body);
   }
 
+  // How a Google Doc is laid out. It lives under Connection rather than under
+  // Reports because it is a property of that destination and of nothing else:
+  // there is no doc to shape until one is connected, and Asana has no heading
+  // level to pick.
+  const DOC_HEADINGS = [
+    ["HEADING_1", "Heading 1"],
+    ["HEADING_2", "Heading 2"],
+    ["HEADING_3", "Heading 3"],
+  ];
+  const DEFAULT_DOC_TITLE = "Prototype review: {site}";
+  const docShape = () => prefs.destinations?.gdocs || {};
+
+  function docShapeHtml() {
+    if (dest?.kind !== "gdocs") return "";
+    const shape = docShape();
+    const level = DOC_HEADINGS.some(([v]) => v === shape.heading) ? shape.heading : "HEADING_2";
+    return `<label for="docTitle">What the document is called</label>
+      <input type="text" id="docTitle" maxlength="120" value="${esc(shape.title || DEFAULT_DOC_TITLE)}">
+      <p class="fine left">One document per prototype, found again by this name — so changing it starts a new one. <b>{site}</b> is the prototype's address and <b>{date}</b> is the day it was made.</p>
+      <label for="docHeading">Each annotation's heading</label>
+      <select id="docHeading">${DOC_HEADINGS.map(([value, name]) => `<option value="${value}"${level === value ? " selected" : ""}>${esc(name)}</option>`).join("")}</select>
+      <p class="fine left">The level its title is written at, which is what puts it in the document's own outline.</p>`;
+  }
+
+  function wireDocShape(m) {
+    const title = $("#docTitle", m);
+    if (!title) return;
+    title.onchange = () => savePrefs({ destinations: { gdocs: { title: title.value.trim() || DEFAULT_DOC_TITLE } } });
+    $("#docHeading", m).onchange = (e) => savePrefs({ destinations: { gdocs: { heading: e.target.value } } });
+  }
+
   /** One tab of Settings: its markup, and the wiring that belongs to it. */
   function paintTab(m, body) {
     const w = prefs.writing;
@@ -1813,6 +1883,161 @@
       return;
     }
 
+    if (settingsTab === "annotations") {
+      const f = fields();
+      const start = prefs.compose || {};
+      body.innerHTML = `
+        <label for="setStartLabel">What a new annotation starts as</label>
+        <div class="row2">
+          <select id="setStartLabel" aria-label="Label a new annotation starts with"><option value="">No label</option>${labels()
+            .map((l) => `<option value="${esc(l)}"${start.label === l ? " selected" : ""}>${esc(l)}</option>`)
+            .join("")}</select>
+          <select id="setStartPrio" aria-label="Priority a new annotation starts with"><option value="">No priority</option>${priorities()
+            .map((p) => `<option value="${p.id}"${start.priority === p.id ? " selected" : ""}>${esc(p.name)}</option>`)
+            .join("")}</select>
+        </div>
+        <p class="fine left">A note written after another one keeps that one's labels — a run of notes about one thing is filed the same way. This is what the first one starts with.</p>
+
+        <label>What every annotation carries</label>
+        ${FIELDS.map((x) => switchRow(`field-${x.id}`, x.name, "", f[x.id])).join("")}
+        <p class="fine left">The title and what was written are always there; a note without them is not a note. Everything else is a line you can take off — of the report, and of what is created where the notes are sent.</p>
+
+        <label>Labels offered on a note</label>
+        <div id="setLabels"></div>
+        <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
+        <p class="fine left">The five Annot ships with have a picture of their own; one of yours carries its first letter. The order here is the order they are offered in.</p>
+
+        <label>What the three levels are called</label>
+        <div class="prios">${priorities()
+          .map(
+            (x) =>
+              `<input type="text" id="prio-${x.id}" maxlength="24" aria-label="What ${esc(x.name)} is called" value="${esc(x.name)}">`,
+          )
+          .join("")}</div>
+        <p class="fine left">Your own three words for it. A note remembers which of the three it is, not what it was called, so renaming one renames it everywhere at once.</p>`;
+
+      $("#setStartLabel", m).addEventListener("change", (e) => savePrefs({ compose: { label: e.target.value } }));
+      $("#setStartPrio", m).addEventListener("change", (e) => savePrefs({ compose: { priority: e.target.value } }));
+      FIELDS.forEach((x) => wireSwitch(m, `field-${x.id}`, (on) => savePrefs({ fields: { [x.id]: on } })));
+
+      // Labels are a list rather than a row of chips now: a label can be
+      // renamed and moved, and a chip has room for neither.
+      const paintLabels = () => {
+        const box = $("#setLabels", m);
+        const all = labels();
+        box.innerHTML = all
+          .map(
+            (l, i) =>
+              `<div class="lrow"><input type="text" maxlength="24" data-was="${esc(l)}" value="${esc(l)}" aria-label="Label ${esc(l)}">
+              <button class="ic" type="button" data-up="${i}" aria-label="Move ${esc(l)} up"${i === 0 ? " disabled" : ""}>↑</button>
+              <button class="ic" type="button" data-down="${i}" aria-label="Move ${esc(l)} down"${i === all.length - 1 ? " disabled" : ""}>↓</button>
+              <button class="ic del" type="button" data-drop="${esc(l)}" aria-label="Remove ${esc(l)}">✕</button></div>`,
+          )
+          .join("");
+        const write = async (next) => {
+          await savePrefs({ reports: { labels: next } });
+          paintLabels();
+        };
+        $$("[data-drop]", box).forEach((b) => (b.onclick = () => write(labels().filter((l) => l !== b.dataset.drop))));
+        const move = (i, to) => {
+          const next = labels();
+          if (to < 0 || to >= next.length) return;
+          [next[i], next[to]] = [next[to], next[i]];
+          write(next);
+        };
+        $$("[data-up]", box).forEach((b) => (b.onclick = () => move(+b.dataset.up, +b.dataset.up - 1)));
+        $$("[data-down]", box).forEach((b) => (b.onclick = () => move(+b.dataset.down, +b.dataset.down + 1)));
+        // Renaming a label renames the word on a screen, not the word on the
+        // notes already filed under it: those carry the text they were given.
+        // So the notes are brought along, here, rather than left orphaned.
+        $$("input[data-was]", box).forEach(
+          (i) =>
+            (i.onchange = async () => {
+              const was = i.dataset.was;
+              const now = i.value.trim();
+              if (!now || now === was) return paintLabels();
+              if (labels().includes(now)) return paintLabels();
+              await write(labels().map((l) => (l === was ? now : l)));
+              await commit((all) =>
+                all.map((n) =>
+                  n.labels?.includes(was) ? { ...n, labels: n.labels.map((l) => (l === was ? now : l)) } : n,
+                ),
+              );
+              render();
+            }),
+        );
+      };
+      paintLabels();
+      const addLabel = async () => {
+        const field = $("#newLabel", m);
+        const value = field.value.trim();
+        if (!value || labels().includes(value)) return;
+        await savePrefs({ reports: { labels: [...labels(), value] } });
+        field.value = "";
+        paintLabels();
+      };
+      $('[data-act="add-label"]', m).onclick = addLabel;
+      $("#newLabel", m).addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addLabel();
+        }
+      });
+
+      PRIORITY_IDS.forEach((id) => {
+        const box = $(`#prio-${id}`, m);
+        box.onchange = async () => {
+          const word = box.value.trim();
+          if (!word) {
+            box.value = priorityName(id);
+            return;
+          }
+          await savePrefs({ priorities: { [id]: word } });
+          render();
+        };
+      });
+      return;
+    }
+
+    if (settingsTab === "look") {
+      const step = (of) => prefs.look?.[of] || "medium";
+      const pick = (id, of, options) =>
+        `<select id="${id}">${options
+          .map(([value, name]) => `<option value="${value}"${step(of) === value ? " selected" : ""}>${name}</option>`)
+          .join("")}</select>`;
+      body.innerHTML = `
+        <label for="setMark">Marker size</label>
+        ${pick("setMark", "markers", [
+          ["small", "Small"],
+          ["medium", "Medium"],
+          ["large", "Large"],
+        ])}
+        <p class="fine left">The numbered discs on the page. Small keeps them out of the way of what they are about; large is for a prototype being shown on a screen across the room.</p>
+        <label for="setWide">Panel width</label>
+        ${pick("setWide", "panel", [
+          ["narrow", "Narrow"],
+          ["medium", "Medium"],
+          ["wide", "Wide"],
+        ])}
+        <p class="fine left">The page makes room for it, so a wider list is a narrower prototype. On a window with under 400px left beside it the panel goes back to standing over the page whatever is chosen here.</p>
+        <label for="setText">List text size</label>
+        ${pick("setText", "text", [
+          ["small", "Small"],
+          ["medium", "Medium"],
+          ["large", "Large"],
+        ])}
+        <p class="fine left">How big the annotations read in the list — the one part of Annot measured in dozens of lines.</p>`;
+      $("#setMark", m).addEventListener("change", (e) => savePrefs({ look: { markers: e.target.value } }));
+      $("#setWide", m).addEventListener("change", async (e) => {
+        await savePrefs({ look: { panel: e.target.value } });
+        // The panel is the page's margin as well as its own width.
+        pushPage();
+        render();
+      });
+      $("#setText", m).addEventListener("change", (e) => savePrefs({ look: { text: e.target.value } }));
+      return;
+    }
+
     if (settingsTab === "connection") {
       body.innerHTML = `
         <div class="switchrow boxed">
@@ -1821,7 +2046,8 @@
           <button class="btn-t" type="button" data-act="connect">${connected ? "Change" : "Connect"}</button>
         </div>
         ${connected ? `<div class="row2"><button class="btn-t del" type="button" data-act="disconnect">Disconnect</button></div>` : ""}
-        ${linked ? switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend) : ""}`;
+        ${linked ? switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend) : ""}
+        ${docShapeHtml()}`;
 
       $("#destWhere", m).textContent = linked
         ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}`
@@ -1844,6 +2070,7 @@
         }),
       );
       wireSwitch(m, "setAuto", (on) => savePrefs({ destinations: { autoSend: on } }));
+      wireDocShape(m);
       return;
     }
 
@@ -1875,57 +2102,18 @@
 
     // ---- reports ----
     body.innerHTML = `
-      <label>Labels offered on a note</label>
-      <div class="chips" id="setLabels"></div>
-      <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
       <label for="setCrop">How much page a picture holds</label>
       <select id="setCrop">${CROPS.map((c) => `<option value="${c.id}"${rp.crop === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
       <p class="fine">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
       <label for="setPage">Page size</label>
       <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
-      ${switchRow("setShots", "Include screenshots", "", rp.screenshots)}
-      ${switchRow("setWho", "Include the reporter's name", "", rp.reporter)}
+      <p class="fine left">What an annotation carries in the report — the picture, who wrote it, the rest — is Settings → Annotations, because it is the same list wherever the annotation is read.</p>
       <label for="setVersion">Version of ${esc(SITE)}</label>
       <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
       <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>`;
 
-    const paintLabels = () => {
-      const box = $("#setLabels", m);
-      box.innerHTML = labels()
-        .map(
-          (l) =>
-            `<span class="chip set">${esc(l)}<button type="button" data-drop="${esc(l)}" aria-label="Remove ${esc(l)}">✕</button></span>`,
-        )
-        .join("");
-      $$("[data-drop]", box).forEach(
-        (b) =>
-          (b.onclick = async () => {
-            await savePrefs({ reports: { labels: labels().filter((l) => l !== b.dataset.drop) } });
-            paintLabels();
-          }),
-      );
-    };
-    paintLabels();
-    const addLabel = async () => {
-      const field = $("#newLabel", m);
-      const value = field.value.trim();
-      if (!value || labels().includes(value)) return;
-      await savePrefs({ reports: { labels: [...labels(), value] } });
-      field.value = "";
-      paintLabels();
-    };
-    $('[data-act="add-label"]', m).onclick = addLabel;
-    $("#newLabel", m).addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addLabel();
-      }
-    });
-
     $("#setCrop", m).addEventListener("change", (e) => savePrefs({ reports: { crop: e.target.value } }));
     $("#setPage", m).addEventListener("change", (e) => savePrefs({ reports: { pageSize: e.target.value } }));
-    wireSwitch(m, "setShots", (on) => savePrefs({ reports: { screenshots: on } }));
-    wireSwitch(m, "setWho", (on) => savePrefs({ reports: { reporter: on } }));
     $("#setVersion", m).addEventListener("change", (e) => saveVersion(e.target.value.trim()));
   }
 
@@ -2116,7 +2304,9 @@
     destContainer = s.container?.name || "";
     if (s.prefs) prefs = s.prefs;
     if (s.providers) providers = s.providers;
-    dest = s.name ? { name: s.name, words: { ...NO_DEST.words, ...(s.words || {}) } } : { ...NO_DEST };
+    // `kind` comes with the name, because one thing in Settings is a property
+    // of a particular destination rather than of destinations in general.
+    dest = s.name ? { kind: s.kind, name: s.name, words: { ...NO_DEST.words, ...(s.words || {}) } } : { ...NO_DEST };
   }
 
   /** Re-reads what background.js knows and repaints. */
@@ -2838,7 +3028,7 @@
       const rows =
         kind === "labels"
           ? labels().map((l) => ({ value: l, name: l, on: c.picked.labels.includes(l) }))
-          : PRIORITIES.map((p) => ({ value: p.id, name: p.name, on: c.picked.priority === p.id }));
+          : priorities().map((p) => ({ value: p.id, name: p.name, on: c.picked.priority === p.id }));
       const menu = el(
         "div",
         "note-menu",
@@ -2994,9 +3184,21 @@
     return seen;
   }
 
+  /**
+   * What a new note starts as: the last note's labels, because a run of notes
+   * about one thing is filed the same way — and, before there is a last note,
+   * whatever the reviewer set as their own default. The default priority is
+   * always offered: it is a judgment about this note, but a reviewer who works
+   * a backlog of "Should" should not have to say so forty times.
+   */
   function startingPick() {
     const last = notes[notes.length - 1];
-    return { labels: last ? [...last.labels] : [], priority: null };
+    const start = prefs.compose || {};
+    const fallback = start.label && labels().includes(start.label) ? [start.label] : [];
+    return {
+      labels: last ? [...last.labels] : fallback,
+      priority: PRIORITY_IDS.includes(start.priority) ? start.priority : null,
+    };
   }
 
   /**
@@ -3183,13 +3385,12 @@
       const btn = $('[data-act="add"]', c);
       btn.disabled = true;
       btn.textContent = "Capturing…";
+      // These two stay hidden for the rest of the flow — the card is on its
+      // way out and the ghost is about to become a real marker — so they are
+      // hidden here rather than only for the length of the capture.
       c.style.visibility = "hidden";
       mine.style.visibility = "hidden";
-      ui.bar.style.visibility = "hidden";
-      if (ui.panel) ui.panel.style.visibility = "hidden";
-      const shot = await screenshot(d).catch(() => null);
-      ui.bar.style.visibility = "";
-      if (ui.panel) ui.panel.style.visibility = "";
+      const shot = await withOverlayHidden(() => screenshot(d)).catch(() => null);
       const note = {
         id: "n-" + Date.now().toString(36),
         title,
@@ -4061,18 +4262,24 @@
     openDetail(current(it), { at: { x: rect.x + rect.w, y: rect.y } });
   }
 
-  /** Runs `fn` with Annot's own furniture out of the picture. */
+  /**
+   * Runs `fn` with Annot's own furniture out of the picture — all of it, by
+   * hiding the host rather than by naming the parts. A list of what to hide is
+   * a list to forget something from, and what had been forgotten was the
+   * toast, the hover highlight and the markers of every note already written:
+   * a note taken straight after another one came out with "Added." across it.
+   *
+   * Nothing of Annot's belongs in a picture of the page. The dim and the halo
+   * that mark the element are painted onto the crop afterwards, never into it.
+   */
   async function withOverlayHidden(fn) {
-    const hide = [card, ui.layer, ui.bar, ui.panel].filter(Boolean);
-    hide.forEach((n) => {
-      n.style.visibility = "hidden";
-    });
+    const host = root?.host;
+    if (!host) return fn();
+    host.style.visibility = "hidden";
     try {
       return await fn();
     } finally {
-      hide.forEach((n) => {
-        n.style.visibility = "";
-      });
+      host.style.visibility = "";
     }
   }
 
@@ -4700,7 +4907,7 @@
         { id: "unsent", name: "Not sent", count: notes.filter((it) => !it.sent).length },
         { id: "sent", name: "Sent", count: notes.filter((it) => it.sent).length },
       );
-    for (const p of PRIORITIES)
+    for (const p of priorities())
       out.push({ id: p.id, name: p.name, count: notes.filter((it) => it.priority === p.id).length });
     return out;
   }
@@ -5453,14 +5660,30 @@
   });
 
   /** One note, as the report renders it. `n` is the reviewer's own number. */
+  /**
+   * One annotation, with whatever `prefs.fields` says it carries. The title
+   * and the description are not on that list: a note with neither is not a
+   * note, and there would be nothing left to read.
+   */
   function reportNote(it, n) {
+    const f = fields();
+    const meta = [];
+    if (f.element) meta.push(`On ${esc(it.element)}`);
+    if (f.device && it.device) meta.push(esc(it.device));
+    if (f.version && it.version) meta.push(`written against ${esc(it.version)}`);
+    if (f.page) meta.push(esc(it.page_url));
+    if (f.author) meta.push(esc(it.author_name));
+    if (f.browser) meta.push(`${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}`);
+    const pills =
+      (f.priority && it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "") +
+      (f.labels ? it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("") : "");
     return `<section class="note"><h2><span>${n}</span>${esc(it.title)}</h2>
-      <div>${it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : ""}${it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("")}</div>
-      <div class="meta">On ${esc(it.element)}${it.device ? ` · ${esc(it.device)}` : ""}${it.version ? ` · written against ${esc(it.version)}` : ""} · ${esc(it.page_url)}${prefs.reports.reporter ? ` · ${esc(it.author_name)}` : ""} · ${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}</div>
+      ${pills ? `<div>${pills}</div>` : ""}
+      ${meta.length ? `<div class="meta">${meta.join(" · ")}</div>` : ""}
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
-      ${prefs.reports.screenshots && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
+      ${f.screenshot && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
       ${
-        prefs.reports.screenshots && safeShot(it.screenshot)
+        f.screenshot && safeShot(it.screenshot)
           ? safeShot(it.after)
             ? `<div class="shots"><figure><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
             : `<img src="${esc(safeShot(it.screenshot))}" alt="">`
@@ -5473,7 +5696,7 @@
    * comes last under its own heading rather than being dropped.
    */
   function reportGroups(list, tag = "h2") {
-    const groups = [...PRIORITIES.map((p) => ({ id: p.id, name: p.name })), { id: null, name: "No priority" }];
+    const groups = [...priorities(), { id: null, name: "No priority" }];
     return groups
       .map((g) => ({ g, rows: list.filter(({ it }) => (it.priority || null) === g.id) }))
       .filter(({ rows }) => rows.length)
@@ -5516,8 +5739,8 @@
    */
   function reportHtml(rows) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif}body{margin:0;background:#f5f5f5;color:#292524;font:16px/24px var(--annot-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#4e4e4e;margin:0 0 24px}.sub a{color:#292524}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#292524;color:#292524;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--annot-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#292524;color:#292524;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--annot-font);padding:3px 10px;border-radius:999px;background:#f5f5f5;color:#4e4e4e;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#696969;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #f5f5f5;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#4e4e4e}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4e4e4e;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#dc2626}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #f5f5f5}.grp span{border:1px solid #f5f5f5}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === notes.length ? `${notes.length} notes` : `${rows.length} of ${notes.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${prefs.reports.reporter ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
+<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif}body{margin:0;background:#f5f5f5;color:#292524;font:16px/24px var(--annot-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#4e4e4e;margin:0 0 24px}.sub a{color:#292524}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#292524;color:#fff;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--annot-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#292524;color:#fff;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--annot-font);padding:3px 10px;border-radius:999px;background:#f5f5f5;color:#4e4e4e;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#696969;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #f5f5f5;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#4e4e4e}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4e4e4e;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#dc2626}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #f5f5f5}.grp span{border:1px solid #f5f5f5}}</style></head><body><main>
+<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === notes.length ? `${notes.length} notes` : `${rows.length} of ${notes.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${fields().author ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
 <div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
 ${reportBody(rows)}
 </main></body></html>`;

@@ -4,11 +4,13 @@
 // destination that is planned appears greyed out instead of invisible.
 
 import { asana } from "./asana.js";
+import { gdocs } from "./gdocs.js";
 
-export const ADAPTERS = { [asana.id]: asana };
+export const ADAPTERS = { [asana.id]: asana, [gdocs.id]: gdocs };
 
 export const CATALOG = [
   { id: "asana", name: "Asana", ready: true },
+  { id: "gdocs", name: "Google Docs", ready: true },
   { id: "notion", name: "Notion", ready: false },
   { id: "clickup", name: "ClickUp", ready: false },
 ];

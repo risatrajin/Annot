@@ -54,8 +54,8 @@ test("a setting that will not save says so", async ({ demo, seed, worker }) => {
     chrome.storage.sync.set = () => Promise.reject(new Error("MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded"));
   });
 
-  await openSettings(page, "reports");
-  await host(page).locator("#setShots").click();
+  await openSettings(page, "annotations");
+  await host(page).locator("#field-screenshot").click();
   // Settings is reached through the panel, so the panel's status line is where
   // a refusal belongs — a toast over an open panel is the quieter of the two.
   await expect(host(page).locator(".panel #hint")).toContainText("MAX_WRITE_OPERATIONS_PER_MINUTE");

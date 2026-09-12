@@ -18,6 +18,10 @@
        something arriving or leaving. Anything else was a number somebody
        picked once, and there were twelve of them. */
     :host { --annot-ease: cubic-bezier(.22,.9,.3,1); --annot-fast: 120ms; --annot-slow: 200ms; }
+    /* The overlay's own size, which the reviewer sets in Settings. Declared
+       here so everything that reads them has a value before anything is
+       stored, and so a build with no preferences looks exactly as it did. */
+    :host { --annot-mark: 30px; --annot-wide: 380px; --annot-text: 1; }
     /* Antialiased rather than the browser default. Subpixel antialiasing is
        tuned for dark-on-light; the bar, the note card, the device wall and the
        lightbox are all light-on-dark, where it puts colour fringes on the
@@ -83,8 +87,10 @@
     .pile-row:hover { background: #f5f5f5; }
     .pile-row .num { width: 26px; height: 26px; border-radius: 50%; background: #292524; color: #ffffff; display: grid; place-items: center; font: 700 12px/1 var(--annot-font); }
     .pile-row .t { font: 600 14px/20px var(--annot-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #292524; color: #ffffff; border: 2px solid #fff;
-      box-shadow: 0 2px 10px rgba(41,37,36,.35); display: grid; place-items: center; font: 700 13px/1 var(--annot-font); z-index: 2147483001; }
+    .marker { position: absolute; width: var(--annot-mark); height: var(--annot-mark);
+      margin: calc(var(--annot-mark) / -2) 0 0 calc(var(--annot-mark) / -2); border-radius: 50%; background: #292524; color: #ffffff; border: 2px solid #fff;
+      box-shadow: 0 2px 10px rgba(41,37,36,.35); display: grid; place-items: center;
+      font: 700 calc(var(--annot-mark) * 0.434) / 1 var(--annot-font); z-index: 2147483001; }
     /* display:grid beats the browser's own [hidden]. The composer's own marker
        is hidden while the note is being written on a device — its coordinates
        are that phone's, and drawn out here they land on another one. */
@@ -263,6 +269,10 @@
     .bar.placed { transition: left var(--annot-slow) var(--annot-ease); }
     /* Anything centred on the window has to make room for the panel. */
     .toast.shifted { transform: translateX(calc(-50% - var(--annot-panel, 380px) / 2)); }
+    /* How big the list reads. It is the one part of the overlay measured in
+       dozens of lines, and the one part that positions nothing itself — a card
+       is placed in page pixels by hand, so scaling one would move it. */
+    .panel .list { zoom: var(--annot-text); }
     /* The tail is the file's own shape, masked so it takes the pill's colour.
        One asset, mirrored for the other end. */
     .bar .tail { width: 13px; height: 16px; flex: none; background: #292524;
@@ -353,7 +363,7 @@
     /* The panel follows its own Figma (Mavcil 85-1051): a grey tray carrying
        the title, the four tools and the search, and one white card under them
        holding the list and everything the list can be done with. */
-    .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #f5f5f5; color: #292524;
+    .panel { position: fixed; top: 0; right: 0; width: min(var(--annot-wide), 62vw); height: 100vh; z-index: 2147483002; background: #f5f5f5; color: #292524;
       display: flex; flex-direction: column; gap: 14px; padding: 20px 8px 8px; box-shadow: -8px 0 32px rgba(41,37,36,.15); }
     .ph { padding: 0 12px; display: flex; align-items: center; gap: 14px; }
     .ph h3 { margin: 0; font: 500 24px/normal var(--annot-font); letter-spacing: -1.2px; color: #0c0a09; flex: 1; }
@@ -675,7 +685,18 @@
        dialog to be named by and for nothing else — the card says what it is by
        what is on it. */
     .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
-    .modal .box.settings { padding: 24px; }
+    /* Six tabs need more shoulder than four did. */
+    .modal .box.settings { padding: 24px; width: 640px; }
+    .modal .settings .lrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .modal .settings .lrow input[type=text] { flex: 1 1 auto; padding: 8px 12px; font: 400 14px/20px var(--annot-font); border-color: #d6d3d1; }
+    .modal .settings .ic { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid #d6d3d1; border-radius: 8px; background: #fff; color: #292524; font: 400 14px/1 var(--annot-font); display: grid; place-items: center; }
+    .modal .settings .ic:hover:not(:disabled) { background: #f0efed; }
+    .modal .settings .ic:disabled { opacity: .35; cursor: default; }
+    .modal .settings .ic.del { color: #dc2626; }
+    /* The three words, side by side, because they are one scale and reading
+       them down a column is reading three unrelated fields. */
+    .modal .settings .prios { display: flex; gap: 8px; }
+    .modal .settings .prios input[type=text] { padding: 8px 12px; font: 400 14px/20px var(--annot-font); border-color: #d6d3d1; min-width: 0; }
     .modal .settings .who { display: flex; align-items: center; gap: 24px; padding-bottom: 20px; }
     .modal .settings .face { position: relative; flex: none; width: 80px; height: 80px; display: block; }
     .modal .settings .av.big { width: 80px; height: 80px; }
@@ -690,8 +711,13 @@
        at rest would make a form out of a heading. */
     .modal .settings .nm input[type=text] { border: 1px solid transparent; border-radius: 8px; padding: 2px 6px; margin-left: -6px; font: 500 26px/34px var(--annot-font); letter-spacing: -.02em; }
     .modal .settings .nm input[type=text]:hover { border-color: #e7e5e4; }
-    .modal .settings .tabs { display: flex; align-items: center; gap: 19px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4; }
-    .modal .settings .tab { position: relative; border: 0; background: transparent; padding: 0 8px; font: 500 14px/20px var(--annot-font); color: #777169; cursor: pointer; }
+    /* One row, always: a tab that has wrapped onto a second line is under the
+       hairline that is supposed to be under all of them. On a window too
+       narrow even for that, the row scrolls rather than folding. */
+    .modal .settings .tabs { display: flex; align-items: center; gap: 12px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4;
+      overflow-x: auto; scrollbar-width: none; }
+    .modal .settings .tabs::-webkit-scrollbar { display: none; }
+    .modal .settings .tab { position: relative; flex: none; white-space: nowrap; border: 0; background: transparent; padding: 0 6px; font: 500 14px/20px var(--annot-font); color: #777169; cursor: pointer; }
     .modal .settings .tab.end { margin-left: auto; }
     .modal .settings .tab[aria-selected="true"] { color: #292524; }
     .modal .settings .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 3px; background: #292524; }

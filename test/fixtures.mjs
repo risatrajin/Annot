@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createFakeAsana, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
 import { buildExtension } from "./build.mjs";
+import { googleState, seedGoogle } from "./fake-google.mjs";
 
 export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
@@ -83,6 +84,18 @@ export const test = base.extend({
               oauthRevokeUrl: `${fake.url}/-/oauth_revoke`,
               oauthClientId: OAUTH_CLIENT_ID,
             },
+            gdocs: {
+              docBase: `${fake.url}/gapi/docs/v1`,
+              driveBase: `${fake.url}/gapi/drive/v3`,
+              uploadBase: `${fake.url}/gapi/upload/drive/v3`,
+              userinfoUrl: `${fake.url}/gapi/userinfo`,
+              docUrl: `${fake.url}/doc/`,
+              fileUrl: `${fake.url}/file/`,
+              oauthAuthorizeUrl: `${fake.url}/-/google_authorize`,
+              oauthTokenUrl: `${fake.url}/-/google_token`,
+              oauthRevokeUrl: `${fake.url}/-/google_revoke`,
+              oauthClientId: OAUTH_CLIENT_ID,
+            },
             shim: { apiBase: `${fake.url}/shim/v1` },
           },
           // Writing help points at the fake too, so no test ever calls a real
@@ -122,6 +135,10 @@ export const test = base.extend({
     fake.state.accessTokenTtl = 3600;
     fake.state.emptyProjects = false;
     fake.state.oauthOutcome = "code";
+    // Google's documents and files are per test too: the doc a review lands in
+    // is found again by its name, so one test's would be the next test's.
+    fake.state.google = googleState();
+    seedGoogle(fake.state.google);
 
     const profile = await mkdtemp(join(tmpdir(), "annot-profile-"));
     const context = await chromium.launchPersistentContext(profile, {

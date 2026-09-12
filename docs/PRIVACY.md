@@ -20,8 +20,8 @@ Chrome's extension storage, until you delete it or uninstall Annot.
   one if you press Retake, and any image you paste into an annotation.
 - **Your name and profile picture**, and your Asana account's name, email and
   workspaces once you connect.
-- **Your Asana credential** — a personal access token you pasted, or the tokens
-  from signing in with Asana.
+- **Your credential for the destination** — a personal access token you pasted,
+  or the tokens from signing in with Asana or Google.
 - **Your settings**, including the API key for Writing help if you turn it on.
 - **Housekeeping**: which sites you switched review on for, which one-time
   hints you have already seen, and the last report you opened, so the report
@@ -37,11 +37,25 @@ have annotations for in this browser. It is not a separate record — it is read
 the annotations themselves, and clearing them clears it.
 
 **What Annot sends, and to whom.** When you press Send, and only then, the
-annotations in that batch go to Asana (`app.asana.com`) using your own Asana account, into
-the project you chose: one task for the site, one subtask per annotation, your labels
-as Asana tags, and the screenshots attached. Nothing is sent at any other time,
-and nothing is sent anywhere else — except the two things below, which you have
-to switch on first.
+annotations in that batch go to the destination you connected, using your own
+account there. Nothing is sent at any other time, and nothing is sent anywhere
+else — except the two things below, which you have to switch on first.
+
+- **Asana** (`app.asana.com`), into the project you chose: one task for the
+  site, one subtask per annotation, your labels as Asana tags, and the
+  screenshots attached.
+- **Google Docs** (`docs.googleapis.com` and `www.googleapis.com`), into the
+  Drive folder you chose: one document per prototype, one heading per
+  annotation, and each screenshot uploaded as a file in that same folder with
+  the document linking to it. Annot asks for the narrow Drive permission
+  (`drive.file`), which reaches only the files Annot itself created — it cannot
+  see the rest of your Drive. Nothing is ever shared or made public: the
+  document and the pictures are yours, visible to whoever you share them with
+  and nobody else.
+
+Which lines each annotation carries is yours to set, in Settings →
+Annotations. A line switched off there is a line the destination never
+receives — including the picture, which is simply not uploaded.
 
 **Writing help, if you turn it on.** Annot can tidy one annotation or summarise your
 annotations for a changelog. It is one switch in Settings, off unless you turn it on,

@@ -33,9 +33,9 @@ async function addNote(page, target, title, count, label) {
  * Runs the whole interface inside the service worker and reports what came
  * back. Nothing here is destination-specific except the credential.
  */
-async function runContract(worker, kind, token) {
+async function runContract(worker, kind, token, method = "pat") {
   return worker.evaluate(
-    async ({ kind, token }) => {
+    async ({ kind, token, method }) => {
       const { ADAPTERS, makeCtx, refOf } = self.Annot;
       const adapter = ADAPTERS[kind];
       const report = { kind, shape: {}, steps: {} };
@@ -60,7 +60,7 @@ async function runContract(worker, kind, token) {
 
       // 1. connect
       const bare = makeCtx(adapter);
-      const { auth, identity } = await adapter.connect(bare, { method: "pat", token });
+      const { auth, identity } = await adapter.connect(bare, { method, token });
       report.steps.connect = { hasAuth: !!auth?.token, identity };
 
       // 2. listContainers
@@ -81,6 +81,9 @@ async function runContract(worker, kind, token) {
         reporter: identity.name,
       });
       report.steps.findOrCreateParent = { parent, sameOnSecondCall: parent.id === parentAgain.id };
+      // What the core does before it starts filling the parent: an adapter
+      // whose items are rows in one document has to know which document.
+      ctx = ctx.with({ parent });
 
       // 4. createItem, carrying the ref line the core uses to resume
       const body = `Something to fix\n\nAnnot ref: note-1`;
@@ -101,17 +104,21 @@ async function runContract(worker, kind, token) {
 
       return report;
     },
-    { kind, token },
+    { kind, token, method },
   );
 }
 
-for (const [kind, token, words] of [
-  ["asana", PAT, ["container", "item", "parent"]],
-  ["shim", SHIM_KEY, ["container", "item", "parent"]],
+for (const [kind, token, words, method] of [
+  ["asana", PAT, ["container", "item", "parent"], "pat"],
+  ["shim", SHIM_KEY, ["container", "item", "parent"], "pat"],
+  // Google Docs is the third shape: no personal access token, no tasks, and
+  // an item that is a run of paragraphs in one file rather than a record with
+  // an id of its own.
+  ["gdocs", null, ["container", "item", "parent"], "oauth"],
 ]) {
   test(`${kind} satisfies the destination adapter contract`, async ({ seed, worker, fake }) => {
     await seed({ replace: true, sync: {} });
-    const r = await runContract(worker, kind, token);
+    const r = await runContract(worker, kind, token, method);
 
     // The interface is all there.
     for (const fn of [
@@ -130,7 +137,7 @@ for (const [kind, token, words] of [
     expect(r.shape.id).toBe(kind);
     expect(r.shape.name).toBe("string");
     expect(r.shape.words).toEqual(words);
-    expect(r.methodIds).toContain("pat");
+    expect(r.methodIds).toContain(method);
 
     // connect returns a credential and an identity the popup can render.
     expect(r.steps.connect.hasAuth).toBe(true);
@@ -151,7 +158,8 @@ for (const [kind, token, words] of [
     });
     expect(r.steps.findOrCreateParent.parent.url).toBeTruthy();
     expect(r.steps.findOrCreateParent.sameOnSecondCall).toBe(true);
-    expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);
+    if (kind !== "gdocs") expect([...fake.state.tasks.values()].filter((t) => !t.parent)).toHaveLength(1);
+    else expect(fake.state.google.docs.size).toBe(1);
 
     // The item round-trips, ref line intact, so a batch can resume.
     expect(r.steps.createItem).toMatchObject({ id: expect.any(String) });
@@ -159,9 +167,19 @@ for (const [kind, token, words] of [
     expect(r.steps.listItems).toMatchObject({ count: 1, ref: "note-1", hasUrl: true });
 
     // Tag and attachment really landed.
-    expect(fake.state.tags.size).toBe(1);
-    expect(fake.state.attachments).toHaveLength(1);
-    expect(fake.state.attachments[0].filename).toBe("note-1.jpg");
+    if (kind === "gdocs") {
+      const doc = [...fake.state.google.docs.values()][0];
+      const text = doc.paras.map((p) => p.text).join("\n");
+      expect(text).toContain("#Copy");
+      expect(text).toMatch(/Picture: /);
+      const file = [...fake.state.google.files.values()].find((f) => f.name === "note-1.jpg");
+      expect(file.uploaded).toBe(true);
+      expect(file.size).toBe(8);
+    } else {
+      expect(fake.state.tags.size).toBe(1);
+      expect(fake.state.attachments).toHaveLength(1);
+      expect(fake.state.attachments[0].filename).toBe("note-1.jpg");
+    }
   });
 }
 
@@ -222,7 +240,7 @@ test("a destination added to the catalog is offered on its own", async ({ seed, 
   // listed and ready next to Asana, with the not-yet-built ones marked.
   const s = await bg({ type: "settings" });
   const ready = s.catalog.filter((d) => d.ready).map((d) => d.id);
-  expect(ready).toEqual(["asana", "shim"]);
+  expect(ready).toEqual(["asana", "gdocs", "shim"]);
   expect(s.catalog.filter((d) => !d.ready).length).toBeGreaterThan(0);
 
   // Choosing it surfaces that adapter's own way in, not Asana's.

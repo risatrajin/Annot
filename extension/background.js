@@ -47,6 +47,26 @@ const CONFIG = {
       // used, so there is no client secret to ship.
       oauthClientId: "",
     },
+    gdocs: {
+      docBase: "https://docs.googleapis.com/v1",
+      driveBase: "https://www.googleapis.com/drive/v3",
+      uploadBase: "https://www.googleapis.com/upload/drive/v3",
+      userinfoUrl: "https://openidconnect.googleapis.com/v1/userinfo",
+      docUrl: "https://docs.google.com/document/d/",
+      fileUrl: "https://drive.google.com/file/d/",
+      oauthAuthorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+      oauthTokenUrl: "https://oauth2.googleapis.com/token",
+      oauthRevokeUrl: "https://oauth2.googleapis.com/revoke",
+      // drive.file is the narrow one: it reaches the files Annot itself made
+      // and nothing else in the reviewer's Drive.
+      scopes:
+        "https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.file openid email profile",
+      // Filled in before publishing, like Asana's. PKCE is used either way;
+      // see the note in destinations/gdocs.js about what Google's installed-app
+      // "secret" actually is.
+      oauthClientId: "",
+      oauthClientSecret: "",
+    },
   },
 };
 // --- annot:config:end ---
@@ -219,10 +239,33 @@ const DEFAULT_PREFS = {
   reports: {
     labels: ["Bug", "Design", "Copy", "Question", "Idea"],
     pageSize: "A4",
-    screenshots: true,
-    reporter: true,
     crop: "context",
   },
+  // What an annotation carries wherever it is read: the report, and the body
+  // of whatever is created at the destination. Each is one line that can be
+  // taken off — a review for a client is not the review the team reads, and
+  // the difference between them is which of these are on.
+  fields: {
+    screenshot: true,
+    element: true,
+    page: true,
+    device: true,
+    version: true,
+    priority: true,
+    labels: true,
+    author: true,
+    browser: true,
+  },
+  // What a new annotation starts as. Empty means nothing is picked, which is
+  // what it was before there was a choice.
+  compose: { label: "", priority: "" },
+  // The reviewer's own words for how badly a thing is wanted. The ids are what
+  // a note stores and they never change: renaming is renaming a word on a
+  // screen, not rewriting every note that used it.
+  priorities: { must: "Must", should: "Should", nice: "Nice" },
+  // The overlay's own size. Three steps each, because a slider over a number
+  // nobody can picture is a way of asking the reviewer to guess.
+  look: { markers: "medium", panel: "medium", text: "medium" },
   destinations: { autoSend: false },
 };
 
@@ -241,6 +284,13 @@ async function readPrefs() {
   // anyone left on it lands back on off rather than on something that cannot
   // run.
   if (prefs.writing.mode !== "off" && prefs.writing.mode !== "key") prefs.writing.mode = "off";
+  // Before 0.6.0 the only two of these were reports.screenshots and
+  // reports.reporter, and they meant the report alone. They mean the same two
+  // lines now, everywhere an annotation is read, so anyone who turned one off
+  // keeps it off; the old keys stay in storage and are not read again.
+  const was = saved?.reports || {};
+  if (was.screenshots === false && saved?.fields?.screenshot === undefined) prefs.fields.screenshot = false;
+  if (was.reporter === false && saved?.fields?.author === undefined) prefs.fields.author = false;
   return prefs;
 }
 
@@ -348,7 +398,7 @@ async function renew(ctx) {
  *   container      the chosen project/board/repo, or null
  *   identity       { id, name, email, groups }, or null
  */
-function makeCtx(adapter, { auth = null, container = null, identity = null } = {}) {
+function makeCtx(adapter, { auth = null, container = null, identity = null, options = {}, parent = null } = {}) {
   const limits = { perMinute: CONFIG.perMinute, uploadGapMs: CONFIG.attachmentGapMs, ...(adapter.limits || {}) };
   const ctx = {
     adapter,
@@ -356,7 +406,14 @@ function makeCtx(adapter, { auth = null, container = null, identity = null } = {
     auth,
     container,
     identity,
-    with: (patch) => makeCtx(adapter, { auth, container, identity, ...patch }),
+    // The reviewer's own options for this destination — `prefs.destinations
+    // .<kind>` — for a destination that has any. Opaque here, like `auth`.
+    options,
+    // The parent this batch is filling, once there is one. A destination where
+    // an item is a row in a document needs to know which document it is
+    // writing into when it is asked to tag or attach.
+    parent,
+    with: (patch) => makeCtx(adapter, { auth, container, identity, options, parent, ...patch }),
   };
 
   ctx.http = async (req) => {
@@ -367,14 +424,16 @@ function makeCtx(adapter, { auth = null, container = null, identity = null } = {
       if (!ctx.auth) throw new Error(NOT_CONNECTED);
 
       const headers = { ...adapter.authorize(ctx) };
-      if (!req.form && req.body !== undefined) headers["Content-Type"] = "application/json";
+      if (!req.form && !req.raw && req.body !== undefined) headers["Content-Type"] = "application/json";
+      // A media upload is the bytes and nothing else — no envelope, no form.
+      if (req.raw) headers["Content-Type"] = req.raw.type || "application/octet-stream";
 
       let res;
       try {
         res = await fetch(req.url || ctx.config.apiBase + req.path, {
           method: req.method,
           headers,
-          body: req.form ? req.form : req.body !== undefined ? JSON.stringify(req.body) : undefined,
+          body: req.raw ? req.raw : req.form ? req.form : req.body !== undefined ? JSON.stringify(req.body) : undefined,
         });
       } catch {
         // Offline, DNS, a dropped connection: worth another try, then give up.
@@ -423,7 +482,13 @@ async function current({ needContainer = false } = {}) {
   if (!destination.auth) throw new Error(NOT_CONNECTED);
 
   const { me } = await chrome.storage.sync.get("me");
-  const ctx = makeCtx(adapter, { auth: destination.auth, container: destination.container, identity: me || null });
+  const prefs = await readPrefs();
+  const ctx = makeCtx(adapter, {
+    auth: destination.auth,
+    container: destination.container,
+    identity: me || null,
+    options: prefs.destinations?.[adapter.id] || {},
+  });
 
   // Renew a credential that is about to expire rather than eat a 401 first.
   if (ctx.auth.expires_at && ctx.auth.expires_at - Date.now() < 60_000) {
@@ -644,19 +709,25 @@ const dataUrlToBlob = async (dataUrl) => (await fetch(dataUrl)).blob();
 const REF = "Annot ref:";
 const refOf = (body) => new RegExp(`${REF}\\s*(\\S+)`).exec(body || "")?.[1] || null;
 
-function bodyFor(n) {
-  return [
-    n.desc || "",
-    "",
-    `On: ${n.element}`,
-    `Page: ${n.page_url}`,
-    `Element: ${n.selector}`,
-    `Reported by: ${n.author_name}`,
-    `Browser: ${n.meta?.browser} · Viewport: ${n.meta?.viewport}`,
-    `${REF} ${n.id}`,
-  ]
-    .join("\n")
-    .trim();
+/**
+ * The body of the item a note becomes. Which lines are in it is the
+ * reviewer's — `prefs.fields` — and the ref line is not: it is how a batch
+ * that died halfway through knows what it already sent.
+ */
+function bodyFor(n, fields, named) {
+  const lines = [n.desc || "", ""];
+  const put = (on, line) => on && lines.push(line);
+  put(fields.priority && n.priority, `Priority: ${named(n.priority)}`);
+  put(fields.labels && n.labels?.length, `Labels: ${(n.labels || []).join(", ")}`);
+  put(fields.element, `On: ${n.element}`);
+  put(fields.element, `Element: ${n.selector}`);
+  put(fields.page, `Page: ${n.page_url}`);
+  put(fields.device && n.device, `Device: ${n.device}`);
+  put(fields.version && n.version, `Build: ${n.version}`);
+  put(fields.author, `Reported by: ${n.author_name}`);
+  put(fields.browser, `Browser: ${n.meta?.browser} · Viewport: ${n.meta?.viewport}`);
+  lines.push(`${REF} ${n.id}`);
+  return lines.join("\n").trim();
 }
 
 /** note id -> item, for items a previous run already created. */
@@ -676,9 +747,15 @@ async function alreadySent(ctx, parentId) {
 async function sendBatch({ notes, host, origin }, report) {
   const ctx = await current({ needContainer: true });
   const adapter = ctx.adapter;
+  const prefs = await readPrefs();
+  const fields = prefs.fields;
+  const named = (id) => prefs.priorities[id] || id;
 
   notes.forEach((n) => report({ id: n.id, status: "queued" }));
   const parent = await adapter.findOrCreateParent(ctx, { host, origin, reporter: ctx.identity?.name || "" });
+  // From here on every call is about that parent, and an adapter that has to
+  // know which one — a document rather than a task list — can ask.
+  ctx.parent = parent;
   const seen = await alreadySent(ctx, parent.id);
 
   const results = [];
@@ -690,7 +767,8 @@ async function sendBatch({ notes, host, origin }, report) {
     report({ id: n.id, status: "sending", text: `Sending ${i + 1} of ${notes.length}…` });
     try {
       const item =
-        seen.get(n.id) || (await adapter.createItem(ctx, { parent, title: n.title, body: bodyFor(n), ref: n.id }));
+        seen.get(n.id) ||
+        (await adapter.createItem(ctx, { parent, title: n.title, body: bodyFor(n, fields, named), ref: n.id }));
 
       // The item exists, so the note counts as sent right now. Anything that
       // fails after this point is a warning on a sent note, not a lost note.
@@ -699,14 +777,14 @@ async function sendBatch({ notes, host, origin }, report) {
       sent += 1;
 
       const warnings = [];
-      for (const label of n.labels || []) {
+      for (const label of (fields.labels && n.labels) || []) {
         try {
           await adapter.tag(ctx, { itemId: item.id, label });
         } catch (e) {
           warnings.push(`tag “${label}” (${e.message})`);
         }
       }
-      if (n.screenshot) {
+      if (fields.screenshot && n.screenshot) {
         try {
           await adapter.attach(ctx, {
             itemId: item.id,

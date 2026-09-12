@@ -236,16 +236,19 @@ test("without auto-send, Report sends nothing", async ({ demo, seed, fake }) => 
 test("report preferences change the report", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const modal = await open(page, "reports");
+  const modal = await open(page, "annotations");
 
   // A label of your own, offered on the next note.
   await modal.locator("#newLabel").fill("Perf");
   await modal.locator('[data-act="add-label"]').click();
-  await expect(modal.locator("#setLabels .chip")).toHaveCount(6);
+  await expect(modal.locator("#setLabels .lrow")).toHaveCount(6);
 
+  // What an annotation carries is the same list wherever it is read, so it is
+  // here rather than under Reports.
+  await modal.locator("#field-screenshot").click();
+  await modal.locator("#field-author").click();
+  await settingsTab(page, "reports");
   await modal.locator("#setPage").selectOption("Letter");
-  await modal.locator("#setShots").click();
-  await modal.locator("#setWho").click();
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
@@ -297,15 +300,15 @@ test("every on/off in Settings is the same switch", async ({ demo, seed, worker 
   await modal.locator("#setAuto").click();
   await expect(modal.locator("#setAuto")).toHaveAttribute("aria-checked", "true");
 
-  await settingsTab(page, "reports");
+  await settingsTab(page, "annotations");
   await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
-  await expect(modal.locator('[role="switch"]')).toHaveCount(2);
-  await modal.locator("#setShots").click();
-  await expect(modal.locator("#setShots")).toHaveAttribute("aria-checked", "false");
+  await expect(modal.locator('[role="switch"]')).toHaveCount(9);
+  await modal.locator("#field-screenshot").click();
+  await expect(modal.locator("#field-screenshot")).toHaveAttribute("aria-checked", "false");
 
   const prefs = (await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs;
   expect(prefs.destinations.autoSend).toBe(true);
-  expect(prefs.reports.screenshots).toBe(false);
+  expect(prefs.fields.screenshot).toBe(false);
 });
 
 test("nothing is offered to send to until something is connected", async ({ context, fake, seed }) => {
@@ -367,12 +370,19 @@ test("one line at the end says whose this is, and links out to them", async ({ d
   expect(last).toContain("about");
 });
 
-test("Settings is four tabs over one pane, and who is reviewing sits above them", async ({ demo, seed }) => {
+test("Settings is tabs over one pane, and who is reviewing sits above them", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   const modal = await open(page);
 
-  await expect(modal.locator(".tab")).toHaveText(["Writing help", "Reports", "Connection", "Remove Data"]);
+  await expect(modal.locator(".tab")).toHaveText([
+    "Writing help",
+    "Annotations",
+    "Reports",
+    "Appearance",
+    "Connection",
+    "Remove Data",
+  ]);
   await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Writing help");
 
   // Who is reviewing belongs to no tab, so it is above them and stays put.
@@ -401,7 +411,8 @@ test("Settings is four tabs over one pane, and who is reviewing sits above them"
   // A tablist is walked with the arrows.
   await modal.locator('.tab[data-tab="reports"]').focus();
   await page.keyboard.press("ArrowRight");
-  await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Connection");
+  await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Appearance");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Writing help");
@@ -454,7 +465,7 @@ test("the camera sits on the picture it changes", async ({ demo, seed }) => {
 test("a switch that is on still has a knob to see", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const modal = await open(page, "reports");
+  const modal = await open(page, "annotations");
 
   // On is a black track, so a black knob on it is a plain black pill — which
   // is what it was, and it said nothing about which way it was thrown.
@@ -466,17 +477,17 @@ test("a switch that is on still has a knob to see", async ({ demo, seed }) => {
       return { track: s.backgroundColor, knob: k.backgroundColor };
     }, checked);
 
-  await expect(modal.locator("#setShots")).toHaveAttribute("aria-checked", "true");
-  const on = await tone("#setShots");
+  await expect(modal.locator("#field-screenshot")).toHaveAttribute("aria-checked", "true");
+  const on = await tone("#field-screenshot");
   expect(on.knob).not.toBe(on.track);
   expect(on.knob).toBe("rgb(255, 255, 255)");
 
   // And off, once the track has finished travelling — the colour is animated,
   // so a reading taken on the click is a reading taken mid-way.
-  await modal.locator("#setShots").click();
+  await modal.locator("#field-screenshot").click();
   await expect
     .poll(async () => {
-      const off = await tone("#setShots");
+      const off = await tone("#field-screenshot");
       return off.knob !== off.track;
     })
     .toBe(true);

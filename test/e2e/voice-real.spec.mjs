@@ -129,13 +129,20 @@ test("the real microphone records a note, and the words come back", async ({ wor
   // service worker is Chrome's business and varies; what it did is what the
   // multipart upload at the end proves.
 
-  await page.waitForTimeout(1200); // something to record
+  await page.waitForTimeout(1500); // something to record
   await mic.click();
 
+  // This is the assertion that matters: the fake answers HEARD only for a part
+  // it could not read as text — a real container with real frames in it. The
+  // stand-in every other voice test uses records the words as the audio's own
+  // bytes, and would come back as those words instead.
   await expect(card.locator("#t")).toHaveValue(HEARD, { timeout: 20_000 });
 
-  // A real recording went up: multipart, with bytes in it.
+  // And it went up as one multipart upload with a recording in it. The floor
+  // is low on purpose: how many frames a second and a half of the fake capture
+  // device yields is the machine's business, and a loaded one yields fewer.
+  // A WebM header on its own is a couple of hundred bytes.
   const sent = fake.state.calls.filter((c) => c.path === "/ai/v1/audio/transcriptions");
   expect(sent).toHaveLength(1);
-  expect(sent[0].bytes).toBeGreaterThan(1000);
+  expect(sent[0].bytes).toBeGreaterThan(300);
 });

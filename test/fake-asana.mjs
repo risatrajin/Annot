@@ -10,6 +10,7 @@
 // (parent task -> subtask -> tag -> attachment) and how many retries happened.
 
 import { createServer } from "node:http";
+import { googleState, handleGoogle, seedGoogle } from "./fake-google.mjs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, normalize } from "node:path";
@@ -95,7 +96,11 @@ export function createFakeAsana() {
     // Test knobs for paths that are otherwise hard to reach.
     emptyProjects: false,
     oauthOutcome: "code", // "code" | "denied" | "approval"
+    // Google Docs and Drive, in a file of their own: a second destination
+    // with a shape nothing like Asana's, served from the same origin.
+    google: googleState(),
   };
+  seedGoogle(state.google);
 
   state.tokens.set(PAT, { kind: "pat" });
 
@@ -519,6 +524,24 @@ export function createFakeAsana() {
 
       call.status = 404;
       return json(res, 404, { detail: `unhandled ${method} ${route}` });
+    }
+
+    // ---- Google Docs and Drive ------------------------------------------
+    if (path.startsWith("/gapi/") || path.startsWith("/-/google_")) {
+      const handled = await handleGoogle({
+        state,
+        path,
+        method,
+        url,
+        req,
+        readBody,
+        reply: (status, body) => json(res, status, body),
+        redirect: (to) => {
+          res.writeHead(302, { Location: to });
+          res.end();
+        },
+      });
+      if (handled !== false) return;
     }
 
     // ---- Asana REST ------------------------------------------------------
