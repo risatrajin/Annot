@@ -18,6 +18,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 export const PAT = "1/test-personal-access-token";
 export const SHIM_KEY = "shim-test-key";
+// What the fake answers with when it is handed a real recording.
+export const HEARD = "This is what the microphone picked up.";
 export const AI_KEY = "sk-ant-test-key";
 export const OAUTH_CLIENT_ID = "1234567890";
 const OAUTH_CODE = "test-auth-code";
@@ -333,9 +335,28 @@ export function createFakeAsana() {
       state.calls.push({ method, path, ai: true, key, bytes: raw.length, at: Date.now() });
       if (key !== AI_KEY) return json(res, 401, { error: { message: "invalid api key" } });
       const file = parts.find((p) => p.name === "file");
-      // The stand-in records the words as the audio's own bytes, so the round
-      // trip is checkable without a microphone or a speech model.
-      return json(res, 200, { text: (file?.text || "").trim() });
+      // The parser keeps small parts as text and leaves the big ones as size
+      // alone, so a part with no text is already a recording too large to be
+      // the stand-in's sentence.
+      const bytes = file?.text ?? null;
+      // Real audio, from a real MediaRecorder: a webm/matroska container, or a
+      // wav. There is no speech model here, so the stand-in answers with a
+      // fixed sentence — what is being checked is that a recording was made,
+      // packaged and sent at all.
+      // A container's magic, or simply bytes that are not text: the body is
+      // read as a string here, so webm's 1A 45 DF A3 arrives with its high
+      // bytes already mangled into replacement characters.
+      const real =
+        file &&
+        (bytes === null ||
+          bytes.startsWith("\x1aE") ||
+          bytes.startsWith("RIFF") ||
+          bytes.startsWith("OggS") ||
+          (bytes.length > 512 && /[\x00-\x08\x0e-\x1f\ufffd]/.test(bytes.slice(0, 64))));
+      if (real) return json(res, 200, { text: HEARD, bytes: file.size });
+      // The offscreen stand-in records the words as the audio's own bytes, so
+      // that round trip is checkable without a microphone at all.
+      return json(res, 200, { text: (bytes || "").trim() });
     }
 
     // ---- generic destination shim ----------------------------------------

@@ -713,9 +713,6 @@
     @keyframes annot-pulse { from { opacity: .7; transform: scale(.86) } to { opacity: 0; transform: scale(1.3) } }
     .mic.busy { opacity: .55; cursor: progress; }
     .microw .live { color: #292524; font-weight: 600; }
-    .cap { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; border: 1px solid #292524; border-radius: 6px; background: #fff; font: 600 12px/1 var(--annot-font); font-style: normal; vertical-align: -3px; }
-    .keys .cap:last-of-type { margin-right: 8px; }
-    .microw .link.inline { background: none; border: 0; padding: 0; font: 600 13px/18px var(--annot-font); color: #292524; text-decoration: underline; cursor: pointer; }
     .microw { display: flex; gap: 10px; align-items: baseline; }
     .microw .fine { margin: 6px 0 0; }
     .microw .fine:empty { display: none; }

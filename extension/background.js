@@ -214,11 +214,6 @@ chrome.action.onClicked.addListener(toggleReview);
 const PREFS_KEY = "prefs";
 const DEFAULT_PREFS = {
   writing: { mode: "off" /* or "key" */, provider: "anthropic", key: "" },
-  // How this reviewer starts their own machine's dictation. Annot cannot read
-  // the setting — no extension can — so it is asked once and remembered.
-  // Empty means "whatever this platform's default is". `keys` is what the
-  // reviewer typed when none of the presets was theirs.
-  speech: { shortcut: "", keys: "" },
   // Which devices the wall shows. null means all of them.
   viewport: { devices: null },
   reports: {

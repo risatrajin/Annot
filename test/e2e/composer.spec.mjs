@@ -211,7 +211,9 @@ test("a line written before can be put in again", async ({ demo, seed, worker })
       (n) => n.dataset.act || (n.classList.contains("mic") ? "mic" : n.className),
     ),
   );
-  expect(order).toEqual(["labels", "priority", "again", "mic"]);
+  // No mic in this row: that one only exists with a key that can hear, and
+  // voice.spec is where it is checked.
+  expect(order).toEqual(["labels", "priority", "again"]);
 
   await again.click();
   await expect(card.locator(".note-menu .opt.line")).toHaveText(["Spacing is off"]);

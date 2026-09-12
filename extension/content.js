@@ -159,223 +159,6 @@
   const micRecords = () => writingWorks() && !!providers.find((p) => p.id === prefs.writing.provider)?.hears;
   const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || "your provider";
 
-  // ---- dictation ------------------------------------------------------------
-  // Annot has no recogniser of its own, and asks for no microphone. Every
-  // desktop already ships dictation that types into whatever field has the
-  // focus — including a textarea inside a closed shadow root — and it is
-  // better than anything an extension could run: it is the reviewer's own
-  // language, their own vocabulary, and their own privacy decision.
-  //
-  // So the mic is a signpost, not a recorder. Pressing it puts the caret in
-  // the field and says which keys start dictation on this machine.
-  //
-  // Which keys those are is a guess, and it has to be correctable: macOS lets
-  // dictation be any of four shortcuts, and lets the Globe key be rebound to
-  // something else entirely — so a reviewer can press fn twice and get the
-  // emoji picker. Annot cannot read that setting, because no extension can read
-  // System Settings; what it can do is take the reviewer's word for it and
-  // say the right thing from then on. `prefs.speech.shortcut` is that word.
-  // `caps` are the keys as they are printed on the keyboard, `name` names them
-  // in words, and `line` is the whole instruction. All three are kept because
-  // each covers for the others: ⌘ alone reads as "place of interest sign" to a
-  // screen reader, and "Right Command" alone is a phrase you have to translate
-  // back into a key. The caps are monochrome by design — an emoji globe would
-  // put a second colour on a card that has none.
-  const SHORTCUTS = {
-    fn: { caps: ["fn", "fn"], name: "fn twice (the Globe key)", line: "Press fn twice, then speak. Text lands here." },
-    control: { caps: ["⌃", "⌃"], name: "⌃ Control twice", line: "Press Control twice, then speak. Text lands here." },
-    rightCommand: {
-      caps: ["⌘", "⌘"],
-      name: "⌘ Right Command twice",
-      line: "Press Right Command twice, then speak. Text lands here.",
-    },
-    bothCommands: {
-      caps: ["⌘", "⌘"],
-      name: "⌘ ⌘ Both Command keys",
-      line: "Press both Command keys, then speak. Text lands here.",
-    },
-    winH: { caps: ["⊞", "H"], name: "⊞ Win + H", line: "Press Win + H, then speak. Text lands here." },
-    // The presets are the ones a system offers out of the box. A shortcut can
-    // be anything — fn + K, Ctrl + Alt + D, a key on a foot pedal — so the
-    // last option is a field, not a dead end. Typing the keys is what is
-    // asked for rather than pressing them: macOS's own default is fn, and the
-    // fn key sends no keydown at all, so a recorder would fail on exactly the
-    // most common answer.
-    custom: { caps: [], name: "Some other keys — I'll type them", line: null },
-  };
-  // What each platform can be asked. A choice made on one machine follows the
-  // reviewer to the other through sync, where it may make no sense — a Mac
-  // shortcut on a Windows box — so the list is also what makes a stored choice
-  // valid here.
-  const PLATFORM_SHORTCUTS = {
-    mac: ["fn", "control", "rightCommand", "bothCommands", "custom"],
-    windows: ["winH", "custom"],
-    other: ["custom"],
-  };
-  const HINT_MS = 6000;
-
-  /**
-   * Where dictation is switched on and its keys are set — which is never here.
-   * Said in three places, so it is written once: the card the mic opens, the
-   * Voice section, and anyone who presses the keys and gets nothing.
-   */
-  const dictationSwitch = () =>
-    ({ mac: "System Settings → Keyboard → Dictation", windows: "Settings → Accessibility → Speech" })[platformKind()] ||
-    "your keyboard settings";
-
-  /** Mac, Windows or neither. userAgentData where there is one, the UA string where there is not. */
-  function platformKind() {
-    const platform = String(navigator.userAgentData?.platform || navigator.userAgent || "");
-    if (/mac|iphone|ipad|ipod/i.test(platform)) return "mac";
-    if (/win/i.test(platform)) return "windows";
-    return "other";
-  }
-
-  /** The shortcut in force here: what the reviewer chose, or this platform's default. */
-  function shortcutId() {
-    const here = PLATFORM_SHORTCUTS[platformKind()];
-    const chosen = prefs.speech?.shortcut;
-    return here.includes(chosen) ? chosen : here[0];
-  }
-
-  /** The keys and the words for them: a preset's own, or the reviewer's. */
-  function dictationSteps() {
-    const id = shortcutId();
-    if (id !== "custom") return { caps: SHORTCUTS[id].caps, line: SHORTCUTS[id].line };
-    const keys = (prefs.speech?.keys || "").trim();
-    // Nothing typed yet is not a shortcut anyone can follow, so it says the
-    // only true thing left: start it however you start it.
-    if (!keys) return { caps: [], line: "Start your system's dictation, then speak. Text lands here." };
-    // "fn + K" is two keys to press, and reads as two caps.
-    return {
-      caps: keys
-        .split("+")
-        .map((k) => k.trim())
-        .filter(Boolean),
-      line: `Press ${keys}, then speak. Text lands here.`,
-    };
-  }
-
-  /**
-   * The instruction, drawn: the keys as caps, then the sentence that names
-   * them. The caps are hidden from screen readers — a row of symbols is not
-   * something to read aloud, and the sentence after them says the same thing
-   * in words.
-   */
-  function paintDictation(into) {
-    const { caps, line } = dictationSteps();
-    into.textContent = "";
-    for (const cap of caps) {
-      const k = el("kbd", "cap");
-      k.textContent = cap;
-      k.setAttribute("aria-hidden", "true");
-      into.append(k);
-    }
-    into.append(line);
-    return into;
-  }
-  /** Whether the reviewer has ever said which shortcut is theirs. */
-  const shortcutKnown = () => PLATFORM_SHORTCUTS[platformKind()].includes(prefs.speech?.shortcut);
-
-  /**
-   * The card the mic opens the first time. A grey line under the field is easy
-   * to miss and impossible to argue with — and the guess in it is wrong for
-   * anyone who has rebound the Globe key. This says the same thing where it
-   * cannot be missed, and puts the correction in the same place as the claim.
-   *
-   * Once the shortcut is known the card stops appearing: the mic goes back to
-   * focusing the field and writing the line, which is all a reviewer who
-   * already knows the keys wants from it.
-   */
-  function openDictation(field, { onDone } = {}) {
-    if ($(".modal")) return;
-    const kind = platformKind();
-    const options = PLATFORM_SHORTCUTS[kind];
-    // Where the shortcut actually lives. Choosing one here changes nothing on
-    // the machine — a reviewer who reads this picker as a setting will pick
-    // the keys they want, press them, and get nothing.
-    const whose = kind === "mac" ? "your Mac" : kind === "windows" ? "Windows" : "your system";
-    const where = `Picking here does not change ${whose} — it only tells Annot what to remind you of. The real switch is ${dictationSwitch()}, which is also where dictation is turned on in the first place.`;
-
-    const m = el(
-      "div",
-      "modal",
-      `<div class="box">
-      <button class="x" data-act="close" aria-label="Close">✕</button>
-      <h2>Dictate into this note</h2>
-      <p class="lede">Annot records nothing and asks for no microphone, and this button does not start anything. Your computer listens, and you start it with the keys below — what it types lands in the note as if you had typed it.</p>
-      ${
-        options.length > 1
-          ? `<label for="dictShortcut">Which keys you press</label>
-      <select id="dictShortcut">${options.map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>`
-          : ""
-      }
-      <div id="dictKeysBox" class="${shortcutId() === "custom" ? "" : "hide"}">
-        <label for="dictKeys">Which keys?</label>
-        <input type="text" id="dictKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
-      </div>
-      <p class="outcome keys" id="dictLine"></p>
-      <p class="fine">${esc(where)}</p>
-      <p class="fine">${
-        writingWorks()
-          ? `${esc(providerName())} takes no audio, so the mic cannot record into a note. Pick a provider that does and it will.`
-          : "With your own API key, this mic records instead — press it, speak, press it again, and what you said is written into the note. The same key adds Tidy and Summarize."
-      }</p>
-      <div class="row2">
-        <button class="btn-p" type="button" data-act="dictate">Got it — now press those keys</button>
-        <button class="btn-t" type="button" data-act="key">${writingWorks() ? "Change provider" : "Use an API key instead"}</button>
-      </div>
-    </div>`,
-    );
-    root.appendChild(m);
-
-    const close = asDialog(m, () => {
-      m.remove();
-      // asDialog hands the focus back to whatever opened the dialog, which is
-      // the mic. Here the next thing to happen is speech, and speech goes
-      // wherever the caret is — so the field takes it back, a tick later.
-      setTimeout(() => field?.focus({ preventScroll: true }), 0);
-      onDone?.();
-    });
-
-    const keysBox = $("#dictKeysBox", m);
-    const keys = $("#dictKeys", m);
-    const redraw = () => paintDictation($("#dictLine", m));
-    redraw();
-
-    // The line under the picker is the answer to it, so it changes with it.
-    $("#dictShortcut", m)?.addEventListener("change", async (e) => {
-      keysBox.classList.toggle("hide", e.target.value !== "custom");
-      await savePrefs({ speech: { shortcut: e.target.value } });
-      redraw();
-      if (e.target.value === "custom") keys.focus();
-    });
-    // Typed, not recorded: sync storage counts writes, so the keystrokes are
-    // let go of before one is spent.
-    let typing = null;
-    keys.addEventListener("input", () => {
-      clearTimeout(typing);
-      typing = setTimeout(async () => {
-        await savePrefs({ speech: { keys: keys.value.trim() } });
-        redraw();
-      }, 400);
-    });
-    $('[data-act="close"]', m).onclick = close;
-    // The other half of the answer: this card is what the mic does without a
-    // key, and the way to the one that records should not be a scavenger hunt.
-    $('[data-act="key"]', m).onclick = () => {
-      m.remove();
-      openSettings();
-    };
-    $('[data-act="dictate"]', m).onclick = async () => {
-      clearTimeout(typing);
-      // Whatever is on screen is the answer, including the one nobody touched:
-      // pressing this is what settles it, so the card stops asking.
-      await savePrefs({ speech: { shortcut: shortcutId(), keys: keys.value.trim() } });
-      close();
-    };
-  }
-
   let root = null,
     ui = {},
     me = null,
@@ -424,7 +207,6 @@
   // Preferences from background.js. The API key is never among them.
   let prefs = {
     writing: { mode: "off", provider: "anthropic", hasKey: false },
-    speech: { shortcut: "", keys: "" },
     viewport: { devices: null },
     reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true, crop: "context" },
     destinations: { autoSend: false },
@@ -1883,17 +1665,6 @@
       </section>
 
       <section class="sec">
-        <h3>Voice</h3>
-        <label for="setShortcut">Which keys you press</label>
-        <select id="setShortcut">${PLATFORM_SHORTCUTS[platformKind()].map((id) => `<option value="${id}"${shortcutId() === id ? " selected" : ""}>${esc(SHORTCUTS[id].name)}</option>`).join("")}</select>
-        <div id="setKeysBox" class="${shortcutId() === "custom" ? "" : "hide"}">
-          <label for="setKeys">Which keys?</label>
-          <input type="text" id="setKeys" maxlength="40" autocomplete="off" placeholder="fn + K" value="${esc(prefs.speech?.keys || "")}">
-        </div>
-        <p class="fine">The mic in a note does not record and does not start anything: your computer does the listening, you start it with your own keys, and Annot never sees the audio. This is the reminder it shows you, so correct it when it is wrong — but it is only a reminder. Choosing here does not change ${platformKind() === "mac" ? "your Mac" : platformKind() === "windows" ? "Windows" : "your system"}: the real switch is ${dictationSwitch()}, which is also where dictation is turned on. Press the keys and nothing happens? That is where to look — Annot starts nothing.</p>
-      </section>
-
-      <section class="sec">
         <h3>Destinations</h3>
         <p class="fine" id="destWhere"></p>
         <div class="row2">
@@ -2061,16 +1832,6 @@
         },
       }),
     );
-    $("#setShortcut", m)?.addEventListener("change", async (e) => {
-      $("#setKeysBox", m).classList.toggle("hide", e.target.value !== "custom");
-      await savePrefs({ speech: { shortcut: e.target.value } });
-      if (e.target.value === "custom") $("#setKeys", m).focus();
-    });
-    let typedKeys = null;
-    $("#setKeys", m)?.addEventListener("input", (e) => {
-      clearTimeout(typedKeys);
-      typedKeys = setTimeout(() => savePrefs({ speech: { keys: e.target.value.trim() } }), 400);
-    });
     wireSwitch(m, "setAuto", (on) => savePrefs({ destinations: { autoSend: on } }));
 
     // ---- reports ----
@@ -3318,7 +3079,7 @@
         c.picked.labels.join("|") !== started.labels.join("|") ||
         c.picked.priority !== started.priority
       );
-    wireMic(c, "t", { first: true });
+    wireMic(c, "t");
     wireNoteMenus(c);
     wirePaste(c, "t");
     wireGrip(c);
@@ -3497,43 +3258,19 @@
    * unprompted, once ever, so a reviewer finds out dictation is an option
    * without having to press a button to be told.
    */
-  function wireMic(c, fieldId = "d", { first = false } = {}) {
+  function wireMic(c, fieldId = "d") {
     const field = $("#" + fieldId, c);
     const note = $("#micNote", c);
     const tools = $(".note-tools", c);
     const wrap = $("#" + fieldId + "Field", c);
     if (!field || !note) return;
-
-    let timer = null;
-
-    const hide = () => {
-      clearTimeout(timer);
-      timer = null;
-      note.textContent = "";
-    };
-    const shown = () => !!timer;
-    /** One line, until something is typed or six seconds pass. */
-    const say = () => {
-      clearTimeout(timer);
-      note.className = "fine keys";
-      paintDictation(note);
-      note.append(" ");
-      // Keys change, and machines change hands: whatever said this is one
-      // press away, rather than four clicks away in Settings.
-      const change = el("button", "link inline", "Not these keys?");
-      change.type = "button";
-      change.onclick = () => {
-        hide();
-        openDictation(field, { onDone: say });
-      };
-      note.append(change);
-      timer = setTimeout(hide, HINT_MS);
-    };
-    // Typing is the answer to the hint, so it takes the hint away — dictated
-    // text included, which is exactly the same kind of event.
-    field.addEventListener("input", () => {
-      if (shown()) hide();
-    });
+    // No mic unless there is a mic. Without a key that can hear, the button
+    // recorded nothing and only ever said which keys start the machine's own
+    // dictation — which reads as a recorder that does nothing, and was the
+    // first thing anyone tried and reported broken. Dictation into the field
+    // still works: it is the operating system's, and it needs no button of
+    // ours. Settings → Writing help is where the mic comes from.
+    if (!micRecords()) return;
 
     const mic = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
     mic.type = "button";
@@ -3573,11 +3310,17 @@
       turn = 0,
       inFlight = null;
 
+    let said = null;
+    const clear = () => {
+      clearTimeout(said);
+      said = null;
+      note.textContent = "";
+    };
     const trouble = (text) => {
       note.className = "fine warn";
       note.textContent = text;
-      clearTimeout(timer);
-      timer = setTimeout(hide, 9000);
+      clearTimeout(said);
+      said = setTimeout(clear, 9000);
     };
     /** What the reviewer said, added after whatever they had already written. */
     const write = (said) => {
@@ -3597,7 +3340,7 @@
 
     async function record() {
       const mine = ++turn;
-      hide();
+      clear();
       note.className = "fine";
       note.textContent = "";
       listening = true;
@@ -3678,8 +3421,7 @@
       turn++;
       listening = false;
       paintMic("off");
-      hide();
-      note.textContent = "";
+      clear();
       send({ type: "voice-cancel" });
       return true;
     };
@@ -3703,25 +3445,7 @@
       return mine;
     }
 
-    mic.onclick = () => {
-      if (micRecords()) return press();
-      // No key that can hear, so the mic is a signpost instead. The first
-      // press explains itself and asks which keys are the right ones — a guess
-      // that cannot be corrected where it is made is worse than no guess.
-      if (!shortcutKnown()) return openDictation(field, { onDone: say });
-      field.focus({ preventScroll: true });
-      say();
-    };
-
-    if (!first) return;
-    // Once ever, on the same flag the other one-time hints use. A mic that
-    // records needs no instructions, so it says nothing.
-    if (micRecords()) return;
-    readHints().then((hints) => {
-      if (hints.dictation || !c.isConnected) return;
-      rememberHint({ dictation: Date.now() });
-      say();
-    });
+    mic.onclick = () => press();
   }
 
   // Chrome grabs the visible tab; we crop to the clicked section plus breathing room.

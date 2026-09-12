@@ -358,20 +358,3 @@ test("one line at the end says whose this is, and links out to them", async ({ d
   const last = await modal.evaluate((m) => m.querySelector(".box").lastElementChild.className);
   expect(last).toContain("about");
 });
-
-test("Voice says where dictation itself is turned on, for anyone whose keys do nothing", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  const modal = await open(page);
-
-  // Annot starts nothing: the keys are the machine's, and so is the switch.
-  const said = await modal.innerText();
-  expect(said).toContain("Press the keys and nothing happens?");
-  const platform = await page.evaluate(() => String(navigator.userAgentData?.platform || navigator.userAgent || ""));
-  const where = /mac|iphone|ipad|ipod/i.test(platform)
-    ? "System Settings → Keyboard → Dictation"
-    : /win/i.test(platform)
-      ? "Settings → Accessibility → Speech"
-      : "your keyboard settings";
-  expect(said).toContain(where);
-});
