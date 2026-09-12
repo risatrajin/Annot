@@ -29,11 +29,11 @@
        showing on everything except the bar, which had a lime one. Ink reads on
        the lime primary and on the dark bar; the lime halo reads on white. */
     :where(button, input, select, textarea, a, [tabindex]):focus-visible {
-      outline: 2px solid #0e0f0c;
+      outline: 2px solid #1d1d1d;
       outline-offset: 2px;
-      box-shadow: 0 0 0 5px rgba(159,232,112,.6);
+      box-shadow: 0 0 0 5px rgba(217,189,222,.6);
     }
-    .bar :where(button, [tabindex]):focus-visible { outline-color: #9fe870; box-shadow: 0 0 0 5px rgba(159,232,112,.28); }
+    .bar :where(button, [tabindex]):focus-visible { outline-color: #ffffff; box-shadow: 0 0 0 5px rgba(255,255,255,.28); }
 
     /* A press should be felt. Nothing here moves far enough to shift a layout. */
     :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .ico, .link):active { transform: scale(.97); }
@@ -57,15 +57,15 @@
        not on the way in, or it would fly across the page from wherever it was
        last. */
     .hover.fixed { position: fixed; }
-    .hover { position: absolute; border: 2px solid #0e0f0c; border-radius: 6px; background: rgba(159,232,112,.14); pointer-events: none; z-index: 2147483000;
+    .hover { position: absolute; border: 2px solid #1d1d1d; border-radius: 6px; background: rgba(217,189,222,.14); pointer-events: none; z-index: 2147483000;
       transition: left var(--annot-fast) var(--annot-ease), top var(--annot-fast) var(--annot-ease), width var(--annot-fast) var(--annot-ease), height var(--annot-fast) var(--annot-ease); }
-    .hover .tag { position: absolute; left: -2px; top: -26px; background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--annot-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .hover .tag { position: absolute; left: -2px; top: -26px; background: #4a154b; color: #ffffff; font: 600 12px/16px var(--annot-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
     .hover.low .tag { top: auto; bottom: -26px; }
     /* The cover over an embedded page: visible enough to explain itself,
        quiet enough to see the embed through. */
-    .frame { animation: annot-fade var(--annot-slow) var(--annot-ease) both; position: absolute; border: 2px dashed #0e0f0c; border-radius: 8px; background: rgba(232,235,230,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
-    .frame .lab { background: #0e0f0c; color: #9fe870; font: 600 12px/16px var(--annot-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-    .frame .lab a { color: #9fe870; }
+    .frame { animation: annot-fade var(--annot-slow) var(--annot-ease) both; position: absolute; border: 2px dashed #1d1d1d; border-radius: 8px; background: rgba(244,237,228,.55); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
+    .frame .lab { background: #4a154b; color: #ffffff; font: 600 12px/16px var(--annot-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .frame .lab a { color: #d9bdde; }
     /* Only a marker that has just appeared: the eye should follow the one
        that was added, not every one on the screen at every repaint. */
     .marker.new { animation: annot-drop var(--annot-slow) var(--annot-ease) backwards; }
@@ -73,23 +73,23 @@
        note was written. A dashed 2px border on a 30px circle reads as a cog,
        and worse inside a device frame, where the wall scales it down. Muted
        and solid instead: the same shape, plainly less certain. */
-    .marker.approx { background: #56594f; color: #e8ebe6; opacity: .92; }
+    .marker.approx { background: #56594f; color: #f4ede4; opacity: .92; }
     /* Several notes on the same thing. A ring rather than a number of its own,
        so it never reads as note number 3. */
-    .marker.many { background: #0e0f0c; color: #9fe870; box-shadow: 0 0 0 3px #9fe870, 0 0 0 4px #0e0f0c; }
+    .marker.many { background: #4a154b; color: #ffffff; box-shadow: 0 0 0 3px #d9bdde, 0 0 0 4px #4a154b; }
     .card.pile { width: 300px; }
     .pile-list { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
     .pile-row { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 6px 4px; border-radius: 12px; font: inherit; color: inherit; }
-    .pile-row:hover { background: #e8ebe6; }
-    .pile-row .num { width: 26px; height: 26px; border-radius: 50%; background: #0e0f0c; color: #9fe870; display: grid; place-items: center; font: 700 12px/1 var(--annot-font); }
+    .pile-row:hover { background: #f4ede4; }
+    .pile-row .num { width: 26px; height: 26px; border-radius: 50%; background: #4a154b; color: #ffffff; display: grid; place-items: center; font: 700 12px/1 var(--annot-font); }
     .pile-row .t { font: 600 14px/20px var(--annot-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #0e0f0c; color: #9fe870; border: 2px solid #fff;
-      box-shadow: 0 2px 10px rgba(14,15,12,.35); display: grid; place-items: center; font: 700 13px/1 var(--annot-font); z-index: 2147483001; }
+    .marker { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #4a154b; color: #ffffff; border: 2px solid #fff;
+      box-shadow: 0 2px 10px rgba(29,29,29,.35); display: grid; place-items: center; font: 700 13px/1 var(--annot-font); z-index: 2147483001; }
     /* display:grid beats the browser's own [hidden]. The composer's own marker
        is hidden while the note is being written on a device — its coordinates
        are that phone's, and drawn out here they land on another one. */
     .marker[hidden] { display: none; }
-    .marker.sent { background: #9fe870; color: #0e0f0c; }
+    .marker.sent { background: #f9f0ff; color: #4a154b; }
     .marker:hover, .marker.active { transform: scale(1.12); }
     .card.fixed { position: fixed; }
 
@@ -99,23 +99,23 @@
        round icons and Retake as the black pill. */
     .card.detail { width: 372px; padding: 24px 0 10px; border-radius: 10px; font: 400 13px/18px var(--annot-font); }
     .card.detail .d-x { position: absolute; right: 10px; top: 9px; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
-    .card.detail .d-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
+    .card.detail .d-x .glyph { display: block; width: 20px; height: 20px; background: #1d1d1d; opacity: .35;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity var(--annot-fast) var(--annot-ease); }
     .card.detail .d-x:hover .glyph { opacity: 1; }
     .card.detail .d-head { padding: 0 24px 6px; }
     .card.detail .d-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; font: 500 14px/normal var(--annot-font); }
     .card.detail .d-meta .n { color: rgba(0,0,0,.6); }
     .card.detail .d-meta .tag { color: #666; }
-    .card.detail .d-meta .tag.must { color: #a72027; } .card.detail .d-meta .tag.should { color: #454745; } .card.detail .d-meta .tag.nice { color: #2b7a3d; }
+    .card.detail .d-meta .tag.must { color: #cc4117; } .card.detail .d-meta .tag.should { color: #454745; } .card.detail .d-meta .tag.nice { color: #007a5a; }
     .card.detail .d-who { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font: 400 12px/16px var(--annot-font); color: #696969; }
     .card.detail .d-who .av, .card.detail .d-who .av svg { width: 18px; height: 18px; border-radius: 50%; display: block; }
-    .card.detail .d-meta .out { font: 500 12px/16px var(--annot-font); color: #0e0f0c; }
+    .card.detail .d-meta .out { font: 500 12px/16px var(--annot-font); color: #1d1d1d; }
     .card.detail h4 { margin: 0; padding: 0; font: 600 18px/normal var(--annot-font); color: #000; }
     .card.detail .d-desc { margin: 10px 0 0; white-space: pre-wrap; font: 400 13px/18px var(--annot-font); color: rgba(0,0,0,.8); }
     .card.detail .fine { display: block; margin: 8px 0 0; font: 400 12px/16px var(--annot-font); color: #666; }
-    .card.detail .fine.warn { color: #a72027; }
-    .card.detail .fine.ok { color: #2b7a3d; }
-    .card.detail .d-shot { margin: 10px 24px 0; height: 202px; border-radius: 8px; overflow: hidden; background: #f2f3f1; }
+    .card.detail .fine.warn { color: #cc4117; }
+    .card.detail .fine.ok { color: #007a5a; }
+    .card.detail .d-shot { margin: 10px 24px 0; height: 202px; border-radius: 8px; overflow: hidden; background: #f4ede4; }
     .card.detail .d-shot .shots { display: grid; grid-template-columns: 1fr; height: 100%; gap: 2px; }
     .card.detail .d-shot .shots.two { grid-template-columns: 1fr 1fr; }
     .card.detail .d-shot figure { position: relative; margin: 0; height: 100%; overflow: hidden; }
@@ -123,30 +123,30 @@
        than filling the window with the middle of it. */
     .card.detail .d-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
     .card.detail .d-shot figcaption { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px;
-      background: rgba(14,15,12,.72); color: #fff; font: 600 11px/15px var(--annot-font); }
+      background: rgba(29,29,29,.72); color: #fff; font: 600 11px/15px var(--annot-font); }
     .card.detail .d-acts { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; }
     .card.detail .d-icons { display: flex; align-items: center; gap: 10px; flex: 1 0 0; min-width: 0; }
     .card.detail .d-ico { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 40px; background: #fff; transition: background var(--annot-fast) var(--annot-ease); }
-    .card.detail .d-ico .glyph { width: 24px; height: 24px; background: #0e0f0c; opacity: .75;
+    .card.detail .d-ico .glyph { width: 24px; height: 24px; background: #1d1d1d; opacity: .75;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: opacity var(--annot-fast) var(--annot-ease), background var(--annot-fast) var(--annot-ease); }
-    .card.detail .d-ico:hover { background: #f2f3f1; }
+    .card.detail .d-ico:hover { background: #f4ede4; }
     .card.detail .d-ico:hover .glyph { opacity: 1; }
-    .card.detail .d-ico.del:hover .glyph { background: #a72027; opacity: 1; }
-    .card.detail .d-ico[aria-pressed="true"] { background: #9fe870; }
+    .card.detail .d-ico.del:hover .glyph { background: #cc4117; opacity: 1; }
+    .card.detail .d-ico[aria-pressed="true"] { background: #4a154b; }
     .card.detail .d-ico[aria-pressed="true"] .glyph { opacity: 1; }
-    .card.detail .d-retake { height: 29px; min-width: 102px; padding: 0 14px; border: 0; border-radius: 40px; background: #000; color: #fff;
+    .card.detail .d-retake { height: 29px; min-width: 102px; padding: 0 14px; border: 0; border-radius: 90px; background: #4a154b; color: #fff;
       font: 600 13px/normal var(--annot-font); transition: opacity var(--annot-fast) var(--annot-ease); }
     .card.detail .d-retake:hover { opacity: .85; }
     .card.detail .d-retake:disabled { opacity: .45; }
     .card.detail .d-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-    .card.detail .d-open:focus-visible { outline: 2px solid #0e0f0c; outline-offset: -2px; }
+    .card.detail .d-open:focus-visible { outline: 2px solid #1d1d1d; outline-offset: -2px; }
     .card.detail .d-status { padding: 0 24px; }
 
     /* The picture, full window: over everything, including the wall and the
        card it was opened from. */
     .lightbox { position: fixed; inset: 0; z-index: 2147483020; display: grid; grid-template-rows: auto 1fr;
-      background: rgba(14,15,12,.88); animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
-    .lightbox .lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #e8ebe6; }
+      background: rgba(29,29,29,.88); animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
+    .lightbox .lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #f4ede4; }
     .lightbox .lb-cap { flex: 1 0 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/18px var(--annot-font); }
     .lightbox .lb-tools { display: flex; align-items: center; gap: 8px; }
     .lightbox .lb-b { height: 32px; min-width: 32px; padding: 0 12px; border: 0; border-radius: 40px; background: rgba(255,255,255,.14); color: #fff;
@@ -169,45 +169,45 @@
        320 wide, 10px corners, and the toolbar floating on the card's own
        translucent white. */
     .card.compose { width: 320px; padding: 2px 0 0; background: #fff; border-radius: 10px;
-      box-shadow: 0 16px 48px rgba(14,15,12,.22); }
+      box-shadow: 0 16px 48px rgba(29,29,29,.22); }
     .card.compose .note-head { position: relative; display: grid; place-items: center; padding: 10px 0; }
     .card.compose .note-grip { width: 36px; height: 3px; padding: 0; border: 0; border-radius: 40px; background: #d9d9d9; cursor: grab; }
     .card.compose .note-grip:hover { background: #b9bbb7; }
     .card.compose.moving .note-grip { cursor: grabbing; }
     .card.compose.moving { user-select: none; }
-    .card.compose .note-tags { padding: 3px 16px 0; min-height: 22px; font: 500 13px/19px var(--annot-font); color: #008cff; white-space: pre-wrap; }
+    .card.compose .note-tags { padding: 3px 16px 0; min-height: 22px; font: 500 13px/19px var(--annot-font); color: #1264a3; white-space: pre-wrap; }
     /* Over the field, which is a positioned layer of its own. */
     .card.compose .note-x { position: absolute; right: 6px; top: 0; z-index: 4; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
-    .card.compose .note-x .glyph { display: block; width: 20px; height: 20px; background: #0e0f0c; opacity: .35;
+    .card.compose .note-x .glyph { display: block; width: 20px; height: 20px; background: #1d1d1d; opacity: .35;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .card.compose .note-x:hover .glyph { opacity: 1; }
     .card.compose .note-field { position: relative; padding: 3px 16px 0; min-height: 80px; }
     .card.compose .note-field textarea { width: 100%; min-height: 74px; border: 0; padding: 0; background: transparent; resize: none;
-      font: 400 16px/23px var(--annot-font); color: #0e0f0c; position: relative; z-index: 1; }
+      font: 400 16px/23px var(--annot-font); color: #1d1d1d; position: relative; z-index: 1; }
     .card.compose .note-field textarea::placeholder { color: rgba(0,0,0,.5); }
     .card.compose .note-field textarea:focus-visible { outline: none; box-shadow: none; }
     .card.compose .microw { padding: 0 16px; }
     .card.compose .err { padding: 0 16px; }
-    .card.compose .note-embed { margin: 6px 0 0; padding: 0 16px; font: 400 12px/16px var(--annot-font); color: #a72027; }
-    .card.compose .note-embed a { color: #0e0f0c; }
+    .card.compose .note-embed { margin: 6px 0 0; padding: 0 16px; font: 400 12px/16px var(--annot-font); color: #cc4117; }
+    .card.compose .note-embed a { color: #1d1d1d; }
     .card.compose .note-tools { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-top: 1px solid #ececec; border-radius: 0 0 10px 10px; background: #fff; }
     .card.compose .note-icons { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
     .card.compose .tool { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 40px; background: transparent; }
     .card.compose .tool:disabled, .card.compose .tool.off { opacity: .35; }
     .card.compose .tool.off:hover { background: transparent; }
-    .card.compose .tool .glyph { width: 20px; height: 20px; display: block; background: #0e0f0c;
+    .card.compose .tool .glyph { width: 20px; height: 20px; display: block; background: #1d1d1d;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #fff; }
     .card.compose .tool[aria-pressed="true"] { background: #fff; }
-    .card.compose .tool[aria-pressed="true"] .glyph { background: #008cff; }
+    .card.compose .tool[aria-pressed="true"] .glyph { background: #1264a3; }
     /* The composer's mic is one of its tools, and pulses in place. */
     .card.compose .mic.tool { position: relative; border: 0; background: transparent; }
     .card.compose .mic.tool .glyph { width: 20px; height: 20px; }
     .card.compose .mic.tool:hover { background: #fff; }
-    .card.compose .mic.tool.on { background: #9fe870; border: 0; }
-    .card.compose .mic.tool.on .glyph { background: #0e0f0c; }
+    .card.compose .mic.tool.on { background: #4a154b; border: 0; }
+    .card.compose .mic.tool.on .glyph { background: #1d1d1d; }
     .card.compose .mic.tool.on::after { inset: -4px; }
-    .card.compose .add { flex: none; width: 102px; height: 29px; border: 0; border-radius: 40px; background: #0e0f0c; color: #fff;
+    .card.compose .add { flex: none; width: 102px; height: 29px; border: 0; border-radius: 40px; background: #1d1d1d; color: #fff;
       padding: 0 10px; font: 600 13px/1 var(--annot-font); }
     .card.compose .add:hover { background: #2a2c28; }
     .card.compose .add:disabled { opacity: .6; }
@@ -216,44 +216,44 @@
     .card.compose .discard { margin: 10px 16px 0; }
     /* The little lists the toolbar opens. */
     .note-menu { position: absolute; left: 12px; right: 12px; bottom: 54px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
-      box-shadow: 0 12px 32px rgba(14,15,12,.24); border: 1px solid #e8ebe6; animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
+      box-shadow: 0 12px 32px rgba(29,29,29,.24); border: 1px solid #f4ede4; animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
     .note-menu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
-      background: transparent; font: 500 14px/20px var(--annot-font); color: #0e0f0c; }
-    .note-menu .opt:hover { background: #e8ebe6; }
+      background: transparent; font: 500 14px/20px var(--annot-font); color: #1d1d1d; }
+    .note-menu .opt:hover { background: #f4ede4; }
     .note-menu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1px solid #c9ccc6; display: grid; place-items: center;
       font: 700 11px/1 var(--annot-font); color: transparent; }
-    .note-menu .opt[aria-checked="true"] .box { background: #008cff; border-color: #008cff; color: #fff; }
-    .card { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #0e0f0c; border-radius: 24px; box-shadow: 0 16px 48px rgba(14,15,12,.22); padding: 24px; font-size: 14px; line-height: 20px; }
+    .note-menu .opt[aria-checked="true"] .box { background: #1264a3; border-color: #1264a3; color: #fff; }
+    .card { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #1d1d1d; border-radius: 24px; box-shadow: 0 16px 48px rgba(29,29,29,.22); padding: 24px; font-size: 14px; line-height: 20px; }
     .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--annot-font); padding-right: 28px; }
     .ctx { font: 400 12px/16px var(--annot-font); color: #696969; margin-bottom: 12px; }
-    .ctx.warn { color: #a72027; }
-    .ctx a { color: #0e0f0c; }
+    .ctx.warn { color: #cc4117; }
+    .ctx a { color: #1d1d1d; }
     .card label { display: block; font: 600 14px/20px var(--annot-font); margin: 12px 0 6px; }
-    .card input[type=text], .card textarea { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 10px 14px; font: 400 15px/22px var(--annot-font); }
+    .card input[type=text], .card textarea { width: 100%; background: #fff; color: #1d1d1d; border: 1px solid #1d1d1d; border-radius: 12px; padding: 10px 14px; font: 400 15px/22px var(--annot-font); }
     .card textarea { min-height: 78px; resize: vertical; }
-    .card input:focus-visible, .card textarea:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
+    .card input:focus-visible, .card textarea:focus-visible { outline: 2px solid #1d1d1d; outline-offset: 1px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { border: 1px solid #c9ccc6; background: #fff; color: #454745; font: 600 13px/18px var(--annot-font); padding: 4px 12px; border-radius: 999px; }
-    .chip[aria-pressed="true"] { background: #0e0f0c; color: #9fe870; border-color: #0e0f0c; }
-    .btn-p { background: #9fe870; color: #0e0f0c; border: 0; border-radius: 24px; padding: 11px 22px; font: 600 15px/22px var(--annot-font); }
+    .chip[aria-pressed="true"] { background: #4a154b; color: #ffffff; border-color: #4a154b; }
+    .btn-p { background: #4a154b; color: #ffffff; border: 0; border-radius: 90px; padding: 11px 22px; font: 600 15px/22px var(--annot-font); }
     .btn-p:hover { background: #cdffad; } .btn-p:disabled { opacity: .5; cursor: default; }
-    .btn-s { background: #e8ebe6; color: #0e0f0c; border: 0; border-radius: 24px; padding: 11px 22px; font: 600 15px/22px var(--annot-font); }
-    .btn-t { background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 24px; padding: 7px 14px; font: 600 13px/18px var(--annot-font); }
-    .btn-t.del { color: #d03238; border-color: #d03238; }
-    .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #e8ebe6; color: #0e0f0c; font-size: 13px; }
-    .shot { display: block; width: 100%; border-radius: 12px; margin: 10px 0 4px; border: 1px solid #e8ebe6; }
+    .btn-s { background: #f9f0ff; color: #1d1d1d; border: 0; border-radius: 90px; padding: 11px 22px; font: 600 15px/22px var(--annot-font); }
+    .btn-t { background: #fff; color: #4a154b; border: 1px solid #4a154b; border-radius: 90px; padding: 7px 14px; font: 600 13px/18px var(--annot-font); }
+    .btn-t.del { color: #cc4117; border-color: #cc4117; }
+    .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #f4ede4; color: #1d1d1d; font-size: 13px; }
+    .shot { display: block; width: 100%; border-radius: 12px; margin: 10px 0 4px; border: 1px solid #f4ede4; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: 400 12px/16px var(--annot-font); color: #696969; margin-top: 8px; }
     .av { width: 28px; height: 28px; flex: none; display: block; border-radius: 10px; overflow: hidden; }
     .av svg { display: block; width: 100%; height: 100%; }
-    .pill { display: inline-flex; font: 600 12px/16px var(--annot-font); padding: 3px 10px; border-radius: 999px; background: #e8ebe6; color: #454745; }
-    .pill.queued { background: #e8ebe6; color: #454745; }
-    .pill.sending { background: #e2f6d5; color: #054d28; }
-    .pill.failed { background: #fbe3e4; color: #a72027; }
-    .why { font: 400 12px/16px var(--annot-font); color: #a72027; margin-top: 4px; }
+    .pill { display: inline-flex; font: 600 12px/16px var(--annot-font); padding: 3px 10px; border-radius: 999px; background: #f4ede4; color: #454745; }
+    .pill.queued { background: #f4ede4; color: #454745; }
+    .pill.sending { background: #f9f0ff; color: #007a5a; }
+    .pill.failed { background: #fbe8e3; color: #cc4117; }
+    .why { font: 400 12px/16px var(--annot-font); color: #cc4117; margin-top: 4px; }
     .why.soft { color: #696969; }
     /* A label is a tile on its row now, not a pill, so the five coloured pills
        went with it. The one left says where a note went. */
-    .pill.sent { background: #0e0f0c; color: #fff; }
+    .pill.sent { background: #1d1d1d; color: #fff; }
     /* The bar (Mavcil 73-245): one pill standing on the bottom edge of the
        page, with a concave tail flaring out of each bottom corner — so it
        reads as attached to the edge rather than floating over it. */
@@ -265,11 +265,11 @@
     .toast.shifted { transform: translateX(calc(-50% - var(--annot-panel, 380px) / 2)); }
     /* The tail is the file's own shape, masked so it takes the pill's colour.
        One asset, mirrored for the other end. */
-    .bar .tail { width: 13px; height: 16px; flex: none; background: #353739;
+    .bar .tail { width: 13px; height: 16px; flex: none; background: #4a154b;
       -webkit-mask: var(--tail) center / contain no-repeat; mask: var(--tail) center / contain no-repeat; }
     .bar .tail.right { transform: scaleX(-1); }
     .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 20px; background: #353739; border-radius: 18px 18px 0 0; }
+      padding: 12px 20px; background: #4a154b; border-radius: 18px 18px 0 0; }
     /* Narrow, the labels give way before anything else: the switch and the
        icons are what the bar is for, and a truncated word still reads. */
     .bar .mode { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
@@ -305,7 +305,7 @@
     .bar .ico[aria-pressed="true"] { color: #fff; }
     .bar .ico[aria-pressed="true"]::before { opacity: .55; transform: none; }
     .bar .ico .glyph { position: relative; }
-    .bar button:focus-visible { outline: 2px solid #99ff5d; outline-offset: 4px; border-radius: 6px; }
+    .bar button:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; border-radius: 6px; }
 
     /* Browse and Feedback are the switch said in words, and each is also the
        way into that mode — Feedback brings the list with it. */
@@ -321,7 +321,7 @@
     .bar .sw { position: relative; width: 51px; height: 28px; padding: 0; border: 0; background: transparent; overflow: hidden; flex: none; }
     .bar .sw .track { position: absolute; top: 5px; left: 12px; width: 35px; height: 18px; border-radius: 42px; background: #6f6f6f;
       transition: background var(--annot-slow) var(--annot-ease), left var(--annot-slow) var(--annot-ease); }
-    .bar .sw[aria-checked="true"] .track { left: 3px; background: #99ff5d; }
+    .bar .sw[aria-checked="true"] .track { left: 3px; background: #ffffff; }
     .bar .sw .well { position: absolute; top: 4px; left: 2px; width: 30px; height: 20px; border-radius: 99px;
       background: linear-gradient(184.898deg, rgba(0,0,0,.3) 14.407%, rgba(0,0,0,0) 87.75%), #787b7c;
       box-shadow: .161px .161px .645px 0 rgba(0,0,0,.3), inset .242px -.444px .605px 0 rgba(0,0,0,.19), inset 0 .202px .121px 0 rgba(255,255,255,.19);
@@ -335,7 +335,7 @@
     .bar .sw[aria-checked="true"] .knob { left: 19px; }
     .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
       transition: width var(--annot-slow) var(--annot-ease), height var(--annot-slow) var(--annot-ease), border-color var(--annot-slow) var(--annot-ease), border-width var(--annot-slow) var(--annot-ease), background var(--annot-slow) var(--annot-ease); }
-    .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #99ff5d; }
+    .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #4a154b; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
        baseline, and flex centring then centres what you actually see. */
@@ -343,8 +343,8 @@
     /* Everything reviewed in this browser, one row a prototype. */
     .reviews { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 12px; max-height: 46vh; overflow: auto; }
     .rev { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; }
-    .rev:hover { background: #e8ebe6; }
-    .rev.here { background: #e8ebe6; }
+    .rev:hover { background: #f4ede4; }
+    .rev.here { background: #f4ede4; }
     .rev .rev-t { font: 600 15px/22px var(--annot-font); display: flex; align-items: center; gap: 8px; }
     .rev .rev-m { font: 400 13px/18px var(--annot-font); color: #696969; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
     .rev .btn-t { flex: none; }
@@ -353,8 +353,8 @@
     /* The panel follows its own Figma (Mavcil 85-1051): a grey tray carrying
        the title, the four tools and the search, and one white card under them
        holding the list and everything the list can be done with. */
-    .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #efefef; color: #0e0f0c;
-      display: flex; flex-direction: column; gap: 14px; padding: 20px 8px 8px; box-shadow: -8px 0 32px rgba(14,15,12,.15); }
+    .panel { position: fixed; top: 0; right: 0; width: min(380px, 62vw); height: 100vh; z-index: 2147483002; background: #efefef; color: #1d1d1d;
+      display: flex; flex-direction: column; gap: 14px; padding: 20px 8px 8px; box-shadow: -8px 0 32px rgba(29,29,29,.15); }
     .ph { padding: 0 12px; display: flex; align-items: center; gap: 14px; }
     .ph h3 { margin: 0; font: 500 24px/normal var(--annot-font); letter-spacing: -1.2px; color: #000; flex: 1; }
     .ph .x { position: static; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
@@ -401,28 +401,28 @@
     .note-row .st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
     .note-row .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
       display: grid; place-items: center; font: 700 11px/1 var(--annot-font); color: transparent; padding: 0; transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
-    .note-row .pick[aria-checked="true"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
+    .note-row .pick[aria-checked="true"] { background: #1d1d1d; border-color: #1d1d1d; color: #fff; }
     /* The same tick in the header, for all of them at once. "Mixed" is a dash
        rather than a tick: some of them is not all of them. */
     .ph .pick.all { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cfcfcf; background: transparent;
       display: grid; place-items: center; font: 700 11px/1 var(--annot-font); color: transparent; padding: 0;
       transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
-    .ph .pick.all:hover { border-color: #0e0f0c; }
-    .ph .pick.all[aria-checked="true"], .ph .pick.all[aria-checked="mixed"] { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
+    .ph .pick.all:hover { border-color: #1d1d1d; }
+    .ph .pick.all[aria-checked="true"], .ph .pick.all[aria-checked="mixed"] { background: #1d1d1d; border-color: #1d1d1d; color: #fff; }
     .bulk { display: flex; align-items: center; gap: 20px; padding: 4px 0 9px; font: 500 14px/normal var(--annot-font); letter-spacing: -.28px; }
     .bulk .n { flex: 1; min-width: 0; color: #696969; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bulk .lnk, .bulk select { flex: none; background: transparent; border: 0; padding: 0; font: inherit; color: #696969; }
     .bulk .lnk:hover, .bulk select:hover { color: #000; }
-    .bulk .lnk.del { color: #f33; }
-    .bulk .lnk:focus-visible, .bulk select:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 2px; border-radius: 4px; }
-    .card .err { margin: 10px 0 0; font: 600 13px/18px var(--annot-font); color: #a72027; }
-    .discard { animation: annot-pop var(--annot-slow) var(--annot-ease) both; margin-top: 10px; padding: 12px 14px; background: #fbe3e4; border-radius: 12px; font: 600 13px/18px var(--annot-font); color: #a72027; }
+    .bulk .lnk.del { color: #cc4117; }
+    .bulk .lnk:focus-visible, .bulk select:focus-visible { outline: 2px solid #1d1d1d; outline-offset: 2px; border-radius: 4px; }
+    .card .err { margin: 10px 0 0; font: 600 13px/18px var(--annot-font); color: #cc4117; }
+    .discard { animation: annot-pop var(--annot-slow) var(--annot-ease) both; margin-top: 10px; padding: 12px 14px; background: #fbe8e3; border-radius: 12px; font: 600 13px/18px var(--annot-font); color: #cc4117; }
     .discard .grow { display: block; margin-bottom: 10px; }
     .discard .row2 { display: flex; gap: 8px; }
     .discard .btn-t { background: transparent; }
     .card.nudge { animation: annot-nudge var(--annot-slow) var(--annot-ease); }
     @keyframes annot-nudge { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 55% { transform: translateX(5px) } 80% { transform: translateX(-2px) } }
-    .hint .link, .err .link { background: none; border: 0; padding: 0 0 0 6px; font: 600 13px/18px var(--annot-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
+    .hint .link, .err .link { background: none; border: 0; padding: 0 0 0 6px; font: 600 13px/18px var(--annot-font); color: #1d1d1d; text-decoration: underline; cursor: pointer; }
     .note-menu.wide { width: 280px; }
     .note-menu .opt.line { display: block; text-align: left; }
     .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -432,18 +432,18 @@
     .note-menu .opt.line { display: block; text-align: left; }
     .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ref-shelf { position: relative; margin: 8px 0 0; }
-    .ref-shelf img { display: block; width: 100%; max-height: 140px; object-fit: contain; object-position: left; background: #e8ebe6; border-radius: 12px; border: 1px solid #e8ebe6; }
-    .ref-shelf .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #0e0f0c; color: #f4f4f4; font: 600 12px/1 var(--annot-font); display: grid; place-items: center; padding: 0; }
+    .ref-shelf img { display: block; width: 100%; max-height: 140px; object-fit: contain; object-position: left; background: #f4ede4; border-radius: 12px; border: 1px solid #f4ede4; }
+    .ref-shelf .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #1d1d1d; color: #f4f4f4; font: 600 12px/1 var(--annot-font); display: grid; place-items: center; padding: 0; }
     .ref { margin: 10px 0 0; }
-    .ref img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
+    .ref img { width: 100%; border-radius: 12px; border: 1px solid #f4ede4; display: block; }
     .ref figcaption { font: 600 11px/16px var(--annot-font); color: #696969; margin-top: 4px; }
     .shots { display: grid; gap: 10px; margin-top: 10px; }
     .shots.two { grid-template-columns: 1fr 1fr; }
     .shots figure { margin: 0; }
     .shots figcaption { font: 600 11px/16px var(--annot-font); color: #696969; margin-top: 4px; }
-    .shots img { width: 100%; border-radius: 12px; border: 1px solid #e8ebe6; display: block; }
+    .shots img { width: 100%; border-radius: 12px; border: 1px solid #f4ede4; display: block; }
     .find { display: flex; gap: 5px; padding: 0 12px; align-items: stretch; }
-    .find input { flex: 1; min-width: 0; background: #fff; color: #0e0f0c; border: 1px solid #eee; border-radius: 50px; padding: 12px 16px;
+    .find input { flex: 1; min-width: 0; background: #fff; color: #1d1d1d; border: 1px solid #eee; border-radius: 50px; padding: 12px 16px;
       font: 400 14px/normal var(--annot-font); letter-spacing: -.56px; }
     .find input::placeholder { color: rgba(0,0,0,.58); }
     .find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
@@ -457,23 +457,23 @@
     .find .sift[aria-expanded="true"] .glyph, .find .sift:hover .glyph { background: #000; }
     /* Narrowed or reordered, the button says so without being opened. */
     .find .sift.on::after { content: ""; position: absolute; margin: -22px 0 0 22px; width: 6px; height: 6px; border-radius: 50%; background: #000; }
-    .find input:focus-visible, .find .sift:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
+    .find input:focus-visible, .find .sift:focus-visible { outline: 2px solid #1d1d1d; outline-offset: 1px; }
     /* What the sift button opens, and what a row's label tile opens: the same
        small menu, placed against whatever was pressed. */
     .pmenu { position: fixed; z-index: 2147483006; width: 232px; max-height: min(420px, calc(100vh - 120px)); overflow: auto;
-      background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(14,15,12,.18);
+      background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(29,29,29,.18);
       animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
     .pmenu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
-      background: transparent; font: 500 14px/20px var(--annot-font); color: #0e0f0c; }
+      background: transparent; font: 500 14px/20px var(--annot-font); color: #1d1d1d; }
     .pmenu .opt:hover { background: #f2f2f2; }
     .pmenu .opt img { width: 18px; height: 18px; flex: none; display: block; }
     .pmenu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1.5px solid #cfcfcf; display: grid; place-items: center;
       font: 700 11px/1 var(--annot-font); color: transparent; }
-    .pmenu .opt[aria-checked="true"] .box { background: #0e0f0c; border-color: #0e0f0c; color: #fff; }
+    .pmenu .opt[aria-checked="true"] .box { background: #1d1d1d; border-color: #1d1d1d; color: #fff; }
     .pmenu .opt .n { margin-left: auto; color: #696969; font: 500 13px/20px var(--annot-font); }
     .pmenu .pmenu-t { font: 600 11px/16px var(--annot-font); letter-spacing: .08em; text-transform: uppercase; color: #696969; padding: 8px 8px 4px; }
-    .pill.where { background: #fff; color: #454745; border: 1px solid #e8ebe6; }
-    .pill.must { background: #fbe3e4; color: #a72027; } .pill.should { background: #e8ebe6; color: #454745; } .pill.nice { background: #e2f6d5; color: #054d28; }
+    .pill.where { background: #fff; color: #454745; border: 1px solid #f4ede4; }
+    .pill.must { background: #fbe8e3; color: #cc4117; } .pill.should { background: #f4ede4; color: #454745; } .pill.nice { background: #f9f0ff; color: #007a5a; }
     /* Nothing in the list is not a problem to be boxed off and explained at
        length — it is the ordinary state of a review nobody has started. So it
        sits in the middle of the space it has, says one thing, and says what to
@@ -495,31 +495,31 @@
     /* Black is the primary here, as on the composer and the note card: the
        design this panel follows has no lime in it. */
     .foot { flex: none; padding: 0; border-top: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .foot .btn-p { width: 100%; background: #000; color: #fff; border: 0; border-radius: 8px; padding: 20px 16px;
+    .foot .btn-p { width: 100%; background: #4a154b; color: #fff; border: 0; border-radius: 90px; padding: 20px 16px;
       font: 500 16px/normal var(--annot-font); letter-spacing: -.32px; }
     .foot .btn-p[disabled] { background: #ececec; color: #696969; }
-    .foot .btn-s { width: 100%; background: #fff; color: #000; border: 1px solid #e6e6e6; border-radius: 8px; padding: 16px;
+    .foot .btn-s { width: 100%; background: #fff; color: #4a154b; border: 1px solid #4a154b; border-radius: 90px; padding: 16px;
       font: 500 15px/normal var(--annot-font); letter-spacing: -.3px; }
     .foot .btn-s[disabled] { color: #cfcfcf; border-color: #f2f2f2; }
     .foot .lnk { background: transparent; border: 0; padding: 0; font: 500 14px/normal var(--annot-font); letter-spacing: -.28px; color: #696969; }
     .foot .lnk:hover { color: #000; }
     .foot .lnk[disabled] { color: #cfcfcf; }
-    .foot .lnk:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 2px; border-radius: 4px; }
+    .foot .lnk:focus-visible { outline: 2px solid #1d1d1d; outline-offset: 2px; border-radius: 4px; }
     .foot .row2 { display: flex; gap: 20px; justify-content: center; }
     .foot .hint { font: 400 12px/16px var(--annot-font); color: #696969; text-align: center; margin: 0; }
-    .foot .err { font: 400 12px/16px var(--annot-font); color: #f33; text-align: center; margin: 0; }
+    .foot .err { font: 400 12px/16px var(--annot-font); color: #cc4117; text-align: center; margin: 0; }
     .foot .hint a { color: #000; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own
        breakpoints answer it — which a narrowed column can never do. */
-    .wall { position: fixed; inset: 0; z-index: 2147482900; background: #22241f; color: #f4f4f4; display: flex; flex-direction: column;
+    .wall { position: fixed; inset: 0; z-index: 2147482900; background: #4a154b; color: #f4f4f4; display: flex; flex-direction: column;
       animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
     .wall-top b { font: 600 16px/24px var(--annot-font); }
-    .wall-top .fine { flex: 1 1 auto; margin: 0; color: #a3a3a1; font: 400 12px/16px var(--annot-font); }
-    .wall-top .zoom { display: flex; align-items: center; gap: 8px; font: 600 12px/16px var(--annot-font); color: #a3a3a1; }
-    .wall-top select { background: #353739; color: #f4f4f4; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 6px 8px; font: 600 12px/16px var(--annot-font); }
+    .wall-top .fine { flex: 1 1 auto; margin: 0; color: #d9bdde; font: 400 12px/16px var(--annot-font); }
+    .wall-top .zoom { display: flex; align-items: center; gap: 8px; font: 600 12px/16px var(--annot-font); color: #d9bdde; }
+    .wall-top select { background: #592466; color: #f4f4f4; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 6px 8px; font: 600 12px/16px var(--annot-font); }
     .wall-top .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
     .wall-top .x { position: static; background: rgba(255,255,255,.12); color: #f4f4f4; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
@@ -533,7 +533,7 @@
     .wall .dev.going { animation: annot-pop var(--annot-slow) var(--annot-ease) reverse both; }
     .wall .box { position: relative; width: 100%; height: calc(var(--h) * 1px * var(--z, 1)); }
     .wall .dev figcaption { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font: 600 13px/18px var(--annot-font); }
-    .wall .dev figcaption .px { color: #a3a3a1; font-weight: 400; }
+    .wall .dev figcaption .px { color: #d9bdde; font-weight: 400; }
     .wall .dev figcaption .only { margin-left: auto; background: transparent; border: 1px solid rgba(255,255,255,.3); color: #f4f4f4;
       border-radius: 999px; width: 22px; height: 22px; display: grid; place-items: center; font: 600 11px/1 var(--annot-font); padding: 0; align-self: center; }
     .wall .dev figcaption .only:hover { background: rgba(255,255,255,.12); }
@@ -546,7 +546,7 @@
     .wall .marks { position: absolute; inset: 0; pointer-events: none; }
     .wall .marks .marker { pointer-events: auto; }
     .wall .blocked { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 24px; text-align: center;
-      background: #e8ebe6; color: #454745; font: 400 14px/20px var(--annot-font); }
+      background: #f4ede4; color: #454745; font: 400 14px/20px var(--annot-font); }
     /* display:grid beats the browser's own [hidden], so say it here. */
     .wall .blocked[hidden] { display: none; }
 
@@ -556,7 +556,7 @@
        does to it. */
     /* It makes room for the panel it was opened from — the panel stays in
        front of it, and a ✕ underneath one is a ✕ nobody can press. */
-    .preview-all { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482901; background: #22241f; color: #f4f4f4;
+    .preview-all { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482901; background: #4a154b; color: #f4f4f4;
       display: flex; flex-direction: column; animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
     /* A grid rather than a wrapping row: the cards are different heights, and
@@ -572,42 +572,42 @@
     /* The widths, over the bar: the same dark plate the bar is drawn in. */
     /* Above the bar: a menu the bar opens must not be covered by it. */
     .picks { position: fixed; z-index: 2147483005; width: 300px; max-width: calc(100vw - 24px); max-height: min(560px, calc(100vh - 140px)); display: flex; flex-direction: column;
-      padding: 10px; border-radius: 20px; background: #353739; color: #f4f4f4;
-      box-shadow: 0 18px 44px rgba(14,15,12,.45); animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
+      padding: 10px; border-radius: 20px; background: #592466; color: #f4f4f4;
+      box-shadow: 0 18px 44px rgba(29,29,29,.45); animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
     .picks-list { flex: 1 1 auto; overflow: auto; min-height: 0; }
     .picks-f { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 6px 2px; }
     .picks-f .btn-t { background: transparent; color: #f4f4f4; border-color: rgba(255,255,255,.3); }
-    .picks-f .fine { margin: 0; font: 400 11px/15px var(--annot-font); color: #a3a3a1; }
-    .picks-t { flex: none; font: 600 11px/16px var(--annot-font); letter-spacing: .08em; text-transform: uppercase; color: #a3a3a1; padding: 4px 10px 8px; }
+    .picks-f .fine { margin: 0; font: 400 11px/15px var(--annot-font); color: #d9bdde; }
+    .picks-t { flex: none; font: 600 11px/16px var(--annot-font); letter-spacing: .08em; text-transform: uppercase; color: #d9bdde; padding: 4px 10px 8px; }
     .picks .size { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 2px 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: #f4f4f4; }
     .picks .size:hover { background: rgba(255,255,255,.08); }
     .picks .size .box { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(255,255,255,.4); display: grid; place-items: center;
       font: 700 12px/1 var(--annot-font); color: transparent; transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
-    .picks .size[aria-checked="true"] .box { background: #99ff5d; border-color: #99ff5d; color: #0e0f0c; }
+    .picks .size[aria-checked="true"] .box { background: #d9bdde; border-color: #d9bdde; color: #4a154b; }
     .picks .size .nm { font: 600 14px/20px var(--annot-font); }
-    .picks .size .px { font: 600 13px/20px var(--annot-font); color: #a3a3a1; }
-    .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--annot-font); color: #a3a3a1; }
+    .picks .size .px { font: 600 13px/20px var(--annot-font); color: #d9bdde; }
+    .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--annot-font); color: #d9bdde; }
     /* Off is dimmed, not recoloured: the name stays readable either way. */
-    .picks .size[aria-checked="false"] .nm { color: #a3a3a1; }
-    .coach { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #0e0f0c; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(14,15,12,.4); font: 400 14px/20px var(--annot-font); pointer-events: none; }
+    .picks .size[aria-checked="false"] .nm { color: #d9bdde; }
+    .coach { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: fixed; z-index: 2147483006; max-width: 300px; background: #4a154b; color: #fff; border-radius: 24px; padding: 16px 20px; box-shadow: 0 16px 40px rgba(29,29,29,.4); font: 400 14px/20px var(--annot-font); pointer-events: none; }
     .coach a, .coach button { pointer-events: auto; }
     .coach .tour-acts { margin-top: 12px; gap: 8px; align-items: center; }
     .coach .tour-acts .btn-t { padding: 6px 14px; }
-    .coach .tour-acts .link { background: none; border: 0; padding: 0; font: 600 13px/18px var(--annot-font); color: #9fe870; text-decoration: underline; text-underline-offset: 3px; }
-    .coach b { display: block; font: 600 15px/22px var(--annot-font); color: #9fe870; margin-bottom: 2px; }
+    .coach .tour-acts .link { background: none; border: 0; padding: 0; font: 600 13px/18px var(--annot-font); color: #d9bdde; text-decoration: underline; text-underline-offset: 3px; }
+    .coach b { display: block; font: 600 15px/22px var(--annot-font); color: #d9bdde; margin-bottom: 2px; }
     .coach .step { font: 600 11px/16px var(--annot-font); color: #696969; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
-    .modal { animation: annot-fade var(--annot-slow) var(--annot-ease) both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(14,15,12,.55); display: grid; place-items: center; padding: 24px; }
-    .modal .box { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: relative; background: #fff; color: #0e0f0c; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
+    .modal { animation: annot-fade var(--annot-slow) var(--annot-ease) both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(29,29,29,.55); display: grid; place-items: center; padding: 24px; }
+    .modal .box { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: relative; background: #fff; color: #1d1d1d; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
     .modal h2 { margin: 0 0 6px; font: 600 24px/31px var(--annot-font); letter-spacing: -.02em; }
     .modal .box.wide h2 { margin-bottom: 22px; }
     .modal .lede { margin: 0 0 20px; font: 400 15px/22px var(--annot-font); color: #454745; }
     .modal label { display: block; font: 600 14px/20px var(--annot-font); margin: 0 0 6px; }
-    .modal input[type=text] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font); }
-    .modal input:focus-visible, .modal select:focus-visible, .modal textarea:focus-visible { outline: 2px solid #0e0f0c; outline-offset: 1px; }
+    .modal input[type=text] { width: 100%; background: #fff; color: #1d1d1d; border: 1px solid #1d1d1d; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font); }
+    .modal input:focus-visible, .modal select:focus-visible, .modal textarea:focus-visible { outline: 2px solid #1d1d1d; outline-offset: 1px; }
     .modal .btn-p { width: 100%; margin-top: 16px; }
     .modal .x { position: absolute; top: 18px; right: 18px; }
     .modal .box.wide { width: 520px; }
-    .modal .sec { border-top: 1px solid #e8ebe6; margin-top: 20px; padding-top: 16px; }
+    .modal .sec { border-top: 1px solid #f4ede4; margin-top: 20px; padding-top: 16px; }
     .modal .sec:first-of-type { border-top: 0; margin-top: 4px; padding-top: 0; }
     .modal .sec h3 { margin: 0 0 12px; font: 600 16px/24px var(--annot-font); }
     /* A settings section is a form: every control gets air above its label,
@@ -618,40 +618,40 @@
     .modal .sec .fine { text-align: left; margin-top: 8px; }
     .modal .sec .row2 { margin-top: 12px; }
     .modal .sec .fine + .btn-t, .modal .sec .fine + .btn-p { margin-top: 12px; }
-    .modal select { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--annot-font); }
-    .modal input[type=password] { width: 100%; background: #fff; color: #0e0f0c; border: 1px solid #0e0f0c; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font); }
+    .modal select { width: 100%; background: #fff; color: #1d1d1d; border: 1px solid #1d1d1d; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--annot-font); }
+    .modal input[type=password] { width: 100%; background: #fff; color: #1d1d1d; border: 1px solid #1d1d1d; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font); }
     .modal .row2 { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
     .modal .row2 input[type=text] { flex: 1; }
     .modal .grow { flex: 1; }
     .modal .fine.left { text-align: left; margin-top: 8px; }
-    .modal .fine.warn { color: #a72027; }
-    .modal .fine.ok { color: #054d28; }
-    .modal .err { color: #a72027; font: 400 13px/18px var(--annot-font); margin: 8px 0 0; min-height: 1px; }
+    .modal .fine.warn { color: #cc4117; }
+    .modal .fine.ok { color: #007a5a; }
+    .modal .err { color: #cc4117; font: 400 13px/18px var(--annot-font); margin: 8px 0 0; min-height: 1px; }
     .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 14px 0 0; }
     .switchrow:first-of-type { margin-top: 0; }
     .switchrow.off { opacity: .45; }
     .switchrow .grow { flex: 1 1 auto; font: 400 14px/20px var(--annot-font); color: #454745; }
-    .switchrow .grow b { display: block; font: 600 15px/22px var(--annot-font); color: #0e0f0c; }
+    .switchrow .grow b { display: block; font: 600 15px/22px var(--annot-font); color: #1d1d1d; }
     .switchrow .fine { margin: 4px 0 0; }
     .sw2:disabled { cursor: default; }
-    .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #0e0f0c; background: #fff; padding: 2px; display: flex; align-items: center; transition: background var(--annot-slow) var(--annot-ease), border-color var(--annot-slow) var(--annot-ease); }
-    .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #0e0f0c; transition: transform var(--annot-slow) var(--annot-ease); }
-    .sw2[aria-checked="true"] { background: #9fe870; border-color: #9fe870; }
+    .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #1d1d1d; background: #fff; padding: 2px; display: flex; align-items: center; transition: background var(--annot-slow) var(--annot-ease), border-color var(--annot-slow) var(--annot-ease); }
+    .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #1d1d1d; transition: transform var(--annot-slow) var(--annot-ease); }
+    .sw2[aria-checked="true"] { background: #4a154b; border-color: #4a154b; }
     .sw2[aria-checked="true"] .knob { transform: translateX(20px); }
     .modal .av.big { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
     .modal .av img, .bar .av img, .card .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .modal .chip.set { display: inline-flex; align-items: center; gap: 6px; }
     .modal .chip.set button { border: 0; background: transparent; padding: 0; color: #696969; font: 600 12px/16px var(--annot-font); cursor: pointer; }
     .modal .dests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 0; }
-    .modal .dest { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 16px; border: 0; background: #e8ebe6; text-align: left; font: inherit; }
+    .modal .dest { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 16px; border: 0; background: #f4ede4; text-align: left; font: inherit; }
     .modal .dest .nm { font: 600 15px/22px var(--annot-font); }
     .modal .dest .soon { font: 600 12px/16px var(--annot-font); color: #696969; }
     .modal .dest[disabled] { opacity: .55; cursor: default; }
-    .modal .list { margin-top: 12px; border: 1px solid #e8ebe6; border-radius: 16px; max-height: 210px; overflow: auto; }
-    .modal .opt { display: block; width: 100%; padding: 11px 16px; border: 0; background: #fff; text-align: left; font: 400 15px/22px var(--annot-font); color: #0e0f0c; }
-    .modal .opt:hover { background: #e8ebe6; }
-    .modal .opt[aria-pressed="true"] { background: #0e0f0c; color: #fff; }
-    .modal .outcome { margin-top: 16px; padding: 16px; border-radius: 16px; background: #e2f6d5; font: 400 15px/22px var(--annot-font); }
+    .modal .list { margin-top: 12px; border: 1px solid #f4ede4; border-radius: 16px; max-height: 210px; overflow: auto; }
+    .modal .opt { display: block; width: 100%; padding: 11px 16px; border: 0; background: #fff; text-align: left; font: 400 15px/22px var(--annot-font); color: #1d1d1d; }
+    .modal .opt:hover { background: #f4ede4; }
+    .modal .opt[aria-pressed="true"] { background: #1d1d1d; color: #fff; }
+    .modal .outcome { margin-top: 16px; padding: 16px; border-radius: 16px; background: #f9f0ff; font: 400 15px/22px var(--annot-font); }
     .modal .link { background: transparent; border: 0; color: #454745; font: 400 14px/20px var(--annot-font); text-decoration: underline; padding: 8px 0; cursor: pointer; display: block; }
     .modal .hide { display: none; }
     .tidy { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
@@ -661,40 +661,40 @@
        runs — only the line under the field saying how to start it. */
     .field { position: relative; }
     .field textarea { padding-right: 40px; position: relative; z-index: 1; }
-    .field .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #0e0f0c; border-radius: 50%; background: #fff; color: #0e0f0c; display: grid; place-items: center; }
+    .field .mic { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: 1px solid #1d1d1d; border-radius: 50%; background: #fff; color: #1d1d1d; display: grid; place-items: center; }
     .mic .glyph, .mic svg { width: 15px; height: 15px; display: block; }
     /* Recording. The ring is the one thing on the card that moves, and it is
        off entirely under prefers-reduced-motion like everything else. */
-    .mic.on { background: #9fe870; border-color: #9fe870; }
-    .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #9fe870; animation: annot-pulse 1.2s var(--annot-ease) infinite; }
+    .mic.on { background: #4a154b; border-color: #4a154b; }
+    .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #4a154b; animation: annot-pulse 1.2s var(--annot-ease) infinite; }
     @keyframes annot-pulse { from { opacity: .7; transform: scale(.86) } to { opacity: 0; transform: scale(1.3) } }
     .mic.busy { opacity: .55; cursor: progress; }
-    .microw .live { color: #0e0f0c; font-weight: 600; }
-    .cap { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; border: 1px solid #0e0f0c; border-radius: 6px; background: #fff; font: 600 12px/1 var(--annot-font); font-style: normal; vertical-align: -3px; }
+    .microw .live { color: #1d1d1d; font-weight: 600; }
+    .cap { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; border: 1px solid #1d1d1d; border-radius: 6px; background: #fff; font: 600 12px/1 var(--annot-font); font-style: normal; vertical-align: -3px; }
     .keys .cap:last-of-type { margin-right: 8px; }
-    .microw .link.inline { background: none; border: 0; padding: 0; font: 600 13px/18px var(--annot-font); color: #0e0f0c; text-decoration: underline; cursor: pointer; }
+    .microw .link.inline { background: none; border: 0; padding: 0; font: 600 13px/18px var(--annot-font); color: #1d1d1d; text-decoration: underline; cursor: pointer; }
     .microw { display: flex; gap: 10px; align-items: baseline; }
     .microw .fine { margin: 6px 0 0; }
     .microw .fine:empty { display: none; }
-    .offer { animation: annot-pop var(--annot-slow) var(--annot-ease) both; margin-top: 10px; padding: 12px 14px; background: #e2f6d5; border-radius: 12px; }
-    .offer .was { margin: 0; font: 400 14px/20px var(--annot-font); color: #0e0f0c; white-space: pre-wrap; }
+    .offer { animation: annot-pop var(--annot-slow) var(--annot-ease) both; margin-top: 10px; padding: 12px 14px; background: #f9f0ff; border-radius: 12px; }
+    .offer .was { margin: 0; font: 400 14px/20px var(--annot-font); color: #1d1d1d; white-space: pre-wrap; }
     /* Masked like the bar's icons; without the mask this is a filled square,
        which is what the panel's gear was until now. */
-    .ph .x .glyph { display: block; width: 18px; height: 18px; margin: 0 auto; background: #0e0f0c;
+    .ph .x .glyph { display: block; width: 18px; height: 18px; margin: 0 auto; background: #1d1d1d;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--annot-font); color: #696969; text-align: center; }
-    .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #e8ebe6; border-radius: 16px; font: 400 14px/20px var(--annot-font); color: #454745; }
+    .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #f4ede4; border-radius: 16px; font: 400 14px/20px var(--annot-font); color: #454745; }
     /* Whose this is, once, at the end — the last line of the settings rather
        than a section of its own. */
     .modal .about { margin: 22px 0 0; text-align: center; color: #696969; }
-    .modal .about a { color: #0e0f0c; }
+    .modal .about a { color: #1d1d1d; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
     /* A toast is something to read, never something to press — and a sticky
        one sits over the page for as long as the reviewer is pointing at
        something, which is exactly when they need to click through it. */
-    .toast { pointer-events: none; animation: annot-toast-in var(--annot-slow) var(--annot-ease) both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #0e0f0c; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--annot-font); box-shadow: 0 12px 32px rgba(14,15,12,.2); display: flex; gap: 10px; align-items: center; }
+    .toast { pointer-events: none; animation: annot-toast-in var(--annot-slow) var(--annot-ease) both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #1d1d1d; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--annot-font); box-shadow: 0 12px 32px rgba(29,29,29,.2); display: flex; gap: 10px; align-items: center; }
     .toast.out { animation: annot-fade var(--annot-slow) var(--annot-ease) reverse both; }
-    .toast i { width: 10px; height: 10px; border-radius: 50%; background: #9fe870; }
+    .toast i { width: 10px; height: 10px; border-radius: 50%; background: #4a154b; }
     /* Motion is part of the design, and it is the first thing to go when the
        reviewer has asked for less of it. One rule rather than the nine that
        each named the few things nearest to them and let the next one added

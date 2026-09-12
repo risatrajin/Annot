@@ -11,7 +11,7 @@ const EMPTY = `<main style="max-width:820px;margin:0 auto;padding:64px 24px">
 </main>`;
 
 const FONT = `:root{--annot-font:"Annot Inter",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{margin:0;background:#e8ebe6;color:#0e0f0c;font:16px/24px var(--annot-font)}`;
+body{margin:0;background:#f4ede4;color:#1d1d1d;font:16px/24px var(--annot-font)}`;
 
 chrome.storage.local.get("pendingReport").then(({ pendingReport }) => {
   if (!pendingReport) {
