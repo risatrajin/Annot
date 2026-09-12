@@ -27,7 +27,7 @@ test("the panel: empty, narrowed to nothing, and done", async ({ demo, seed }) =
       return { colour: s.backgroundColor, masked: (s.maskImage || s.webkitMaskImage || "").includes("empty.svg") };
     });
   expect(art.masked, "the illustration is a mask, not an image").toBe(true);
-  expect(art.colour).toBe("rgb(217, 217, 217)");
+  expect(art.colour).toBe("rgb(214, 211, 209)");
 
   // And it is centred in the list rather than sitting in a box at the top.
   const box = await host(page).locator(".panel .empty").boundingBox();

@@ -229,7 +229,7 @@ for (const [name, file, box] of [
       const label = n.querySelector(".lab");
       return { bg: s.backgroundColor, dir: s.direction, label: getComputedStyle(label).fontSize };
     });
-    expect(look.bg).toBe("rgb(16, 16, 16)");
+    expect(look.bg).toBe("rgb(12, 10, 9)");
     expect(look.dir).toBe("ltr");
     expect(look.label).toBe("14px");
 
@@ -238,7 +238,7 @@ for (const [name, file, box] of [
     const panel = host(page).locator(".panel");
     await expect(panel).toBeVisible();
     expect(await panel.evaluate((n) => getComputedStyle(n).direction)).toBe("ltr");
-    expect(await panel.evaluate((n) => getComputedStyle(n).backgroundColor)).toBe("rgb(239, 239, 239)");
+    expect(await panel.evaluate((n) => getComputedStyle(n).backgroundColor)).toBe("rgb(245, 245, 245)");
   });
 }
 

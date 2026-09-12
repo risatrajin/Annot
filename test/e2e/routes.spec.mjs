@@ -149,7 +149,7 @@ test("a marker whose element is gone says it is approximate", async ({ demo, see
   });
   expect(look.border).toBe("solid");
   expect(look.radius).toBe("50%");
-  expect(look.background).toBe("rgb(86, 89, 79)"); // muted, not the ink of a sure one
+  expect(look.background).toBe("rgb(78, 78, 78)"); // muted, not the ink of a sure one
 
   await marker.click();
   await expect(host(page).locator(".card .fine").first()).toContainText("Approximate");

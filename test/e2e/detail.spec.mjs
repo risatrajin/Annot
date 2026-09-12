@@ -72,7 +72,7 @@ test("the note opens on a second press, and reads as the design does", async ({ 
   expect(look.ico).toEqual([32, 32]);
   expect(look.pill).toEqual([102, 29]);
   // Retake is a filled primary, and the primary is near-black.
-  expect(look.pillBg).toBe("rgb(17, 17, 17)");
+  expect(look.pillBg).toBe("rgb(41, 37, 36)");
   expect(look.icons).toEqual(["del", "edit", "copyref"]);
 });
 
