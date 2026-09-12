@@ -131,8 +131,12 @@ async function setReviewer(name) {
     .slice(0, 80);
   if (!clean) throw new Error("Type your name first.");
   const { me } = await chrome.storage.sync.get("me");
-  await chrome.storage.sync.set({ me: { ...(me || {}), name: clean } });
-  return { name: clean };
+  // What is handed back is what was stored, not just the name: a picture
+  // chosen on the first run is part of `me` by the time the name is typed,
+  // and returning `{ name }` alone took it off the bar until the next reload.
+  const next = { ...(me || {}), name: clean };
+  await chrome.storage.sync.set({ me: next });
+  return next;
 }
 
 // ---- the toolbar button ---------------------------------------------------

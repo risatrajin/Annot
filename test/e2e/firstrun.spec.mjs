@@ -78,3 +78,61 @@ test("notes carry the name that was typed", async ({ context, fake, seed }) => {
   await host(page).locator(".marker").first().click();
   await expect(host(page).locator(".card .d-who")).toContainText("Ada");
 });
+
+// A 2x2 PNG, so the crop has something real to work on.
+const PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF0lEQVQIW2P8z8Dwn4EIwDiqkL4hRZ0BAF8lB/1x0K6nAAAAAElFTkSuQmCC";
+
+test("a picture can be chosen on the first run, and it survives the name", async ({ context, fake, seed, worker }) => {
+  await seed({ replace: true, sync: {} });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+  const modal = host(page).locator(".modal");
+  await modal.waitFor();
+
+  // Until one is chosen, the avatar is the drawn one and there is nothing to
+  // remove.
+  await expect(modal.locator("#avPreview svg")).toBeVisible();
+  await expect(modal.locator('[data-act="drop-avatar"]')).toBeHidden();
+
+  await modal
+    .locator("#whoFile")
+    .setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+  await expect(modal.locator("#avPreview img")).toBeVisible();
+  await expect(modal.locator('[data-act="drop-avatar"]')).toBeVisible();
+  // Typing a name does not paint the drawn avatar back over it.
+  await modal.locator("#who").fill("Ada");
+  await expect(modal.locator("#avPreview img")).toBeVisible();
+
+  await modal.locator('[data-act="start"]').click();
+  await expect(host(page).locator(".bar")).toBeVisible();
+
+  // Stored with the name, and on screen without a reload: `set-reviewer` used
+  // to hand back the name alone, which took the picture off the overlay's copy
+  // of `me` until the page was loaded again.
+  const me = await worker.evaluate(() => chrome.storage.sync.get("me").then((r) => r.me));
+  expect(me.name).toBe("Ada");
+  expect(me.avatar.startsWith("data:image/")).toBe(true);
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("Written by someone with a face");
+  await host(page).locator('.card [data-act="add"]').click();
+  await host(page).locator(".panel .note-row .open").click();
+  await expect(host(page).locator(".card.detail .d-who .av img")).toBeVisible();
+});
+
+test("a picture chosen on the first run can be taken off again", async ({ context, fake, seed }) => {
+  await seed({ replace: true, sync: {} });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+  const modal = host(page).locator(".modal");
+  await modal.waitFor();
+
+  await modal
+    .locator("#whoFile")
+    .setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+  await expect(modal.locator("#avPreview img")).toBeVisible();
+  await modal.locator('[data-act="drop-avatar"]').click();
+  await expect(modal.locator("#avPreview svg")).toBeVisible();
+  await expect(modal.locator('[data-act="drop-avatar"]')).toBeHidden();
+});

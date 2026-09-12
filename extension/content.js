@@ -1544,8 +1544,19 @@
       "modal",
       `<form class="box">
       <h2>Who is reviewing?</h2>
-      <p class="lede">Your name goes on every note, so the team knows who raised it.</p>
-      <div class="preview"><span class="av" id="avPreview">${AnnotAvatar.avatarSvg("")}</span><span id="avName">Your avatar</span></div>
+      <p class="lede">Your name goes on every annotation, so the team knows who raised it.</p>
+      <div class="preview">
+        <span class="av" id="avPreview">${AnnotAvatar.avatarSvg("")}</span>
+        <div class="grow">
+          <span id="avName">Your avatar</span>
+          <div class="row2">
+            <button class="btn-t" type="button" data-act="pick">Upload a picture</button>
+            <button class="btn-t del" type="button" data-act="drop-avatar" hidden>Remove</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="whoFile" accept="image/*" hidden>
+      <p class="err" id="whoErr"></p>
       <label for="who">Your name</label>
       <input type="text" id="who" placeholder="Your name" autocomplete="name" maxlength="80">
       <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
@@ -1560,12 +1571,47 @@
     asDialog(m, () => {}, { dismissable: false });
     const preview = $("#avPreview", m);
     const previewName = $("#avName", m);
-    input.addEventListener("input", () => {
+    const fail = $("#whoErr", m);
+    const drop = $('[data-act="drop-avatar"]', m);
+    // A picture chosen here is stored as it is chosen, the same as in
+    // Settings — the two are the same thing, and the first run is where
+    // someone is actually thinking about who they are.
+    let picture = me?.avatar || null;
+    const paint = () => {
       const name = input.value.trim();
-      start.disabled = !name;
-      // Everyone gets an avatar, drawn from the name as it is typed.
-      preview.innerHTML = AnnotAvatar.avatarSvg(name);
+      preview.innerHTML = picture ? `<img src="${esc(picture)}" alt="">` : AnnotAvatar.avatarSvg(name);
       previewName.textContent = name || "Your avatar";
+      drop.hidden = !picture;
+    };
+    paint();
+    input.addEventListener("input", () => {
+      start.disabled = !input.value.trim();
+      // Without a picture, everyone gets an avatar drawn from the name as it
+      // is typed.
+      paint();
+    });
+
+    $('[data-act="pick"]', m).onclick = () => $("#whoFile", m).click();
+    $("#whoFile", m).addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      fail.textContent = "";
+      try {
+        const r = await send({ type: "avatar-set", dataUrl: await cropToCircle(file) });
+        if (!r?.ok) throw new Error(r.error || "Chrome did not say why.");
+        me = r.me;
+        picture = r.me?.avatar || null;
+        paint();
+      } catch (err) {
+        fail.textContent = err.message;
+      }
+    });
+    drop.addEventListener("click", async () => {
+      const r = await send({ type: "avatar-set", dataUrl: null });
+      if (!r?.ok) return;
+      me = r.me;
+      picture = null;
+      paint();
     });
 
     $("form", m).addEventListener("submit", async (e) => {
