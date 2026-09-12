@@ -1491,6 +1491,11 @@
     undone = null;
     tourAt = -1;
     picked.clear();
+    // A filter, a search, an order and a set of labels are what the reviewer
+    // was doing in the mount that has just ended. Switching review off and on
+    // again used to bring back an empty list and a search box nobody had
+    // typed in this time.
+    clearNarrowing();
     repoint = null;
     repointSaid = null;
     marksOff = false;
@@ -2423,6 +2428,11 @@
       return;
     }
     if (stopRepoint()) {
+      e.stopPropagation();
+      return;
+    }
+    // A menu is over whatever opened it — the sheet included — so it goes first.
+    if ($(".pmenu") && closePanelMenu()) {
       e.stopPropagation();
       return;
     }
@@ -3960,12 +3970,11 @@
   }
 
   /**
-   * The card's own buttons — its pictures, remove, edit, copy and Retake —
-   * wired the same way wherever the card is: over the thing it is about, or
-   * laid out in the preview. `leave` is that card's surroundings, closed: edit
-   * opens the composer over the page, which is no use behind a preview.
+   * The card's own buttons — its pictures, remove, edit, copy and Retake.
+   * `leave` is the card's surroundings, closed: what edit and remove do first,
+   * because the composer opens over the page and a removed note has no card.
    */
-  function wireDetail(c, it, i, { leave = closeCard, removed = leave } = {}) {
+  function wireDetail(c, it, i, { leave = closeCard } = {}) {
     const before = safeShot(it.screenshot),
       after = safeShot(it.after);
     $$(".d-open", c).forEach(
@@ -3983,7 +3992,7 @@
         }),
     );
     $('[data-act="del"]', c).onclick = async () => {
-      removed();
+      leave();
       await removeWithUndo((n) => n.id === it.id, "Annotation removed.");
     };
     $('[data-act="edit"]', c).onclick = () => {
@@ -4033,7 +4042,11 @@
    * reviewer had open over this one, and nudge a composer holding unsaved work.
    */
   function paintPreview() {
-    if (preview) drawSheet(preview.rows);
+    // What the panel is showing is what the sheet is of, so a search typed
+    // while it is open narrows it too — the panel stands in front of it and
+    // is worked while it is read. With the panel closed there is nothing to
+    // follow, so the rows it was opened on stand.
+    if (preview) drawSheet(panelOpen ? shownNow : preview.rows);
   }
 
   /** One annotation on the sheet. */
@@ -4065,11 +4078,16 @@
 
   function drawSheet(rows) {
     const list = rows
-      .map(({ it, n }) => ({ it: current(it), n }))
-      // A note removed here or in another tab takes its entry with it.
-      .filter(({ it }) => notes.some((x) => x.id === it.id));
+      // A note removed here or in another tab takes its entry with it, and
+      // the numbers are read again rather than kept: removing #1 moves every
+      // number after it in the panel, and a sheet still saying "2" beside the
+      // row the panel calls 1 is two answers to the same question.
+      .filter(({ it }) => notes.some((x) => x.id === it.id))
+      .map(({ it }) => ({ it: current(it), n: numberOf(it) }));
     if (!list.length) return closePreview();
     const held = preview && root.activeElement === $('[data-act="preview-close"]', preview);
+    // A repaint must not throw the reader back to the top of the page.
+    const scrolled = preview ? $(".preview-list", preview)?.scrollTop || 0 : 0;
     preview?.remove();
     preview = el(
       "div",
@@ -4086,10 +4104,12 @@
     );
     preview.rows = list;
     root.appendChild(preview);
+    if (scrolled) $(".preview-list", preview).scrollTop = scrolled;
     $('[data-act="preview-close"]', preview).onclick = () => closePreview();
     preview.addEventListener("keydown", (e) => {
       e.stopPropagation();
-      if (e.key === "Escape") closePreview();
+      // A menu standing over the sheet is what Escape is aimed at first.
+      if (e.key === "Escape" && !closePanelMenu()) closePreview();
     });
     for (const { it, n } of list) {
       const li = $(`.entry[data-id="${CSS.escape(it.id)}"]`, preview);
@@ -4632,7 +4652,8 @@
     renderMarkers();
     renderFrameMarks();
     renderFrames();
-    if (preview) paintPreview();
+    // With the panel open, renderPanel is what hands the sheet its rows.
+    if (preview && !panelOpen) paintPreview();
     if (panelOpen) renderPanel();
     paintBar();
   }
@@ -4910,6 +4931,8 @@
   // and the order are: this is what the reviewer is doing this minute, not a
   // setting, so nothing about it is stored.
   const onLabels = new Set();
+  // The rows the panel drew last, so the sheet can be of the same list.
+  let shownNow = [];
   const matches = (it) =>
     (filter === "all" || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter)) &&
     // A note matches if it carries any of the ticked labels: ticking two is
@@ -5298,6 +5321,7 @@
         .filter(({ it }) => matches(it))
         .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))),
     );
+    shownNow = shown;
     const sifted = narrowed();
     // Every row that is showing, ticked or not. "Clear list" used to be the
     // way a list was emptied; ticking thirty rows one at a time is not a
@@ -5487,6 +5511,10 @@
     // The status line is rendered with the panel, so anything inside it —
     // "Undo" — has to be wired again here.
     paintHint();
+    // And the sheet is of this list: a search typed while it is open narrows
+    // it too. renderPanel is reached without render() — typing is one — so it
+    // is said here rather than there.
+    if (preview) paintPreview();
   }
 
   /**

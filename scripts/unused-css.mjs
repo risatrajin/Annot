@@ -16,7 +16,11 @@ const rest = await readFile("extension/content.js", "utf8");
 const classes = new Set();
 for (const m of css.matchAll(/\.([a-zA-Z][\w-]*)/g)) classes.add(m[1]);
 const ids = new Set();
-for (const m of css.matchAll(/#([a-zA-Z][\w-]*)/g)) ids.add(m[1]);
+// A hex colour that happens to start with a letter — #fafafa, #e7e5e4 —
+// looks exactly like an id to this regex, and reporting seven of those as
+// dead ids is what made this half of the report worth ignoring.
+const hex = (s) => /^[0-9a-fA-F]{3,8}$/.test(s) && [3, 4, 6, 8].includes(s.length);
+for (const m of css.matchAll(/#([a-zA-Z][\w-]*)/g)) if (!hex(m[1])) ids.add(m[1]);
 
 const usedClass = (c) =>
   new RegExp(`["'\`\\s.]${c}(?=["'\`\\s.:\\[])|classList[^\\n]*["'\`]${c}["'\`]|class="[^"]*\\b${c}\\b`).test(rest);

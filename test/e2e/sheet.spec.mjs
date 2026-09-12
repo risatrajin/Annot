@@ -171,3 +171,78 @@ test("the picture on the sheet opens full size", async ({ demo, seed }) => {
   await expect(host(page).locator(".lightbox")).toHaveCount(0);
   await expect(host(page).locator(".sheet")).toHaveCount(1);
 });
+
+test("the numbers on the sheet are the panel's, after a removal too", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "One");
+  await write(page, "#pricing-copy", "Two");
+  await write(page, "#hero-copy", "Three");
+
+  await open(page);
+  await expect(host(page).locator(".sheet .entry .n")).toHaveText(["1", "2", "3"]);
+
+  // Removing the first moves every number after it in the panel. The sheet
+  // said 2 and 3 beside the rows the panel was calling 1 and 2.
+  await entries(page).nth(0).locator('[data-act="entry-menu"]').click();
+  await host(page).locator('.pmenu [data-act="del"]').click();
+  await expect(entries(page)).toHaveCount(2);
+  await expect(host(page).locator(".sheet .entry .n")).toHaveText(["1", "2"]);
+  await expect(host(page).locator(".panel .note-row .num")).toHaveText(["01", "02"]);
+});
+
+test("Escape closes the menu over the sheet before the sheet", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "One");
+  await open(page);
+
+  await entries(page).nth(0).locator('[data-act="entry-menu"]').click();
+  await expect(host(page).locator(".pmenu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(host(page).locator(".pmenu")).toHaveCount(0);
+  await expect(host(page).locator(".sheet")).toHaveCount(1);
+
+  // And then the sheet, on the next one.
+  await page.keyboard.press("Escape");
+  await expect(host(page).locator(".sheet")).toHaveCount(0);
+});
+
+test("the sheet keeps its place across a repaint", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  for (const t of ["#site-title", '[data-testid="hero-heading"]', "#hero-copy", "#pricing-copy", "#deep-copy"])
+    await write(page, t, `A note on ${t}`);
+
+  await open(page);
+  await expect(entries(page)).toHaveCount(5);
+  const list = host(page).locator(".preview-list");
+  await list.evaluate((n) => (n.scrollTop = 900));
+  expect(await list.evaluate((n) => n.scrollTop)).toBeGreaterThan(400);
+
+  // A picture landing, another tab writing, the markers being hidden: all of
+  // them redraw the sheet, and none of them is a reason to start reading it
+  // again from the top.
+  await host(page).locator('.panel [data-act="marks"]').click();
+  await page.waitForTimeout(200);
+  expect(await list.evaluate((n) => n.scrollTop)).toBeGreaterThan(400);
+});
+
+test("the sheet is of the list as it is, not as it was when it opened", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long");
+  await write(page, "#pricing-copy", "Middle tier is wrong");
+
+  await open(page);
+  await expect(entries(page)).toHaveCount(2);
+
+  // The panel stands in front of the sheet and is worked while it is read.
+  await host(page).locator(".panel #q").fill("tier");
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await expect(entries(page)).toHaveCount(1);
+  await expect(host(page).locator(".sheet .entry h4")).toHaveText(["Middle tier is wrong"]);
+
+  await host(page).locator(".panel #q").fill("");
+  await expect(entries(page)).toHaveCount(2);
+});

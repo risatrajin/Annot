@@ -378,3 +378,28 @@ test("the header ticks what is showing, not what is filtered away", async ({ dem
   await expect(host(page).locator(".panel .bulk .n")).toHaveText("1 selected");
   await expect(host(page).locator('.panel [data-act="pick-all"]')).toHaveAttribute("aria-checked", "mixed");
 });
+
+test("a new mount is a clean list, not the last one's search", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "One");
+  await host(page).locator(".panel #q").fill("nothing matches this");
+  await expect(rows(page)).toHaveCount(0);
+  await sift(page, "must");
+  await expect(host(page).locator('.panel [data-act="sift"]')).toHaveClass(/on/);
+
+  // Review off for the site and on again. A filter, a search, an order and a
+  // set of labels are what the reviewer was doing in the mount that ended:
+  // this used to come back to an empty list and a search box nobody had typed
+  // in this time.
+  await host(page).locator('.bar [data-act="off"]').click();
+  await expect(host(page).locator(".bar")).toHaveCount(0);
+  await worker.evaluate(() =>
+    chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => chrome.action.onClicked.dispatch(t)),
+  );
+  await host(page).locator(".bar").waitFor({ timeout: 10_000 });
+
+  await expect(rows(page)).toHaveCount(1);
+  await expect(host(page).locator(".panel #q")).toHaveValue("");
+  await expect(host(page).locator('.panel [data-act="sift"]')).not.toHaveClass(/on/);
+});
