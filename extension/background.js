@@ -67,6 +67,8 @@ const CONFIG = {
       oauthClientId: "",
       oauthClientSecret: "",
     },
+    notion: { apiBase: "https://api.notion.com/v1" },
+    clickup: { apiBase: "https://api.clickup.com/api/v2" },
   },
 };
 // --- annot:config:end ---

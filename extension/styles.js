@@ -815,11 +815,23 @@
     .modal .av img, .bar .av img, .card .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .modal .chip.set { display: inline-flex; align-items: center; gap: 6px; }
     .modal .chip.set button { border: 0; background: transparent; padding: 0; color: #777169; font: 600 12px/16px var(--annot-font); cursor: pointer; }
-    .modal .dests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 0; }
-    .modal .dest { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 16px; border: 0; background: #f5f5f5; text-align: left; font: inherit; }
-    .modal .dest .nm { font: 600 15px/22px var(--annot-font); }
-    .modal .dest .soon { font: 600 12px/16px var(--annot-font); color: #777169; }
-    .modal .dest[disabled] { opacity: .55; cursor: default; }
+    /* One row each, its own mark on the left and the one thing you can do
+       with it on the right. They were three tiles across a grid, half of them
+       greyed out and unpressable; a row a reviewer cannot press is a row that
+       should not be in the list, and every one of these can be pressed now. */
+    .modal .dests { display: flex; flex-direction: column; margin: 16px 0 0; }
+    .modal .dest { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 4px; border: 0;
+      border-top: 1px solid #e7e5e4; background: transparent; text-align: left; font: inherit; color: #292524; }
+    .modal .dest:first-of-type { border-top: 0; }
+    .modal .dest .mark { width: 26px; height: 26px; flex: none; display: block; }
+    .modal .dest .mark img { display: block; width: 100%; height: 100%; }
+    .modal .dest .nm { flex: 1 1 auto; min-width: 0; font: 500 17px/24px var(--annot-font); letter-spacing: -.01em; }
+    /* Not a button of its own: the row is the button, and a button inside a
+       button is a second thing to press for one action. */
+    .modal .dest .go { flex: none; border-radius: 9999px; border: 1px solid #d6d3d1; padding: 8px 20px;
+      font: 500 14px/20px var(--annot-font); color: #292524;
+      transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
+    .modal .dest:hover .go { background: #292524; border-color: #292524; color: #fff; }
     .modal .list { margin-top: 12px; border: 1px solid #f5f5f5; border-radius: 16px; max-height: 210px; overflow: auto; }
     .modal .opt { display: block; width: 100%; padding: 11px 16px; border: 0; background: #fff; text-align: left; font: 400 15px/22px var(--annot-font); color: #292524; }
     .modal .opt:hover { background: #f5f5f5; }

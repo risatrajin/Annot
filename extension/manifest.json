@@ -28,7 +28,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["report.html", "icons/ui/*.svg", "fonts/*.woff2"],
+      "resources": ["report.html", "icons/ui/*.svg", "icons/dest/*.svg", "fonts/*.woff2"],
       "matches": ["<all_urls>"]
     }
   ]

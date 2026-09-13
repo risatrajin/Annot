@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { createFakeAsana, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
 import { buildExtension } from "./build.mjs";
 import { googleState, seedGoogle } from "./fake-google.mjs";
+import { toolsState, seedTools } from "./fake-tools.mjs";
 
 export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
 
@@ -96,6 +97,8 @@ export const test = base.extend({
               oauthRevokeUrl: `${fake.url}/-/google_revoke`,
               oauthClientId: OAUTH_CLIENT_ID,
             },
+            notion: { apiBase: `${fake.url}/notion/v1` },
+            clickup: { apiBase: `${fake.url}/clickup/v2` },
             shim: { apiBase: `${fake.url}/shim/v1` },
           },
           // Writing help points at the fake too, so no test ever calls a real
@@ -139,6 +142,8 @@ export const test = base.extend({
     // is found again by its name, so one test's would be the next test's.
     fake.state.google = googleState();
     seedGoogle(fake.state.google);
+    fake.state.tools = toolsState();
+    seedTools(fake.state.tools);
 
     const profile = await mkdtemp(join(tmpdir(), "annot-profile-"));
     const context = await chromium.launchPersistentContext(profile, {

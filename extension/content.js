@@ -462,6 +462,14 @@
   }
 
   const iconUrl = (name) => chrome.runtime.getURL(`icons/ui/${name}.svg`);
+  // A destination's own mark, so the list is read by its logos rather than by
+  // four words in the same weight. The id comes from CATALOG and never from
+  // anything a page wrote, so it never names a file of its own choosing.
+  const DEST_MARKS = ["asana", "gdocs", "notion", "clickup"];
+  // A destination with no mark of its own gets the plain one, never somebody
+  // else's logo.
+  const destMark = (kind) =>
+    chrome.runtime.getURL(DEST_MARKS.includes(kind) ? `icons/dest/${kind}.svg` : "icons/ui/network.svg");
 
   // The panel narrows on a small window, so its width is asked for rather than
   // written down twice. 380 is what the CSS starts from, and what to assume
@@ -2189,8 +2197,10 @@
         <p class="lede">Connect your own account. Notes arrive under your name, in a place you choose.</p>
         <div class="dests">${state.catalog
           .map(
-            (d) => `<button class="dest" type="button" data-kind="${esc(d.id)}"${d.ready ? "" : " disabled"}>
-          <span class="nm">${esc(d.name)}</span>${d.ready ? "" : `<span class="soon">Coming soon</span>`}</button>`,
+            (d) => `<button class="dest" type="button" data-kind="${esc(d.id)}">
+          <span class="mark"><img src="${destMark(d.id)}" alt=""></span>
+          <span class="nm">${esc(d.name)}</span>
+          <span class="go">Connect</span></button>`,
           )
           .join("")}</div>`;
       $$("[data-kind]", body).forEach(
@@ -2691,7 +2701,11 @@
 
   function onClick(e) {
     if (orphaned()) return;
-    if (dragged) return; // the release at the end of a drag is not a click
+    // The release at the end of a drag is not a click.
+    if (Date.now() - draggedAt < RIDE) {
+      draggedAt = 0;
+      return;
+    }
     // Whether the click was inside the dropdown is a question of geometry, not
     // of the event's target: in production the shadow root is closed, so both
     // e.target and composedPath() stop at the host, and every click — including
@@ -3159,7 +3173,14 @@
    * is sometimes exactly what it needs to be looked at — so it can be pushed
    * out of the way without losing what is written in it.
    */
-  let dragged = false;
+  // When the last drag let go. The click that follows a drag is not a click
+  // on the page, and this is how the page's own handler knows — a *when*
+  // rather than a flag cleared by a timer, because the click and the timer are
+  // two tasks and on a loaded machine the timer went first: the card was then
+  // dragged, let go, and closed by its own release. Nothing can get stuck
+  // either, which a flag cleared by the next click could.
+  let draggedAt = 0;
+  const RIDE = 300; // how long after a drag a click still belongs to it
 
   function wireGrip(c) {
     const grip = $(".note-grip", c);
@@ -3197,10 +3218,7 @@
         c.classList.remove("moving");
         // The click that follows a drag is not a click on the page: without
         // this, letting go over the page closed the card or opened another.
-        dragged = true;
-        setTimeout(() => {
-          dragged = false;
-        }, 0);
+        draggedAt = Date.now();
       };
       addEventListener("pointermove", move, true);
       addEventListener("pointerup", drop, true);

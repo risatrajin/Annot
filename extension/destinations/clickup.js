@@ -1,0 +1,160 @@
+// The ClickUp destination adapter.
+//
+// It maps onto the same shape Asana does: a list is the container, one task
+// per prototype is the parent, and each annotation is a subtask of it with its
+// labels as ClickUp tags and its screenshot attached. It knows ClickUp's REST
+// shape and nothing else — no retries, no pacing, no resumability.
+//
+// Personal API token only. ClickUp has OAuth, but the token exchange needs a
+// client secret that would have to ship inside the extension, and a token the
+// reviewer pastes from their own settings costs them one visit and keeps a
+// credential out of this repo.
+
+const nameOf = (t) => t?.name || "";
+
+/** Every list under a team, with the space it lives in as its group. */
+async function listsIn(ctx, team) {
+  const out = [];
+  const { spaces = [] } = await ctx.http({ method: "GET", path: `/team/${team.id}/space?archived=false` });
+  for (const space of spaces) {
+    const group = { id: space.id, name: `${team.name} · ${space.name}` };
+    // A list either sits straight in the space or inside one of its folders.
+    const loose = await ctx.http({ method: "GET", path: `/space/${space.id}/list?archived=false` });
+    out.push(...(loose.lists || []).map((l) => ({ id: l.id, name: l.name, group })));
+    const { folders = [] } = await ctx.http({ method: "GET", path: `/space/${space.id}/folder?archived=false` });
+    for (const folder of folders) {
+      out.push(...(folder.lists || []).map((l) => ({ id: l.id, name: `${folder.name} / ${l.name}`, group })));
+    }
+  }
+  return out;
+}
+
+export const clickup = {
+  id: "clickup",
+  name: "ClickUp",
+  words: { container: "list", parent: "task", item: "subtask" },
+  // ClickUp's published ceiling is 100 requests a minute per token.
+  limits: { perMinute: 90, uploadGapMs: 350 },
+  help: {
+    noContainers: {
+      text: "This ClickUp account has no lists Annot can see. Make one, then come back and press Refresh.",
+      linkLabel: "Open ClickUp",
+      url: "https://app.clickup.com/",
+    },
+    appName: "Annot",
+  },
+
+  authMethods() {
+    return [
+      {
+        id: "pat",
+        label: "Connect with token",
+        field: "ClickUp API token",
+        placeholder: "pk_12345678_ABCDEF…",
+        help: "ClickUp → your avatar, bottom left → Settings → Apps → API Token → Generate. Paste it once. It stays in your own browser.",
+      },
+    ];
+  },
+
+  // ClickUp wants the token on its own, with no scheme in front of it.
+  authorize({ auth }) {
+    return { Authorization: auth.token, Accept: "application/json" };
+  },
+
+  errorText(status, json) {
+    return json?.err || json?.error || null;
+  },
+
+  async connect(ctx, { token }) {
+    const auth = { method: "pat", token };
+    const mine = ctx.with({ auth });
+    const { user } = await mine.http({ method: "GET", path: "/user" });
+    const { teams = [] } = await mine.http({ method: "GET", path: "/team" });
+    return {
+      auth,
+      identity: {
+        id: String(user.id),
+        name: user.username || user.email || "You",
+        email: user.email || "",
+        groups: teams.map((t) => ({ id: String(t.id), name: t.name })),
+      },
+    };
+  },
+
+  // A pasted token is not renewable: a rejected one is simply rejected.
+  async refresh() {
+    return null;
+  },
+
+  async listContainers(ctx) {
+    const out = [];
+    for (const team of ctx.identity?.groups || []) out.push(...(await listsIn(ctx, team)));
+    return out;
+  },
+
+  async findOrCreateParent(ctx, { host, origin, reporter }) {
+    const name = `Prototype review: ${host}`;
+    const { tasks = [] } = await ctx.http({
+      method: "GET",
+      path: `/list/${ctx.container.id}/task?subtasks=false&include_closed=false`,
+    });
+    const found = tasks.find((t) => nameOf(t) === name && !t.parent);
+    if (found) return { id: found.id, url: found.url, name: nameOf(found) };
+
+    const task = await ctx.http({
+      method: "POST",
+      path: `/list/${ctx.container.id}/task`,
+      body: {
+        name,
+        description: `Live prototype: ${origin}\nOpened by ${reporter} via Annot.\n\nEvery annotation from the team lands here as a subtask with a screenshot.`,
+      },
+    });
+    return { id: task.id, url: task.url, name };
+  },
+
+  /** The subtasks already under the parent, so a half-sent batch can resume. */
+  async listItems(ctx, parentId) {
+    const { tasks = [] } = await ctx.http({
+      method: "GET",
+      path: `/list/${ctx.container.id}/task?subtasks=true&include_closed=true`,
+    });
+    return tasks
+      .filter((t) => t.parent === parentId)
+      .map((t) => ({ id: t.id, url: t.url, body: t.description || t.text_content || "" }));
+  },
+
+  async createItem(ctx, { parent, title, body }) {
+    const task = await ctx.http({
+      method: "POST",
+      path: `/list/${ctx.container.id}/task`,
+      body: { name: title, description: body, parent: parent.id },
+    });
+    return { id: task.id, url: task.url };
+  },
+
+  /**
+   * A tag has to exist in the space before a task can wear it, and which of
+   * those two is missing is not something the reviewer should have to know:
+   * the second try makes it and puts it on.
+   */
+  async tag(ctx, { itemId, label }) {
+    const put = () => ctx.http({ method: "POST", path: `/task/${itemId}/tag/${encodeURIComponent(label)}`, body: {} });
+    try {
+      await put();
+    } catch {
+      await ctx.http({
+        method: "POST",
+        path: `/space/${ctx.container.group.id}/tag`,
+        body: { tag: { name: label } },
+      });
+      await put();
+    }
+  },
+
+  async attach(ctx, { itemId, blob, filename }) {
+    const form = new FormData();
+    form.append("attachment", blob, filename);
+    form.append("filename", filename);
+    await ctx.http({ method: "POST", path: `/task/${itemId}/attachment`, form, upload: true });
+  },
+};

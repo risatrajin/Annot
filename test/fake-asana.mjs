@@ -11,6 +11,7 @@
 
 import { createServer } from "node:http";
 import { googleState, handleGoogle, seedGoogle } from "./fake-google.mjs";
+import { toolsState, handleTools, seedTools } from "./fake-tools.mjs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, normalize } from "node:path";
@@ -99,8 +100,12 @@ export function createFakeAsana() {
     // Google Docs and Drive, in a file of their own: a second destination
     // with a shape nothing like Asana's, served from the same origin.
     google: googleState(),
+    // Notion and ClickUp, in a file of their own: two more shapes nothing
+    // like Asana's, served from the same origin.
+    tools: toolsState(),
   };
   seedGoogle(state.google);
+  seedTools(state.tools);
 
   state.tokens.set(PAT, { kind: "pat" });
 
@@ -526,6 +531,20 @@ export function createFakeAsana() {
       return json(res, 404, { detail: `unhandled ${method} ${route}` });
     }
 
+    // ---- Notion and ClickUp ---------------------------------------------
+    if (path.startsWith("/notion/") || path.startsWith("/clickup/")) {
+      const handled = await handleTools({
+        state,
+        path,
+        method,
+        url,
+        req,
+        readBody,
+        reply: (status, body) => json(res, status, body),
+      });
+      if (handled !== false) return;
+    }
+
     // ---- Google Docs and Drive ------------------------------------------
     if (path.startsWith("/gapi/") || path.startsWith("/-/google_")) {
       const handled = await handleGoogle({
@@ -682,6 +701,9 @@ export function createFakeAsana() {
       new Promise((resolve) => {
         server.listen(port, "127.0.0.1", () => {
           const { port: p } = server.address();
+          // Notion hands back an upload URL of its own, so the fake has to
+          // know the address it is answering on.
+          state.origin = `http://127.0.0.1:${p}`;
           resolve({
             port: p,
             url: `http://127.0.0.1:${p}`,

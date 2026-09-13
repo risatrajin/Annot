@@ -1,6 +1,6 @@
 # Annot Privacy Policy
 
-Last updated: September 12, 2026
+Last updated: September 13, 2026
 
 Annot is a browser extension for reviewing live web pages: you click something,
 write what should change, and send the list to Asana. There is no Annot server.
@@ -21,7 +21,8 @@ Chrome's extension storage, until you delete it or uninstall Annot.
 - **Your name and profile picture**, and your Asana account's name, email and
   workspaces once you connect.
 - **Your credential for the destination** — a personal access token you pasted,
-  or the tokens from signing in with Asana or Google.
+  or the tokens from signing in with Asana or Google. Notion's is an internal
+  integration secret and ClickUp's is a personal API token, both pasted by you.
 - **Your settings**, including the API key for Writing help if you turn it on.
 - **Housekeeping**: which sites you switched review on for, which one-time
   hints you have already seen, and the last report you opened, so the report
@@ -43,6 +44,14 @@ else — except the two things below, which you have to switch on first.
 
 - **Asana** (`app.asana.com`), into the project you chose: one task for the
   site, one subtask per annotation, your labels as Asana tags, and the
+  screenshots attached.
+- **Notion** (`api.notion.com`), into the page you chose: one page per
+  prototype, one heading per annotation, and each screenshot uploaded into your
+  own workspace with an image block pointing at it. Annot can only see the
+  pages you have explicitly shared with your integration — that is Notion's own
+  permission model, not a promise of ours.
+- **ClickUp** (`api.clickup.com`), into the list you chose: one task for the
+  site, one subtask per annotation, your labels as ClickUp tags, and the
   screenshots attached.
 - **Google Docs** (`docs.googleapis.com` and `www.googleapis.com`), into the
   Drive folder you chose: one document per prototype, one heading per

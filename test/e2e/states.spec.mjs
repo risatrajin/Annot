@@ -98,9 +98,12 @@ test("connect: loading on both paths, and an answer when it is called off", asyn
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-act="connect"]').click();
 
-  // Empty-ish: what there is to choose, and what is not ready yet.
+  // Empty-ish: what there is to choose, all of which can be chosen. Nothing
+  // is greyed out here any more — a row a reviewer cannot press is a row that
+  // should not be in the list.
   await expect(host(page).locator(".modal .dest")).not.toHaveCount(0);
-  await expect(host(page).locator(".modal .dest .soon").first()).toContainText("Coming soon");
+  await expect(host(page).locator(".modal .dest .soon")).toHaveCount(0);
+  await expect(host(page).locator(".modal .dest .go").first()).toHaveText("Connect");
 
   await host(page).locator('.modal [data-kind="asana"]').click();
   // Closing the sign-in window is an answer, said as one.
