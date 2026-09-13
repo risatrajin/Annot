@@ -175,7 +175,7 @@
     .lightbox .lb-x .glyph { width: 20px; height: 20px; background: #fff;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     /* It opens magnified, so there is always room to move around it. */
-    .lightbox .lb-stage { overflow: auto; display: grid; place-items: start center; padding: 0 16px 8px; }
+    .lightbox .lb-stage { overflow: auto; display: grid; place-content: safe center; padding: 0 16px 8px; }
     .lightbox .lb-stage img { border-radius: 8px; background: #fff; cursor: zoom-in;
       box-shadow: 0 24px 64px rgba(0,0,0,.5); transition: width var(--annot-slow) var(--annot-ease); }
     /* The two controls sit under the picture, where the hand already is. */
@@ -313,8 +313,7 @@
       -webkit-mask: var(--tail) center / contain no-repeat; mask: var(--tail) center / contain no-repeat; }
     .bar .tail.right { transform: scaleX(-1); }
     .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 20px; background: #292524; border-radius: 18px 18px 0 0;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+      padding: 12px 20px; background: #292524; border-radius: 18px 18px 0 0; }
     /* Narrow, the labels give way before anything else: the switch and the
        icons are what the bar is for, and a truncated word still reads. */
     .bar .mode { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
@@ -426,13 +425,13 @@
        because an empty tile says only that something is missing. */
     /* Dark enough to be a tile. At #fafafa it was a white square on a white
        card, and the thing you press to file a note read as nothing at all. */
-    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #e7e5e4; display: grid; place-items: center;
+    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #f0efed; display: grid; place-items: center;
       transition: background var(--annot-fast) var(--annot-ease); }
     .note-row .tile img { display: block; width: 20px; height: 20px; }
     .note-row .tile .glyph { display: block; width: 20px; height: 20px; background: #777169;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .note-row .tile .ltr { font: 700 12px/1 var(--annot-font); color: #777169; }
-    .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #d6d3d1; }
+    .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #e7e5e4; }
     .note-row .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background var(--annot-fast) var(--annot-ease); }
     .note-row:hover .body, .note-row.picked .body { background: #fafafa; }
     /* The row lifts under the pointer: a list of thirty is read by moving
@@ -451,12 +450,12 @@
        how it went to the tool, how badly it is wanted, and the screen or the
        build when they are not the ones in front of you. */
     .note-row .st { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
-    .note-row .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #e7e5e4; background: transparent;
+    .note-row .pick { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #a8a29e; background: transparent;
       display: grid; place-items: center; font: 700 11px/1 var(--annot-font); color: transparent; padding: 0; transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
     .note-row .pick[aria-checked="true"] { background: #292524; border-color: #292524; color: #fff; }
     /* The same tick in the header, for all of them at once. "Mixed" is a dash
        rather than a tick: some of them is not all of them. */
-    .ph .pick.all { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #e7e5e4; background: transparent;
+    .ph .pick.all { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #a8a29e; background: transparent;
       display: grid; place-items: center; font: 700 11px/1 var(--annot-font); color: transparent; padding: 0;
       transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
     .ph .pick.all:hover { border-color: #292524; }

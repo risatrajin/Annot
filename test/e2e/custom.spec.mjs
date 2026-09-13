@@ -498,23 +498,95 @@ test("the settings tabs are marked by one thing that travels", async ({ demo, se
   const modal = await openSettings(page);
 
   const ink = modal.locator(".tabs .ink");
-  const where = () =>
-    ink.evaluate((n) => ({
-      x: Math.round(n.getBoundingClientRect().x),
-      w: Math.round(n.getBoundingClientRect().width),
-    }));
-  const under = (tab) =>
-    modal.locator(`.tab[data-tab="${tab}"]`).evaluate((n) => ({
-      x: Math.round(n.getBoundingClientRect().x),
-      w: Math.round(n.getBoundingClientRect().width),
-    }));
+  // Both rects in one reading, and the answer is how far apart they are: the
+  // card is still growing as it arrives and the mark is still travelling after
+  // a press, so two rects taken either side of a frame are two different cards.
+  const offBy = (tab) =>
+    page.evaluate((t) => {
+      const r = document.getElementById("annot-host").shadowRoot;
+      const a = r.querySelector(".modal .tabs .ink").getBoundingClientRect();
+      const b = r.querySelector(`.modal .tab[data-tab="${t}"]`).getBoundingClientRect();
+      return Math.abs(a.x - b.x) + Math.abs(a.width - b.width);
+    }, tab);
 
   await expect(ink).toBeVisible();
-  expect(await where()).toEqual(await under("writing"));
+  await expect.poll(() => offBy("writing"), { timeout: 4000 }).toBeLessThan(2);
 
   await modal.locator('.tab[data-tab="connection"]').click();
-  // It travels, so it is waited for rather than read on the press.
-  await expect.poll(where, { timeout: 4000 }).toEqual(await under("connection"));
+  await expect.poll(() => offBy("connection"), { timeout: 4000 }).toBeLessThan(2);
   // One mark, not one per tab.
   await expect(modal.locator(".tabs .ink")).toHaveCount(1);
+});
+
+test("a multiple in the lightbox is of what was on screen, not of the pixels", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  const note = await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const n = all[key][0];
+    return { scale: n.shotScale };
+  });
+  // A capture holds this many of its own pixels to one of the screen's.
+  expect(note.scale).toBeGreaterThan(0);
+
+  await host(page).locator(".marker").first().click();
+  await host(page).locator(".card.detail .d-open").click();
+  const box = host(page).locator(".lightbox");
+  const natural = await box.locator("img").evaluate((n) => n.naturalWidth);
+  const wide = () => box.locator("img").evaluate((n) => Math.round(parseFloat(getComputedStyle(n).width)));
+
+  // 2× means twice what the reviewer was looking at. On a capture that holds
+  // two pixels to the screen's one, that is one image pixel to one device
+  // pixel — nothing interpolated, which is the whole point of opening it.
+  await expect(box.locator(".lb-lvl")).toHaveText("2×");
+  await expect.poll(wide, { timeout: 4000 }).toBe(Math.round((natural / note.scale) * 2));
+});
+
+test("a note from before the scale was recorded opens the way it always did", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Old one");
+  // Take the scale off it, which is what every note written before 0.6.0 is.
+  await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const [n, ...rest] = all[key];
+    delete n.shotScale;
+    await chrome.storage.local.set({ [key]: [n, ...rest] });
+  });
+  await page.reload();
+  await host(page).locator(".bar").waitFor();
+  await host(page).locator(".marker").first().click();
+  await host(page).locator(".card.detail .d-open").click();
+  const box = host(page).locator(".lightbox");
+  const natural = await box.locator("img").evaluate((n) => n.naturalWidth);
+  await expect
+    .poll(() => box.locator("img").evaluate((n) => Math.round(parseFloat(getComputedStyle(n).width))), {
+      timeout: 4000,
+    })
+    .toBe(natural * 2);
+});
+
+test("the picture sits in the middle of the window when it fits", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+  await host(page).locator(".marker").first().click();
+  await host(page).locator(".card.detail .d-open").click();
+  const box = host(page).locator(".lightbox");
+
+  // Down to 1× it fits, and a picture floating at the top of a dark window
+  // with nothing under it is not a picture anybody framed.
+  await box.locator('[data-act="out"]').click();
+  await box.locator('[data-act="out"]').click();
+  await expect(box.locator(".lb-lvl")).toHaveText("1×");
+  await page.waitForTimeout(300);
+  const img = await box.locator("img").boundingBox();
+  const stage = await box.locator(".lb-stage").boundingBox();
+  const above = img.y - stage.y;
+  const below = stage.y + stage.height - (img.y + img.height);
+  expect(Math.abs(above - below), `${above} above, ${below} below`).toBeLessThan(12);
 });

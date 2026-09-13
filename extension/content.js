@@ -2908,8 +2908,11 @@
 
     const paintLevel = () => {
       const times = LEVELS[lv];
+      // How wide it was on the reviewer's screen. A note from before 0.6.0
+      // recorded no scale, so it is 1 and nothing about it changes.
+      const scale = Number(pictures[at]?.scale) || 1;
       if (img.naturalWidth) {
-        img.style.width = `${Math.round(img.naturalWidth * times)}px`;
+        img.style.width = `${Math.round((img.naturalWidth / scale) * times)}px`;
         img.style.height = "auto";
       }
       level.textContent = `${times}×`;
@@ -3464,7 +3467,8 @@
       // hidden here rather than only for the length of the capture.
       c.style.visibility = "hidden";
       mine.style.visibility = "hidden";
-      const shot = await withOverlayHidden(() => screenshot(d)).catch(() => null);
+      const taken = await withOverlayHidden(() => screenshot(d)).catch(() => null);
+      const shot = taken?.url || null;
       const note = {
         id: "n-" + Date.now().toString(36),
         title,
@@ -3484,6 +3488,7 @@
         abs_w: d.abs_w ?? null,
         abs_h: d.abs_h ?? null,
         screenshot: shot,
+        shotScale: taken?.scale || 1,
         meta: d.meta,
         page_url: d.page_url || location.href,
         page_title: d.page_title || document.title,
@@ -3895,14 +3900,19 @@
     // it does get: nothing that shows a picture ever draws it larger than its
     // own pixels, and a note written on the device wall is photographed with
     // the wall put back to 1:1 rather than at the half size it is drawn at.
+    // `scale` is how many of the picture's pixels there are to a pixel of the
+    // reviewer's screen. Without it "1×" in the lightbox means the picture's
+    // own pixel count, which on a screen that captured at 2× is already twice
+    // the size the reviewer was looking at — and 3× is six times it, which is
+    // why it could not be anything but soft.
     if (canvas.width > 2400) {
       const small = document.createElement("canvas");
       small.width = 2400;
       small.height = Math.round(canvas.height * (2400 / canvas.width));
       small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
-      return small.toDataURL("image/jpeg", 0.9);
+      return { url: small.toDataURL("image/jpeg", 0.9), scale: s * (2400 / canvas.width) };
     }
-    return canvas.toDataURL("image/jpeg", 0.9);
+    return { url: canvas.toDataURL("image/jpeg", 0.9), scale: s };
   }
 
   /**
@@ -4046,8 +4056,10 @@
       (b) =>
         (b.onclick = () => {
           const pictures = [
-            ...(before ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created }] : []),
-            ...(after ? [{ src: after, cap: "After", at: it.afterAt }] : []),
+            ...(before
+              ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created, scale: it.shotScale }]
+              : []),
+            ...(after ? [{ src: after, cap: "After", at: it.afterAt, scale: it.afterScale }] : []),
           ];
           openLightbox(
             pictures,
@@ -4183,8 +4195,10 @@
         const before = safeShot(it.screenshot),
           after = safeShot(it.after);
         const pictures = [
-          ...(before ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created }] : []),
-          ...(after ? [{ src: after, cap: "After", at: it.afterAt }] : []),
+          ...(before
+            ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created, scale: it.shotScale }]
+            : []),
+          ...(after ? [{ src: after, cap: "After", at: it.afterAt, scale: it.afterScale }] : []),
         ];
         openLightbox(pictures, pictures.length - 1, `#${n} ${it.title}`);
       });
@@ -4278,13 +4292,14 @@
     n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
 
     const r = n.getBoundingClientRect();
-    const shot = await withOverlayHidden(() =>
+    const taken = await withOverlayHidden(() =>
       screenshot({
         rect: { x: r.left, y: r.top, w: r.width, h: r.height },
         // The dot goes back where the reviewer clicked, relative to the element.
         client: { x: r.left + r.width * it.rel_x, y: r.top + r.height * it.rel_y },
       }),
     ).catch(() => null);
+    const shot = taken?.url || null;
 
     // Put the page back where the reviewer had it.
     scrollTo(keep.x, keep.y);
@@ -4296,7 +4311,8 @@
     }
     it.after = shot;
     it.afterAt = Date.now();
-    await commit(editing(it.id, (n) => ({ ...n, after: it.after, afterAt: it.afterAt })));
+    it.afterScale = taken?.scale || 1;
+    await commit(editing(it.id, (n) => ({ ...n, after: it.after, afterAt: it.afterAt, afterScale: it.afterScale })));
     closeCard();
     render();
     openDetail(current(it));
@@ -4332,13 +4348,14 @@
       return { x: box.left + r.left * zoom, y: box.top + r.top * zoom, w: r.width * zoom, h: r.height * zoom };
     };
     const rect = where();
-    const shot = await withOverlayHidden(() =>
+    const taken = await withOverlayHidden(() =>
       screenshot({
         rect,
         rectNow: () => ({ rect: where() }),
         client: { x: rect.x + rect.w * it.rel_x, y: rect.y + rect.h * it.rel_y },
       }),
     ).catch(() => null);
+    const shot = taken?.url || null;
 
     back();
     view.scrollTo(keep.x, keep.y);
@@ -4350,7 +4367,8 @@
     }
     it.after = shot;
     it.afterAt = Date.now();
-    await commit(editing(it.id, (n2) => ({ ...n2, after: it.after, afterAt: it.afterAt })));
+    it.afterScale = taken?.scale || 1;
+    await commit(editing(it.id, (n2) => ({ ...n2, after: it.after, afterAt: it.afterAt, afterScale: it.afterScale })));
     closeCard();
     render();
     openDetail(current(it), { at: { x: rect.x + rect.w, y: rect.y } });
