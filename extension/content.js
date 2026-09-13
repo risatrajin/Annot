@@ -159,6 +159,13 @@
     question: "cursor-info-02",
     idea: "flame",
   };
+  /**
+   * The size of a screen, written the way the device labels write it. What is
+   * stored is "1280x720" and stays that way — a note's `meta` is data, and the
+   * multiplication sign is a reading of it.
+   */
+  const screenSize = (v) => String(v || "").replace(/(\d)\s*x\s*(\d)/, "$1×$2");
+
   const labelIcon = (l) =>
     LABEL_ICONS[
       String(l || "")
@@ -1031,14 +1038,18 @@
             const b = onScreen(n.getBoundingClientRect());
             return { rect: { x: b.x, y: b.y, w: b.w, h: b.h } };
           },
-          // A frame scrolls on its own, so what is out of view scrolls inside it.
+          // A frame scrolls on its own, so what is out of view scrolls inside
+          // it — and the wall goes back to 1:1 so the picture is of the phone's
+          // own rendering rather than of the shrunken one on the wall.
           ensureVisible: () => {
             const view = doc.defaultView;
             const keep = { x: view.scrollX, y: view.scrollY };
-            const b = n.getBoundingClientRect();
-            if (b.top < 0 || b.bottom > view.innerHeight || b.left < 0 || b.right > view.innerWidth)
-              n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-            return () => view.scrollTo(keep.x, keep.y);
+            n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+            const back = atFullSize(f);
+            return () => {
+              back();
+              view.scrollTo(keep.x, keep.y);
+            };
           },
           rel_x: (e.clientX - rect.left) / (rect.width || 1),
           rel_y: (e.clientY - rect.top) / (rect.height || 1),
@@ -1711,6 +1722,7 @@
           (t) =>
             `<button type="button" role="tab" class="tab${t.end ? " end" : ""}" data-tab="${t.id}" aria-selected="${t.id === settingsTab}" tabindex="${t.id === settingsTab ? 0 : -1}">${esc(t.name)}</button>`,
         ).join("")}
+        <span class="ink" hidden></span>
       </div>
       <section class="sec pane" role="tabpanel" id="setBody"></section>
 
@@ -1767,6 +1779,16 @@
     // ---- the tabs ----
     const body = $("#setBody", m);
     const tabs = $$(".tab", m);
+    const ink = $(".ink", m);
+    // Where the mark stands. Measured rather than declared, because the tabs
+    // are as wide as their words and the row can be scrolled sideways.
+    const placeInk = () => {
+      const on = tabs.find((t) => t.dataset.tab === settingsTab);
+      if (!on) return;
+      ink.hidden = false;
+      ink.style.width = `${on.offsetWidth}px`;
+      ink.style.transform = `translateX(${on.offsetLeft}px)`;
+    };
     const show = (id) => {
       settingsTab = id;
       tabs.forEach((t) => {
@@ -1774,6 +1796,7 @@
         t.setAttribute("aria-selected", String(on));
         t.tabIndex = on ? 0 : -1;
       });
+      placeInk();
       paintTab(m, body);
     };
     tabs.forEach((t) => (t.onclick = () => show(t.dataset.tab)));
@@ -1789,6 +1812,10 @@
       next.focus();
     });
     paintTab(m, body);
+    // After the card has been laid out, and again once the face is in: a tab
+    // measured before Inter arrives is measured in the fallback's widths.
+    requestAnimationFrame(placeInk);
+    document.fonts?.ready?.then(placeInk).catch(() => {});
   }
 
   // How a Google Doc is laid out. It lives under Connection rather than under
@@ -2027,14 +2054,22 @@
           ["large", "Large"],
         ])}
         <p class="fine left">How big the annotations read in the list — the one part of Annot measured in dozens of lines.</p>`;
-      $("#setMark", m).addEventListener("change", (e) => savePrefs({ look: { markers: e.target.value } }));
-      $("#setWide", m).addEventListener("change", async (e) => {
-        await savePrefs({ look: { panel: e.target.value } });
+      // Applied before it is saved, not after: a size that only arrives once
+      // Chrome has written it to sync is a control that feels broken. A save
+      // that then fails puts `prefs` back and `savePrefs` paints that.
+      const setLook = (patch) => {
+        prefs = { ...prefs, look: { ...(prefs.look || {}), ...patch } };
+        applyLook();
+        return savePrefs({ look: patch });
+      };
+      $("#setMark", m).addEventListener("change", (e) => setLook({ markers: e.target.value }));
+      $("#setWide", m).addEventListener("change", (e) => {
+        setLook({ panel: e.target.value });
         // The panel is the page's margin as well as its own width.
         pushPage();
         render();
       });
-      $("#setText", m).addEventListener("change", (e) => savePrefs({ look: { text: e.target.value } }));
+      $("#setText", m).addEventListener("change", (e) => setLook({ text: e.target.value }));
       return;
     }
 
@@ -2836,23 +2871,56 @@
         <div class="lb-tools">
           <button class="lb-b" type="button" data-act="prev" aria-label="The picture before this one">‹</button>
           <button class="lb-b" type="button" data-act="next" aria-label="The next picture">›</button>
-          <button class="lb-b" type="button" data-act="zoom" aria-pressed="false">Actual size</button>
           <button class="lb-b lb-x" type="button" data-act="close" aria-label="Close">${`<i class="glyph" style="--glyph:url(${iconUrl("close")})"></i>`}</button>
         </div>
       </div>
-      <div class="lb-stage"><img alt=""></div>`,
+      <div class="lb-stage"><img alt=""></div>
+      <div class="lb-foot">
+        <div class="lb-zoom">
+          <button class="lb-b" type="button" data-act="out" aria-label="Smaller">−</button>
+          <span class="lb-lvl" aria-live="polite">2×</span>
+          <button class="lb-b" type="button" data-act="in" aria-label="Bigger">+</button>
+        </div>
+      </div>`,
     );
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-label", title || "Screenshot");
+    // The picture is not a control, so pressing it sends the focus out of the
+    // dialog and the arrows and +/- stop working. It comes straight back.
+    box.tabIndex = -1;
 
     const img = $("img", box),
-      stage = $(".lb-stage", box),
       cap = $(".lb-cap", box);
     const many = pictures.length > 1;
     $$('[data-act="prev"],[data-act="next"]', box).forEach((b) => {
       b.hidden = !many;
     });
+
+    // A picture is opened to be looked at, so it opens magnified — twice its
+    // own pixels — and the − and + under it step from there. There is no
+    // "fit" and no "actual size": both are words for a picture you have to
+    // do something to before you can read it.
+    const LEVELS = [1, 1.5, 2, 3, 4];
+    const START = LEVELS.indexOf(2);
+    const level = $(".lb-lvl", box);
+    let lv = START;
+
+    const paintLevel = () => {
+      const times = LEVELS[lv];
+      if (img.naturalWidth) {
+        img.style.width = `${Math.round(img.naturalWidth * times)}px`;
+        img.style.height = "auto";
+      }
+      level.textContent = `${times}×`;
+      img.style.cursor = lv === LEVELS.length - 1 ? "zoom-out" : "zoom-in";
+      $('[data-act="out"]', box).disabled = lv === 0;
+      $('[data-act="in"]', box).disabled = lv === LEVELS.length - 1;
+    };
+    const setLevel = (next) => {
+      lv = Math.max(0, Math.min(LEVELS.length - 1, next));
+      paintLevel();
+    };
 
     const show = () => {
       const p = pictures[at];
@@ -2863,31 +2931,37 @@
       at = (at + n + pictures.length) % pictures.length;
       show();
     };
+    // The level is kept across pictures, and a new one's own size is what it
+    // is multiplied by — which is only known once it has loaded.
+    img.onload = paintLevel;
     show();
 
-    const zoom = $('[data-act="zoom"]', box);
-    const setZoom = (on) => {
-      stage.classList.toggle("actual", on);
-      zoom.setAttribute("aria-pressed", String(on));
-      zoom.textContent = on ? "Fit" : "Actual size";
-    };
-    zoom.onclick = () => setZoom(!stage.classList.contains("actual"));
+    $('[data-act="in"]', box).onclick = () => setLevel(lv + 1);
+    $('[data-act="out"]', box).onclick = () => setLevel(lv - 1);
+    // Pressing the picture walks up and round again, which is what a cursor
+    // that says zoom-in has always meant.
     img.onclick = (e) => {
       e.stopPropagation();
-      setZoom(!stage.classList.contains("actual"));
+      setLevel(lv === LEVELS.length - 1 ? 0 : lv + 1);
+      if (!root.activeElement || !box.contains(root.activeElement)) box.focus({ preventScroll: true });
     };
+    paintLevel();
     $('[data-act="close"]', box).onclick = closeLightbox;
     $('[data-act="prev"]', box).onclick = () => step(-1);
     $('[data-act="next"]', box).onclick = () => step(1);
-    // Anywhere off the picture closes it, the way a lightbox always has.
+    // Anywhere off the picture closes it, the way a lightbox always has —
+    // and the two rows of controls are not "off the picture".
     box.onclick = (e) => {
-      if (!e.target.closest(".lb-tools")) closeLightbox();
+      if (!e.target.closest(".lb-top, .lb-foot")) closeLightbox();
     };
     box.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Escape") closeLightbox();
       if (many && e.key === "ArrowLeft") step(-1);
       if (many && e.key === "ArrowRight") step(1);
+      if (e.key === "+" || e.key === "=") setLevel(lv + 1);
+      if (e.key === "-" || e.key === "_") setLevel(lv - 1);
+      if (e.key === "0") setLevel(START);
     });
 
     root.appendChild(box);
@@ -3806,9 +3880,21 @@
     ctx.clip();
     paint();
     ctx.restore();
-    // Kept at the screen's own pixel density, up to 2400 across. Notes live in
-    // local storage, which is unlimited, and this picture is the evidence —
-    // being able to read the type in it is the whole point of it.
+    // Kept at whatever density the capture came back at, up to 2400 across.
+    // Notes live in local storage, which is unlimited, and this picture is the
+    // evidence — being able to read the type in it is the whole point of it.
+    //
+    // That density is not always the screen's. `captureVisibleTab` has no
+    // scale of its own and hands back what the tab's compositor gives it,
+    // which on some setups is CSS pixels rather than device ones: measured in
+    // the suite, a 1440x900 viewport at devicePixelRatio 2 captures 1440x900,
+    // so `s` is 1 and a Retina screen's second pixel is simply not there. An
+    // extension has no way to ask for more — the debugger API does, and shows
+    // a bar across the browser saying so, which is not a trade to make for
+    // sharper screenshots. What is in Annot's hands is not throwing away what
+    // it does get: nothing that shows a picture ever draws it larger than its
+    // own pixels, and a note written on the device wall is photographed with
+    // the wall put back to 1:1 rather than at the half size it is drawn at.
     if (canvas.width > 2400) {
       const small = document.createElement("canvas");
       small.width = 2400;
@@ -3896,7 +3982,7 @@
       after = safeShot(it.after);
     return `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
       <div class="d-head">
-        <div class="d-who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</div>
+        <div class="d-who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)}${it.meta?.viewport ? ` · ${esc(screenSize(it.meta.viewport))}` : ""} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</div>
         <div class="d-meta">
           <span class="n">#${i}</span>
           ${it.priority ? `<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>` : ""}
@@ -3913,7 +3999,7 @@
               : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>` : ""}</span>`
         }
         ${it.screenshot ? "" : `<span class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</span>`}
-        <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(it.meta?.viewport)}</span>
+        <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""}</span>
       </div>
       ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? "Before" : "")}${after ? shot(after, "After") : ""}</div></div>` : ""}
       ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
@@ -4236,17 +4322,25 @@
     const keep = { x: view.scrollX, y: view.scrollY };
     n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
 
-    const zoom = Number(getComputedStyle(wall).getPropertyValue("--z")) || 1;
-    const box = frame.getBoundingClientRect();
-    const r = n.getBoundingClientRect();
-    const rect = { x: box.left + r.left * zoom, y: box.top + r.top * zoom, w: r.width * zoom, h: r.height * zoom };
+    // Where it is is read after the wall is back at 1:1, not before: the zoom
+    // is what those coordinates are in.
+    const back = atFullSize(frame);
+    const where = () => {
+      const zoom = Number(getComputedStyle(wall).getPropertyValue("--z")) || 1;
+      const box = frame.getBoundingClientRect();
+      const r = n.getBoundingClientRect();
+      return { x: box.left + r.left * zoom, y: box.top + r.top * zoom, w: r.width * zoom, h: r.height * zoom };
+    };
+    const rect = where();
     const shot = await withOverlayHidden(() =>
       screenshot({
         rect,
+        rectNow: () => ({ rect: where() }),
         client: { x: rect.x + rect.w * it.rel_x, y: rect.y + rect.h * it.rel_y },
       }),
     ).catch(() => null);
 
+    back();
     view.scrollTo(keep.x, keep.y);
     button.disabled = false;
     if (!shot) {
@@ -4260,6 +4354,37 @@
     closeCard();
     render();
     openDetail(current(it), { at: { x: rect.x + rect.w, y: rect.y } });
+  }
+
+  /**
+   * Puts the device wall back to 1:1 for the length of a picture, and brings
+   * the frame being photographed to the middle of the screen.
+   *
+   * The wall is drawn at whatever zoom fits ten phones on one screen — about
+   * a half — and `transform: scale()` is how. A picture taken at that zoom is
+   * a picture of a shrunken rendering: a 100px button in the phone is 55
+   * pixels of screen, and no amount of showing it large afterwards puts the
+   * detail back. That was the blur on every note written on a device.
+   *
+   * The element is centred inside its frame first, by the caller, so centring
+   * the frame on screen is what puts the element there — at 1:1 a phone is
+   * taller than the room the wall has.
+   */
+  function atFullSize(frame) {
+    if (!wall) return () => {};
+    const scroller = $(".wall-scroll", wall);
+    const was = wall.style.getPropertyValue("--z");
+    const keep = { x: scroller?.scrollLeft || 0, y: scroller?.scrollTop || 0 };
+    wall.style.setProperty("--z", "1");
+    frame?.scrollIntoView?.({ block: "center", inline: "center", behavior: "instant" });
+    return () => {
+      if (scroller) {
+        scroller.scrollLeft = keep.x;
+        scroller.scrollTop = keep.y;
+      }
+      if (was) wall.style.setProperty("--z", was);
+      else wall.style.removeProperty("--z");
+    };
   }
 
   /**
@@ -5518,6 +5643,16 @@
   /** One paragraph from every note, on the clipboard. */
   async function summarize(e) {
     if (!notes.length) return;
+    // A switch that is on with no key behind it is the one way to press this
+    // and be told off. Say what is missing and where it goes, rather than
+    // four words and a full stop.
+    if (!prefs.writing.hasKey) {
+      sayHtml(
+        `Summarize needs your ${esc(providerName())} key. <button type="button" class="link" data-act="setkey">Add it in Settings</button>`,
+        true,
+      );
+      return;
+    }
     const button = e.target;
     button.disabled = true;
     say("Writing the summary…");
@@ -5551,6 +5686,8 @@
     // Retrying is the same send, and it asks the same question first.
     const again = $('[data-act="retry"]', h);
     if (again) again.onclick = () => confirmSend(ui.panel);
+    const key = $('[data-act="setkey"]', h);
+    if (key) key.onclick = () => openSettings("writing");
   }
 
   // background.js reports each note as it lands. Persisting here, one note at a
@@ -5673,7 +5810,7 @@
     if (f.version && it.version) meta.push(`written against ${esc(it.version)}`);
     if (f.page) meta.push(esc(it.page_url));
     if (f.author) meta.push(esc(it.author_name));
-    if (f.browser) meta.push(`${esc(it.meta?.browser)} · ${esc(it.meta?.viewport)}`);
+    if (f.browser) meta.push(`${esc(it.meta?.browser)} · ${esc(screenSize(it.meta?.viewport))}`);
     const pills =
       (f.priority && it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "") +
       (f.labels ? it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("") : "");

@@ -165,7 +165,7 @@ function blobOf(base64, mime) {
 async function runProvider(provider, config, key, kind, text) {
   const spec = PROVIDERS[provider];
   if (!spec) throw new Error("Pick a provider first.");
-  if (!key) throw new Error("Add your API key first.");
+  if (!key) throw new Error("Writing help has no API key yet. Settings \u2192 Writing help is where it goes.");
 
   const req = spec.request(config, key, PROMPTS[kind], text);
   let res;
@@ -195,7 +195,7 @@ export async function transcribe(writing, config, audio) {
   const spec = PROVIDERS[writing.provider];
   if (!spec) throw new Error("Pick a provider first.");
   if (!spec.hears) throw new Error(`${spec.name} cannot listen. Pick a provider that does in Settings → Writing help.`);
-  if (!writing.key) throw new Error("Add your API key first.");
+  if (!writing.key) throw new Error("Writing help has no API key yet. Settings \u2192 Writing help is where it goes.");
   if (!audio?.base64) throw new Error("Nothing was recorded.");
 
   const req = spec.listen(config[writing.provider] || {}, writing.key, audio);

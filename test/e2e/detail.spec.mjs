@@ -170,9 +170,8 @@ test("the picture opens full window, at its own pixels", async ({ demo, seed, wo
   expect(Math.round(on.width)).toBe(view.width);
   expect(Math.round(on.height)).toBe(view.height);
 
-  // The picture is the same one, and it is worth opening: it is kept at the
-  // density of the screen it was taken on — 1x here, 2x on the machines this
-  // is used on — so it is far bigger than the 324px window in the card.
+  // The picture is the same one, and it is worth opening: it is far bigger
+  // than the 202px window in the card.
   const shown = await box.locator("img").evaluate((n) => ({ w: n.naturalWidth, h: n.naturalHeight, src: n.src }));
   expect(shown.w).toBeGreaterThan(700);
   expect(shown.w).toBeGreaterThan((await card.locator(".d-shot").boundingBox()).width * 2);
@@ -181,17 +180,43 @@ test("the picture opens full window, at its own pixels", async ({ demo, seed, wo
   );
   expect(shown.src).toBe(it.screenshot);
 
-  // Fitted first, its own pixels on a press, fitted again on the next.
-  const zoom = box.locator('[data-act="zoom"]');
-  await expect(zoom).toHaveText("Actual size");
-  const fitted = await box.locator("img").boundingBox();
-  expect(fitted.width).toBeLessThanOrEqual(view.width);
-  await zoom.click();
-  await expect(zoom).toHaveText("Fit");
-  const actual = await box.locator("img").evaluate((n) => n.getBoundingClientRect().width);
-  expect(Math.round(actual)).toBe(shown.w);
-  await zoom.click();
-  await expect(zoom).toHaveText("Actual size");
+  // It opens magnified — a picture is opened to be looked at — and the − and
+  // + under it step from there. There is no "fit" and no "actual size": both
+  // are words for a picture you have to do something to before you can read it.
+  const level = box.locator(".lb-lvl");
+  // The picture grows over 200ms, so the width is waited for rather than read.
+  const wide = () => box.locator("img").evaluate((n) => Math.round(parseFloat(getComputedStyle(n).width)));
+  const settles = (px) => expect.poll(wide, { timeout: 4000 }).toBe(px);
+  await expect(level).toHaveText("2×");
+  await settles(shown.w * 2);
+  // The controls are under the picture, where the hand already is.
+  const foot = await box.locator(".lb-foot").boundingBox();
+  const stage = await box.locator(".lb-stage").boundingBox();
+  expect(foot.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+
+  await box.locator('[data-act="out"]').click();
+  await expect(level).toHaveText("1.5×");
+  await settles(Math.round(shown.w * 1.5));
+  await box.locator('[data-act="out"]').click();
+  await expect(level).toHaveText("1×");
+  await expect(box.locator('[data-act="out"]')).toBeDisabled();
+
+  await box.locator('[data-act="in"]').click();
+  await box.locator('[data-act="in"]').click();
+  await box.locator('[data-act="in"]').click();
+  await expect(level).toHaveText("3×");
+  await box.locator('[data-act="in"]').click();
+  await expect(level).toHaveText("4×");
+  await expect(box.locator('[data-act="in"]')).toBeDisabled();
+
+  // Pressing the picture at the top starts again at the bottom.
+  await box.locator("img").click();
+  await expect(level).toHaveText("1×");
+  // The keyboard walks the same steps, and 0 goes back to where it opened.
+  await page.keyboard.press("+");
+  await expect(level).toHaveText("1.5×");
+  await page.keyboard.press("0");
+  await expect(level).toHaveText("2×");
 
   // Escape closes the picture and leaves the note open behind it.
   await page.keyboard.press("Escape");

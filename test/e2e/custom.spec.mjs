@@ -342,3 +342,179 @@ test("the report's numbers and buttons can be read", async ({ demo, seed }) => {
   await expect(report.locator("section.note h2 span").first()).toHaveText("1");
   await report.close();
 });
+
+test("a note written on a phone is photographed at the phone's own size", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await host(page).locator('.bar [data-act="mobile"]').click();
+  await host(page).locator(".wall").waitFor();
+  const frame = host(page).locator(".wall iframe").first();
+  const inner = frame.contentFrame();
+  await inner.locator('[data-testid="hero-heading"]').waitFor();
+
+  // The wall fits ten phones on one screen, so it is drawn at about half size.
+  const zoomOf = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.getElementById("annot-host").shadowRoot.querySelector(".wall")).getPropertyValue("--z"),
+    );
+  const was = Number(await zoomOf());
+  expect(was).toBeLessThan(0.9);
+
+  await inner.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("On a phone");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // The wall is put back the moment the picture is taken.
+  expect(Number(await zoomOf())).toBeCloseTo(was, 5);
+
+  const note = await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const n = all[key][0];
+    return { w: n.abs_w, shot: n.screenshot };
+  });
+
+  // The element is spotlit: everything else in the crop is dimmed, and a ring
+  // of white sits around it. So where the dimming stops says how wide the
+  // element was photographed — at the phone's own size, not at the wall's.
+  const edge = await page.evaluate(
+    (src) =>
+      new Promise((res, rej) => {
+        const i = new Image();
+        i.onerror = rej;
+        i.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = i.width;
+          c.height = i.height;
+          const g = c.getContext("2d");
+          g.drawImage(i, 0, 0);
+          const row = g.getImageData(0, Math.round(i.height / 2), i.width, 1).data;
+          const bright = (x) => row[x * 4] > 200 && row[x * 4 + 1] > 200 && row[x * 4 + 2] > 200;
+          let first = -1;
+          let last = -1;
+          for (let x = 0; x < i.width; x += 1) if (bright(x)) ((first = first < 0 ? x : first), (last = x));
+          return res({ span: first < 0 ? 0 : last - first + 1, width: i.width });
+        };
+        i.src = src;
+      }),
+    note.shot,
+  );
+  // Left halo to right halo is the element plus the ring, whatever the crop
+  // was clamped to — so it is the element's photographed width, and at the
+  // wall's own zoom it would be about half of it.
+  const HALO = 10;
+  const expected = note.w + HALO * 2;
+  expect(
+    edge.span,
+    `the element was photographed ${edge.span}px wide; at the phone's own size it is ${expected}px`,
+  ).toBeGreaterThan(expected * 0.85);
+});
+
+test("who wrote it, on what screen and when are one line", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+  await host(page).locator(".marker").first().click();
+  const card = host(page).locator(".card.detail");
+
+  // The size of the screen it was written on belongs with who wrote it and
+  // when, not tacked onto the end of what element it is on.
+  const who = await card.locator(".d-who").innerText();
+  expect(who).toContain("Test Reviewer");
+  expect(who).toMatch(/\d+×\d+/);
+  expect(who).toContain("just now");
+  const on = card.locator(".fine", { hasText: /^On / }).first();
+  await expect(on).toBeVisible();
+  expect(await on.innerText()).not.toMatch(/\d+×\d+/);
+});
+
+test("the bar does not dissolve into the dark surfaces it stands on", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+
+  const tone = (sel) =>
+    page.evaluate(
+      (s) => getComputedStyle(document.getElementById("annot-host").shadowRoot.querySelector(s)).backgroundColor,
+      sel,
+    );
+  const pill = await tone(".bar .pill");
+
+  // The wall and the sheet are the two grounds the bar stands on. Both used
+  // to be the bar's own colour, and the one piece of furniture that must
+  // never be hard to find was the hardest.
+  await host(page).locator('.bar [data-act="mobile"]').click();
+  await host(page).locator(".wall").waitFor();
+  expect(await tone(".wall")).not.toBe(pill);
+  await host(page).locator('.wall [data-act="wall-close"]').click();
+
+  await host(page).locator('.panel [data-act="preview"]').click();
+  await host(page).locator(".preview-all").waitFor();
+  expect(await tone(".preview-all")).not.toBe(pill);
+});
+
+test("the label tile is dark enough to be a tile", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+
+  // A white square on a white card is not a control. The thing you press to
+  // file a note has to be visible against the row it sits beside.
+  const tones = await page.evaluate(() => {
+    const r = document.getElementById("annot-host").shadowRoot;
+    const g = (s) => getComputedStyle(r.querySelector(s)).backgroundColor;
+    return { tile: g(".note-row .tile"), body: g(".note-row .body") };
+  });
+  const lum = (c) => {
+    const [r, g, b] = c.match(/\d+/g).map(Number);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  };
+  expect(tones.tile).not.toBe(tones.body);
+  expect(lum(tones.body) - lum(tones.tile)).toBeGreaterThan(0.04);
+});
+
+test("Summarize without a key says what is missing and where it goes", async ({ demo, seed }) => {
+  // The switch is on and no key was ever pasted: the one way to press this
+  // and be told off.
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "openai", key: "" } } } });
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+
+  await host(page).locator('.panel [data-act="summary"]').click();
+  const hint = host(page).locator(".panel #hint");
+  await expect(hint).toContainText("OpenAI");
+  await expect(hint).toContainText("key");
+  // And a way out of it, rather than four words and a full stop.
+  await hint.locator('[data-act="setkey"]').click();
+  await expect(host(page).locator(".modal .tab[data-tab='writing']")).toHaveAttribute("aria-selected", "true");
+  await expect(host(page).locator(".modal #setKey")).toBeVisible();
+});
+
+test("the settings tabs are marked by one thing that travels", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page);
+
+  const ink = modal.locator(".tabs .ink");
+  const where = () =>
+    ink.evaluate((n) => ({
+      x: Math.round(n.getBoundingClientRect().x),
+      w: Math.round(n.getBoundingClientRect().width),
+    }));
+  const under = (tab) =>
+    modal.locator(`.tab[data-tab="${tab}"]`).evaluate((n) => ({
+      x: Math.round(n.getBoundingClientRect().x),
+      w: Math.round(n.getBoundingClientRect().width),
+    }));
+
+  await expect(ink).toBeVisible();
+  expect(await where()).toEqual(await under("writing"));
+
+  await modal.locator('.tab[data-tab="connection"]').click();
+  // It travels, so it is waited for rather than read on the press.
+  await expect.poll(where, { timeout: 4000 }).toEqual(await under("connection"));
+  // One mark, not one per tab.
+  await expect(modal.locator(".tabs .ink")).toHaveCount(1);
+});

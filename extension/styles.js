@@ -17,7 +17,7 @@
        changing under the pointer — a hover, a press, a colour. Normal is
        something arriving or leaving. Anything else was a number somebody
        picked once, and there were twelve of them. */
-    :host { --annot-ease: cubic-bezier(.22,.9,.3,1); --annot-fast: 120ms; --annot-slow: 200ms; }
+    :host { --annot-ease: cubic-bezier(.22,.9,.3,1); --annot-fast: 120ms; --annot-slow: 200ms; --annot-step: 40ms; }
     /* The overlay's own size, which the reviewer sets in Settings. Declared
        here so everything that reads them has a value before anything is
        stored, and so a build with no preferences looks exactly as it did. */
@@ -95,6 +95,14 @@
        is hidden while the note is being written on a device — its coordinates
        are that phone's, and drawn out here they land on another one. */
     .marker[hidden] { display: none; }
+    /* It is a button on the page, so it grows a little under the pointer and
+       gives under the press. The size it grows from is the reviewer's. */
+    .marker { transition: transform var(--annot-fast) var(--annot-ease), box-shadow var(--annot-fast) var(--annot-ease); }
+    .marker:hover { transform: scale(1.12); box-shadow: 0 4px 16px rgba(41,37,36,.45); }
+    .marker:active { transform: scale(1.04); }
+    /* A marker still arriving owns its own transform; hovering it mid-flight
+       must not cut the drop short. */
+    .marker.new { transition: none; }
     .marker.sent { background: #f0efed; color: #292524; }
     .marker:hover, .marker.active { transform: scale(1.12); }
     .card.fixed { position: fixed; }
@@ -124,10 +132,14 @@
     .card.detail .d-shot { margin: 10px 24px 0; height: 202px; border-radius: 8px; overflow: hidden; background: #f5f5f5; }
     .card.detail .d-shot .shots { display: grid; grid-template-columns: 1fr; height: 100%; gap: 2px; }
     .card.detail .d-shot .shots.two { grid-template-columns: 1fr 1fr; }
-    .card.detail .d-shot figure { position: relative; margin: 0; height: 100%; overflow: hidden; }
+    .card.detail .d-shot figure { position: relative; margin: 0; height: 100%; overflow: hidden; display: flex; }
     /* The crop is already framed around the element, so show all of it rather
-       than filling the window with the middle of it. */
-    .card.detail .d-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+       than filling the window with the middle of it. The window is the
+       design's 202px and the picture is never blown up to fill it: contain
+       scales a small crop up as readily as it shrinks a big one, and a tight
+       crop of a 40px icon came out 202px tall and soft. */
+    .card.detail .d-shot img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%;
+      margin: auto; object-fit: contain; object-position: center; }
     .card.detail .d-shot figcaption { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px;
       background: rgba(41,37,36,.72); color: #fff; font: 600 11px/15px var(--annot-font); }
     .card.detail .d-acts { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; }
@@ -150,8 +162,8 @@
 
     /* The picture, full window: over everything, including the wall and the
        card it was opened from. */
-    .lightbox { position: fixed; inset: 0; z-index: 2147483020; display: grid; grid-template-rows: auto 1fr;
-      background: rgba(41,37,36,.88); animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
+    .lightbox { position: fixed; inset: 0; z-index: 2147483020; display: grid; grid-template-rows: auto 1fr auto;
+      background: rgba(28,25,23,.95); animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     .lightbox .lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #f5f5f5; }
     .lightbox .lb-cap { flex: 1 0 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/18px var(--annot-font); }
     .lightbox .lb-tools { display: flex; align-items: center; gap: 8px; }
@@ -162,12 +174,20 @@
     .lightbox .lb-x { display: grid; place-items: center; padding: 0; }
     .lightbox .lb-x .glyph { width: 20px; height: 20px; background: #fff;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .lightbox .lb-stage { display: grid; place-items: center; overflow: hidden; padding: 0 16px 16px; }
-    .lightbox .lb-stage img { max-width: 100%; max-height: 100%; border-radius: 8px; background: #fff; cursor: zoom-in;
-      box-shadow: 0 24px 64px rgba(0,0,0,.5); }
-    /* Its own pixels, with room to move around a picture bigger than the window. */
-    .lightbox .lb-stage.actual { overflow: auto; place-items: start center; }
-    .lightbox .lb-stage.actual img { max-width: none; max-height: none; cursor: zoom-out; }
+    /* It opens magnified, so there is always room to move around it. */
+    .lightbox .lb-stage { overflow: auto; display: grid; place-items: start center; padding: 0 16px 8px; }
+    .lightbox .lb-stage img { border-radius: 8px; background: #fff; cursor: zoom-in;
+      box-shadow: 0 24px 64px rgba(0,0,0,.5); transition: width var(--annot-slow) var(--annot-ease); }
+    /* The two controls sit under the picture, where the hand already is. */
+    /* The two controls are one thing, so they stand on one plate rather than
+       floating over whatever the page has at the bottom of the window. */
+    .lightbox .lb-foot { display: flex; align-items: center; justify-content: center; padding: 12px 16px 18px; }
+    .lightbox .lb-zoom { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px;
+      background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+    .lightbox .lb-lvl { min-width: 40px; text-align: center; font: 600 13px/32px var(--annot-font); color: #fff;
+      font-variant-numeric: tabular-nums; }
+    .lightbox .lb-b:disabled { opacity: .4; cursor: default; }
+    .lightbox .lb-b:disabled:hover { background: rgba(255,255,255,.14); }
 
     .card.detail .d-status:empty { display: none; }
 
@@ -241,10 +261,24 @@
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { border: 1px solid #d6d3d1; background: #fff; color: #4e4e4e; font: 600 13px/18px var(--annot-font); padding: 4px 12px; border-radius: 999px; }
     .chip[aria-pressed="true"] { background: #292524; color: #ffffff; border-color: #292524; }
+    /* A press is answered. One rule for every button in the overlay rather
+       than a transform written onto each of them, and it goes with everything
+       else under prefers-reduced-motion. A button that is disabled, or that
+       is the whole surface being pressed — a note's row, a device's frame, the
+       picture in the lightbox — is left alone: those move their own way or not
+       at all, and so does the grip, which is held rather than pressed and is
+       already moving the whole card while it is held. */
+    button { transition: transform var(--annot-fast) var(--annot-ease), background var(--annot-fast) var(--annot-ease),
+      border-color var(--annot-fast) var(--annot-ease), opacity var(--annot-fast) var(--annot-ease); }
+    button:not(:disabled):active { transform: scale(.96); }
+    .note-row .open:active, .frame:active, .dev:active, .lb-stage img:active, .note-grip:active { transform: none; }
     .btn-p { background: #292524; color: #ffffff; border: 0; border-radius: 9999px; padding: 11px 22px; font: 600 15px/22px var(--annot-font); }
     .btn-p:hover { background: #0c0a09; } .btn-p:disabled { opacity: .5; cursor: default; }
     .btn-s { background: transparent; color: #0c0a09; border: 1px solid #d6d3d1; border-radius: 9999px; padding: 11px 22px; font: 600 15px/22px var(--annot-font); }
     .btn-t { background: transparent; color: #0c0a09; border: 1px solid #d6d3d1; border-radius: 9999px; padding: 7px 14px; font: 600 13px/18px var(--annot-font); }
+    .btn-t:hover:not(:disabled) { background: #f0efed; border-color: #292524; }
+    .btn-t.del:hover:not(:disabled) { background: #fef2f2; border-color: #dc2626; }
+    .btn-s:hover:not(:disabled) { background: #f0efed; border-color: #292524; }
     .btn-t.del { color: #dc2626; border-color: #dc2626; }
     .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #f5f5f5; color: #292524; font-size: 13px; }
     .shot { display: block; width: 100%; border-radius: 12px; margin: 10px 0 4px; border: 1px solid #f5f5f5; }
@@ -279,7 +313,8 @@
       -webkit-mask: var(--tail) center / contain no-repeat; mask: var(--tail) center / contain no-repeat; }
     .bar .tail.right { transform: scaleX(-1); }
     .bar .pill { height: 52px; width: 500px; max-width: 100%; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 20px; background: #292524; border-radius: 18px 18px 0 0; }
+      padding: 12px 20px; background: #292524; border-radius: 18px 18px 0 0;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
     /* Narrow, the labels give way before anything else: the switch and the
        icons are what the bar is for, and a truncated word still reads. */
     .bar .mode { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
@@ -389,14 +424,21 @@
     /* The tile is the note's label, and pressing it is how the label is
        chosen — a note written without one shows a + rather than nothing,
        because an empty tile says only that something is missing. */
-    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #fafafa; display: grid; place-items: center; }
+    /* Dark enough to be a tile. At #fafafa it was a white square on a white
+       card, and the thing you press to file a note read as nothing at all. */
+    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #e7e5e4; display: grid; place-items: center;
+      transition: background var(--annot-fast) var(--annot-ease); }
     .note-row .tile img { display: block; width: 20px; height: 20px; }
     .note-row .tile .glyph { display: block; width: 20px; height: 20px; background: #777169;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .note-row .tile .ltr { font: 700 12px/1 var(--annot-font); color: #777169; }
-    .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #e7e5e4; }
+    .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #d6d3d1; }
     .note-row .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background var(--annot-fast) var(--annot-ease); }
     .note-row:hover .body, .note-row.picked .body { background: #fafafa; }
+    /* The row lifts under the pointer: a list of thirty is read by moving
+       down it, and the one under the hand should say so. */
+    .note-row .body { transform: translateZ(0); transition: background var(--annot-fast) var(--annot-ease), box-shadow var(--annot-fast) var(--annot-ease); }
+    .note-row:hover .body { box-shadow: 0 2px 10px rgba(41,37,36,.08); }
     /* The row opens the note, so the row is a button — a div with an onclick
        could not be reached by a keyboard at all. */
     .note-row .open { flex: 1; min-width: 0; display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
@@ -529,7 +571,10 @@
        breakpoints answer it — which a narrowed column can never do. */
     /* Beside the panel, not under it: the wall's own ✕ and Reload sit at its
        top right, which is exactly where the panel stands. */
-    .wall { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482900; background: #292524; color: #ffffff; display: flex; flex-direction: column;
+    /* The ground is a step darker than the bar that stands on it. Both were
+       #292524, so the bar dissolved into the wall and into the sheet — the one
+       piece of furniture that must never be hard to find. */
+    .wall { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482900; background: #1c1917; color: #ffffff; display: flex; flex-direction: column;
       animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
     .wall-top b { font: 600 16px/24px var(--annot-font); }
@@ -572,7 +617,7 @@
        does to it. */
     /* It makes room for the panel it was opened from — the panel stays in
        front of it, and a ✕ underneath one is a ✕ nobody can press. */
-    .preview-all { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482901; background: #292524; color: #ffffff;
+    .preview-all { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482901; background: #1c1917; color: #ffffff;
       display: flex; flex-direction: column; animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
     /* A grid rather than a wrapping row: the cards are different heights, and
@@ -596,7 +641,19 @@
     .sheet .run { list-style: none; margin: 0; padding: 0; }
     /* The disc and the thread that runs from it: a review reads as one thread
        of annotations, the way the panel's rows do. */
-    .sheet .entry { display: grid; grid-template-columns: 32px 1fr; gap: 11px; padding-bottom: 34px; }
+    /* The review arrives one annotation at a time, in the order it is read.
+       Six of --annot-step is a quarter of a second for the whole page, which
+       is a page settling rather than a page performing — and the seventh
+       onwards arrive with the sixth, because a reader is already reading by
+       then. The step is a third name on the line that declares the other two,
+       so there is still no duration written anywhere but there. */
+    .sheet .entry { display: grid; grid-template-columns: 32px 1fr; gap: 11px; padding-bottom: 34px;
+      animation: annot-rise var(--annot-slow) var(--annot-ease) backwards; }
+    .sheet .entry:nth-child(2) { animation-delay: var(--annot-step); }
+    .sheet .entry:nth-child(3) { animation-delay: calc(var(--annot-step) * 2); }
+    .sheet .entry:nth-child(4) { animation-delay: calc(var(--annot-step) * 3); }
+    .sheet .entry:nth-child(5) { animation-delay: calc(var(--annot-step) * 4); }
+    .sheet .entry:nth-child(n+6) { animation-delay: calc(var(--annot-step) * 5); }
     .sheet .entry:last-child { padding-bottom: 0; }
     .sheet .entry .mark { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .sheet .entry .n { width: 32px; height: 32px; flex: none; border-radius: 50px; background: #292524; color: #fff;
@@ -615,9 +672,14 @@
     .sheet .entry h4 { margin: 2px 0 0; font: 600 15px/22px var(--annot-font); color: #0c0a09; }
     .sheet .entry .said > p { margin: 4px 0 0; font: 400 15px/22px var(--annot-font); color: #292524; white-space: pre-wrap; }
     .sheet .entry .where { font: 400 12px/16px var(--annot-font); color: #777169; }
-    .sheet .entry .shot { display: block; width: 100%; height: 300px; margin-top: 16px; padding: 0; border: 0; border-radius: 9px;
-      overflow: hidden; background: #f5f5f5; cursor: zoom-in; }
-    .sheet .entry .shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    /* The picture is never blown up past the pixels it has. A fixed window
+       with object-fit: contain did both of the things that make a screenshot
+       look bad: it stretched a small crop until it was soft, and it dropped a
+       wide one into a grey letterbox. Its own size, shrunk to fit the column
+       when it is bigger than that, and never larger than that. */
+    .sheet .entry .shot { display: block; width: fit-content; max-width: 100%; margin-top: 16px; padding: 0; border: 0;
+      border-radius: 9px; overflow: hidden; background: #f5f5f5; cursor: zoom-in; }
+    .sheet .entry .shot img { display: block; width: auto; height: auto; max-width: 100%; max-height: 440px; }
     .sheet .entry .shot:focus-visible { outline: 2px solid #292524; outline-offset: 2px; }
     /* Narrow, the page gives up its margins before it gives up the picture. */
     @media (max-width: 700px) { .sheet { padding: 28px 20px 32px; } }
@@ -714,13 +776,20 @@
     /* One row, always: a tab that has wrapped onto a second line is under the
        hairline that is supposed to be under all of them. On a window too
        narrow even for that, the row scrolls rather than folding. */
-    .modal .settings .tabs { display: flex; align-items: center; gap: 12px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4;
+    .modal .settings .tabs { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4;
       overflow-x: auto; scrollbar-width: none; }
     .modal .settings .tabs::-webkit-scrollbar { display: none; }
-    .modal .settings .tab { position: relative; flex: none; white-space: nowrap; border: 0; background: transparent; padding: 0 6px; font: 500 14px/20px var(--annot-font); color: #777169; cursor: pointer; }
+    .modal .settings .tab { position: relative; flex: none; white-space: nowrap; border: 0; background: transparent; padding: 0 6px; font: 500 14px/20px var(--annot-font); color: #777169; cursor: pointer;
+      transition: color var(--annot-fast) var(--annot-ease); }
+    .modal .settings .tab:hover { color: #292524; }
     .modal .settings .tab.end { margin-left: auto; }
     .modal .settings .tab[aria-selected="true"] { color: #292524; }
-    .modal .settings .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 3px; background: #292524; }
+    /* One mark that travels between the tabs rather than six that blink on
+       and off. It is laid out in the row's own coordinates, so the arrows and
+       the pointer move it the same way. */
+    .modal .settings .tabs .ink { position: absolute; bottom: 0; height: 3px; background: #292524; border-radius: 2px;
+      transition: transform var(--annot-slow) var(--annot-ease), width var(--annot-slow) var(--annot-ease); }
+    .modal .settings .tabs .ink[hidden] { display: none; }
     .modal .settings .pane { border-top: 0; margin-top: 16px; padding-top: 0; }
     .modal .settings .about { margin-top: 20px; }
     .modal .settings .err:empty { margin: 0; }
@@ -806,6 +875,10 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .mic.on::after { display: none; }
+      /* A press that scales is motion whether or not it is animated: without
+         a transition it is a jump, which is the thing being asked for less
+         of. The hover and the colour stay — those are states, not movement. */
+      button:not(:disabled):active, .marker:hover, .marker:active { transform: none !important; }
     }
 
   `;
