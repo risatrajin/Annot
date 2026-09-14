@@ -46,20 +46,45 @@
     document.querySelectorAll(HOSTS).forEach((n) => n.remove());
   }
 
+  /**
+   * Every word a reviewer reads comes through here, out of
+   * `_locales/<lang>/messages.json`. The key is the only thing in the source;
+   * the English is in `en/messages.json` beside every other language, so a
+   * translation is a file rather than a second copy of this one.
+   *
+   * `$1`, `$2` … in a message are filled from the arguments, so a sentence
+   * that has a number and a destination's name in it stays one sentence and
+   * a translator can put them where that language wants them — which is the
+   * whole reason the number is not concatenated on at the call site.
+   *
+   * A key with no message returns the key. A missing string that shows as
+   * `sendToAsana` is a bug anyone can see and report; one that shows as
+   * nothing is a bug that ships.
+   */
+  const t = (key, ...subs) => {
+    try {
+      return chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+    } catch {
+      // The extension was reloaded out from under this overlay: no runtime to
+      // ask, and a key on screen beats a blank.
+      return key;
+    }
+  };
+
   const DEFAULT_LABELS = ["Bug", "Design", "Copy", "Question", "Idea"];
   // Everything an annotation can carry beyond its title and description, in
   // the order it is read in. The title and the description are not on the list
   // because a note without them is not a note.
   const FIELDS = [
-    { id: "screenshot", name: "The picture" },
-    { id: "element", name: "The element it is on" },
-    { id: "page", name: "The screen's address" },
-    { id: "device", name: "The device it was written on" },
-    { id: "version", name: "The build it was written against" },
-    { id: "priority", name: "How badly it is wanted" },
-    { id: "labels", name: "Its labels" },
-    { id: "author", name: "Who wrote it" },
-    { id: "browser", name: "Browser and viewport" },
+    { id: "screenshot", name: t("fieldScreenshot") },
+    { id: "element", name: t("fieldElement") },
+    { id: "page", name: t("fieldPage") },
+    { id: "device", name: t("fieldDevice") },
+    { id: "version", name: t("fieldVersion") },
+    { id: "priority", name: t("fieldPriority") },
+    { id: "labels", name: t("fieldLabels") },
+    { id: "author", name: t("fieldAuthor") },
+    { id: "browser", name: t("fieldBrowser") },
   ];
   const DEFAULT_FIELDS = Object.fromEntries(FIELDS.map((f) => [f.id, true]));
   // How badly it is wanted. A note without one is not nagged about: older
@@ -68,7 +93,7 @@
   // reviewer's: a team that says "Blocker" and "Someday" is not going to start
   // saying Must and Nice because a settings screen does.
   const PRIORITY_IDS = ["must", "should", "nice"];
-  const PRIORITY_WORDS = { must: "Must", should: "Should", nice: "Nice" };
+  const PRIORITY_WORDS = { must: t("priorityMust"), should: t("priorityShould"), nice: t("priorityNice") };
   // The one place a priority has a colour: the flag on its choice. The report
   // already tints "must" red and "nice" green, and the three read as a scale
   // only when they are shown together.
@@ -112,7 +137,7 @@
       return await chrome.runtime.sendMessage(msg);
     } catch (err) {
       const gone = /context invalidated|Receiving end does not exist/i.test(err.message || "");
-      return { ok: false, error: gone ? "Annot was reloaded. Refresh this page to carry on." : err.message };
+      return { ok: false, error: gone ? t("errReloaded") : err.message };
     }
   };
   const esc = (s) =>
@@ -272,7 +297,7 @@
   /** The reviewer's picture if they uploaded one, otherwise the generated one. */
   const avatarFor = (name, uploaded) =>
     safeShot(uploaded)
-      ? `<img src="${esc(safeShot(uploaded))}" alt="${esc(name || "Reviewer")}" width="100" height="100">`
+      ? `<img src="${esc(safeShot(uploaded))}" alt="${esc(name || t("settingsReviewer"))}" width="100" height="100">`
       : AnnotAvatar.avatarSvg(name);
   const myAvatar = () => avatarFor(me?.name || "", me?.avatar);
 
@@ -534,10 +559,10 @@
    * and a comment points from where it would be dropped.
    */
   const CURSORS = {
-    crosshair: { name: "Crosshair", icon: "plus", at: "14 14" },
-    point: { name: "Point", icon: "hand-pointing-left-04", at: "20 7" },
-    comment: { name: "Comment", icon: "comment-add-01", at: "3 4" },
-    select: { name: "Select", icon: "cursor-magic-selection-02", at: "4 5" },
+    crosshair: { name: t("cursorCrosshair"), icon: "plus", at: "14 14" },
+    point: { name: t("cursorPoint"), icon: "hand-pointing-left-04", at: "20 7" },
+    comment: { name: t("cursorComment"), icon: "comment-add-01", at: "3 4" },
+    select: { name: t("cursorSelect"), icon: "cursor-magic-selection-02", at: "4 5" },
   };
 
   /**
@@ -802,7 +827,7 @@
     const on = onWall(ids);
     $("#pickCount", wall).textContent =
       on.length === MOBILE_SIZES.length
-        ? `All ${MOBILE_SIZES.length} devices`
+        ? t("wallAllDevices", MOBILE_SIZES.length)
         : `${on.length} of ${MOBILE_SIZES.length} devices`;
     // A frame arrives and leaves rather than blinking in and out of the row.
     $$(".dev", wall).forEach((figure) => {
@@ -831,7 +856,7 @@
     picks = el(
       "div",
       "picks",
-      `<div class="picks-t"><span>Show</span><button class="x" type="button" data-act="picks-close" aria-label="Close">✕</button></div>
+      `<div class="picks-t"><span>${t("btnShow")}</span><button class="x" type="button" data-act="picks-close" aria-label="${t("close")}">✕</button></div>
       <div class="picks-list">${MOBILE_SIZES.map(
         (d) => `
       <button type="button" class="size" data-id="${d.id}" role="checkbox" aria-checked="${on.includes(d)}">
@@ -840,7 +865,7 @@
         ${d.note ? `<span class="note">${esc(d.note)}</span>` : ""}
       </button>`,
       ).join("")}</div>
-      <div class="picks-f"><button type="button" class="btn-t" data-act="pick-all">All</button><span class="fine">Each frame is a real viewport.</span></div>`,
+      <div class="picks-f"><button type="button" class="btn-t" data-act="pick-all">${t("btnAll")}</button><span class="fine">${t("wallRealViewport")}</span></div>`,
     );
     wall.appendChild(picks);
     anchor.setAttribute("aria-expanded", "true");
@@ -935,30 +960,30 @@
       "wall",
       `
       <div class="wall-top">
-        <b>Every screen</b>
+        <b>${t("wallEvery")}</b>
         <span class="fine">${esc(routeOf(url))} · live, in a frame each. Hover and click inside one to write a note against that device.</span>
         <button class="btn-t" type="button" data-act="picks" aria-expanded="false"><span id="pickCount"></span> ▾</button>
-        <button class="btn-t" type="button" data-act="turn" aria-pressed="false" title="Turn every device on its side">Landscape</button>
-        <button class="btn-t" type="button" data-act="together" aria-pressed="false" title="Scrolling one frame scrolls the rest">Scroll together</button>
-        <button class="btn-t" type="button" data-act="all" hidden>Show all</button>
-        <label class="zoom">Zoom
-          <select id="wallZoom">
-            <option value="fit" selected>Fit</option>
+        <button class="btn-t" type="button" data-act="turn" aria-pressed="false" title="${t("wallTurn")}">${t("wallLandscape2")}</button>
+        <button class="btn-t" type="button" data-act="together" aria-pressed="false" title="${t("wallTogether")}">${t("wallScrollTogether")}</button>
+        <button class="btn-t" type="button" data-act="all" hidden>${t("wallShowAll")}</button>
+        <label class="zoom">${t("wallZoom")}
+          <select id="wallZoom" aria-label="${t("wallZoom")}">
+            <option value="fit" selected>${t("wallFit")}</option>
             <option value="1">100%</option>
             <option value="0.75">75%</option>
             <option value="0.5">50%</option>
           </select>
         </label>
-        <button class="btn-t" type="button" data-act="wall-reload">Reload all</button>
-        <button class="x" type="button" data-act="wall-close" aria-label="Close">✕</button>
+        <button class="btn-t" type="button" data-act="wall-reload">${t("wallReload")}</button>
+        <button class="x" type="button" data-act="wall-close" aria-label="${t("close")}">✕</button>
       </div>
       <div class="wall-scroll">${MOBILE_SIZES.map(
         (d) => `
         <figure class="dev" data-id="${d.id}" data-w="${d.w}" style="--w:${d.w};--h:${d.h}"${onWall().includes(d) ? "" : " hidden"}>
-          <figcaption><b>${esc(d.name)}</b><span class="px">${d.w} × ${d.h}</span><button type="button" class="only" data-only="${d.id}" aria-label="Show ${esc(d.name)} on its own" title="Show this one on its own">⤢</button></figcaption>
+          <figcaption><b>${esc(d.name)}</b><span class="px">${d.w} × ${d.h}</span><button type="button" class="only" data-only="${d.id}" aria-label="${t("wallAloneOne", esc(d.name))}" title="${t("wallAlone")}">⤢</button></figcaption>
           <div class="box"><div class="screen">
             <iframe title="${esc(d.name)}" src="${esc(url)}" loading="lazy"></iframe>
-            <p class="blocked" hidden>This page will not be shown inside a frame, so it cannot be previewed here. Use the phone widths on the bar instead.</p>
+            <p class="blocked" hidden>${t("wallNoFrame")}</p>
           </div></div>
         </figure>`,
       ).join("")}</div>`,
@@ -1002,7 +1027,7 @@
     $('[data-act="turn"]', wall).onclick = (e) => {
       landscape = !landscape;
       e.currentTarget.setAttribute("aria-pressed", String(landscape));
-      e.currentTarget.textContent = landscape ? "Portrait" : "Landscape";
+      e.currentTarget.textContent = landscape ? t("wallPortrait") : t("wallLandscape");
       // A frame that changes size re-runs the page's own media queries, so
       // nothing has to be reloaded for the layout to answer.
       paintSizes();
@@ -1305,14 +1330,14 @@
       <span class="tail left" aria-hidden="true" style="--tail:url(${iconUrl("bar-tail")})"></span>
       <div class="pill">
         <div class="mode">
-          <button class="lab off" data-act="browse" id="browseLabel">Browse</button>
-          <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="Annotation mode"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
+          <button class="lab off" data-act="browse" id="browseLabel">${t("barBrowseLabel")}</button>
+          <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="${t("barAnnotate")}"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
           <button class="lab on" data-act="feedback" id="feedbackLabel">Annotate</button>
         </div>
         <div class="tools">
-          <button class="ico" data-act="desktop" title="Desktop width" aria-label="Desktop width" aria-pressed="true">${icon("modern-tv")}</button>
-          <button class="ico" data-act="mobile" title="Mobile width" aria-label="Mobile width" aria-pressed="false">${icon("smart-phone-02")}</button>
-          <button class="ico" data-act="off" title="Switch review off for this site" aria-label="Switch review off for this site">${icon("x")}</button>
+          <button class="ico" data-act="desktop" title="${t("barDesktop")}" aria-label="${t("barDesktop")}" aria-pressed="true">${icon("modern-tv")}</button>
+          <button class="ico" data-act="mobile" title="${t("barMobile")}" aria-label="${t("barMobile")}" aria-pressed="false">${icon("smart-phone-02")}</button>
+          <button class="ico" data-act="off" title="${t("barOff")}" aria-label="${t("barOff")}">${icon("x")}</button>
         </div>
       </div>
       <span class="tail right" aria-hidden="true" style="--tail:url(${iconUrl("bar-tail")})"></span>`,
@@ -1356,14 +1381,14 @@
     browse.className = review ? "lab off" : "lab on";
     feedback.className = review ? "lab on" : "lab off";
     // A narrow window truncates a label away; the name has to survive that.
-    browse.title = "Browse the page";
+    browse.title = t("barBrowse");
     const n = notes.length;
-    feedback.textContent = review && n ? `Annotate (${n > 99 ? "99+" : n})` : "Annotate";
+    feedback.textContent = review && n ? t("barAnnotateCount", n > 99 ? "99+" : n) : t("barAnnotate2");
     feedback.setAttribute(
       "aria-label",
-      !review ? "Annotate" : n === 1 ? "Annotate, 1 annotation" : `Annotate, ${n} annotations`,
+      !review ? t("barAnnotate2") : n === 1 ? t("barAnnotateOne") : t("barAnnotateMany", n),
     );
-    feedback.title = review && n ? `${n} annotation${n === 1 ? "" : "s"} — open the list` : "Annotate";
+    feedback.title = !review || !n ? t("barAnnotate2") : n === 1 ? t("barCountOne") : t("barCountMany", n);
 
     $('[data-act="desktop"]', ui.bar).setAttribute("aria-pressed", String(viewport === "desktop"));
     $('[data-act="mobile"]', ui.bar).setAttribute("aria-pressed", String(viewport === "mobile"));
@@ -1579,24 +1604,24 @@
       "div",
       "modal",
       `<form class="box">
-      <h2>Who is reviewing?</h2>
-      <p class="lede">Your name goes on every annotation, so the team knows who raised it.</p>
+      <h2>${t("firstWho")}</h2>
+      <p class="lede">${t("firstNameWhy")}</p>
       <div class="preview">
         <span class="av" id="avPreview">${AnnotAvatar.avatarSvg("")}</span>
         <div class="grow">
-          <span id="avName">Your avatar</span>
+          <span id="avName">${t("firstAvatar")}</span>
           <div class="row2">
             <button class="btn-t" type="button" data-act="pick">Upload a picture</button>
-            <button class="btn-t del" type="button" data-act="drop-avatar" hidden>Remove</button>
+            <button class="btn-t del" type="button" data-act="drop-avatar" hidden>${t("panelRemove")}</button>
           </div>
         </div>
       </div>
       <input type="file" id="whoFile" accept="image/*" hidden>
       <p class="err" id="whoErr"></p>
-      <label for="who">Your name</label>
-      <input type="text" id="who" placeholder="Your name" autocomplete="name" maxlength="80">
-      <button class="btn-p" type="submit" data-act="start" disabled>Start reviewing</button>
-      <p class="fine">Annotations stay in this browser until you make a report.</p>
+      <label for="who">${t("firstNameLabel")}</label>
+      <input type="text" id="who" placeholder="${t("settingsYourName")}" autocomplete="name" maxlength="80">
+      <button class="btn-p" type="submit" data-act="start" disabled>${t("firstStart")}</button>
+      <p class="fine">${t("panelStaysHere")}</p>
     </form>`,
     );
     m.dataset.kind = "first-run"; // the one card that has to be answered
@@ -1616,7 +1641,7 @@
     const paint = () => {
       const name = input.value.trim();
       preview.innerHTML = picture ? `<img src="${esc(picture)}" alt="">` : AnnotAvatar.avatarSvg(name);
-      previewName.textContent = name || "Your avatar";
+      previewName.textContent = name || t("settingsYourAvatar");
       drop.hidden = !picture;
     };
     paint();
@@ -1634,7 +1659,7 @@
       fail.textContent = "";
       try {
         const r = await send({ type: "avatar-set", dataUrl: await cropToCircle(file) });
-        if (!r?.ok) throw new Error(r.error || "Chrome did not say why.");
+        if (!r?.ok) throw new Error(r.error || t("errChromeSilent"));
         me = r.me;
         picture = r.me?.avatar || null;
         paint();
@@ -1676,10 +1701,10 @@
   function cropToCircle(file, size = 96) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error("That file could not be read. Pick a JPEG or a PNG."));
+      reader.onerror = () => reject(new Error(t("errFileRead")));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error("That file is not an image."));
+        img.onerror = () => reject(new Error(t("errNotImage")));
         img.onload = () => {
           const side = Math.min(img.width, img.height);
           const canvas = document.createElement("canvas");
@@ -1888,22 +1913,22 @@
       "div",
       "modal",
       `<div class="box wide">
-      <button class="x" data-act="close" aria-label="Close">✕</button>
+      <button class="x" data-act="close" aria-label="${t("close")}">✕</button>
       <h2>Everything reviewed here</h2>
-      <p class="lede">${rows.length ? `${rows.length} prototype${rows.length === 1 ? "" : "s"}, most recently worked on first.` : "Nothing yet. Notes you write show up here, per prototype."}</p>
+      <p class="lede">${rows.length ? `${rows.length} prototype${rows.length === 1 ? "" : "s"}, most recently worked on first.` : t("historyEmpty")}</p>
       <div class="reviews">${rows
         .map(
           (r) => `<div class="rev${r.origin === location.origin ? " here" : ""}">
         <div class="grow">
-          <div class="rev-t">${esc(r.site)}${r.origin === location.origin ? `<span class="pill">This one</span>` : ""}</div>
+          <div class="rev-t">${esc(r.site)}${r.origin === location.origin ? `<span class="pill">${t("wallThisOne")}</span>` : ""}</div>
           <div class="rev-m">${r.notes} note${r.notes === 1 ? "" : "s"}${r.sent ? ` · ${r.sent} sent` : ""} · ${esc(when(r.last))}</div>
           ${r.versions.length ? `<div class="rev-m">${r.versions.map((v) => `<span class="pill">${esc(v)}</span>`).join("")}</div>` : ""}
         </div>
-        ${r.origin === location.origin ? "" : `<button class="btn-t" type="button" data-open="${esc(safeUrl(r.href) || "")}">Open</button>`}
+        ${r.origin === location.origin ? "" : `<button class="btn-t" type="button" data-open="${esc(safeUrl(r.href) || "")}">${t("btnOpen")}</button>`}
       </div>`,
         )
         .join("")}</div>
-      <p class="fine">All of it is in this browser and nowhere else. Settings → Remove Data removes it.</p>
+      <p class="fine">${t("historyInBrowser")}</p>
     </div>`,
     );
     root.appendChild(m);
@@ -1929,12 +1954,12 @@
    */
   let settingsTab = "writing";
   const SETTINGS_TABS = [
-    { id: "writing", name: "Writing help" },
-    { id: "annotations", name: "Annotations" },
-    { id: "reports", name: "Reports" },
-    { id: "look", name: "Appearance" },
-    { id: "connection", name: "Connection" },
-    { id: "forget", name: "Remove Data", end: true },
+    { id: "writing", name: t("tabWriting") },
+    { id: "annotations", name: t("tabAnnotations") },
+    { id: "reports", name: t("tabReports") },
+    { id: "look", name: t("tabLook") },
+    { id: "connection", name: t("tabConnection") },
+    { id: "forget", name: t("tabForget"), end: true },
   ];
 
   function openSettings(tab) {
@@ -1944,39 +1969,39 @@
     if (already?.dataset.kind === "first-run") return;
     already?.remove();
     if (tab) settingsTab = tab;
-    if (!SETTINGS_TABS.some((t) => t.id === settingsTab)) settingsTab = "writing";
+    if (!SETTINGS_TABS.some((tab) => tab.id === settingsTab)) settingsTab = "writing";
 
     const m = el(
       "div",
       "modal",
       `<div class="box wide settings">
-      <button class="x" data-act="close" aria-label="Close">✕</button>
+      <button class="x" data-act="close" aria-label="${t("close")}">✕</button>
       <h2 class="vh">Settings</h2>
 
       <div class="who">
         <span class="face">
           <span class="av big" id="setAv">${myAvatar()}</span>
-          <button class="shoot" type="button" data-act="pick" aria-label="Upload a picture" title="Upload a picture"><i class="glyph" style="--glyph:url(${iconUrl("camera-ai")})"></i></button>
+          <button class="shoot" type="button" data-act="pick" aria-label="${t("cardUploadPicture")}" title="${t("cardUploadPicture")}"><i class="glyph" style="--glyph:url(${iconUrl("camera-ai")})"></i></button>
         </span>
         <span class="nm">
-          <label for="setName">Display name</label>
+          <label for="setName">${t("settingsDisplayName")}</label>
           <input type="text" id="setName" maxlength="80" autocomplete="name" value="${esc(me?.name || "")}">
         </span>
-        ${me?.avatar ? `<button class="btn-t del" type="button" data-act="drop-avatar">Remove picture</button>` : ""}
+        ${me?.avatar ? `<button class="btn-t del" type="button" data-act="drop-avatar">${t("removePicture")}</button>` : ""}
       </div>
       <input type="file" id="setFile" accept="image/*" hidden>
       <p class="err" id="profileErr"></p>
 
-      <div class="tabs" role="tablist" aria-label="Settings">
+      <div class="tabs" role="tablist" aria-label="${t("panelSettings")}">
         ${SETTINGS_TABS.map(
-          (t) =>
-            `<button type="button" role="tab" class="tab${t.end ? " end" : ""}" data-tab="${t.id}" aria-selected="${t.id === settingsTab}" tabindex="${t.id === settingsTab ? 0 : -1}">${esc(t.name)}</button>`,
+          (tab) =>
+            `<button type="button" role="tab" class="tab${tab.end ? " end" : ""}" data-tab="${tab.id}" aria-selected="${tab.id === settingsTab}" tabindex="${tab.id === settingsTab ? 0 : -1}">${esc(tab.name)}</button>`,
         ).join("")}
         <span class="ink" hidden></span>
       </div>
       <section class="sec pane" role="tabpanel" id="setBody"></section>
 
-      <p class="fine about">Annot${VERSION ? ` ${esc(VERSION)}` : ""} — made by Risat Rajin. <a href="https://risatrajin.com" target="_blank" rel="noopener noreferrer">About Me ↗</a></p>
+      <p class="fine about">Annot${VERSION ? ` ${esc(VERSION)}` : ""} — made by Risat Rajin. <a href="https://risatrajin.com" target="_blank" rel="noopener noreferrer">${t("settingsAbout")}</a></p>
     </div>`,
     );
     root.appendChild(m);
@@ -2033,7 +2058,7 @@
     // Where the mark stands. Measured rather than declared, because the tabs
     // are as wide as their words and the row can be scrolled sideways.
     const placeInk = () => {
-      const on = tabs.find((t) => t.dataset.tab === settingsTab);
+      const on = tabs.find((tab) => tab.dataset.tab === settingsTab);
       if (!on) return;
       ink.hidden = false;
       ink.style.width = `${on.offsetWidth}px`;
@@ -2041,22 +2066,22 @@
     };
     const show = (id) => {
       settingsTab = id;
-      tabs.forEach((t) => {
-        const on = t.dataset.tab === id;
-        t.setAttribute("aria-selected", String(on));
-        t.tabIndex = on ? 0 : -1;
+      tabs.forEach((tab) => {
+        const on = tab.dataset.tab === id;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
       });
       placeInk();
       paintTab(m, body);
     };
-    tabs.forEach((t) => (t.onclick = () => show(t.dataset.tab)));
+    tabs.forEach((tab) => (tab.onclick = () => show(tab.dataset.tab)));
     // A tablist is walked with the arrows, and the tab that is reached is the
     // tab that is shown — there is nothing here to confirm.
     $(".tabs", m).addEventListener("keydown", (e) => {
       const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!step) return;
       e.preventDefault();
-      const i = tabs.findIndex((t) => t.dataset.tab === settingsTab);
+      const i = tabs.findIndex((tab) => tab.dataset.tab === settingsTab);
       const next = tabs[(i + step + tabs.length) % tabs.length];
       show(next.dataset.tab);
       next.focus();
@@ -2073,27 +2098,27 @@
   // there is no doc to shape until one is connected, and Asana has no heading
   // level to pick.
   const DOC_HEADINGS = [
-    ["HEADING_1", "Heading 1"],
-    ["HEADING_2", "Heading 2"],
-    ["HEADING_3", "Heading 3"],
+    ["HEADING_1", t("headingOne")],
+    ["HEADING_2", t("headingTwo")],
+    ["HEADING_3", t("headingThree")],
   ];
-  const DEFAULT_DOC_TITLE = "Prototype review: {site}";
+  const DEFAULT_DOC_TITLE = t("settingsDocTitle");
   const docShape = () => prefs.destinations?.gdocs || {};
 
   function docShapeHtml() {
     if (dest?.kind !== "gdocs") return "";
     const shape = docShape();
     const level = DOC_HEADINGS.some(([v]) => v === shape.heading) ? shape.heading : "HEADING_2";
-    return `<label for="docTitle">What the document is called</label>
+    return `<label for="docTitle">${t("settingsDocName")}</label>
       <input type="text" id="docTitle" maxlength="120" value="${esc(shape.title || DEFAULT_DOC_TITLE)}">
-      <p class="fine left">One document per prototype, found again by this name — so changing it starts a new one. <b>{site}</b> is the prototype's address and <b>{date}</b> is the day it was made.</p>
+      <p class="fine left">${t("settingsDocNameWhy")}<b>{site}</b> is the prototype's address and <b>{date}</b> is the day it was made.</p>
       ${choiceRow(
         "docHeading",
-        "Each annotation's heading",
+        t("settingsHeadingLevel"),
         DOC_HEADINGS.map(([value, name], i) => [value, name, ART.head(i + 1)]),
         level,
       )}
-      <p class="fine left">The level its title is written at, which is what puts it in the document's own outline.</p>`;
+      <p class="fine left">${t("settingsHeadingWhy")}</p>`;
   }
 
   function wireDocShape(m) {
@@ -2111,13 +2136,13 @@
     if (settingsTab === "writing") {
       const hears = providers.find((p) => p.id === w.provider)?.hears !== false;
       body.innerHTML = `
-        ${switchRow("setAiOn", "Use my own API key", "One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them.", w.mode === "key", { icon: "stars" })}
+        ${switchRow("setAiOn", t("settingsOwnKey"), t("settingsWritingWhat"), w.mode === "key", { icon: "stars" })}
         <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
-          <label for="setProvider">Provider</label>
+          <label for="setProvider">${t("settingsProvider")}</label>
           <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
-          <label for="setKey">API key</label>
+          <label for="setKey">${t("settingsApiKey")}</label>
           <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
-          <div class="row2"><button class="btn-t" type="button" data-act="test">Test</button><span class="fine" id="testOut"></span></div>
+          <div class="row2"><button class="btn-t" type="button" data-act="test">${t("btnTest")}</button><span class="fine" id="testOut"></span></div>
           <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy, Summarize or the mic. ${hears ? "A recording goes the same way, once, and is kept by nobody here." : `${esc(providerName())} takes no audio, so there is no mic on a note — pick a provider that hears to record into one.`}</p>
         </div>`;
 
@@ -2139,7 +2164,7 @@
         const value = key.value.trim();
         if (!value || /^\s+$/.test(value)) return;
         await savePrefs({ writing: { key: value } });
-        $("#testOut", m).textContent = "Saved.";
+        $("#testOut", m).textContent = t("saySaved");
       });
       const testBtn = $('[data-act="test"]', m);
       testBtn?.addEventListener("click", async () => {
@@ -2147,13 +2172,13 @@
         const typed = key.value.trim();
         testBtn.disabled = true;
         out.className = "fine";
-        out.textContent = "Testing…";
+        out.textContent = t("settingsTestKey");
         // finally, so a button can never be left disabled by a failed call.
         try {
           if (typed) await savePrefs({ writing: { key: typed } });
           const r = await send({ type: "ai-test", writing: { mode: "key", provider: provider.value } });
           out.className = r?.ok ? "fine ok" : "fine warn";
-          out.textContent = r?.ok ? "That key works." : r.error;
+          out.textContent = r?.ok ? t("sayKeyWorks") : r.error;
         } catch (err) {
           out.className = "fine warn";
           out.textContent = err.message;
@@ -2170,27 +2195,27 @@
       body.innerHTML = `
         ${choiceRow(
           "setStartPrio",
-          "What a new annotation starts as",
+          t("settingsComposeStart"),
           [
-            ["", "No priority", ART.icon("close", "#a8a29e")],
+            ["", t("priorityNone"), ART.icon("close", "#a8a29e")],
             ...priorities().map((p) => [p.id, p.name, ART.icon(PRIORITY_ART[p.id].icon, PRIORITY_ART[p.id].tone)]),
           ],
           start.priority || "",
         )}
         <label for="setStartLabel">…and under which label</label>
-        <select id="setStartLabel"><option value="">No label</option>${labels()
+        <select id="setStartLabel"><option value="">${t("noLabel")}</option>${labels()
           .map((l) => `<option value="${esc(l)}"${start.label === l ? " selected" : ""}>${esc(l)}</option>`)
           .join("")}</select>
-        <p class="fine left">A note written after another one keeps that one's labels — a run of notes about one thing is filed the same way. This is what the first one starts with.</p>
+        <p class="fine left">${t("settingsComposeWhy")}</p>
 
-        <label>What every annotation carries</label>
+        <label>${t("settingsFieldsTitle")}</label>
         ${FIELDS.map((x) => switchRow(`field-${x.id}`, x.name, "", f[x.id])).join("")}
-        <p class="fine left">The title and what was written are always there; a note without them is not a note. Everything else is a line you can take off — of the report, and of what is created where the notes are sent.</p>
+        <p class="fine left">${t("settingsFieldsWhy")}</p>
 
-        <label>Labels offered on a note</label>
+        <label>${t("settingsLabelsTitle")}</label>
         <div id="setLabels"></div>
-        <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
-        <p class="fine left">The five Annot ships with have a picture of their own; one of yours carries its first letter. The order here is the order they are offered in.</p>
+        <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="${t("panelAddLabel")}"><button class="btn-t" type="button" data-act="add-label">${t("btnAdd")}</button></div>
+        <p class="fine left">${t("settingsLabelsWhy")}</p>
 
 `;
 
@@ -2206,10 +2231,10 @@
         box.innerHTML = all
           .map(
             (l, i) =>
-              `<div class="lrow"><input type="text" maxlength="24" data-was="${esc(l)}" value="${esc(l)}" aria-label="Label ${esc(l)}">
-              <button class="ic" type="button" data-up="${i}" aria-label="Move ${esc(l)} up"${i === 0 ? " disabled" : ""}>↑</button>
-              <button class="ic" type="button" data-down="${i}" aria-label="Move ${esc(l)} down"${i === all.length - 1 ? " disabled" : ""}>↓</button>
-              <button class="ic del" type="button" data-drop="${esc(l)}" aria-label="Remove ${esc(l)}">✕</button></div>`,
+              `<div class="lrow"><input type="text" maxlength="24" data-was="${esc(l)}" value="${esc(l)}" aria-label="${t("labelRow", esc(l))}">
+              <button class="ic" type="button" data-up="${i}" aria-label="${t("labelUp", esc(l))}"${i === 0 ? " disabled" : ""}>↑</button>
+              <button class="ic" type="button" data-down="${i}" aria-label="${t("labelDown", esc(l))}"${i === all.length - 1 ? " disabled" : ""}>↓</button>
+              <button class="ic del" type="button" data-drop="${esc(l)}" aria-label="${t("labelRemove", esc(l))}">✕</button></div>`,
           )
           .join("");
         const write = async (next) => {
@@ -2275,44 +2300,44 @@
       body.innerHTML = `
         ${choiceRow(
           "setMark",
-          "Marker size",
+          t("settingsMarkerSize"),
           [
-            ["small", "Small", ART.disc(3.2)],
-            ["medium", "Medium", ART.disc(5)],
-            ["large", "Large", ART.disc(7)],
+            ["small", t("stepSmall"), ART.disc(3.2)],
+            ["medium", t("stepMedium"), ART.disc(5)],
+            ["large", t("stepLarge"), ART.disc(7)],
           ],
           step("markers"),
         )}
-        <p class="fine left">The numbered discs on the page. Small keeps them out of the way of what they are about; large is for a prototype being shown on a screen across the room.</p>
+        <p class="fine left">${t("settingsMarkerWhy")}</p>
         ${choiceRow(
           "setWide",
-          "Panel width",
+          t("settingsPanelWidth"),
           [
-            ["narrow", "Narrow", ART.panel(4.5)],
-            ["medium", "Medium", ART.panel(7)],
+            ["narrow", t("stepNarrow"), ART.panel(4.5)],
+            ["medium", t("stepMedium"), ART.panel(7)],
             ["wide", "Wide", ART.panel(10)],
           ],
           step("panel"),
         )}
-        <p class="fine left">The page makes room for it, so a wider list is a narrower prototype. On a window with under 400px left beside it the panel goes back to standing over the page whatever is chosen here.</p>
+        <p class="fine left">${t("settingsPanelWhy")}</p>
         ${choiceRow(
           "setCursor",
-          "Pointer while annotating",
+          t("settingsPointer"),
           Object.entries(CURSORS).map(([id, c]) => [id, c.name, POINTERS[id]]),
           step("cursor"),
         )}
         <p class="fine left">The page's own cursors say "follow me" over a link and "type here" over a paragraph, neither of which is what a press does while you are annotating. The section under the pointer breathes while it is being pointed at, so what a click is about to take is never in doubt.</p>
         ${choiceRow(
           "setText",
-          "List text size",
+          t("settingsTextSize"),
           [
-            ["small", "Small", ART.type(8)],
-            ["medium", "Medium", ART.type(11)],
-            ["large", "Large", ART.type(14)],
+            ["small", t("stepSmall"), ART.type(8)],
+            ["medium", t("stepMedium"), ART.type(11)],
+            ["large", t("stepLarge"), ART.type(14)],
           ],
           step("text"),
         )}
-        <p class="fine left">How big the annotations read in the list — the one part of Annot measured in dozens of lines.</p>`;
+        <p class="fine left">${t("settingsTextWhy")}</p>`;
       // Applied before it is saved, not after: a size that only arrives once
       // Chrome has written it to sync is a control that feels broken. A save
       // that then fails puts `prefs` back and `savePrefs` paints that.
@@ -2345,17 +2370,17 @@
             ) => `<button class="dest" type="button" data-kind="${esc(d.id)}"${dest.kind === d.id ? ' aria-current="true"' : ""}>
           <span class="mark"><img src="${destMark(d.id)}" alt=""></span>
           <span class="nm">${esc(d.name)}${dest.kind === d.id ? `<span class="fine left" id="destWhere"></span>` : ""}</span>
-          <span class="go">${dest.kind === d.id ? (linked ? "Change" : "Finish") : "Connect"}</span></button>`,
+          <span class="go">${dest.kind === d.id ? (linked ? t("settingsChange") : t("dictateFinish")) : t("settingsConnect")}</span></button>`,
           )
           .join("")}</div>
         ${dest.kind ? "" : `<p class="fine left" id="destWhere"></p>`}
         ${connected ? `<div class="row2"><button class="btn-t del" type="button" data-act="disconnect">Disconnect</button></div>` : ""}
-        ${linked ? switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend) : ""}
+        ${linked ? switchRow("setAuto", t("settingsAutoSend", dest.name), t("panelReportTakesUnsent"), prefs.destinations.autoSend) : ""}
         ${docShapeHtml()}`;
 
       $("#destWhere", m).textContent = linked
-        ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}`
-        : "Reports only. Nothing is connected.";
+        ? t("settingsGoesTo", dest.name, destContainer) + (me?.email ? ` · ${me.email}` : "")
+        : t("panelUnlinkedHint");
       $$("[data-kind]", body).forEach(
         (b) =>
           (b.onclick = async () => {
@@ -2369,8 +2394,8 @@
       const drop = $('[data-act="disconnect"]', m);
       drop?.addEventListener("click", () =>
         askFirst(body, {
-          question: `Disconnect ${dest.name}? Notes already sent stay where they are.`,
-          yes: "Disconnect",
+          question: t("settingsDisconnectAsk", dest.name),
+          yes: t("settingsDisconnect"),
           onYes: async () => {
             await send({ type: "disconnect" });
             m.remove();
@@ -2386,14 +2411,13 @@
 
     if (settingsTab === "forget") {
       body.innerHTML = `
-        <p class="fine left">Notes, screenshots, your name and picture, your settings and your connection all live in this browser and nowhere else.</p>
-        <button class="btn-t del" type="button" data-act="forget">Remove everything Annot has stored</button>`;
+        <p class="fine left">${t("settingsForgetWhat")}</p>
+        <button class="btn-t del" type="button" data-act="forget">${t("settingsForgetTitle")}</button>`;
       const forget = $('[data-act="forget"]', m);
       forget.onclick = () =>
         askFirst(body, {
-          question:
-            "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent.",
-          yes: "Remove everything",
+          question: t("settingsForgetAsk"),
+          yes: t("settingsForget"),
           onYes: async (row) => {
             const r = await send({ type: "forget-everything" });
             if (!r?.ok) {
@@ -2401,9 +2425,9 @@
               return;
             }
             // Nothing is left to show, so the overlay goes with it.
-            $(".box", m).innerHTML = `<h2>All gone</h2>
-            <p class="lede">Annot has forgotten everything on this machine. Press the toolbar icon to start again.</p>
-            <button class="btn-p" type="button" data-act="done">Close</button>`;
+            $(".box", m).innerHTML = `<h2>${t("settingsAllGone")}</h2>
+            <p class="lede">${t("settingsForgotten")}</p>
+            <button class="btn-p" type="button" data-act="done">${t("btnClose")}</button>`;
             $('[data-act="done"]', m).onclick = () => unmount();
           },
         });
@@ -2414,24 +2438,24 @@
     body.innerHTML = `
       ${choiceRow(
         "setCrop",
-        "How much page a picture holds",
+        t("settingsCrop"),
         CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 0 : c.id === "context" ? 2.6 : null)]),
         cropNow(),
       )}
-      <p class="fine left">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
+      <p class="fine left">${t("settingsCropWhy")}</p>
       ${choiceRow(
         "setPage",
-        "Page size",
+        t("settingsPageSize"),
         [
           ["A4", "A4", ART.paper(9, 16)],
           ["Letter", "Letter", ART.paper(12.5, 14)],
         ],
         rp.pageSize === "Letter" ? "Letter" : "A4",
       )}
-      <p class="fine left">What an annotation carries in the report — the picture, who wrote it, the rest — is Settings → Annotations, because it is the same list wherever the annotation is read.</p>
+      <p class="fine left">${t("settingsReportsWhere")}</p>
       <label for="setVersion">Version of ${esc(SITE)}</label>
       <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
-      <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>`;
+      <p class="fine">${t("settingsVersionWhy")}</p>`;
 
     wireChoice(m, "setCrop", (v) => savePrefs({ reports: { crop: v } }));
     wireChoice(m, "setPage", (v) => savePrefs({ reports: { pageSize: v } }));
@@ -2449,7 +2473,7 @@
     const m = el(
       "div",
       "modal",
-      `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button><div id="cBody"></div></div>`,
+      `<div class="box"><button class="x" data-act="close" aria-label="${t("close")}">✕</button><div id="cBody"></div></div>`,
     );
     root.appendChild(m);
     const close = () => {
@@ -2471,8 +2495,8 @@
 
     // 1. which tool
     function paintPick() {
-      body.innerHTML = `<h2>Where should notes go?</h2>
-        <p class="lede">Connect your own account. Notes arrive under your name, in a place you choose.</p>
+      body.innerHTML = `<h2>${t("connectWhere")}</h2>
+        <p class="lede">${t("connectWhy")}</p>
         <div class="dests">${state.catalog
           .map(
             (d) => `<button class="dest" type="button" data-kind="${esc(d.id)}">
@@ -2495,9 +2519,9 @@
       const oauth = state.authMethods.find((a) => a.id === "oauth");
       const pat = state.authMethods.find((a) => a.id === "pat");
       body.innerHTML = `<h2>Connect ${esc(state.name)}</h2>
-        <p class="lede">Notes you send arrive under your name.</p>
+        <p class="lede">${t("connectUnderYourName")}</p>
         ${oauth ? `<button class="btn-p" type="button" data-act="oauth">${esc(oauth.label)}</button>` : ""}
-        ${pat && oauth ? `<button class="link" type="button" data-act="showPat">${esc(pat.link || "Use a token instead")}</button>` : ""}
+        ${pat && oauth ? `<button class="link" type="button" data-act="showPat">${esc(pat.link || t("settingsUseToken"))}</button>` : ""}
         <div id="patBox" class="${pat && !oauth ? "" : "hide"}">
           ${pat?.note ? `<p class="fine">${esc(pat.note)}</p>` : ""}
           ${
@@ -2536,18 +2560,18 @@
         // The step stays put; only the explanation changes.
         note.textContent =
           r.code === "cancelled"
-            ? "No problem, connect whenever you're ready."
+            ? t("sayNoProblem")
             : r.code === "app_approval"
               ? `Your admin needs to approve Annot first. ${state.name} has sent them the request.`
               : r.error;
       };
       $('[data-act="oauth"]', body)?.addEventListener("click", (e) =>
-        attempt(e.target, "Waiting…", { type: "connect", method: "oauth" }),
+        attempt(e.target, t("statusWaiting"), { type: "connect", method: "oauth" }),
       );
       $('[data-act="pat"]', body)?.addEventListener("click", (e) => {
         const token = $("#cToken", body).value.trim();
         if (!token) return $("#cToken", body).focus();
-        return attempt(e.target, "Checking…", { type: "connect", method: "pat", token });
+        return attempt(e.target, t("statusChecking"), { type: "connect", method: "pat", token });
       });
     }
 
@@ -2556,10 +2580,10 @@
       const word = state.words?.container || "place";
       body.innerHTML = `<h2>Which ${esc(word)}?</h2>
         <p class="lede">Connected as ${esc(state.me?.email || state.me?.name || "")}. Most recently used first.</p>
-        <input type="text" id="cSearch" placeholder="Search ${esc(word)}s" autocomplete="off">
-        <div class="list" id="cList"><p class="fine">Loading…</p></div>
+        <input type="text" id="cSearch" placeholder="${t("connectSearch", esc(word))}" autocomplete="off">
+        <div class="list" id="cList"><p class="fine">${t("connectLoading")}</p></div>
         <p class="outcome hide" id="cOut"></p>
-        <button class="btn-p" type="button" data-act="done" disabled>Done</button>`;
+        <button class="btn-p" type="button" data-act="done" disabled>${t("btnDone")}</button>`;
 
       const done = $('[data-act="done"]', body);
       done.onclick = close;
@@ -2577,7 +2601,9 @@
         out.classList.toggle("hide", !chosen);
         done.disabled = !chosen;
         if (chosen)
-          out.innerHTML = `Notes will appear as ${esc(state.words?.item || "note")}s under <b>“Prototype review: ${esc(SITE)}”</b> in <b>${esc(chosen.name)}</b>.`;
+          // The markup is the message's own; only the three substitutions come
+          // from outside, and each of them is escaped before it goes in.
+          out.innerHTML = t("connectWillAppear", esc(state.words?.item || "note"), esc(SITE), esc(chosen.name));
       };
 
       const paintList = () => {
@@ -2585,8 +2611,8 @@
         const shown = q ? r.containers.filter((c) => c.name.toLowerCase().includes(q)) : r.containers;
         if (!r.containers.length) {
           const help = state.help?.noContainers;
-          list.innerHTML = `<p class="fine">${esc(help?.text || "There is nothing to send to yet.")}</p>
-            ${help?.url ? `<a href="${esc(help.url)}" target="_blank" rel="noreferrer">${esc(help.linkLabel || "Open it")} ↗</a>` : ""}`;
+          list.innerHTML = `<p class="fine">${esc(help?.text || t("errNowhereToSend"))}</p>
+            ${help?.url ? `<a href="${esc(help.url)}" target="_blank" rel="noreferrer">${esc(help.linkLabel || t("historyOpen"))} ↗</a>` : ""}`;
           return;
         }
         list.innerHTML = shown.length
@@ -2641,7 +2667,7 @@
   }
 
   /**
-   * "Point at it": the next click on the page becomes this note's element.
+   * t("cardPointAt"): the next click on the page becomes this note's element.
    * The note is not changed until that click, so cancelling costs nothing.
    */
   function startRepoint(it) {
@@ -2654,7 +2680,7 @@
     togglePanel(false);
     // Sticky: pointing takes as long as it takes to find the thing, and an
     // instruction that has faded is an instruction nobody has.
-    repointSaid = toast(`Click the thing note #${numberOf(it)} is about. Escape to stop.`, { sticky: true });
+    repointSaid = toast(t("repointAsk", numberOf(it)), { sticky: true });
     render();
   }
 
@@ -2664,7 +2690,7 @@
     repointSaid?.remove();
     repointSaid = null;
     if (ui.hover) ui.hover.hidden = true;
-    if (!quiet) toast("Left the note where it was.");
+    if (!quiet) toast(t("sayLeftWhereItWas"));
     return true;
   }
 
@@ -2737,12 +2763,12 @@
    * pressed inside one belongs to it.
    */
   const KEYS = [
-    ["n", "Write a note on whatever the highlight is around"],
-    ["l", "The list, on and off"],
-    ["b", "Browse and Annotate"],
-    ["d", "Every screen at once"],
-    ["r", "Read the review"],
-    ["?", "This card"],
+    ["n", t("keyWrite")],
+    ["l", t("keyList")],
+    ["b", t("keyBrowse")],
+    ["d", t("keyDevices")],
+    ["r", t("keyReview")],
+    ["?", t("keysThisCard")],
   ];
   const typingNow = () => {
     const here = [document.activeElement, root?.activeElement].filter(Boolean);
@@ -2766,7 +2792,7 @@
     if (key === "n") {
       // The highlight is around what a click would take, so that is what this
       // takes. Nothing under the pointer, nothing to write on.
-      if (!lastNode?.isConnected || ui.hover?.hidden) return toast("Point at something first, then press n.");
+      if (!lastNode?.isConnected || ui.hover?.hidden) return toast(t("errPointFirst"));
       if (!me) return void askWhoIsReviewing();
       const r = lastNode.getBoundingClientRect();
       writeOn(lastNode, pointer || { x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -2786,13 +2812,13 @@
     const m = el(
       "div",
       "modal",
-      `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button>
-      <h2>Keys</h2>
-      <p class="lede">One key each, no modifier — while you are annotating and not typing.</p>
+      `<div class="box"><button class="x" data-act="close" aria-label="${t("close")}">✕</button>
+      <h2>${t("keysTitle")}</h2>
+      <p class="lede">${t("keysHow")}</p>
       <div class="keys">${KEYS.map(([k, said]) => `<kbd>${esc(k)}</kbd><span>${esc(said)}</span>`).join("")}
-        <kbd>Esc</kbd><span>Close whatever is on top</span>
-        <kbd>/</kbd><span>Search the list</span></div>
-      <p class="fine">Switching review on and off has a shortcut of the browser's own — Chrome → Extensions → Keyboard shortcuts is where it is set.</p></div>`,
+        <kbd>Esc</kbd><span>${t("keysEscape")}</span>
+        <kbd>/</kbd><span>${t("keysSearch")}</span></div>
+      <p class="fine">${t("keysBrowserShortcut")}</p></div>`,
     );
     root.appendChild(m);
     $('[data-act="close"]', m).onclick = asDialog(m, () => m.remove());
@@ -2893,35 +2919,35 @@
     return said;
   };
   const describeNow = (n) => {
-    if (n.tagName === "IFRAME") return "Embedded page";
+    if (n.tagName === "IFRAME") return t("wallEmbedded");
     const tag = n.tagName.toLowerCase();
     const txt = (n.innerText || n.alt || "").trim().replace(/\s+/g, " ");
     const name =
       {
-        h1: "Heading",
-        h2: "Heading",
-        h3: "Heading",
-        h4: "Heading",
-        p: "Paragraph",
-        button: "Button",
+        h1: t("elHeading"),
+        h2: t("elHeading"),
+        h3: t("elHeading"),
+        h4: t("elHeading"),
+        p: t("elParagraph"),
+        button: t("elButton"),
         a: "Link",
-        img: "Image",
+        img: t("elImage"),
         svg: "Icon",
-        nav: "Nav",
-        header: "Header",
-        footer: "Footer",
-        article: "Card",
-        section: "Section",
-        ul: "List",
-        li: "List item",
-        input: "Input",
-        select: "Select",
-        textarea: "Text area",
-        label: "Label",
-        span: "Text",
-        div: "Section",
-        form: "Form",
-        table: "Table",
+        nav: t("elNav"),
+        header: t("elHeader"),
+        footer: t("elFooter"),
+        article: t("elCard"),
+        section: t("elSection"),
+        ul: t("elList"),
+        li: t("elListItem"),
+        input: t("elInput"),
+        select: t("elSelect"),
+        textarea: t("elTextArea"),
+        label: t("elLabel"),
+        span: t("elText"),
+        div: t("elSection"),
+        form: t("elForm"),
+        table: t("elTable"),
       }[tag] || tag;
     return txt && txt.length < 32 && !/^(div|section|article|nav|ul|footer|header|form|table)$/.test(tag)
       ? `${name} “${txt}”`
@@ -3248,23 +3274,23 @@
       <div class="lb-top">
         <span class="lb-cap"></span>
         <div class="lb-tools">
-          <button class="lb-b" type="button" data-act="prev" aria-label="The picture before this one">‹</button>
-          <button class="lb-b" type="button" data-act="next" aria-label="The next picture">›</button>
-          <button class="lb-b lb-x" type="button" data-act="close" aria-label="Close">${`<i class="glyph" style="--glyph:url(${iconUrl("close")})"></i>`}</button>
+          <button class="lb-b" type="button" data-act="prev" aria-label="${t("lightboxPrev")}">‹</button>
+          <button class="lb-b" type="button" data-act="next" aria-label="${t("lightboxNext")}">›</button>
+          <button class="lb-b lb-x" type="button" data-act="close" aria-label="${t("close")}">${`<i class="glyph" style="--glyph:url(${iconUrl("close")})"></i>`}</button>
         </div>
       </div>
       <div class="lb-stage"><img alt=""></div>
       <div class="lb-foot">
         <div class="lb-zoom">
-          <button class="lb-b" type="button" data-act="out" aria-label="Smaller">−</button>
+          <button class="lb-b" type="button" data-act="out" aria-label="${t("lightboxSmaller")}">−</button>
           <span class="lb-lvl" aria-live="polite">2×</span>
-          <button class="lb-b" type="button" data-act="in" aria-label="Bigger">+</button>
+          <button class="lb-b" type="button" data-act="in" aria-label="${t("lightboxBigger")}">+</button>
         </div>
       </div>`,
     );
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
-    box.setAttribute("aria-label", title || "Screenshot");
+    box.setAttribute("aria-label", title || t("shotOne"));
     // The picture is not a control, so pressing it sends the focus out of the
     // dialog and the arrows and +/- stop working. It comes straight back.
     box.tabIndex = -1;
@@ -3379,16 +3405,16 @@
     c.classList.remove("nudge");
     void c.offsetWidth; // restart the animation
     c.classList.add("nudge");
-    toast("Add this annotation or cancel it first.");
+    toast(t("errFinishFirst"));
     $("#t", c).focus();
   }
 
   /**
    * The bargain every destructive step in the overlay makes: say what will be
    * lost, and offer both answers. Used by the composer, the editor, Disconnect
-   * and "Remove everything".
+   * and t("settingsForget").
    */
-  function askFirst(where, { question, yes, no = "Cancel", before = null, onYes }) {
+  function askFirst(where, { question, yes, no = t("composeCancel"), before = null, onYes }) {
     if ($(".discard", where)) return null;
     const row = el(
       "div",
@@ -3600,23 +3626,23 @@
     const icon = (name) => `<i class="glyph" style="--glyph:url(${iconUrl(name)})"></i>`;
     return `
       <div class="note-head">
-        <button class="note-grip" type="button" data-act="move" aria-label="Move this annotation" title="Drag to move${element ? ` · on ${esc(element)}` : ""}"></button>
-        <button class="note-x" data-act="cancel" aria-label="Close">${icon("close")}</button>
+        <button class="note-grip" type="button" data-act="move" aria-label="${t("composeMove")}" title="${t("composeGrip")}${element ? ` · ${t("composeGripOn", esc(element))}` : ""}"></button>
+        <button class="note-x" data-act="cancel" aria-label="${t("close")}">${icon("close")}</button>
       </div>
       <div class="note-tags" id="noteTags" hidden></div>
       <div class="note-field" id="tField">
-        <textarea id="t" placeholder="What should change" maxlength="600"></textarea>
+        <textarea id="t" placeholder="${t("composePlaceholder")}" maxlength="600"></textarea>
       </div>
       <div class="ref-shelf" id="refShelf" hidden></div>
       <div class="microw"><span class="fine" id="micNote" role="status" aria-live="polite"></span></div>
       ${tidy ? `<div class="tidy" id="tidyRow"></div>` : ""}
       <p class="err" id="cardErr"></p>
-      ${embedded === null || embedded === undefined ? "" : `<p class="note-embed">Annot cannot see inside an embedded page: this annotation is about the frame itself.${safeUrl(embedded) ? ` <a href="${esc(safeUrl(embedded))}" target="_blank" rel="noopener noreferrer">Open it in its own tab</a>.` : ""}</p>`}
+      ${embedded === null || embedded === undefined ? "" : `<p class="note-embed">Annot cannot see inside an embedded page: this annotation is about the frame itself.${safeUrl(embedded) ? ` <a href="${esc(safeUrl(embedded))}" target="_blank" rel="noopener noreferrer">${t("embedOwnTab")}</a>.` : ""}</p>`}
       <div class="note-tools">
         <div class="note-icons">
-          <button class="tool" type="button" data-act="labels" aria-label="Labels" title="Labels" aria-expanded="false">${icon("label-important")}</button>
-          <button class="tool" type="button" data-act="priority" aria-label="Priority" title="Priority" aria-expanded="false">${icon("flag-02")}</button>
-          ${again && snippets().length ? `<button class="tool" type="button" data-act="again" aria-label="Something written before" title="Something written before" aria-expanded="false">↩</button>` : ""}
+          <button class="tool" type="button" data-act="labels" aria-label="${t("composeLabels")}" title="${t("composeLabels")}" aria-expanded="false">${icon("label-important")}</button>
+          <button class="tool" type="button" data-act="priority" aria-label="${t("composePriority")}" title="${t("composePriority")}" aria-expanded="false">${icon("flag-02")}</button>
+          ${again && snippets().length ? `<button class="tool" type="button" data-act="again" aria-label="${t("shotPasted")}" title="${t("shotPasted")}" aria-expanded="false">↩</button>` : ""}
         </div>
         <button class="add" type="button" data-act="${action.act}">${esc(action.label)}</button>
       </div>`;
@@ -3669,11 +3695,10 @@
   function shrinkPasted(file, max = 1400) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () =>
-        reject(new Error("That picture could not be read. Copy it again, or paste a JPEG or a PNG."));
+      reader.onerror = () => reject(new Error(t("errPasteRead")));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error("That is not a picture."));
+        img.onerror = () => reject(new Error(t("errNotPicture")));
         img.onload = () => {
           const scale = Math.min(1, max / Math.max(img.width, img.height));
           const canvas = document.createElement("canvas");
@@ -3700,7 +3725,7 @@
     const paint = () => {
       shelf.hidden = !c.picked.ref;
       shelf.innerHTML = c.picked.ref
-        ? `<img src="${esc(safeShot(c.picked.ref))}" alt="Pasted reference"><button type="button" class="x" data-act="drop-ref" aria-label="Remove this picture" title="Remove this picture">✕</button>`
+        ? `<img src="${esc(safeShot(c.picked.ref))}" alt="${t("cardPastedRef")}"><button type="button" class="x" data-act="drop-ref" aria-label="${t("cardRemovePicture")}" title="${t("cardRemovePicture")}">✕</button>`
         : "";
       $('[data-act="drop-ref"]', shelf)?.addEventListener("click", () => {
         c.picked.ref = null;
@@ -3715,7 +3740,7 @@
       try {
         c.picked.ref = await shrinkPasted(file);
         note.className = "fine";
-        note.textContent = "Picture added to this annotation.";
+        note.textContent = t("sayPictureAdded");
         paint();
       } catch (err) {
         note.className = "fine warn";
@@ -3725,7 +3750,7 @@
   }
 
   /**
-   * The click that finishes "Point at it". Everything that says where the note
+   * The click that finishes t("cardPointAt"). Everything that says where the note
    * belongs is rewritten; everything that is a record of when it was written —
    * the words, the picture, who wrote it — is left alone.
    */
@@ -3762,7 +3787,7 @@
     render();
     const now = current(it);
     if (now) openDetail(now);
-    toast(`Annotation #${numberOf(now || it)} now points at ${element}.`);
+    toast(t("repointDone", numberOf(now || it), element));
   }
 
   function openComposer(d) {
@@ -3777,7 +3802,12 @@
     const c = el(
       "div",
       "card compose",
-      noteCard({ element: d.element, embedded: d.embedded, action: { act: "add", label: "Add to list" }, again: true }),
+      noteCard({
+        element: d.element,
+        embedded: d.embedded,
+        action: { act: "add", label: t("composeAdd") },
+        again: true,
+      }),
     );
     c.marker = mine;
     // What was carried over from the last note is not work the reviewer would
@@ -3816,9 +3846,9 @@
     function leave() {
       if (!c.dirty()) return closeCard();
       askFirst(c, {
-        question: "Discard this annotation?",
-        yes: "Discard",
-        no: "Keep writing",
+        question: t("composeDiscard"),
+        yes: t("composeDiscardYes"),
+        no: t("composeKeepWriting"),
         before: $(".note-tools", c),
         onYes: () => closeCard(),
       });
@@ -3833,7 +3863,7 @@
       const { title, desc } = splitNote($("#t", c).value);
       if (!title) {
         // Silence here read as a broken button. Say what is missing.
-        $("#cardErr", c).textContent = "Say what should change, and this is an annotation.";
+        $("#cardErr", c).textContent = t("composeNeedsWords");
         $("#t", c).focus();
         return;
       }
@@ -3844,7 +3874,7 @@
       c.dirty = () => false;
       const btn = $('[data-act="add"]', c);
       btn.disabled = true;
-      btn.textContent = "Capturing…";
+      btn.textContent = t("statusCapturing");
       // These two stay hidden for the rest of the flow — the card is on its
       // way out and the ghost is about to become a real marker — so they are
       // hidden here rather than only for the length of the capture.
@@ -3891,12 +3921,9 @@
       closeCard(c);
       togglePanel(true);
       render();
-      if (!shot)
-        warn(
-          "Added, but Chrome would not give a picture of this tab. Open the annotation and press Retake screenshot.",
-        );
+      if (!shot) warn(t("errAddedNoShot"));
       else if (first) hintOnce("firstNote", HINTS.firstNote());
-      else toast(linked ? "Added. Send when the list is done." : "Added. Make the report when the list is done.");
+      else toast(linked ? t("sayAddedSend") : t("sayAddedReport"));
     }
   }
 
@@ -3910,7 +3937,7 @@
     // No button for something that cannot run: a Tidy that only ever explains
     // itself is worse than no Tidy.
     if (!row || !writingWorks()) return;
-    row.innerHTML = `<button class="btn-t" type="button" data-act="tidy">Tidy</button><span class="fine" id="tidyNote"></span>`;
+    row.innerHTML = `<button class="btn-t" type="button" data-act="tidy">${t("btnTidy")}</button><span class="fine" id="tidyNote"></span>`;
     const note = $("#tidyNote", c);
     const field = $("#" + fieldId, c);
 
@@ -3923,7 +3950,7 @@
       }
       button.disabled = true;
       note.className = "fine";
-      note.textContent = "Tidying…";
+      note.textContent = t("statusTidying");
 
       let r;
       // finally, so a button can never be left disabled by a failed call.
@@ -3946,7 +3973,7 @@
         "div",
         "offer",
         `<p class="was">${esc(r.text)}</p>
-        <div class="row2"><button class="btn-p" type="button" data-act="take">Use this</button><button class="btn-t" type="button" data-act="keep">Keep mine</button></div>`,
+        <div class="row2"><button class="btn-p" type="button" data-act="take">${t("useThis")}</button><button class="btn-t" type="button" data-act="keep">${t("keepMine")}</button></div>`,
       );
       row.after(offer);
       $('[data-act="take"]', offer).onclick = () => {
@@ -3979,7 +4006,7 @@
     const field = $("#" + fieldId, c);
     const note = $("#micNote", c);
     const tools = $(".note-tools", c);
-    const wrap = $("#" + fieldId + "Field", c);
+    const wrap = $("#" + fieldId + t("elField"), c);
     if (!field || !note) return;
     // No mic unless there is a mic. Without a key that can hear, the button
     // recorded nothing and only ever said which keys start the machine's own
@@ -3998,12 +4025,12 @@
       mic.disabled = state === "busy";
       const label =
         state === "on"
-          ? "Stop and write it down"
+          ? t("dictateStop")
           : state === "busy"
-            ? "Writing down what you said"
+            ? t("micWritingShort")
             : micRecords()
-              ? "Dictate"
-              : "How to dictate";
+              ? t("composeDictate")
+              : t("dictateHow");
       mic.setAttribute("aria-label", label);
       mic.title = label;
       mic.setAttribute("aria-pressed", state === "on" ? "true" : "false");
@@ -4070,20 +4097,14 @@
       }
       if (r?.ok) {
         note.className = "fine live";
-        note.textContent = "Listening… press the mic again to stop.";
+        note.textContent = t("micListening");
         return;
       }
       listening = false;
       paintMic("off");
-      if (r?.code === "busy") return trouble("Another annotation is already recording. Finish that one first.");
-      if (r?.code === "need-permission")
-        return trouble(
-          "Annot opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site.",
-        );
-      if (r?.code === "denied")
-        return trouble(
-          "Annot does not have the microphone. Open brave://extensions or chrome://extensions → Annot → Details → Site settings → Microphone, set it to Allow, then press the mic again.",
-        );
+      if (r?.code === "busy") return trouble(t("micBusy"));
+      if (r?.code === "need-permission") return trouble(t("micAsking"));
+      if (r?.code === "denied") return trouble(t("micNoPermission"));
       trouble(r?.error || `Could not open the microphone${r?.name ? ` (${r.name})` : ""}.`);
     }
 
@@ -4093,7 +4114,7 @@
       writing = true;
       paintMic("busy");
       note.className = "fine live";
-      note.textContent = "Writing down what you said…";
+      note.textContent = t("micWriting");
       // `writing` is held until the words are actually in the field, not until
       // the reply arrives: the gap between the two was wide enough for an
       // Escape to close the card a moment before they landed.
@@ -4104,11 +4125,11 @@
         if (r?.ok) {
           note.textContent = "";
           note.className = "fine";
-          if (!write(r.text)) trouble("Written down as far as the annotation has room for.");
+          if (!write(r.text)) trouble(t("micCapped"));
           return;
         }
-        if (r?.code === "silence") return trouble("Nothing was recorded. Press the mic and speak again.");
-        if (r?.code === "idle") return trouble("That recording is no longer there. Press the mic and speak again.");
+        if (r?.code === "silence") return trouble(t("micNothing"));
+        if (r?.code === "idle") return trouble(t("micLost"));
         trouble(r?.error || `${providerName()} could not write that down. Say it again, or type it.`);
       } finally {
         writing = false;
@@ -4182,9 +4203,9 @@
    * no room for a fourth control.
    */
   const CROPS = [
-    { id: "tight", name: "Just the element" },
-    { id: "context", name: "With some page around it" },
-    { id: "screen", name: "The whole screen" },
+    { id: "tight", name: t("cropTight") },
+    { id: "context", name: t("cropContext") },
+    { id: "screen", name: t("cropScreen") },
   ];
   const cropNow = () => (CROPS.some((c) => c.id === prefs.reports.crop) ? prefs.reports.crop : "context");
 
@@ -4328,7 +4349,7 @@
     await commit((list) => list.filter((n) => !drop(n)));
     togglePanel(true); // the offer lives in the panel, so the panel has to be up
     render();
-    sayHtml(`${esc(text)} <button type="button" class="link" data-act="undo">Undo</button>`);
+    sayHtml(`${esc(text)} <button type="button" class="link" data-act="undo">${t("btnUndo")}</button>`);
     removeWithUndo.timer = setTimeout(() => {
       if (undone === before) {
         undone = null;
@@ -4352,7 +4373,7 @@
       return [...list, ...restored].sort((a, b) => a.created - b.created);
     });
     render();
-    say("Put back.");
+    say(t("sayPutBack"));
   }
 
   /** A note's number in the list, found by id: the object may be a stale copy. */
@@ -4370,10 +4391,10 @@
     const ico = (act, name, label, on = null) =>
       `<button class="d-ico${act === "del" ? " del" : ""}" type="button" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}"${on === null ? "" : ` aria-pressed="${on}"`}><i class="glyph" style="--glyph:url(${iconUrl(name)})"></i></button>`;
     const shot = (src, cap) =>
-      `<figure><button class="d-open" type="button" data-shot="${esc(cap || "Screenshot")}" aria-label="Open this picture full size" title="Open full size"><img src="${esc(src)}" alt=""></button>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
+      `<figure><button class="d-open" type="button" data-shot="${esc(cap || t("shotOne"))}" aria-label="${t("cardOpenFullSize")}" title="${t("cardOpenFullSizeShort")}"><img src="${esc(src)}" alt=""></button>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
     const before = safeShot(it.screenshot),
       after = safeShot(it.after);
-    return `<button class="d-x" type="button" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
+    return `<button class="d-x" type="button" data-act="close" aria-label="${t("close")}"><i class="glyph" style="--glyph:url(${iconUrl("close")})"></i></button>
       <div class="d-head">
         <div class="d-who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)}${it.meta?.viewport ? ` · ${esc(screenSize(it.meta.viewport))}` : ""} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</div>
         <div class="d-meta">
@@ -4386,23 +4407,23 @@
         ${it.desc ? `<p class="d-desc">${esc(it.desc)}</p>` : ""}
         ${
           where.elsewhere
-            ? `<span class="fine">Written on <b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
+            ? `<span class="fine">${t("cardWrittenOn")}<b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
             : where.exact
               ? ""
               : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>` : ""}</span>`
         }
-        ${it.screenshot ? "" : `<span class="fine">No screenshot — the capture was refused when this note was written. Retake takes one now.</span>`}
-        <span class="fine">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""}</span>
+        ${it.screenshot ? "" : `<span class="fine">${t("noShotCard")}</span>`}
+        <span class="fine">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""}</span>
       </div>
-      ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? "Before" : "")}${after ? shot(after, "After") : ""}</div></div>` : ""}
-      ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
+      ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? t("shotBefore") : "")}${after ? shot(after, t("shotAfter")) : ""}</div></div>` : ""}
+      ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>${t("pastedWithNote")}</figcaption></figure>` : ""}
       <div class="d-acts">
         <div class="d-icons">
-          ${ico("del", "delete-02", "Remove this annotation")}
-          ${ico("edit", "pen-line", "Edit this annotation")}
-          ${ico("copyref", "copy-01", "Copy reference")}
+          ${ico("del", "delete-02", t("cardRemove"))}
+          ${ico("edit", "pen-line", t("cardEdit"))}
+          ${ico("copyref", "copy-01", t("cardCopyRef"))}
         </div>
-        <button class="d-retake" type="button" data-act="retake">${it.after ? "Retake again" : "Retake"}</button>
+        <button class="d-retake" type="button" data-act="retake">${it.after ? t("cardRetakeAgain") : t("cardRetake")}</button>
       </div>
       <div class="d-status"><span class="fine" data-line="retake"></span><span class="fine" data-line="ref"></span></div>`;
   }
@@ -4440,9 +4461,9 @@
         (b.onclick = () => {
           const pictures = [
             ...(before
-              ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created, scale: it.shotScale }]
+              ? [{ src: before, cap: after ? t("shotBefore") : t("shotOne"), at: it.created, scale: it.shotScale }]
               : []),
-            ...(after ? [{ src: after, cap: "After", at: it.afterAt, scale: it.afterScale }] : []),
+            ...(after ? [{ src: after, cap: t("shotAfter"), at: it.afterAt, scale: it.afterScale }] : []),
           ];
           openLightbox(
             pictures,
@@ -4453,7 +4474,7 @@
     );
     $('[data-act="del"]', c).onclick = async () => {
       leave();
-      await removeWithUndo((n) => n.id === it.id, "Annotation removed.");
+      await removeWithUndo((n) => n.id === it.id, t("sayRemoved"));
     };
     $('[data-act="edit"]', c).onclick = () => {
       leave();
@@ -4466,7 +4487,7 @@
       try {
         await navigator.clipboard.writeText(text);
         out.className = "fine ok";
-        out.textContent = "Copied.";
+        out.textContent = t("sayCopied");
       } catch {
         // No clipboard (an insecure origin, a denied permission): show the
         // line so it can still be selected by hand.
@@ -4520,17 +4541,17 @@
       <div class="mark"><span class="n">${n}</span><span class="thread" aria-hidden="true"></span></div>
       <div class="said">
         <div class="top">
-          <div class="tags">${tags || `<span class="tag none">No label</span>`}</div>
+          <div class="tags">${tags || `<span class="tag none">${t("noLabel")}</span>`}</div>
           <span class="ago">${when(it.created)}</span>
-          <button class="more" type="button" data-act="entry-menu" aria-expanded="false" aria-label="What to do with annotation ${n}" title="More"><i class="glyph" style="--glyph:url(${iconUrl("more-vertical")})"></i></button>
+          <button class="more" type="button" data-act="entry-menu" aria-expanded="false" aria-label="${t("sheetMore", n)}" title="${t("sheetMoreShort")}"><i class="glyph" style="--glyph:url(${iconUrl("more-vertical")})"></i></button>
         </div>
         <h4>${esc(it.title)}</h4>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
-        <p class="where">On <b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(routeOf(it.page_url))}</p>
+        <p class="where">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(routeOf(it.page_url))}</p>
         ${
           shot
-            ? `<button class="shot" type="button" data-act="open-shot" aria-label="Open this picture full size"><img src="${esc(shot)}" alt=""></button>`
-            : `<p class="where">No screenshot — the capture was refused when this annotation was written.</p>`
+            ? `<button class="shot" type="button" data-act="open-shot" aria-label="${t("cardOpenFullSize")}"><img src="${esc(shot)}" alt=""></button>`
+            : `<p class="where">${t("noShotSheet")}</p>`
         }
       </div>
     </li>`;
@@ -4552,10 +4573,10 @@
     preview = el(
       "div",
       "preview-all",
-      `<button class="x float" type="button" data-act="preview-close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button>
+      `<button class="x float" type="button" data-act="preview-close" aria-label="${t("close")}"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button>
       <div class="preview-list"><article class="sheet">
         <header>
-          <h2>Annotations</h2>
+          <h2>${t("panelTitle")}</h2>
           <p class="url">${esc(location.href)}</p>
           <p class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`}${version ? ` · ${esc(version)}` : ""}</p>
         </header>
@@ -4579,9 +4600,9 @@
           after = safeShot(it.after);
         const pictures = [
           ...(before
-            ? [{ src: before, cap: after ? "Before" : "Screenshot", at: it.created, scale: it.shotScale }]
+            ? [{ src: before, cap: after ? t("shotBefore") : t("shotOne"), at: it.created, scale: it.shotScale }]
             : []),
-          ...(after ? [{ src: after, cap: "After", at: it.afterAt, scale: it.afterScale }] : []),
+          ...(after ? [{ src: after, cap: t("shotAfter"), at: it.afterAt, scale: it.afterScale }] : []),
         ];
         openLightbox(pictures, pictures.length - 1, `#${n} ${it.title}`);
       });
@@ -4598,9 +4619,9 @@
     const m = panelMenu(
       anchor,
       `entry:${it.id}`,
-      `<button type="button" class="opt" data-act="edit">Edit</button>
+      `<button type="button" class="opt" data-act="edit">${t("btnEdit")}</button>
       <button type="button" class="opt" data-act="copyref">Copy reference</button>
-      <button type="button" class="opt clear del" data-act="del">Remove</button>`,
+      <button type="button" class="opt clear del" data-act="del">${t("panelRemove")}</button>`,
     );
     if (!m) return;
     $('[data-act="edit"]', m).onclick = () => {
@@ -4613,14 +4634,14 @@
       const text = referenceTo(it, n);
       try {
         await navigator.clipboard.writeText(text);
-        toast("Reference copied.");
+        toast(t("sayRefCopied"));
       } catch {
         toast(text);
       }
     };
     $('[data-act="del"]', m).onclick = async () => {
       closePanelMenu();
-      await removeWithUndo((x) => x.id === it.id, "Annotation removed.");
+      await removeWithUndo((x) => x.id === it.id, t("sayRemoved"));
     };
   }
 
@@ -4663,14 +4684,13 @@
     const n = nodeFor(it).node;
     if (!n) {
       note.className = "fine warn";
-      note.textContent =
-        "That element is not on this page any more. Open the page the note was written on and retake it there.";
+      note.textContent = t("errGone");
       return;
     }
 
     button.disabled = true;
     note.className = "fine";
-    note.textContent = "Taking it…";
+    note.textContent = t("statusTaking");
     const keep = { x: scrollX, y: scrollY };
     n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
 
@@ -4689,7 +4709,7 @@
     button.disabled = false;
     if (!shot) {
       note.className = "fine warn";
-      note.textContent = "Chrome would not give a picture of this tab. Try again.";
+      note.textContent = t("errShot");
       return;
     }
     it.after = shot;
@@ -4710,13 +4730,13 @@
     const n = nodeFor(it, doc).node;
     if (!n) {
       note.className = "fine warn";
-      note.textContent = `That element is not on ${it.device} any more.`;
+      note.textContent = t("cardGoneOnDevice", it.device);
       return;
     }
 
     button.disabled = true;
     note.className = "fine";
-    note.textContent = "Taking it…";
+    note.textContent = t("statusTaking");
     const view = doc.defaultView;
     const keep = { x: view.scrollX, y: view.scrollY };
     n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
@@ -4745,7 +4765,7 @@
     button.disabled = false;
     if (!shot) {
       note.className = "fine warn";
-      note.textContent = "Chrome would not give a picture of this tab. Try again.";
+      note.textContent = t("errShot");
       return;
     }
     it.after = shot;
@@ -4793,7 +4813,7 @@
    * hiding the host rather than by naming the parts. A list of what to hide is
    * a list to forget something from, and what had been forgotten was the
    * toast, the hover highlight and the markers of every note already written:
-   * a note taken straight after another one came out with "Added." across it.
+   * a note taken straight after another one came out with t("sayAdded") across it.
    *
    * Nothing of Annot's belongs in a picture of the page. The dim and the halo
    * that mark the element are painted onto the crop afterwards, never into it.
@@ -4857,7 +4877,7 @@
     };
     if (it.sent) {
       const note = $("#micNote", c);
-      note.textContent = `Edited here only. The ${dest.words.item || "note"} already in ${dest.name} keeps what was sent.`;
+      note.textContent = t("cardEditedHere", dest.words.item || "note", dest.name);
     }
 
     wireMic(c, "t");
@@ -4887,9 +4907,9 @@
     function leave() {
       if (!c.dirty()) return openDetail(it);
       askFirst(c, {
-        question: "Throw away these changes?",
-        yes: "Throw away",
-        no: "Keep editing",
+        question: t("composeThrowAway"),
+        yes: t("composeThrowAwayYes"),
+        no: t("composeKeepEditing"),
         before: $(".note-tools", c),
         onYes: () => {
           c.dirty = () => false;
@@ -4902,7 +4922,7 @@
       await c.finishVoice?.();
       const { title, desc } = splitNote($("#t", c).value);
       if (!title) {
-        $("#cardErr", c).textContent = "Say what should change, and this is an annotation.";
+        $("#cardErr", c).textContent = t("composeNeedsWords");
         $("#t", c).focus();
         return;
       }
@@ -4913,11 +4933,11 @@
       it.ref = c.picked.ref || null;
       it.edited = Date.now();
       c.dirty = () => false;
-      const { title: t, desc: dsc, labels: ls, priority, ref, edited } = it;
-      await commit(editing(it.id, (n) => ({ ...n, title: t, desc: dsc, labels: ls, priority, ref, edited })));
+      const { title: ttl, desc: dsc, labels: ls, priority, ref, edited } = it;
+      await commit(editing(it.id, (n) => ({ ...n, title: ttl, desc: dsc, labels: ls, priority, ref, edited })));
       render();
       openDetail(current(it));
-      toast("Note updated.");
+      toast(t("sayNoteUpdated"));
     }
   }
 
@@ -4926,10 +4946,10 @@
   // remembered in local.hints.
 
   const HINTS = {
-    reviewOn: { title: "Review is on", text: "Hover anything, click to add a note." },
+    reviewOn: { title: t("barReviewOn"), text: t("barHoverHint") },
     firstNote: () => ({
-      title: "That is one",
-      text: linked ? "Keep adding. Send when the list is done." : "Keep adding. Make the report when the list is done.",
+      title: t("hintThatIsOne"),
+      text: linked ? t("sayKeepSend") : t("sayKeepReport"),
     }),
   };
 
@@ -4978,26 +4998,26 @@
   const TOUR = [
     {
       id: "write",
-      title: "Write one",
-      text: "Hover the page. Whatever is under the cursor lights up — click it and say what should change.",
+      title: t("tourWriteTitle"),
+      text: t("tourWriteText"),
       anchor: () => null,
     },
     {
       id: "list",
-      title: "There it is",
-      text: "It has landed in the list on the right, and so will the rest. Feedback opens the list again after you close it, and Browse hands the page back when you want to click through it.",
+      title: t("tourListTitle"),
+      text: t("tourListText"),
       anchor: () => $('[data-act="feedback"]', ui.bar),
     },
     {
       id: "sizes",
-      title: "And every screen",
-      text: "The phone puts the page in ten devices at once, live. A note written in one remembers which device it was.",
+      title: t("tourSizesTitle"),
+      text: t("tourSizesText"),
       anchor: () => $('[data-act="mobile"]', ui.bar),
     },
     {
       id: "done",
-      title: "When the list is done",
-      text: "Make a report with screenshots, or send the batch to your tool. Nothing leaves this browser until you press one.",
+      title: t("tourDoneTitle"),
+      text: t("tourDoneText"),
       // Over the bar like the rest: the panel it is talking about is open on
       // the right, and a bubble anchored to its footer is pushed off the panel
       // and into the window's bottom edge, where it loses its own buttons.
@@ -5034,11 +5054,11 @@
     const step = TOUR[tourAt];
     const last = tourAt === TOUR.length - 1;
     const b = showBubble({
-      step: `Step ${tourAt + 1} of ${TOUR.length}`,
+      step: t("tourStep", tourAt + 1, TOUR.length),
       title: step.title,
       html: `${esc(step.text)}<div class="row2 tour-acts">
-        <button type="button" class="btn-t" data-act="tour-next">${last ? "Got it" : "Next"}</button>
-        ${last ? "" : `<button type="button" class="link" data-act="tour-skip">Skip</button>`}</div>`,
+        <button type="button" class="btn-t" data-act="tour-next">${last ? t("barGotIt") : "Next"}</button>
+        ${last ? "" : `<button type="button" class="link" data-act="tour-skip">${t("btnSkip")}</button>`}</div>`,
       anchor: step.anchor(),
       place: step.place || "above",
     });
@@ -5104,7 +5124,7 @@
   }
 
   // ---------- render ----------
-  const STATUS = { queued: "Queued", sending: "Sending…", failed: "Failed" };
+  const STATUS = { queued: t("statusQueued"), sending: t("statusSending"), failed: t("statusFailed") };
   function statusPill(it) {
     const live = liveStatus.get(it.id);
     if (live && live !== "sent") return `<span class="pill ${live}">${STATUS[live]}</span>`;
@@ -5116,8 +5136,12 @@
   // report says it, so nobody presses it expecting the rest.
   const sendLabel = (pending, all = true) =>
     sending
-      ? "Sending…"
-      : `Send ${pending && !all ? `these ${pending} ` : pending ? `${pending} ` : ""}to ${dest.name}`;
+      ? t("statusSending")
+      : !pending
+        ? t("sendNone", dest.name)
+        : all
+          ? t("sendAll", pending, dest.name)
+          : t("sendThese", pending, dest.name);
 
   /**
    * A page that sets CSS `zoom` on <html> scales everything under it, and the
@@ -5272,13 +5296,13 @@
       const cover = el(
         "div",
         "frame",
-        `<span class="lab">Embedded page${src ? ` · <a href="${esc(src)}" target="_blank" rel="noopener noreferrer">open in its own tab ↗</a>` : ""}</span>`,
+        `<span class="lab">Embedded page${src ? ` · <a href="${esc(src)}" target="_blank" rel="noopener noreferrer">${t("embedOpenTab")}</a>` : ""}</span>`,
       );
       cover.style.left = r.left + scrollX + "px";
       cover.style.top = r.top + scrollY + "px";
       cover.style.width = r.width + "px";
       cover.style.height = r.height + "px";
-      cover.title = "Annot cannot see inside an embedded page. Click to annotate the frame itself.";
+      cover.title = t("wallEmbeddedWhy");
       cover.onclick = (e) => {
         if (e.target.closest("a")) return; // the link is the link
         e.stopPropagation();
@@ -5407,7 +5431,7 @@
     const c = el(
       "div",
       "card pile",
-      `<button class="x" data-act="close" aria-label="Close">✕</button>
+      `<button class="x" data-act="close" aria-label="${t("close")}">✕</button>
       <h4>${sp.notes.length} notes here</h4>
       <div class="pile-list">${sp.notes
         .map(
@@ -5432,11 +5456,11 @@
    * there is somewhere to send to.
    */
   function filters() {
-    const out = [{ id: "all", name: "All", count: null }];
+    const out = [{ id: "all", name: t("filterAll"), count: null }];
     if (linked)
       out.push(
-        { id: "unsent", name: "Not sent", count: notes.filter((it) => !it.sent).length },
-        { id: "sent", name: "Sent", count: notes.filter((it) => it.sent).length },
+        { id: "unsent", name: t("filterUnsent"), count: notes.filter((it) => !it.sent).length },
+        { id: "sent", name: t("filterSent"), count: notes.filter((it) => it.sent).length },
       );
     for (const p of priorities())
       out.push({ id: p.id, name: p.name, count: notes.filter((it) => it.priority === p.id).length });
@@ -5504,12 +5528,12 @@
   // list rather than being looked for as a phrase.
   const asked = () => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
-  /** What the list can be put in. "As written" is the order notes are numbered in. */
+  /** What the list can be put in. t("orderWritten") is the order notes are numbered in. */
   const ORDERS = [
-    { id: "written", name: "As written" },
-    { id: "priority", name: "By priority" },
-    { id: "screen", name: "By screen" },
-    { id: "version", name: "By version" },
+    { id: "written", name: t("orderWritten") },
+    { id: "priority", name: t("orderPriority") },
+    { id: "screen", name: t("orderScreen") },
+    { id: "version", name: t("orderVersion") },
   ];
   // Only worth offering once the notes have seen more than one build.
   const orders = () => ORDERS.filter((o) => o.id !== "version" || versionsHere().length > 1);
@@ -5530,11 +5554,11 @@
    */
   const groupOf = ({ it }) =>
     order === "priority"
-      ? priorityName(it.priority) || "No priority"
+      ? priorityName(it.priority) || t("priorityNone")
       : order === "screen"
         ? routeOf(it.page_url)
         : order === "version"
-          ? it.version || "No version"
+          ? it.version || t("historyNoVersion")
           : "";
 
   /**
@@ -5605,10 +5629,10 @@
         ? `<img src="${esc(iconUrl(icon))}" alt="">`
         : `<span class="ltr" aria-hidden="true">${esc(first.trim().slice(0, 1).toUpperCase())}</span>`;
     const said = !first
-      ? `Label annotation ${n}`
+      ? t("rowLabelNone", n)
       : it.labels.length === 1
-        ? `Annotation ${n} is labelled ${it.labels[0]} — change it`
-        : `Annotation ${n} is labelled ${it.labels.join(", ")} — change them`;
+        ? t("rowLabelOne", n, it.labels[0])
+        : t("rowLabelMany", n, it.labels.join(", "));
     return `<button type="button" class="tile" data-label="${esc(it.id)}" aria-expanded="false" aria-label="${esc(said)}" title="${esc(said)}">${inside}</button>`;
   }
 
@@ -5702,7 +5726,7 @@
     const m = panelMenu(
       anchor,
       "sift",
-      `<div class="pmenu-t">Show</div>${filters()
+      `<div class="pmenu-t">${t("btnShow")}</div>${filters()
         .map(
           (f) => `<button type="button" class="opt" data-f="${f.id}" role="checkbox" aria-checked="${filter === f.id}">
         <span class="box" aria-hidden="true">✓</span><span>${esc(f.name)}</span>${f.count === null ? "" : `<span class="n">${f.count}</span>`}</button>`,
@@ -5716,13 +5740,13 @@
         <span class="box" aria-hidden="true">✓</span><span>${esc(l)}</span><span class="n">${notes.filter((it) => (it.labels || []).includes(l)).length}</span></button>`,
         )
         .join("")}
-      <div class="pmenu-t">Order</div>${orders()
+      <div class="pmenu-t">${t("btnOrder")}</div>${orders()
         .map(
           (o) => `<button type="button" class="opt" data-o="${o.id}" role="checkbox" aria-checked="${order === o.id}">
         <span class="box" aria-hidden="true">✓</span><span>${esc(o.name)}</span></button>`,
         )
         .join("")}
-      ${narrowed() ? `<button type="button" class="opt clear" data-act="clear-sift">Clear</button>` : ""}`,
+      ${narrowed() ? `<button type="button" class="opt clear" data-act="clear-sift">${t("btnClear")}</button>` : ""}`,
     );
     if (!m) return;
     $$("[data-l]", m).forEach(
@@ -5777,12 +5801,12 @@
       ${labelTile(it, n)}
       <div class="body">
         <button type="button" class="open">
-          <div class="m"><span class="num">${String(n).padStart(2, "0")}</span>${dot}<span>${esc(it.device || "Desktop")}</span>${dot}<span class="when">${esc(rowDate(it.created))}</span></div>
+          <div class="m"><span class="num">${String(n).padStart(2, "0")}</span>${dot}<span>${esc(it.device || t("wallDesktop"))}</span>${dot}<span class="when">${esc(rowDate(it.created))}</span></div>
           <div class="t">${esc(it.title)}</div>
           ${state ? `<div class="st">${state}</div>` : ""}
           ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}
         </button>
-        <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="Select annotation ${n}" title="Select">✓</button>
+        <button type="button" class="pick" role="checkbox" aria-checked="${on}" data-pick="${esc(it.id)}" aria-label="${t("rowSelect", n)}" title="${t("rowSelectShort")}">✓</button>
       </div></div>`;
   }
 
@@ -5809,7 +5833,7 @@
 
   // A report of everything says so plainly; a report of what a filter and a
   // search have left says how many, so nobody presses it expecting the rest.
-  const reportLabel = (n) => (n === notes.length ? "Report with screenshots (PDF)" : `Report these ${n} (PDF)`);
+  const reportLabel = (n) => (n === notes.length ? t("panelReport") : t("reportThese", n));
 
   let entering = false;
 
@@ -5860,16 +5884,16 @@
     const p = el(
       "div",
       "panel",
-      `<div class="ph"><h3>Annotations</h3>
-        <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
-        <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl(marksOff ? "eye-closed" : "view")})"></i></button>
-        <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
-        <button class="x" data-act="close" aria-label="Close"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button></div>
+      `<div class="ph"><h3>${t("panelTitle")}</h3>
+        <button class="x" data-act="history" aria-label="${t("panelHistory")}" title="${t("panelHistory")}"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
+        <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? t("panelMarksShow") : t("panelMarksHide")}" title="${marksOff ? t("panelMarksShowShort") : t("panelMarksHideShort")}"><i class="glyph" style="--glyph:url(${iconUrl(marksOff ? "eye-closed" : "view")})"></i></button>
+        <button class="x" data-act="settings" aria-label="${t("panelSettings")}" title="${t("panelSettings")}"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
+        <button class="x" data-act="close" aria-label="${t("close")}"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button></div>
       ${
         notes.length
           ? `<div class="find">
-        <input type="search" id="q" value="${esc(query)}" placeholder="Search" aria-label="Search annotations" autocomplete="off" spellcheck="false">
-        <button type="button" class="sift${sifted ? " on" : ""}" data-act="sift" aria-expanded="false" aria-label="Narrow and order the list" title="Narrow and order the list"><i class="glyph" style="--glyph:url(${iconUrl("filter-vertical")})"></i></button>
+        <input type="search" id="q" value="${esc(query)}" placeholder="${t("panelSearch")}" aria-label="${t("panelSearchAria")}" autocomplete="off" spellcheck="false">
+        <button type="button" class="sift${sifted ? " on" : ""}" data-act="sift" aria-expanded="false" aria-label="${t("panelSift")}" title="${t("panelSift")}"><i class="glyph" style="--glyph:url(${iconUrl("filter-vertical")})"></i></button>
       </div>`
           : ""
       }
@@ -5877,12 +5901,12 @@
         ${
           picked.size
             ? `<div class="bulk">
-          <button type="button" class="pick all" role="checkbox" aria-checked="${allShown ? "true" : someShown ? "mixed" : "false"}" data-act="pick-all" aria-label="${allShown ? "Untick every annotation" : `Tick every annotation shown (${shown.length})`}" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>
+          <button type="button" class="pick all" role="checkbox" aria-checked="${allShown ? "true" : someShown ? "mixed" : "false"}" data-act="pick-all" aria-label="${allShown ? t("panelUntickEvery") : `Tick every annotation shown (${shown.length})`}" title="${allShown ? t("panelUntickAll") : t("panelTickAll")}">${allShown ? "✓" : "–"}</button>
           <span class="n">${picked.size} selected</span>
-          <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add Label</option>${labels()
+          <select id="bulkLabel" aria-label="${t("panelAddLabelTo")}"><option value="">${t("panelBulkLabel")}</option>${labels()
             .map((l) => `<option value="${esc(l)}">${esc(l)}</option>`)
             .join("")}</select>
-          <button class="lnk del" type="button" data-act="bulk-del">Remove</button>
+          <button class="lnk del" type="button" data-act="bulk-del">${t("panelRemove")}</button>
         </div>`
             : ""
         }
@@ -5890,13 +5914,15 @@
           notes.length
             ? shown.length
               ? panelList(shown)
-              : `<div class="empty narrowed"><b>Nothing here</b><span>${
+              : `<div class="empty narrowed"><b>${t("panelNothingHere")}</b><span>${
                   words.length
-                    ? `No annotation says “${esc(query.trim())}”${filter === "all" ? "" : " under that filter"}.`
-                    : "Nothing matches that filter. Pick another one, or All."
+                    ? filter === "all"
+                      ? t("panelNoMatch", esc(query.trim()))
+                      : t("panelNoMatchFiltered", esc(query.trim()))
+                    : t("panelNoFilterMatch")
                 }</span></div>`
             : `<div class="empty"><i class="art" style="--art:url(${iconUrl("empty")})" aria-hidden="true"></i>
-              <b>No annotations yet</b><span>Hover the page, click anything, write what should change.</span></div>`
+              <b>${t("panelEmptyTitle")}</b><span>${t("panelEmptyWhat")}</span></div>`
         }</div>
         <div class="foot">
           <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${
@@ -5908,7 +5934,7 @@
                   // three-hundredth. The parent and the container are named in
                   // full by the question Send asks before it sends anything,
                   // which is where the reviewer is actually deciding.
-                  `To ${esc(dest.name)}, as ${esc((dest.words.item || "note") + "s")} with screenshots.`
+                  t("panelGoesTo", esc(dest.name), esc((dest.words.item || "note") + "s"))
                 : `Annotations stay in this browser until you make a report.`
           }</p>
           ${
@@ -5918,8 +5944,8 @@
               : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
           }
           <div class="row2">
-            ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>Summarize for changelog</button>`}
-            <button class="lnk" data-act="preview" ${shown.length ? "" : "disabled"}>Read the review</button>
+            ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>${t("panelSummarize")}</button>`}
+            <button class="lnk" data-act="preview" ${shown.length ? "" : "disabled"}>${t("panelReadReview")}</button>
           </div>
         </div>
       </div>`,
@@ -5978,7 +6004,7 @@
       // them is treated as one that was already on screen and lands quietly.
       if (!marksOff) drawn.clear();
       render();
-      toast(marksOff ? "Markers hidden. The notes are still here." : "Markers back.");
+      toast(marksOff ? t("sayMarkersHidden") : t("sayMarkersBack"));
     };
     const box = $("#q", p);
     if (hadFocus) {
@@ -6022,7 +6048,7 @@
           // work in a composer, and never without saying that is what happened.
           if (!onThisRoute(it)) {
             if (card?.dirty?.()) return nudge(card);
-            toast(`Opening ${routeOf(it.page_url)}…`);
+            toast(t("panelOpening", routeOf(it.page_url)));
             location.href = it.page_url;
             return;
           }
@@ -6059,7 +6085,8 @@
     await send({ type: "report", html: reportHtml(rows) });
     if (!auto || !pending) return;
     await sendBatch();
-    if (!hint?.error) say(`Report opened, and ${pending} note${pending === 1 ? "" : "s"} sent to ${dest.name}.`);
+    if (!hint?.error)
+      say(pending === 1 ? t("reportAndSentOne", dest.name) : t("reportAndSentMany", pending, dest.name));
   }
 
   /** One paragraph from every note, on the clipboard. */
@@ -6070,23 +6097,23 @@
     // four words and a full stop.
     if (!prefs.writing.hasKey) {
       sayHtml(
-        `Summarize needs your ${esc(providerName())} key. <button type="button" class="link" data-act="setkey">Add it in Settings</button>`,
+        `Summarize needs your ${esc(providerName())} key. <button type="button" class="link" data-act="setkey">${t("settingsAddInSettings")}</button>`,
         true,
       );
       return;
     }
     const button = e.target;
     button.disabled = true;
-    say("Writing the summary…");
+    say(t("statusSummarizing"));
     const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
     const r = await send({ type: "ai-rewrite", kind: "changelog", text });
     button.disabled = false;
     if (!r?.ok) return say(r.error, true);
     try {
       await navigator.clipboard.writeText(r.text);
-      say("Summary copied to your clipboard.");
+      say(t("saySummaryCopied"));
     } catch {
-      sayHtml(`<span>Summary ready:</span> ${esc(r.text)}`);
+      sayHtml(`<span>${t("panelSummaryReady")}</span> ${esc(r.text)}`);
     }
   }
 
@@ -6140,11 +6167,18 @@
     if (!pending.length || sending) return;
     const retry = pending.filter((i) => i.lastError).length;
     askFirst($(".foot", p), {
-      question:
-        `${retry === pending.length ? `Try ${pending.length} again` : `Send ${pending.length} note${pending.length === 1 ? "" : "s"}`}` +
-        ` to “Prototype review: ${SITE}”${destContainer ? ` in ${destContainer}` : ""} on ${dest.name}?`,
-      yes: retry === pending.length ? "Try again" : "Send",
-      no: "Not yet",
+      // One sentence rather than four fragments joined with `+`: a language
+      // that puts the destination before the count cannot reorder a
+      // concatenation, and the count is the whole point of asking.
+      question: (() => {
+        const all = retry === pending.length;
+        const n = pending.length;
+        const where = destContainer ? t("sendAskIn", SITE, destContainer, dest.name) : t("sendAskAt", SITE, dest.name);
+        const what = all ? t("sendAskRetry", n) : n === 1 ? t("sendAskOne2") : t("sendAskMany", n);
+        return t("sendAskJoin", what, where);
+      })(),
+      yes: retry === pending.length ? t("statusTryAgain") : t("sendAskYes"),
+      no: t("statusNotYet"),
       before: $("#hint", p),
       onYes: (row) => {
         row.remove();
@@ -6161,7 +6195,7 @@
     sending = true;
     liveStatus.clear();
     pending.forEach((n) => liveStatus.set(n.id, "queued"));
-    hint = { html: `Talking to ${esc(dest.name)}…`, error: false };
+    hint = { html: t("sendTalking", esc(dest.name)), error: false };
     render();
 
     const r = await send({ type: "send", notes: pending, host: location.hostname, origin: location.origin });
@@ -6194,7 +6228,7 @@
         `Done. <a href="${esc(r.parent.url)}" target="_blank" style="color:#292524">Open “${esc(r.parent.name)}” in ${esc(dest.name)} ↗</a>`,
       );
       hintOnce("firstSend", {
-        title: "Everything landed here",
+        title: t("historyTitle"),
         html: `<a href="${esc(r.parent.url)}" target="_blank" style="color:#292524">${esc(r.parent.name)} ↗</a><br>Next time it goes to the same ${esc(dest.words.parent || "task")}.`,
       });
     }
@@ -6224,7 +6258,7 @@
    * and the description are not on that list: a note with neither is not a
    * note, and there would be nothing left to read.
    */
-  // The report is the sheet, on paper. "Read the review" is what a reviewer
+  // The report is the sheet, on paper. t("keyReview") is what a reviewer
   // looks at before pressing the button, and a document that then arrived in
   // another language was a second design for one thing — so this is the sheet's
   // own layout (Mavcil 100-1822): a white page on the dark ground, the number
@@ -6348,13 +6382,13 @@ than leaving half a page blank to stay whole. */
       <div class="mark"><span class="n">${n}</span><span class="thread" aria-hidden="true"></span></div>
       <div class="said">
         <div class="top">
-          <div class="tags">${tags || `<span class="tag none">No label</span>`}</div>
+          <div class="tags">${tags || `<span class="tag none">${t("noLabel")}</span>`}</div>
           ${it.sent ? `<span class="state">In ${esc(dest.name)}</span>` : ""}
         </div>
         <h3>${esc(it.title)}</h3>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
         ${meta.length ? `<p class="where">${meta.join(" · ")}</p>` : ""}
-        ${f.screenshot && safeShot(it.ref) ? `<figure class="shot"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this annotation</figcaption></figure>` : ""}
+        ${f.screenshot && safeShot(it.ref) ? `<figure class="shot"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>${t("pastedWithAnnotation")}</figcaption></figure>` : ""}
         ${
           !f.screenshot
             ? // Pictures are switched off for every annotation: nothing is
@@ -6362,11 +6396,11 @@ than leaving half a page blank to stay whole. */
               ""
             : safeShot(it.screenshot)
               ? safeShot(it.after)
-                ? `<div class="shots"><figure class="shot"><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure class="shot"><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
+                ? `<div class="shots"><figure class="shot"><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>${t("shotBefore2")}</figcaption></figure><figure class="shot"><img src="${esc(safeShot(it.after))}" alt=""><figcaption>${t("shotAfter2")}</figcaption></figure></div>`
                 : `<figure class="shot"><img src="${esc(safeShot(it.screenshot))}" alt=""></figure>`
               : // The sheet says so rather than leaving a gap, and a reader
                 // holding the document cannot ask why the picture is missing.
-                `<p class="where">No screenshot — the capture was refused when this annotation was written.</p>`
+                `<p class="where">${t("noShotSheet")}</p>`
         }
       </div>
     </li>`;
@@ -6383,7 +6417,7 @@ than leaving half a page blank to stay whole. */
   const reportRun = (rows) => `<ol class="run">${rows.map(({ it, n }) => reportNote(it, n)).join("")}</ol>`;
 
   function reportGroups(list, tag = "h2") {
-    const groups = [...priorities(), { id: null, name: "No priority" }];
+    const groups = [...priorities(), { id: null, name: t("priorityNone") }];
     const held = groups
       .map((g) => ({ g, rows: list.filter(({ it }) => (it.priority || null) === g.id) }))
       .filter(({ rows }) => rows.length);
@@ -6474,15 +6508,14 @@ than leaving half a page blank to stay whole. */
     // The annotations keep the numbers they have on the prototype, so a
     // grouped report counts 1, 3, 2. That is deliberate and it looks like a
     // mistake, which is a line of type cheaper to write than to explain twice.
-    const numbering =
-      rows.length > 1 ? "Numbered as they were written, so the numbers follow the review rather than this page." : "";
+    const numbering = rows.length > 1 ? t("reportNumbering") : "";
 
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
 <style>${CSS_REPORT.replace("PAGESIZE", prefs.reports.pageSize === "Letter" ? "Letter" : "A4")}</style></head><body>
-<div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
+<div class="bar"><button id="printBtn">${t("reportSavePdf")}</button><button id="saveBtn">${t("reportSaveHtml")}</button></div>
 <main>
 <header class="cover">
-  <p class="kicker">Prototype review</p>
+  <p class="kicker">${t("reportKicker")}</p>
   <h1>${esc(SITE)}</h1>
   <p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a> · ${sub.join(" · ")}${rows.length !== notes.length && narrowing() ? ` · ${esc(narrowing())}` : ""}</p>
   ${tally.length ? `<p class="tally">${tally.join(" &nbsp;·&nbsp; ")}</p>` : ""}
@@ -6498,12 +6531,12 @@ ${reportBody(rows)}
   // the middle of, which has to keep saying so until it is over. The caller
   // owns what it gets back and is the one that takes it away.
   function toast(m, { sticky = false } = {}) {
-    const t = el("div", "toast" + (panelOpen ? " shifted" : ""), `<i></i>${esc(m)}`);
-    root.appendChild(t);
-    if (sticky) return t;
+    const note = el("div", "toast" + (panelOpen ? " shifted" : ""), `<i></i>${esc(m)}`);
+    root.appendChild(note);
+    if (sticky) return note;
     setTimeout(() => {
-      t.classList.add("out");
-      setTimeout(() => t.remove(), 200);
+      note.classList.add("out");
+      setTimeout(() => note.remove(), 200);
     }, 2600);
   }
 

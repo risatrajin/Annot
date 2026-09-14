@@ -1,0 +1,155 @@
+// Every key the extension asks `chrome.i18n` for, against every key the
+// message files carry — both ways, and for every language: `node
+// scripts/messages.mjs`, and it should print none.
+//
+// Three things go wrong with a message file and none of them is a syntax
+// error, so none of them is caught by anything else:
+//
+//   a key asked for that no file has     → the reviewer reads the key
+//   a key in the file nobody asks for    → a translator writes dead words
+//   a key in `en` that `bn` has not got  → that language falls back silently
+//
+// It also checks the placeholders line up. `$1` in English and none in
+// Bengali is a sentence that loses its number in one language only, and a
+// missing number reads as a finished sentence rather than a bug.
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+
+const SRC = ["content.js", "background.js", "report.js", "writing.js", "avatar.js", "offscreen.js", "permission.js"];
+const LOCALES = "extension/_locales";
+
+// What the manifest asks for, which is not a `t()` call: `__MSG_name__`.
+const manifest = await readFile("extension/manifest.json", "utf8");
+const asked = new Set([...manifest.matchAll(/__MSG_([A-Za-z0-9_]+)__/g)].map((m) => m[1]));
+const subsFor = new Map();
+
+for (const file of SRC) {
+  let src;
+  try {
+    src = await readFile(join("extension", file), "utf8");
+  } catch {
+    continue; // not every one of these exists in every build
+  }
+  // `t("key")`, `t("key", a, b)` and `chrome.i18n.getMessage("key", …)`.
+  for (const m of src.matchAll(/(?:\bt|chrome\.i18n\.getMessage)\(\s*"([A-Za-z0-9_]+)"/g)) {
+    asked.add(m[1]);
+    // How many arguments follow the key. Walked with a depth count rather than
+    // read off a regex: `t("k", esc(a || "x"), b)` has two arguments, and
+    // every bracket-free shortcut for counting them reads it as one or three.
+    let i = m.index + m[0].length;
+    let depth = 0;
+    let n = 0;
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if ("([{".includes(ch)) depth++;
+      else if (")]}".includes(ch)) {
+        if (depth === 0) break; // the call's own closing bracket
+        depth--;
+      } else if (ch === "," && depth === 0) n++;
+      else if (ch === '"' || ch === "'" || ch === "`") {
+        // Step over a string, so a bracket or comma inside one is not counted.
+        const quote = ch;
+        for (i++; i < src.length && src[i] !== quote; i++) if (src[i] === "\\") i++;
+      }
+    }
+    subsFor.set(m[1], Math.max(subsFor.get(m[1]) ?? 0, n));
+  }
+}
+
+const langs = (await readdir(LOCALES, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+const files = new Map();
+for (const lang of langs) {
+  files.set(lang, JSON.parse(await readFile(join(LOCALES, lang, "messages.json"), "utf8")));
+}
+
+const problems = [];
+const en = files.get("en");
+if (!en) problems.push("no en/messages.json — it is the fallback every other language rests on");
+
+for (const key of [...asked].sort()) {
+  if (!en?.[key]) problems.push(`asked for but not in en: ${key}`);
+}
+for (const key of Object.keys(en || {}).sort()) {
+  if (!asked.has(key)) problems.push(`in en but nobody asks for it: ${key}`);
+}
+for (const [lang, msgs] of files) {
+  if (lang === "en") continue;
+  for (const key of Object.keys(en || {})) {
+    if (!msgs[key]) problems.push(`in en, missing from ${lang}: ${key}`);
+  }
+  for (const key of Object.keys(msgs)) {
+    if (!en?.[key]) problems.push(`in ${lang}, not in en: ${key}`);
+  }
+}
+// The placeholders a message uses have to match what the call site hands it,
+// in every language.
+const holes = (s) => new Set([...String(s).matchAll(/\$(\d)/g)].map((m) => Number(m[1])));
+for (const [lang, msgs] of files) {
+  for (const [key, entry] of Object.entries(msgs)) {
+    const used = holes(entry.message);
+    const given = subsFor.get(key) ?? 0;
+    for (const i of used) {
+      if (i > given) problems.push(`${lang}/${key} uses $${i} but the call passes ${given}`);
+    }
+    if (lang !== "en") {
+      const enHoles = holes(en?.[key]?.message ?? "");
+      for (const i of enHoles) if (!used.has(i)) problems.push(`${lang}/${key} drops $${i}, which en fills in`);
+    }
+  }
+}
+
+// The bug this caught the first time it could have: `title=t("k")` inside a
+// template literal is an unquoted HTML attribute whose value is the source
+// text. It renders, it passes every test that does not read a tooltip, and
+// every tooltip in the overlay says `t("wallTurn")`.
+for (const file of SRC) {
+  let src;
+  try {
+    src = await readFile(join("extension", file), "utf8");
+  } catch {
+    continue;
+  }
+  for (const m of src.matchAll(/[A-Za-z-]+=t\("[A-Za-z0-9_]+"\)/g)) {
+    problems.push(`${file}: ${m[0]} — an HTML attribute needs "\${…}" around it`);
+  }
+}
+
+// `t` is one letter, and any local of that name silently turns the next
+// `t("someKey")` in its block into a string being called. `const { title: t } =
+// it` did exactly that to the toast after an edit: no lint error, and a
+// TypeError only on the path that saves one. ESLint's `no-shadow` catches it
+// and thirteen harmless others; this catches the one that bites.
+const BINDS_T = [
+  /\b(?:const|let|var)\s+t\s*=(?!=)/g, //            const t = …
+  /[:,{]\s*t\s*[,}]/g, //                             { title: t }  or  { t, … }
+  /\(\s*t\s*(?:,|\)\s*=>)/g, //                        (t) => …  and  (t, x) => …
+  /\bfunction\s+t\b/g,
+];
+for (const file of SRC) {
+  let src;
+  try {
+    src = await readFile(join("extension", file), "utf8");
+  } catch {
+    continue;
+  }
+  // Only where the helper is actually used. `avatar.js` draws nine tiles and
+  // `offscreen.js` holds a recorder; neither says a word to anyone, and `t`
+  // is a fine name for a local in a file that never calls it.
+  if (!/\bt\("/.test(src)) continue;
+  // The declaration of the helper itself is the one that is allowed.
+  src = src.replace(/const t = \(key, \.\.\.subs\)/g, "const HELPER = (key, ...subs)");
+  for (const pattern of BINDS_T) {
+    for (const m of src.matchAll(pattern)) {
+      const line = src.slice(0, m.index).split("\n").length;
+      problems.push(`${file}:${line}: \`${m[0].trim()}\` shadows t(), the one way a word reaches a reviewer`);
+    }
+  }
+}
+
+console.log(`${asked.size} keys asked for · ${langs.join(", ")}`);
+if (problems.length) {
+  for (const p of problems) console.log(`  ${p}`);
+  console.log(`\n${problems.length} problem${problems.length === 1 ? "" : "s"}`);
+  process.exit(1);
+}
+console.log("every key asked for is in every language, and the placeholders line up");

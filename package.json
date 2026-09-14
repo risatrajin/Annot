@@ -3,21 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Annot — a Chrome extension for annotating live prototypes, into Asana.",
+  "description": "Annot \u2014 a Chrome extension for annotating live prototypes, into Asana.",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "fake-asana": "node test/fake-asana.mjs --serve",
     "lint": "eslint .",
-    "check": "eslint . && prettier --check . && playwright test",
+    "check": "eslint . && prettier --check . && node scripts/messages.mjs && playwright test",
     "package": "node scripts/package.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pretest": "eslint .",
+    "pretest": "eslint . && node scripts/messages.mjs",
     "unused-css": "node scripts/unused-css.mjs",
     "dupes": "node scripts/duplicate-helpers.mjs",
     "copy": "node scripts/copy-audit.mjs > docs/COPY.md",
-    "states": "playwright test test/e2e/states.spec.mjs"
+    "states": "playwright test test/e2e/states.spec.mjs",
+    "messages": "node scripts/messages.mjs",
+    "smoke": "playwright test -c playwright.smoke.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

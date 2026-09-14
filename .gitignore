@@ -7,3 +7,6 @@ playwright-report
 
 # The private key that pins the extension id. Never committed.
 *.pem
+
+# Real-account smoke-test credentials. Never committed.
+.env.smoke

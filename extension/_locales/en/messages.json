@@ -10,5 +10,1229 @@
   "cmdToggle": {
     "message": "Switch review on or off for this site",
     "description": "What the browser-level keyboard shortcut does, shown on Chrome's own shortcuts page."
+  },
+  "tourWriteTitle": {
+    "message": "Write one"
+  },
+  "tourWriteText": {
+    "message": "Hover the page. Whatever is under the cursor lights up — click it and say what should change."
+  },
+  "tourListTitle": {
+    "message": "There it is"
+  },
+  "tourListText": {
+    "message": "It has landed in the list on the right, and so will the rest. Feedback opens the list again after you close it, and Browse hands the page back when you want to click through it."
+  },
+  "tourSizesTitle": {
+    "message": "And every screen"
+  },
+  "tourSizesText": {
+    "message": "The phone puts the page in ten devices at once, live. A note written in one remembers which device it was."
+  },
+  "tourDoneTitle": {
+    "message": "When the list is done"
+  },
+  "tourDoneText": {
+    "message": "Make a report with screenshots, or send the batch to your tool. Nothing leaves this browser until you press one."
+  },
+  "keyWrite": {
+    "message": "Write a note on whatever the highlight is around"
+  },
+  "keyList": {
+    "message": "The list, on and off"
+  },
+  "keyBrowse": {
+    "message": "Browse and Annotate"
+  },
+  "keyDevices": {
+    "message": "Every screen at once"
+  },
+  "keyReview": {
+    "message": "Read the review"
+  },
+  "tabWriting": {
+    "message": "Writing help"
+  },
+  "tabAnnotations": {
+    "message": "Annotations"
+  },
+  "tabReports": {
+    "message": "Reports"
+  },
+  "tabLook": {
+    "message": "Appearance"
+  },
+  "tabConnection": {
+    "message": "Connection"
+  },
+  "tabForget": {
+    "message": "Remove Data"
+  },
+  "cropTight": {
+    "message": "Just the element"
+  },
+  "cropContext": {
+    "message": "With some page around it"
+  },
+  "cropScreen": {
+    "message": "The whole screen"
+  },
+  "fieldScreenshot": {
+    "message": "The picture"
+  },
+  "fieldElement": {
+    "message": "The element it is on"
+  },
+  "fieldPage": {
+    "message": "The screen's address"
+  },
+  "fieldDevice": {
+    "message": "The device it was written on"
+  },
+  "fieldVersion": {
+    "message": "The build it was written against"
+  },
+  "fieldPriority": {
+    "message": "How badly it is wanted"
+  },
+  "fieldLabels": {
+    "message": "Its labels"
+  },
+  "fieldAuthor": {
+    "message": "Who wrote it"
+  },
+  "fieldBrowser": {
+    "message": "Browser and viewport"
+  },
+  "priorityNone": {
+    "message": "No priority"
+  },
+  "filterAll": {
+    "message": "All"
+  },
+  "filterUnsent": {
+    "message": "Not sent"
+  },
+  "filterSent": {
+    "message": "Sent"
+  },
+  "orderWritten": {
+    "message": "As written"
+  },
+  "orderPriority": {
+    "message": "By priority"
+  },
+  "orderScreen": {
+    "message": "By screen"
+  },
+  "orderVersion": {
+    "message": "By version"
+  },
+  "cursorCrosshair": {
+    "message": "Crosshair"
+  },
+  "cursorPoint": {
+    "message": "Point"
+  },
+  "cursorComment": {
+    "message": "Comment"
+  },
+  "priorityMust": {
+    "message": "Must"
+  },
+  "cursorSelect": {
+    "message": "Select"
+  },
+  "priorityShould": {
+    "message": "Should"
+  },
+  "priorityNice": {
+    "message": "Nice"
+  },
+  "sayAdded": {
+    "message": "Added."
+  },
+  "sayAddedSend": {
+    "message": "Added. Send when the list is done."
+  },
+  "sayAddedReport": {
+    "message": "Added. Make the report when the list is done."
+  },
+  "sayKeepSend": {
+    "message": "Keep adding. Send when the list is done."
+  },
+  "sayKeepReport": {
+    "message": "Keep adding. Make the report when the list is done."
+  },
+  "sayNoteUpdated": {
+    "message": "Note updated."
+  },
+  "sayRemoved": {
+    "message": "Annotation removed."
+  },
+  "sayPutBack": {
+    "message": "Put back."
+  },
+  "sayCopied": {
+    "message": "Copied."
+  },
+  "sayRefCopied": {
+    "message": "Reference copied."
+  },
+  "saySummaryCopied": {
+    "message": "Summary copied to your clipboard."
+  },
+  "saySaved": {
+    "message": "Saved."
+  },
+  "sayLeftWhereItWas": {
+    "message": "Left the note where it was."
+  },
+  "sayMarkersHidden": {
+    "message": "Markers hidden. The notes are still here."
+  },
+  "sayMarkersBack": {
+    "message": "Markers back."
+  },
+  "sayPictureAdded": {
+    "message": "Picture added to this annotation."
+  },
+  "sayKeyWorks": {
+    "message": "That key works."
+  },
+  "sayNoProblem": {
+    "message": "No problem, connect whenever you're ready."
+  },
+  "errShot": {
+    "message": "Chrome would not give a picture of this tab. Try again."
+  },
+  "errAddedNoShot": {
+    "message": "Added, but Chrome would not give a picture of this tab. Open the annotation and press Retake screenshot."
+  },
+  "errGone": {
+    "message": "That element is not on this page any more. Open the page the note was written on and retake it there."
+  },
+  "errNotImage": {
+    "message": "That file is not an image."
+  },
+  "errNotPicture": {
+    "message": "That is not a picture."
+  },
+  "errFileRead": {
+    "message": "That file could not be read. Pick a JPEG or a PNG."
+  },
+  "errPasteRead": {
+    "message": "That picture could not be read. Copy it again, or paste a JPEG or a PNG."
+  },
+  "errReloaded": {
+    "message": "Annot was reloaded. Refresh this page to carry on."
+  },
+  "errFinishFirst": {
+    "message": "Add this annotation or cancel it first."
+  },
+  "errNowhereToSend": {
+    "message": "There is nothing to send to yet."
+  },
+  "errPointFirst": {
+    "message": "Point at something first, then press n."
+  },
+  "errChromeSilent": {
+    "message": "Chrome did not say why."
+  },
+  "micNoPermission": {
+    "message": "Annot does not have the microphone. Open brave://extensions or chrome://extensions → Annot → Details → Site settings → Microphone, set it to Allow, then press the mic again."
+  },
+  "micAsking": {
+    "message": "Annot opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site."
+  },
+  "micBusy": {
+    "message": "Another annotation is already recording. Finish that one first."
+  },
+  "micNothing": {
+    "message": "Nothing was recorded. Press the mic and speak again."
+  },
+  "micLost": {
+    "message": "That recording is no longer there. Press the mic and speak again."
+  },
+  "micListening": {
+    "message": "Listening… press the mic again to stop."
+  },
+  "micWriting": {
+    "message": "Writing down what you said…"
+  },
+  "micCapped": {
+    "message": "Written down as far as the annotation has room for."
+  },
+  "barBrowse": {
+    "message": "Browse the page"
+  },
+  "barAnnotate": {
+    "message": "Annotation mode"
+  },
+  "barOff": {
+    "message": "Switch review off for this site"
+  },
+  "barDesktop": {
+    "message": "Desktop width"
+  },
+  "barMobile": {
+    "message": "Mobile width"
+  },
+  "barReviewOn": {
+    "message": "Review is on"
+  },
+  "barHoverHint": {
+    "message": "Hover anything, click to add a note."
+  },
+  "barGotIt": {
+    "message": "Got it"
+  },
+  "panelHistory": {
+    "message": "Everything reviewed here"
+  },
+  "panelSettings": {
+    "message": "Settings"
+  },
+  "panelSearch": {
+    "message": "Search"
+  },
+  "panelSearchAria": {
+    "message": "Search annotations"
+  },
+  "panelSift": {
+    "message": "Narrow and order the list"
+  },
+  "panelMarksHide": {
+    "message": "Hide the markers on the page"
+  },
+  "panelMarksShow": {
+    "message": "Show the markers on the page"
+  },
+  "panelMarksHideShort": {
+    "message": "Hide the markers"
+  },
+  "panelMarksShowShort": {
+    "message": "Show the markers"
+  },
+  "panelTickAll": {
+    "message": "Tick them all"
+  },
+  "panelUntickAll": {
+    "message": "Untick them all"
+  },
+  "panelUntickEvery": {
+    "message": "Untick every annotation"
+  },
+  "panelAddLabel": {
+    "message": "Add a label"
+  },
+  "panelAddLabelTo": {
+    "message": "Add a label to the selected notes"
+  },
+  "panelNoFilterMatch": {
+    "message": "Nothing matches that filter. Pick another one, or All."
+  },
+  "panelReport": {
+    "message": "Report with screenshots (PDF)"
+  },
+  "panelUnlinkedHint": {
+    "message": "Reports only. Nothing is connected."
+  },
+  "panelReportTakesUnsent": {
+    "message": "When you make a report, anything not sent yet goes too."
+  },
+  "composePlaceholder": {
+    "message": "What should change"
+  },
+  "composeAdd": {
+    "message": "Add to list"
+  },
+  "composeCancel": {
+    "message": "Cancel"
+  },
+  "composeLabels": {
+    "message": "Labels"
+  },
+  "composePriority": {
+    "message": "Priority"
+  },
+  "composeDictate": {
+    "message": "Dictate"
+  },
+  "composeMove": {
+    "message": "Move this annotation"
+  },
+  "composeDiscard": {
+    "message": "Discard this annotation?"
+  },
+  "composeDiscardYes": {
+    "message": "Discard"
+  },
+  "composeKeepWriting": {
+    "message": "Keep writing"
+  },
+  "composeThrowAway": {
+    "message": "Throw away these changes?"
+  },
+  "composeThrowAwayYes": {
+    "message": "Throw away"
+  },
+  "composeKeepEditing": {
+    "message": "Keep editing"
+  },
+  "cardEdit": {
+    "message": "Edit this annotation"
+  },
+  "cardCopyRef": {
+    "message": "Copy reference"
+  },
+  "cardRetake": {
+    "message": "Retake"
+  },
+  "cardRetakeAgain": {
+    "message": "Retake again"
+  },
+  "cardRemovePicture": {
+    "message": "Remove this picture"
+  },
+  "cardUploadPicture": {
+    "message": "Upload a picture"
+  },
+  "cardOpenFullSize": {
+    "message": "Open this picture full size"
+  },
+  "cardOpenFullSizeShort": {
+    "message": "Open full size"
+  },
+  "cardPastedRef": {
+    "message": "Pasted reference"
+  },
+  "cardPointAt": {
+    "message": "Point at it"
+  },
+  "lightboxPrev": {
+    "message": "The picture before this one"
+  },
+  "lightboxNext": {
+    "message": "The next picture"
+  },
+  "lightboxBigger": {
+    "message": "Bigger"
+  },
+  "lightboxSmaller": {
+    "message": "Smaller"
+  },
+  "settingsYourName": {
+    "message": "Your name"
+  },
+  "settingsYourAvatar": {
+    "message": "Your avatar"
+  },
+  "settingsReviewer": {
+    "message": "Reviewer"
+  },
+  "settingsOwnKey": {
+    "message": "Use my own API key"
+  },
+  "settingsWritingWhat": {
+    "message": "One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them."
+  },
+  "settingsTestKey": {
+    "message": "Testing…"
+  },
+  "settingsMarkerSize": {
+    "message": "Marker size"
+  },
+  "settingsPanelWidth": {
+    "message": "Panel width"
+  },
+  "settingsPointer": {
+    "message": "Pointer while annotating"
+  },
+  "settingsTextSize": {
+    "message": "List text size"
+  },
+  "settingsCrop": {
+    "message": "How much page a picture holds"
+  },
+  "settingsPageSize": {
+    "message": "Page size"
+  },
+  "settingsHeadingLevel": {
+    "message": "Each annotation's heading"
+  },
+  "settingsComposeStart": {
+    "message": "What a new annotation starts as"
+  },
+  "settingsForget": {
+    "message": "Remove everything"
+  },
+  "settingsForgetAsk": {
+    "message": "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent."
+  },
+  "settingsConnect": {
+    "message": "Connect"
+  },
+  "settingsChange": {
+    "message": "Change"
+  },
+  "settingsDisconnect": {
+    "message": "Disconnect"
+  },
+  "settingsUseToken": {
+    "message": "Use a token instead"
+  },
+  "settingsDocTitle": {
+    "message": "Prototype review: {site}"
+  },
+  "stepNarrow": {
+    "message": "Narrow"
+  },
+  "stepMedium": {
+    "message": "Medium"
+  },
+  "headingOne": {
+    "message": "Heading 1"
+  },
+  "headingTwo": {
+    "message": "Heading 2"
+  },
+  "headingThree": {
+    "message": "Heading 3"
+  },
+  "wallLandscape": {
+    "message": "Landscape"
+  },
+  "wallPortrait": {
+    "message": "Portrait"
+  },
+  "wallTurn": {
+    "message": "Turn every device on its side"
+  },
+  "wallTogether": {
+    "message": "Scrolling one frame scrolls the rest"
+  },
+  "wallAlone": {
+    "message": "Show this one on its own"
+  },
+  "wallEmbedded": {
+    "message": "Embedded page"
+  },
+  "wallEmbeddedWhy": {
+    "message": "Annot cannot see inside an embedded page. Click to annotate the frame itself."
+  },
+  "historyTitle": {
+    "message": "Everything landed here"
+  },
+  "historyEmpty": {
+    "message": "Nothing yet. Notes you write show up here, per prototype."
+  },
+  "historyOpen": {
+    "message": "Open it"
+  },
+  "historyNoVersion": {
+    "message": "No version"
+  },
+  "statusQueued": {
+    "message": "Queued"
+  },
+  "statusSending": {
+    "message": "Sending…"
+  },
+  "statusFailed": {
+    "message": "Failed"
+  },
+  "statusTryAgain": {
+    "message": "Try again"
+  },
+  "statusNotYet": {
+    "message": "Not yet"
+  },
+  "statusCapturing": {
+    "message": "Capturing…"
+  },
+  "statusTaking": {
+    "message": "Taking it…"
+  },
+  "statusChecking": {
+    "message": "Checking…"
+  },
+  "statusWaiting": {
+    "message": "Waiting…"
+  },
+  "statusTidying": {
+    "message": "Tidying…"
+  },
+  "statusSummarizing": {
+    "message": "Writing the summary…"
+  },
+  "keysThisCard": {
+    "message": "This card"
+  },
+  "dictateHow": {
+    "message": "How to dictate"
+  },
+  "dictateStop": {
+    "message": "Stop and write it down"
+  },
+  "dictateFinish": {
+    "message": "Finish"
+  },
+  "reportNumbering": {
+    "message": "Numbered as they were written, so the numbers follow the review rather than this page."
+  },
+  "firstWho": {
+    "message": "Who is reviewing?"
+  },
+  "firstNameLabel": {
+    "message": "Your name"
+  },
+  "firstNameWhy": {
+    "message": "Your name goes on every annotation, so the team knows who raised it."
+  },
+  "firstStart": {
+    "message": "Start reviewing"
+  },
+  "firstAvatar": {
+    "message": "Your avatar"
+  },
+  "panelTitle": {
+    "message": "Annotations"
+  },
+  "panelEmptyTitle": {
+    "message": "No annotations yet"
+  },
+  "panelEmptyWhat": {
+    "message": "Hover the page, click anything, write what should change."
+  },
+  "panelNothingHere": {
+    "message": "Nothing here"
+  },
+  "panelStaysHere": {
+    "message": "Annotations stay in this browser until you make a report."
+  },
+  "panelSummarize": {
+    "message": "Summarize for changelog"
+  },
+  "panelReadReview": {
+    "message": "Read the review"
+  },
+  "panelBulkLabel": {
+    "message": "Add Label"
+  },
+  "panelSummaryReady": {
+    "message": "Summary ready:"
+  },
+  "noLabel": {
+    "message": "No label"
+  },
+  "noShotSheet": {
+    "message": "No screenshot — the capture was refused when this annotation was written."
+  },
+  "noShotCard": {
+    "message": "No screenshot — the capture was refused when this note was written. Retake takes one now."
+  },
+  "pastedWithAnnotation": {
+    "message": "Pasted with this annotation"
+  },
+  "pastedWithNote": {
+    "message": "Pasted with this note"
+  },
+  "removePicture": {
+    "message": "Remove picture"
+  },
+  "wallEvery": {
+    "message": "Every screen"
+  },
+  "wallRealViewport": {
+    "message": "Each frame is a real viewport."
+  },
+  "wallReload": {
+    "message": "Reload all"
+  },
+  "wallScrollTogether": {
+    "message": "Scroll together"
+  },
+  "wallShowAll": {
+    "message": "Show all"
+  },
+  "wallThisOne": {
+    "message": "This one"
+  },
+  "wallNoFrame": {
+    "message": "This page will not be shown inside a frame, so it cannot be previewed here. Use the phone widths on the bar instead."
+  },
+  "embedOwnTab": {
+    "message": "Open it in its own tab"
+  },
+  "keysHow": {
+    "message": "One key each, no modifier — while you are annotating and not typing."
+  },
+  "keysEscape": {
+    "message": "Close whatever is on top"
+  },
+  "keysSearch": {
+    "message": "Search the list"
+  },
+  "keysBrowserShortcut": {
+    "message": "Switching review on and off has a shortcut of the browser's own — Chrome → Extensions → Keyboard shortcuts is where it is set."
+  },
+  "settingsDisplayName": {
+    "message": "Display name"
+  },
+  "settingsProvider": {
+    "message": "Provider"
+  },
+  "settingsApiKey": {
+    "message": "API key"
+  },
+  "settingsFieldsTitle": {
+    "message": "What every annotation carries"
+  },
+  "settingsFieldsWhy": {
+    "message": "The title and what was written are always there; a note without them is not a note. Everything else is a line you can take off — of the report, and of what is created where the notes are sent."
+  },
+  "settingsLabelsTitle": {
+    "message": "Labels offered on a note"
+  },
+  "settingsLabelsWhy": {
+    "message": "The five Annot ships with have a picture of their own; one of yours carries its first letter. The order here is the order they are offered in."
+  },
+  "settingsComposeWhy": {
+    "message": "A note written after another one keeps that one's labels — a run of notes about one thing is filed the same way. This is what the first one starts with."
+  },
+  "settingsMarkerWhy": {
+    "message": "The numbered discs on the page. Small keeps them out of the way of what they are about; large is for a prototype being shown on a screen across the room."
+  },
+  "settingsPanelWhy": {
+    "message": "The page makes room for it, so a wider list is a narrower prototype. On a window with under 400px left beside it the panel goes back to standing over the page whatever is chosen here."
+  },
+  "settingsTextWhy": {
+    "message": "How big the annotations read in the list — the one part of Annot measured in dozens of lines."
+  },
+  "settingsCropWhy": {
+    "message": "Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here."
+  },
+  "settingsReportsWhere": {
+    "message": "What an annotation carries in the report — the picture, who wrote it, the rest — is Settings → Annotations, because it is the same list wherever the annotation is read."
+  },
+  "settingsDocName": {
+    "message": "What the document is called"
+  },
+  "settingsDocNameWhy": {
+    "message": "One document per prototype, found again by this name — so changing it starts a new one. "
+  },
+  "settingsHeadingWhy": {
+    "message": "The level its title is written at, which is what puts it in the document's own outline."
+  },
+  "settingsVersionWhy": {
+    "message": "Typed once for this site and carried on every report from it, so a reader knows which build the notes are about."
+  },
+  "settingsForgetTitle": {
+    "message": "Remove everything Annot has stored"
+  },
+  "settingsForgetWhat": {
+    "message": "Notes, screenshots, your name and picture, your settings and your connection all live in this browser and nowhere else."
+  },
+  "settingsAllGone": {
+    "message": "All gone"
+  },
+  "settingsForgotten": {
+    "message": "Annot has forgotten everything on this machine. Press the toolbar icon to start again."
+  },
+  "settingsAbout": {
+    "message": "About Me ↗"
+  },
+  "settingsAddInSettings": {
+    "message": "Add it in Settings"
+  },
+  "connectWhere": {
+    "message": "Where should notes go?"
+  },
+  "connectWhy": {
+    "message": "Connect your own account. Notes arrive under your name, in a place you choose."
+  },
+  "connectLoading": {
+    "message": "Loading…"
+  },
+  "historyInBrowser": {
+    "message": "All of it is in this browser and nowhere else. Settings → Remove Data removes it."
+  },
+  "keepMine": {
+    "message": "Keep mine"
+  },
+  "useThis": {
+    "message": "Use this"
+  },
+  "barAnnotateCount": {
+    "message": "Annotate ($1)"
+  },
+  "barAnnotateOne": {
+    "message": "Annotate, 1 annotation"
+  },
+  "sendAll": {
+    "message": "Send $1 to $2"
+  },
+  "reportThese": {
+    "message": "Report these $1 (PDF)"
+  },
+  "panelNoMatch": {
+    "message": "No annotation says “$1”."
+  },
+  "panelGoesTo": {
+    "message": "To $1, as $2 with screenshots."
+  },
+  "tourStep": {
+    "message": "Step $1 of $2"
+  },
+  "sendTalking": {
+    "message": "Talking to $1…"
+  },
+  "repointAsk": {
+    "message": "Click the thing note #$1 is about. Escape to stop."
+  },
+  "repointDone": {
+    "message": "Annotation #$1 now points at $2."
+  },
+  "cardGoneOnDevice": {
+    "message": "That element is not on $1 any more."
+  },
+  "cardEditedHere": {
+    "message": "Edited here only. The $1 already in $2 keeps what was sent."
+  },
+  "rowLabelNone": {
+    "message": "Label annotation $1"
+  },
+  "rowLabelOne": {
+    "message": "Annotation $1 is labelled $2 — change it"
+  },
+  "rowLabelMany": {
+    "message": "Annotation $1 is labelled $2 — change them"
+  },
+  "panelOpening": {
+    "message": "Opening $1…"
+  },
+  "settingsDisconnectAsk": {
+    "message": "Disconnect $1? Notes already sent stay where they are."
+  },
+  "settingsGoesTo": {
+    "message": "Notes go to $1 · $2"
+  },
+  "settingsAutoSend": {
+    "message": "Send to $1 automatically"
+  },
+  "wallAllDevices": {
+    "message": "All $1 devices"
+  },
+  "barAnnotate2": {
+    "message": "Annotate"
+  },
+  "barAnnotateMany": {
+    "message": "Annotate, $1 annotations"
+  },
+  "panelNoMatchFiltered": {
+    "message": "No annotation says “$1” under that filter."
+  },
+  "sendNone": {
+    "message": "Send to $1"
+  },
+  "sendThese": {
+    "message": "Send these $1 to $2"
+  },
+  "elHeading": {
+    "message": "Heading"
+  },
+  "elNav": {
+    "message": "Nav"
+  },
+  "sendAskOne2": {
+    "message": "Send 1 note"
+  },
+  "reportAndSentOne": {
+    "message": "Report opened, and 1 note sent to $1."
+  },
+  "barCountOne": {
+    "message": "1 annotation — open the list"
+  },
+  "composeNeedsWords": {
+    "message": "Say what should change, and this is an annotation."
+  },
+  "elParagraph": {
+    "message": "Paragraph"
+  },
+  "elButton": {
+    "message": "Button"
+  },
+  "elHeader": {
+    "message": "Header"
+  },
+  "elFooter": {
+    "message": "Footer"
+  },
+  "elCard": {
+    "message": "Card"
+  },
+  "elSection": {
+    "message": "Section"
+  },
+  "elList": {
+    "message": "List"
+  },
+  "elListItem": {
+    "message": "List item"
+  },
+  "elInput": {
+    "message": "Input"
+  },
+  "elSelect": {
+    "message": "Select"
+  },
+  "elTextArea": {
+    "message": "Text area"
+  },
+  "elLabel": {
+    "message": "Label"
+  },
+  "elText": {
+    "message": "Text"
+  },
+  "elForm": {
+    "message": "Form"
+  },
+  "elTable": {
+    "message": "Table"
+  },
+  "sendAskMany": {
+    "message": "Send $1 notes"
+  },
+  "sendAskRetry": {
+    "message": "Try $1 again"
+  },
+  "sendAskAt": {
+    "message": "“Prototype review: $1” on $2"
+  },
+  "sendAskIn": {
+    "message": "“Prototype review: $1” in $2 on $3"
+  },
+  "sendAskJoin": {
+    "message": "$1 to $2?"
+  },
+  "sendAskYes": {
+    "message": "Send"
+  },
+  "reportAndSentMany": {
+    "message": "Report opened, and $1 notes sent to $2."
+  },
+  "barCountMany": {
+    "message": "$1 annotations — open the list"
+  },
+  "shotBefore": {
+    "message": "Before"
+  },
+  "shotAfter": {
+    "message": "After"
+  },
+  "shotOne": {
+    "message": "Screenshot"
+  },
+  "shotPasted": {
+    "message": "Something written before"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "stepSmall": {
+    "message": "Small"
+  },
+  "stepLarge": {
+    "message": "Large"
+  },
+  "cardRemove": {
+    "message": "Remove this annotation"
+  },
+  "micWritingShort": {
+    "message": "Writing down what you said"
+  },
+  "hintThatIsOne": {
+    "message": "That is one"
+  },
+  "wallDesktop": {
+    "message": "Desktop"
+  },
+  "panelRemove": {
+    "message": "Remove"
+  },
+  "barBrowseLabel": {
+    "message": "Browse"
+  },
+  "reportSavePdf": {
+    "message": "Save as PDF"
+  },
+  "reportSaveHtml": {
+    "message": "Save as HTML"
+  },
+  "reportKicker": {
+    "message": "Prototype review"
+  },
+  "cardWrittenOn": {
+    "message": "Written on "
+  },
+  "embedOpenTab": {
+    "message": "open in its own tab ↗"
+  },
+  "wallZoom": {
+    "message": "Zoom"
+  },
+  "wallFit": {
+    "message": "Fit"
+  },
+  "wallAloneOne": {
+    "message": "Show $1 on its own"
+  },
+  "rowSelect": {
+    "message": "Select annotation $1"
+  },
+  "sheetMore": {
+    "message": "What to do with annotation $1"
+  },
+  "labelRow": {
+    "message": "Label $1"
+  },
+  "labelUp": {
+    "message": "Move $1 up"
+  },
+  "labelDown": {
+    "message": "Move $1 down"
+  },
+  "labelRemove": {
+    "message": "Remove $1"
+  },
+  "connectSearch": {
+    "message": "Search $1s"
+  },
+  "composeGrip": {
+    "message": "Drag to move"
+  },
+  "connectWillAppear": {
+    "message": "Notes will appear as $1s under <b>“Prototype review: $2”</b> in <b>$3</b>."
+  },
+  "composeGripOn": {
+    "message": "on $1"
+  },
+  "btnAdd": {
+    "message": "Add"
+  },
+  "btnAll": {
+    "message": "All"
+  },
+  "btnClear": {
+    "message": "Clear"
+  },
+  "btnClose": {
+    "message": "Close"
+  },
+  "btnDone": {
+    "message": "Done"
+  },
+  "btnEdit": {
+    "message": "Edit"
+  },
+  "btnOpen": {
+    "message": "Open"
+  },
+  "btnOrder": {
+    "message": "Order"
+  },
+  "btnShow": {
+    "message": "Show"
+  },
+  "btnSkip": {
+    "message": "Skip"
+  },
+  "btnTest": {
+    "message": "Test"
+  },
+  "btnTidy": {
+    "message": "Tidy"
+  },
+  "btnUndo": {
+    "message": "Undo"
+  },
+  "keysTitle": {
+    "message": "Keys"
+  },
+  "shotBefore2": {
+    "message": "Before"
+  },
+  "shotAfter2": {
+    "message": "After"
+  },
+  "wallLandscape2": {
+    "message": "Landscape"
+  },
+  "cardOn": {
+    "message": "On "
+  },
+  "sheetMoreShort": {
+    "message": "More"
+  },
+  "rowSelectShort": {
+    "message": "Select"
+  },
+  "elField": {
+    "message": "Field"
+  },
+  "elImage": {
+    "message": "Image"
+  },
+  "permTitle": {
+    "message": "Annot — microphone"
+  },
+  "permHeading": {
+    "message": "Annot needs your microphone for voice notes"
+  },
+  "permAllow": {
+    "message": "Allow the microphone"
+  },
+  "permGranted": {
+    "message": "Granted. You can close this tab and press the mic again."
+  },
+  "permRefused": {
+    "message": "Chrome refused. Open chrome://extensions → Annot → Details → Site settings → Microphone and set it to Allow."
+  },
+  "permNoMic": {
+    "message": "No microphone found. Connect one, then press the button again."
+  },
+  "permInUse": {
+    "message": "Something else is using the microphone. Close it, then press the button again."
+  },
+  "permFailed": {
+    "message": "Chrome would not open the microphone. Check that a microphone is plugged in and that this browser is allowed to use it, then press the button again."
+  },
+  "permFailedNamed": {
+    "message": "Chrome would not open the microphone ($1). Check that a microphone is plugged in and that this browser is allowed to use it, then press the button again."
+  },
+  "aiPickProvider": {
+    "message": "Pick a provider first."
+  },
+  "aiNoKey": {
+    "message": "Writing help has no API key yet. Settings → Writing help is where it goes."
+  },
+  "aiUnreachable": {
+    "message": "Could not reach $1. Check your connection."
+  },
+  "aiNoKeyDictate": {
+    "message": "Add your API key in Settings to dictate."
+  },
+  "aiNothingRecorded": {
+    "message": "Nothing was recorded."
+  },
+  "aiNothingHeard": {
+    "message": "Nothing was heard. Press the mic and speak again."
+  },
+  "aiUnknownKind": {
+    "message": "Annot asked its writing helper for something it does not do. This is a bug."
+  },
+  "aiNothingToRewrite": {
+    "message": "Nothing to rewrite."
+  },
+  "bgWhere": {
+    "message": "Settings → Connection"
+  },
+  "bgNotConnected": {
+    "message": "Connect a destination first ($1)."
+  },
+  "bgSignInAgain": {
+    "message": "Your $1 sign-in expired. Connect again in $2."
+  },
+  "bgRejected": {
+    "message": "$1 rejected your credential. Connect again in $2."
+  },
+  "bgTypeName": {
+    "message": "Type your name first."
+  },
+  "bgBadgeWhy": {
+    "message": "Annot — $1"
+  },
+  "bgBadgeIdle": {
+    "message": "Annot — review this page"
+  },
+  "bgCannotOpen": {
+    "message": "Chrome would not let Annot open here. $1"
+  },
+  "bgNotAnImage": {
+    "message": "That is not an image Annot can store."
+  },
+  "bgPictureTooBig": {
+    "message": "That picture is too large to sync. Try a smaller one."
+  },
+  "bgUnreachable": {
+    "message": "Could not reach $1. Check your connection and press Send again."
+  },
+  "bgDropped": {
+    "message": "Annot no longer supports $1. Pick another one in $2."
+  },
+  "bgPickContainer": {
+    "message": "Pick a $1 in $2 first."
+  },
+  "bgNotReady": {
+    "message": "That destination is not ready yet."
+  },
+  "bgChooseFirst": {
+    "message": "Choose a destination first."
+  },
+  "bgConnectAgain": {
+    "message": "Connect again in Settings"
+  },
+  "bgRecorderStopped": {
+    "message": "The recorder stopped. Press the mic again to start a new one."
+  },
+  "bgSending": {
+    "message": "Sending $1 of $2…"
+  },
+  "bgAttachFailed": {
+    "message": "In $1, but could not attach $2. Press Send again to try the attachment on its own."
+  },
+  "bgUnknownMessage": {
+    "message": "Annot does not know how to handle \"$1\". This is a bug — reloading the extension is the fix."
+  },
+  "bodyPriority": {
+    "message": "Priority: $1"
+  },
+  "bodyLabels": {
+    "message": "Labels: $1"
+  },
+  "bodyOn": {
+    "message": "On: $1"
+  },
+  "bodyElement": {
+    "message": "Element: $1"
+  },
+  "bodyPage": {
+    "message": "Page: $1"
+  },
+  "bodyDevice": {
+    "message": "Device: $1"
+  },
+  "bodyBuild": {
+    "message": "Build: $1"
+  },
+  "bodyReporter": {
+    "message": "Reported by: $1"
+  },
+  "bodyBrowser": {
+    "message": "Browser: $1 · Viewport: $2"
+  },
+  "reportNoneTitle": {
+    "message": "No report waiting"
+  },
+  "reportNoneTab": {
+    "message": "Annot — no report waiting"
+  },
+  "reportNoneWhat": {
+    "message": "A report is made from the annotations on a prototype. Open the prototype, switch Annot on from the toolbar, then press <b>Report with screenshots (PDF)</b> in the list."
+  },
+  "connectUnderYourName": {
+    "message": "Notes you send arrive under your name."
   }
 }

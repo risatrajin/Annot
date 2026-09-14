@@ -10,6 +10,12 @@
 // The key lives in chrome.storage.sync and is read here and nowhere else. It
 // is never logged, never put in a URL, and never returned to the overlay.
 
+/** Every word a reviewer reads out of this file. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
+// The prompts below are not on this list. They are instructions to a model,
+// not words a reviewer reads, and the one thing in them that is about
+// language already says it: "in the language the notes are written in".
 const PROMPTS = {
   tidy:
     "Rewrite this design review note so it is clear and specific. Keep the reviewer's meaning, their language and their tone. " +
@@ -164,15 +170,15 @@ function blobOf(base64, mime) {
 
 async function runProvider(provider, config, key, kind, text) {
   const spec = PROVIDERS[provider];
-  if (!spec) throw new Error("Pick a provider first.");
-  if (!key) throw new Error("Writing help has no API key yet. Settings \u2192 Writing help is where it goes.");
+  if (!spec) throw new Error(t("aiPickProvider"));
+  if (!key) throw new Error(t("aiNoKey"));
 
   const req = spec.request(config, key, PROMPTS[kind], text);
   let res;
   try {
     res = await fetch(req.url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body) });
   } catch {
-    return Promise.reject(new Error(`Could not reach ${spec.name}. Check your connection.`));
+    return Promise.reject(new Error(t("aiUnreachable", spec.name)));
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -191,19 +197,19 @@ async function runProvider(provider, config, key, kind, text) {
  * else. The audio is sent once and kept by nobody on this side.
  */
 export async function transcribe(writing, config, audio) {
-  if (writing.mode !== "key") throw new Error("Add your API key in Settings to dictate.");
+  if (writing.mode !== "key") throw new Error(t("aiNoKeyDictate"));
   const spec = PROVIDERS[writing.provider];
-  if (!spec) throw new Error("Pick a provider first.");
+  if (!spec) throw new Error(t("aiPickProvider"));
   if (!spec.hears) throw new Error(`${spec.name} cannot listen. Pick a provider that does in Settings → Writing help.`);
-  if (!writing.key) throw new Error("Writing help has no API key yet. Settings \u2192 Writing help is where it goes.");
-  if (!audio?.base64) throw new Error("Nothing was recorded.");
+  if (!writing.key) throw new Error(t("aiNoKey"));
+  if (!audio?.base64) throw new Error(t("aiNothingRecorded"));
 
   const req = spec.listen(config[writing.provider] || {}, writing.key, audio);
   let res;
   try {
     res = await fetch(req.url, { method: "POST", headers: req.headers, body: req.form || JSON.stringify(req.body) });
   } catch {
-    throw new Error(`Could not reach ${spec.name}. Check your connection.`);
+    throw new Error(t("aiUnreachable", spec.name));
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -212,7 +218,7 @@ export async function transcribe(writing, config, audio) {
     throw new Error(detail ? `${spec.name} said: ${detail}` : `${spec.name} returned ${res.status}.`);
   }
   const out = spec.heard(json);
-  if (!out) throw new Error("Nothing was heard. Press the mic and speak again.");
+  if (!out) throw new Error(t("aiNothingHeard"));
   return out;
 }
 
@@ -221,8 +227,8 @@ export async function transcribe(writing, config, audio) {
  * Throws with something a reviewer can act on; never logs the key.
  */
 export async function rewrite(writing, config, kind, text) {
-  if (!PROMPTS[kind]) throw new Error("Annot asked its writing helper for something it does not do. This is a bug.");
-  if (!text?.trim()) throw new Error("Nothing to rewrite.");
+  if (!PROMPTS[kind]) throw new Error(t("aiUnknownKind"));
+  if (!text?.trim()) throw new Error(t("aiNothingToRewrite"));
   if (writing.mode !== "key") throw new Error("Writing help is off. Turn it on in Settings.");
   return runProvider(writing.provider, config[writing.provider] || {}, writing.key, kind, text);
 }

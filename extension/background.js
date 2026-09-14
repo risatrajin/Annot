@@ -75,10 +75,13 @@ const CONFIG = {
 
 // There is no popup: everything it used to hold is in the panel's Settings,
 // so that is where the copy sends anyone who has to fix something.
-const WHERE = "Settings → Connection";
-const NOT_CONNECTED = `Connect a destination first (${WHERE}).`;
-const SIGN_IN_AGAIN = (name) => `Your ${name} sign-in expired. Connect again in ${WHERE}.`;
-const REJECTED = (name) => `${name} rejected your credential. Connect again in ${WHERE}.`;
+/** Every word a reviewer reads out of this file. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
+const WHERE = t("bgWhere");
+const NOT_CONNECTED = t("bgNotConnected", WHERE);
+const SIGN_IN_AGAIN = (name) => t("bgSignInAgain", name, WHERE);
+const REJECTED = (name) => t("bgRejected", name, WHERE);
 /**
  * A credential failure, marked as one. "Try again" is useless advice for a
  * dead sign-in — it will fail the same way every time — so the panel has to be
@@ -151,7 +154,7 @@ async function setReviewer(name) {
   const clean = String(name || "")
     .trim()
     .slice(0, 80);
-  if (!clean) throw new Error("Type your name first.");
+  if (!clean) throw new Error(t("bgTypeName"));
   const { me } = await chrome.storage.sync.get("me");
   // What is handed back is what was stored, not just the name: a picture
   // chosen on the first run is part of `me` by the time the name is typed,
@@ -174,7 +177,7 @@ async function cannotReview(tabId, why) {
   try {
     await chrome.action.setBadgeText({ tabId, text: "—" });
     await chrome.action.setBadgeBackgroundColor({ tabId, color: "#a72027" });
-    await chrome.action.setTitle({ tabId, title: `Annot — ${why}` });
+    await chrome.action.setTitle({ tabId, title: t("bgBadgeWhy", why) });
   } catch {
     /* the tab went away; nothing to say it to */
   }
@@ -183,7 +186,7 @@ async function cannotReview(tabId, why) {
 async function clearBadge(tabId) {
   try {
     await chrome.action.setBadgeText({ tabId, text: "" });
-    await chrome.action.setTitle({ tabId, title: "Annot — review this page" });
+    await chrome.action.setTitle({ tabId, title: t("bgBadgeIdle") });
   } catch {
     /* same */
   }
@@ -221,7 +224,7 @@ async function toggleReview(tab) {
       // Injection refused: an extension gallery, a file:// page without
       // permission, a tab that is still loading its error page.
       await chrome.storage.local.set({ activeOrigins });
-      return cannotReview(tab.id, `Chrome would not let Annot open here. ${err.message}`);
+      return cannotReview(tab.id, t("bgCannotOpen", err.message));
     }
   }
   await clearBadge(tab.id);
@@ -321,8 +324,8 @@ async function setAvatar(dataUrl) {
     await chrome.storage.sync.set({ me: rest });
     return rest;
   }
-  if (!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) throw new Error("That is not an image Annot can store.");
-  if (dataUrl.length > AVATAR_LIMIT) throw new Error("That picture is too large to sync. Try a smaller one.");
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl)) throw new Error(t("bgNotAnImage"));
+  if (dataUrl.length > AVATAR_LIMIT) throw new Error(t("bgPictureTooBig"));
   const next = { ...(me || {}), avatar: dataUrl };
   await chrome.storage.sync.set({ me: next });
   return next;
@@ -341,7 +344,7 @@ const rate = { hits: [], lastUpload: 0 };
 /** Blocks until one more request stays inside the destination's limits. */
 async function pace(limits, isUpload) {
   const now = Date.now();
-  rate.hits = rate.hits.filter((t) => now - t < 60_000);
+  rate.hits = rate.hits.filter((at) => now - at < 60_000);
   if (rate.hits.length >= limits.perMinute) {
     await sleep(60_000 - (now - rate.hits[0]) + 50);
     return pace(limits, isUpload);
@@ -439,8 +442,7 @@ function makeCtx(adapter, { auth = null, container = null, identity = null, opti
         });
       } catch {
         // Offline, DNS, a dropped connection: worth another try, then give up.
-        if (attempt >= CONFIG.retries)
-          throw new Error(`Could not reach ${adapter.name}. Check your connection and press Send again.`);
+        if (attempt >= CONFIG.retries) throw new Error(t("bgUnreachable", adapter.name));
         await sleep(backoff(attempt++));
         continue;
       }
@@ -480,7 +482,7 @@ async function current({ needContainer = false } = {}) {
   const destination = await readDestination();
   if (!destination?.kind) throw new Error(NOT_CONNECTED);
   const adapter = adapterFor(destination.kind);
-  if (!adapter) throw new Error(`Annot no longer supports ${destination.kind}. Pick another one in ${WHERE}.`);
+  if (!adapter) throw new Error(t("bgDropped", destination.kind, WHERE));
   if (!destination.auth) throw new Error(NOT_CONNECTED);
 
   const { me } = await chrome.storage.sync.get("me");
@@ -502,7 +504,7 @@ async function current({ needContainer = false } = {}) {
     ctx.auth = next;
   }
   if (needContainer && !ctx.container?.id)
-    throw new Error(`Pick a ${adapter.words?.container || "destination"} in ${WHERE} first.`);
+    throw new Error(t("bgPickContainer", adapter.words?.container || "destination", WHERE));
   return ctx;
 }
 
@@ -535,7 +537,7 @@ async function settings() {
 
 async function chooseDestination(kind) {
   const adapter = adapterFor(kind);
-  if (!adapter) throw new Error("That destination is not ready yet.");
+  if (!adapter) throw new Error(t("bgNotReady"));
   const existing = await readDestination();
   if (existing?.kind === kind) return;
   await forgetDestination(kind);
@@ -544,7 +546,7 @@ async function chooseDestination(kind) {
 async function connect({ method, token }) {
   const destination = await readDestination();
   const adapter = adapterFor(destination?.kind);
-  if (!adapter) throw new Error("Choose a destination first.");
+  if (!adapter) throw new Error(t("bgChooseFirst"));
 
   const ctx = makeCtx(adapter);
   let result;
@@ -552,7 +554,7 @@ async function connect({ method, token }) {
     result = await adapter.connect(ctx, { method, token });
   } catch (e) {
     await forgetDestination(adapter.id);
-    // "Connect again in Settings" is useless advice while connecting.
+    // t("bgConnectAgain") is useless advice while connecting.
     const rejected = e.message === REJECTED(adapter.name) || e.message === SIGN_IN_AGAIN(adapter.name);
     const wrapped = new Error(
       rejected ? `${adapter.name} did not accept that. Check the credential and try again.` : e.message,
@@ -685,7 +687,7 @@ async function toOffscreen(message) {
     // at the wrong moment, or taken down with the extension. Chrome's own
     // wording for this is "Could not establish connection", which tells a
     // reviewer nothing they can act on.
-    throw new Error("The recorder stopped. Press the mic again to start a new one.");
+    throw new Error(t("bgRecorderStopped"));
   }
 }
 
@@ -719,15 +721,15 @@ const refOf = (body) => new RegExp(`${REF}\\s*(\\S+)`).exec(body || "")?.[1] || 
 function bodyFor(n, fields, named) {
   const lines = [n.desc || "", ""];
   const put = (on, line) => on && lines.push(line);
-  put(fields.priority && n.priority, `Priority: ${named(n.priority)}`);
-  put(fields.labels && n.labels?.length, `Labels: ${(n.labels || []).join(", ")}`);
-  put(fields.element, `On: ${n.element}`);
-  put(fields.element, `Element: ${n.selector}`);
-  put(fields.page, `Page: ${n.page_url}`);
-  put(fields.device && n.device, `Device: ${n.device}`);
-  put(fields.version && n.version, `Build: ${n.version}`);
-  put(fields.author, `Reported by: ${n.author_name}`);
-  put(fields.browser, `Browser: ${n.meta?.browser} · Viewport: ${n.meta?.viewport}`);
+  put(fields.priority && n.priority, t("bodyPriority", named(n.priority)));
+  put(fields.labels && n.labels?.length, t("bodyLabels", (n.labels || []).join(", ")));
+  put(fields.element, t("bodyOn", n.element));
+  put(fields.element, t("bodyElement", n.selector));
+  put(fields.page, t("bodyPage", n.page_url));
+  put(fields.device && n.device, t("bodyDevice", n.device));
+  put(fields.version && n.version, t("bodyBuild", n.version));
+  put(fields.author, t("bodyReporter", n.author_name));
+  put(fields.browser, t("bodyBrowser", n.meta?.browser, n.meta?.viewport));
   lines.push(`${REF} ${n.id}`);
   return lines.join("\n").trim();
 }
@@ -766,7 +768,7 @@ async function sendBatch({ notes, host, origin }, report) {
 
   for (let i = 0; i < notes.length; i++) {
     const n = notes[i];
-    report({ id: n.id, status: "sending", text: `Sending ${i + 1} of ${notes.length}…` });
+    report({ id: n.id, status: "sending", text: t("bgSending", i + 1, notes.length) });
     try {
       const item =
         seen.get(n.id) ||
@@ -797,9 +799,7 @@ async function sendBatch({ notes, host, origin }, report) {
           warnings.push(`screenshot (${e.message})`);
         }
       }
-      result.warning = warnings.length
-        ? `In ${adapter.name}, but could not attach ${warnings.join(" and ")}. Press Send again to try the attachment on its own.`
-        : null;
+      result.warning = warnings.length ? t("bgAttachFailed", adapter.name, warnings.join(" and ")) : null;
       report({ ...result, status: "sent", at: Date.now() });
     } catch (e) {
       failed += 1;
@@ -914,7 +914,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       default:
         return sendResponse({
           ok: false,
-          error: `Annot does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.`,
+          error: t("bgUnknownMessage", msg.type),
         });
     }
   })().catch((err) => sendResponse({ ok: false, error: err.message, code: err.code || null }));

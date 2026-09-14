@@ -8,14 +8,23 @@
 const ask = document.getElementById("ask");
 const said = document.getElementById("said");
 
-const DENIED =
-  "Chrome refused. Open chrome://extensions → Annot → Details → Site settings → Microphone and set it to Allow.";
+/** Every word on this page, out of `_locales`. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
+// The page itself is markup, so its two sentences are written in here rather
+// than in the HTML: one place a translation has to reach, not two.
+document.title = t("permTitle");
+document.querySelector("h1").textContent = t("permHeading");
+ask.textContent = t("permAllow");
+document.documentElement.lang = chrome.i18n.getUILanguage?.() || "en";
+
+const DENIED = t("permRefused");
 const REASONS = {
   NotAllowedError: DENIED,
   SecurityError: DENIED,
-  NotFoundError: "No microphone found. Connect one, then press the button again.",
-  DevicesNotFoundError: "No microphone found. Connect one, then press the button again.",
-  NotReadableError: "Something else is using the microphone. Close it, then press the button again.",
+  NotFoundError: t("permNoMic"),
+  DevicesNotFoundError: t("permNoMic"),
+  NotReadableError: t("permInUse"),
 };
 
 ask.addEventListener("click", async () => {
@@ -25,16 +34,14 @@ ask.addEventListener("click", async () => {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     // The permission is the point; the audio is not. Nothing is recorded here.
-    stream.getTracks().forEach((t) => t.stop());
-    said.textContent = "Granted. You can close this tab and press the mic again.";
+    stream.getTracks().forEach((track) => track.stop());
+    said.textContent = t("permGranted");
     // Closing a tab it did not open is not something a page may do, so this is
     // best effort: the line above is what the reviewer reads when it fails.
     setTimeout(() => window.close(), 600);
   } catch (err) {
     ask.disabled = false;
     said.className = "warn";
-    said.textContent =
-      REASONS[err?.name] ||
-      `Chrome would not open the microphone${err?.name ? ` (${err.name})` : ""}. Check that a microphone is plugged in and that this browser is allowed to use it, then press the button again.`;
+    said.textContent = REASONS[err?.name] || (err?.name ? t("permFailedNamed", err.name) : t("permFailed"));
   }
 });

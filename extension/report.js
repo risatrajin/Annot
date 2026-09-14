@@ -5,13 +5,13 @@
 // The same room the report stands in: a white page on the dark ground, so the
 // one screen that used to look like a bug rather than a state at least looks
 // like the thing it is standing in for.
+/** Every word on this page, out of `_locales`. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
 const EMPTY = `<main style="max-width:720px;margin:64px auto;background:#fff;border-radius:10px;padding:46px 60px 56px">
-  <p style="margin:0 0 6px;font:500 11px/16px var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:#a8a29e">Prototype review</p>
-  <h1 style="margin:0;font:500 24px/1.2 var(--annot-font);letter-spacing:-.72px;color:#0c0a09">No report waiting</h1>
-  <p style="margin:18px 0 0;font:400 15px/22px var(--annot-font);color:#292524">
-    A report is made from the annotations on a prototype. Open the prototype, switch Annot on from the
-    toolbar, then press <b>Report with screenshots (PDF)</b> in the list.
-  </p>
+  <p style="margin:0 0 6px;font:500 11px/16px var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:#a8a29e">${t("reportKicker")}</p>
+  <h1 style="margin:0;font:500 24px/1.2 var(--annot-font);letter-spacing:-.72px;color:#0c0a09">${t("reportNoneTitle")}</h1>
+  <p style="margin:18px 0 0;font:400 15px/22px var(--annot-font);color:#292524">${t("reportNoneWhat")}</p>
 </main>`;
 
 const FONT = `:root{--annot-font:"Annot Inter",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -20,7 +20,7 @@ body{margin:0;background:#1c1917;color:#292524;font:400 15px/22px var(--annot-fo
 chrome.storage.local.get("pendingReport").then(({ pendingReport }) => {
   if (!pendingReport) {
     // The one screen that used to look like a bug rather than a state.
-    document.title = "Annot — no report waiting";
+    document.title = t("reportNoneTab");
     document.head.innerHTML = `<style>${FONT}</style>`;
     document.body.innerHTML = EMPTY;
     return;
