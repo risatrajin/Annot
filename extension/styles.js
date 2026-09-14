@@ -874,6 +874,11 @@
     .modal .opt[aria-pressed="true"] { background: #292524; color: #fff; }
     .modal .outcome { margin-top: 16px; padding: 16px; border-radius: 16px; background: #f0efed; font: 400 15px/22px var(--annot-font); }
     .modal .link { background: transparent; border: 0; color: #4e4e4e; font: 400 14px/20px var(--annot-font); text-decoration: underline; padding: 8px 0; cursor: pointer; display: block; }
+    /* What the keys are: the key, then what it does, down two columns. */
+    .modal .keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; margin: 18px 0 0; }
+    .modal .keys kbd { justify-self: start; min-width: 30px; padding: 5px 9px; border: 1px solid #d6d3d1; border-bottom-width: 2px;
+      border-radius: 7px; background: #fafafa; font: 600 13px/16px var(--annot-font); color: #292524; text-align: center; }
+    .modal .keys span { font: 400 14px/20px var(--annot-font); color: #4e4e4e; }
     .modal .hide { display: none; }
     .tidy { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
     .tidy .fine { margin: 0; }

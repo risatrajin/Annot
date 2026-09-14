@@ -4,7 +4,7 @@ Empty, loading, error, done — for each surface the overlay has. Written from
 what the code actually does, checked by `test/e2e/states.spec.mjs`.
 
 There is no popup: the bar replaced it, and everything it held is on the bar or
-in Settings. The surfaces are the bar, the panel, the composer, a note's card,
+in Settings. `?` says what the keys are. The surfaces are the bar, the panel, the composer, a note's card,
 the report, Settings, Connect, the first-run modal, the history, the device
 wall and the sheet.
 

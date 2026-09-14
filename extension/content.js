@@ -2631,7 +2631,81 @@
   }
   // Capture, so the page cannot swallow Escape first. A mic that is listening
   // takes it before the composer does, and keeps it from travelling on.
+  /**
+   * The keys that reach the whole overlay. Everything here is one key with no
+   * modifier, because a chord over somebody else's prototype is a chord that
+   * prototype may already have — and because the reviewer's hands are on the
+   * page, not on a menu bar.
+   *
+   * They are off while anything is being typed into, in the page or in the
+   * overlay, and while a card, a dialog, a picture or the device dropdown is
+   * up: each of those is its own context with its own Escape, and a letter
+   * pressed inside one belongs to it.
+   */
+  const KEYS = [
+    ["n", "Write a note on whatever the highlight is around"],
+    ["l", "The list, on and off"],
+    ["b", "Browse and Annotate"],
+    ["d", "Every screen at once"],
+    ["r", "Read the review"],
+    ["?", "This card"],
+  ];
+  const typingNow = () => {
+    const here = [document.activeElement, root?.activeElement].filter(Boolean);
+    return here.some(
+      (n) =>
+        n.isContentEditable || /^(input|textarea|select)$/i.test(n.tagName || "") || n.matches?.("[contenteditable]"),
+    );
+  };
+  function loneKey(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return false;
+    if (!root || orphaned()) return false;
+    if (card || light || picks || $(".modal")) return false;
+    if (typingNow()) return false;
+    const key = e.key === "?" ? "?" : e.key.toLowerCase();
+    if (!KEYS.some(([k]) => k === key)) return false;
+    // Browse is the page on its own, so nothing of Annot's answers there —
+    // except the way back, which is the same thing the bar's own switch is.
+    if (!review && key !== "b") return false;
+    e.preventDefault();
+    e.stopPropagation();
+    if (key === "n") {
+      // The highlight is around what a click would take, so that is what this
+      // takes. Nothing under the pointer, nothing to write on.
+      if (!lastNode?.isConnected || ui.hover?.hidden) return toast("Point at something first, then press n.");
+      if (!me) return void askWhoIsReviewing();
+      const r = lastNode.getBoundingClientRect();
+      writeOn(lastNode, pointer || { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    } else if (key === "l") togglePanel(!panelOpen);
+    else if (key === "b") toggleMode();
+    else if (key === "d") setViewport(wall ? "desktop" : "mobile");
+    else if (key === "r") {
+      if (preview) closePreview();
+      else if (notes.length) openSheet();
+    } else if (key === "?") openKeys();
+    return true;
+  }
+
+  /** What the keys are. There is no menu bar to find them on. */
+  function openKeys() {
+    $(".modal")?.remove();
+    const m = el(
+      "div",
+      "modal",
+      `<div class="box"><button class="x" data-act="close" aria-label="Close">✕</button>
+      <h2>Keys</h2>
+      <p class="lede">One key each, no modifier — while you are annotating and not typing.</p>
+      <div class="keys">${KEYS.map(([k, said]) => `<kbd>${esc(k)}</kbd><span>${esc(said)}</span>`).join("")}
+        <kbd>Esc</kbd><span>Close whatever is on top</span>
+        <kbd>/</kbd><span>Search the list</span></div>
+      <p class="fine">Switching review on and off has a shortcut of the browser's own — Chrome → Extensions → Keyboard shortcuts is where it is set.</p></div>`,
+    );
+    root.appendChild(m);
+    $('[data-act="close"]', m).onclick = asDialog(m, () => m.remove());
+  }
+
   function onKey(e) {
+    if (loneKey(e)) return;
     if (e.key !== "Escape") return;
     if (orphaned()) return;
     // Whatever is on top answers first. A dialog handles its own Escape while
@@ -2915,6 +2989,16 @@
     if (!n) return;
     const r = n.getBoundingClientRect();
     if (repoint) return void pointHere(n, e, r);
+    writeOn(n, { x: e.clientX, y: e.clientY });
+  }
+
+  /**
+   * Write a note on one element, from a point on it. A click is one way to
+   * get here and the keyboard is the other: `n` writes on whatever the
+   * highlight is around, which is the same thing the click would have taken.
+   */
+  function writeOn(n, at) {
+    const r = n.getBoundingClientRect();
     // Describing what was clicked must never cost the reviewer the click: a
     // page can put an element anywhere, including outside the body.
     let element = "Section",
@@ -2949,11 +3033,11 @@
           n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
         return () => scrollTo(keep.x, keep.y);
       },
-      rel_x: (e.clientX - r.left) / (r.width || 1),
-      rel_y: (e.clientY - r.top) / (r.height || 1),
-      abs_x: e.clientX + scrollX,
-      abs_y: e.clientY + scrollY,
-      client: { x: e.clientX, y: e.clientY },
+      rel_x: (at.x - r.left) / (r.width || 1),
+      rel_y: (at.y - r.top) / (r.height || 1),
+      abs_x: at.x + scrollX,
+      abs_y: at.y + scrollY,
+      client: { x: at.x, y: at.y },
       // The box it had, so a reload can tell this copy from the other four.
       abs_w: r.width,
       abs_h: r.height,

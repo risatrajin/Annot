@@ -6,5 +6,9 @@
   "extDescription": {
     "message": "Annotate live prototypes: click anything, write what should change, send the list to Asana with screenshots.",
     "description": "The one-line description on the store listing. 132 characters is the store's limit."
+  },
+  "cmdToggle": {
+    "message": "Switch review on or off for this site",
+    "description": "What the browser-level keyboard shortcut does, shown on Chrome's own shortcuts page."
   }
 }
