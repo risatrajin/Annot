@@ -781,6 +781,32 @@
     /* One row, always: a tab that has wrapped onto a second line is under the
        hairline that is supposed to be under all of them. On a window too
        narrow even for that, the row scrolls rather than folding. */
+    /* A choice between things you can see, shown as those things. A list of
+       words in a box is the one control that cannot show any of it.
+
+       Nothing here moves under the pointer or under the press: the only thing
+       that changes is the border, and the one with the dark border is the one
+       that is on. A hover fill and a press that gives were two more states on
+       a screen whose whole job is to say which of four is picked. */
+    .modal .choices { display: flex; gap: 8px; margin: 0 0 4px; }
+    .modal .choice { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px;
+      padding: 11px 6px 9px; border: 1px solid #e7e5e4; border-radius: 10px; background: #fff; cursor: pointer;
+      transition: border-color var(--annot-fast) var(--annot-ease); }
+    .modal .choice:hover { background: #fff; }
+    .modal .choice:active { transform: none; }
+    .modal .choice[aria-checked="true"] { border-color: #292524; }
+    .modal .choice .art { display: block; height: 26px; }
+    .modal .choice .art svg { display: block; }
+    .modal .choice .nm { font: 500 12px/16px var(--annot-font); color: #4e4e4e; text-align: center;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .modal .choice[aria-checked="true"] .nm { color: #292524; }
+    /* The label above a group is not a <label>: a radiogroup is named by one,
+       not pointed at by it. */
+    .modal .settings .lab { display: block; font: 600 14px/20px var(--annot-font); color: #292524; margin: 20px 0 8px; }
+    .modal .settings .pane > .lab:first-child { margin-top: 0; }
+    /* And the fields keep to the same rule: a border that darkens, nothing
+       that fills or gives. */
+    .modal select:hover, .modal input[type=text]:hover, .modal input[type=password]:hover { background: #fff; }
     .modal .settings .tabs { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4;
       overflow-x: auto; scrollbar-width: none; }
     .modal .settings .tabs::-webkit-scrollbar { display: none; }

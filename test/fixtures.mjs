@@ -275,6 +275,16 @@ export async function openSettings(page, tab) {
   return host.locator(".modal");
 }
 
+/**
+ * Picks one of a choice row's options. These were dropdowns and are pictures
+ * now — every one of them is a choice between things you can see.
+ */
+export async function choose(page, id, value) {
+  const host = page.locator("#annot-host");
+  await host.locator(`.modal #${id} .choice[data-v="${value}"]`).click();
+  await expect(host.locator(`.modal #${id} .choice[data-v="${value}"]`)).toHaveAttribute("aria-checked", "true");
+}
+
 /** Moves an open Settings to one of its tabs. */
 export async function settingsTab(page, tab) {
   const host = page.locator("#annot-host");

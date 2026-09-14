@@ -305,7 +305,11 @@ test("the card cannot be dragged off the screen", async ({ demo, seed }) => {
   const card = host(page).locator(".card");
   const grip = card.locator(".note-grip");
   await grip.hover();
+  // Where the grip is *now*, and the pointer put there before it is pressed:
+  // the card grows as it arrives, so a box read a frame earlier is a box the
+  // grip has already left, and the press lands on the page instead.
   const start = await grip.boundingBox();
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
 
   await page.mouse.down();
   await page.mouse.move(start.x - 4000, start.y - 4000, { steps: 6 });

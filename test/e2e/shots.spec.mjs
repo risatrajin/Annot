@@ -3,7 +3,7 @@
 // it actually is when the shutter goes, not where it was when the reviewer
 // first clicked.
 
-import { test, expect, openSettings } from "../fixtures.mjs";
+import { test, expect, choose, openSettings } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -182,7 +182,7 @@ test("how much page a picture holds is a setting, and every picture answers it",
 
   const pick = async (crop) => {
     await openSettings(page, "reports");
-    await host(page).locator("#setCrop").selectOption(crop);
+    await choose(page, "setCrop", crop);
     await host(page).locator('.modal [data-act="close"]').click();
   };
 

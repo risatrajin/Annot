@@ -5,7 +5,7 @@
 // Every one of them is checked where it lands — in the report, in what is
 // sent, on the page — rather than in the switch that sets it.
 
-import { test, expect, openSettings, sendNow } from "../fixtures.mjs";
+import { test, expect, choose, openSettings, sendNow } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -93,7 +93,7 @@ test("a new annotation starts on the label and priority the reviewer picked", as
 
   const modal = await openSettings(page, "annotations");
   await modal.locator("#setStartLabel").selectOption("Design");
-  await modal.locator("#setStartPrio").selectOption("should");
+  await choose(page, "setStartPrio", "should");
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
@@ -176,8 +176,8 @@ test("the overlay is the size the reviewer asked for", async ({ demo, seed }) =>
   expect(await size(".panel")).toBe(380);
 
   const modal = await openSettings(page, "look");
-  await modal.locator("#setMark").selectOption("large");
-  await modal.locator("#setWide").selectOption("wide");
+  await choose(page, "setMark", "large");
+  await choose(page, "setWide", "wide");
   await modal.locator('[data-act="close"]').click();
 
   expect(await size(".marker")).toBe(38);
@@ -210,7 +210,7 @@ test("the list text size is the list's, and nothing else moves with it", async (
   const mark = await markerAt();
 
   const modal = await openSettings(page, "look");
-  await modal.locator("#setText").selectOption("large");
+  await choose(page, "setText", "large");
   await modal.locator('[data-act="close"]').click();
 
   expect(await rowHeight()).toBeGreaterThan(was);
@@ -587,7 +587,7 @@ test("the pointer says what a press does, and the page gets its own back", async
   await expect.poll(cursorRule).toContain("crosshair");
 
   const modal = await openSettings(page, "look");
-  await modal.locator("#setCursor").selectOption("pin");
+  await choose(page, "setCursor", "pin");
   await modal.locator('[data-act="close"]').click();
   await expect.poll(cursorRule).toContain("data:image/svg+xml");
   await expect.poll(cursorRule).toContain("!important");
@@ -672,10 +672,45 @@ test("the three words are three words, and Settings does not ask about them", as
   const modal = await openSettings(page, "annotations");
   await expect(modal.locator("#prio-must")).toHaveCount(0);
   await expect(modal.locator(".box")).not.toContainText("three levels");
-  await expect(modal.locator("#setStartPrio")).toContainText("Must");
+  await expect(modal.locator('#setStartPrio .choice[data-v="must"]')).toContainText("Must");
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator('.card [data-act="priority"]').click();
   await expect(host(page).locator('.note-menu [data-p="must"]')).toContainText("Must");
+});
+
+test("a choice between things you can see is shown as those things", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page, "look");
+
+  // Every setting on this tab is a choice between things that have a shape.
+  // A list of words in a box is the one control that cannot show any of it.
+  await expect(modal.locator("select")).toHaveCount(0);
+  for (const id of ["setMark", "setWide", "setCursor", "setText"]) {
+    const row = modal.locator(`#${id}`);
+    await expect(row).toHaveAttribute("role", "radiogroup");
+    await expect(row.locator(".choice .art svg")).not.toHaveCount(0);
+    await expect(row.locator('.choice[aria-checked="true"]')).toHaveCount(1);
+  }
+
+  // Nothing here moves under the pointer or under the press: the one thing
+  // that changes is the border.
+  const chosen = modal.locator("#setMark .choice").first();
+  const before = await chosen.evaluate((n) => getComputedStyle(n).backgroundColor);
+  await chosen.hover();
+  expect(await chosen.evaluate((n) => getComputedStyle(n).backgroundColor)).toBe(before);
+  expect(await chosen.evaluate((n) => getComputedStyle(n).borderTopColor)).toBe("rgb(231, 229, 228)");
+  await chosen.click();
+  await expect(chosen).toHaveAttribute("aria-checked", "true");
+  // The border is the one thing that moves, so it is waited for.
+  await expect
+    .poll(() => chosen.evaluate((n) => getComputedStyle(n).borderTopColor), { timeout: 4000 })
+    .toBe("rgb(41, 37, 36)");
+
+  // The arrows walk it, the way a radio group is walked.
+  await chosen.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(modal.locator('#setMark .choice[aria-checked="true"]')).toHaveAttribute("data-v", "medium");
 });

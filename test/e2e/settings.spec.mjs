@@ -2,7 +2,7 @@
 // storage. Who is reviewing is above the tabs, because it belongs to none of
 // them, and so is the line at the end saying whose this is.
 
-import { test, expect, AI_KEY, openSettings, settingsTab } from "../fixtures.mjs";
+import { test, expect, AI_KEY, choose, openSettings, settingsTab } from "../fixtures.mjs";
 
 const open = async (page, tab) => {
   return openSettings(page, tab);
@@ -248,7 +248,7 @@ test("report preferences change the report", async ({ demo, seed }) => {
   await modal.locator("#field-screenshot").click();
   await modal.locator("#field-author").click();
   await settingsTab(page, "reports");
-  await modal.locator("#setPage").selectOption("Letter");
+  await choose(page, "setPage", "Letter");
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();

@@ -6,7 +6,7 @@
 // which models the document the way the real API does — paragraphs addressed by
 // running character index — so the index arithmetic is actually checked.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, choose } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -198,7 +198,7 @@ test("the doc's shape is set where the connection is, and only when it is Google
   await expect(docs.locator("#docTitle")).toHaveValue("Prototype review: {site}");
   await docs.locator("#docTitle").fill("Review of {site} — {date}");
   await docs.locator("#docTitle").blur();
-  await docs.locator("#docHeading").selectOption("HEADING_3");
+  await choose(page, "docHeading", "HEADING_3");
   await docs.locator('[data-act="close"]').click();
 
   const prefs = await worker.evaluate(() => chrome.storage.sync.get("prefs"));

@@ -69,6 +69,10 @@
   // saying Must and Nice because a settings screen does.
   const PRIORITY_IDS = ["must", "should", "nice"];
   const PRIORITY_WORDS = { must: "Must", should: "Should", nice: "Nice" };
+  // The one place a priority has a colour: the flag on its choice. The report
+  // already tints "must" red and "nice" green, and the three read as a scale
+  // only when they are shown together.
+  const PRIORITY_TONE = { must: "#fbe3e4", should: "#f0efed", nice: "#e2f6d5" };
   // Renaming these was offered for one build and taken out again: three words
   // nobody outside this browser sees, on a scale that means the same thing
   // whatever it is called. `prefs.priorities` is left in storage and ignored,
@@ -1652,6 +1656,83 @@
       <button type="button" class="sw2" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(title)}"${off ? " disabled" : ""}><span class="knob"></span></button>
     </div>`;
 
+  /**
+   * A row of choices with a picture each, rather than a dropdown.
+   *
+   * Every one of these is a choice between things you can see — how big a
+   * marker is, how much page a picture holds, what the pointer looks like —
+   * and a list of words in a box is the one control that cannot show any of
+   * it. The pictures are drawn here rather than exported, because each is a
+   * diagram of the setting rather than an icon of it.
+   *
+   * Nothing about a choice moves under the pointer or under the press: the
+   * only thing that changes is the border, and the one with the dark border
+   * is the one that is on.
+   */
+  const choiceRow = (id, label, options, value) =>
+    `<span class="lab" id="${id}L">${esc(label)}</span>
+    <div class="choices" id="${id}" role="radiogroup" aria-labelledby="${id}L">${options
+      .map(
+        ([v, name, art]) =>
+          `<button class="choice" type="button" role="radio" aria-checked="${String(v) === String(value)}" data-v="${esc(v)}">
+        <span class="art">${art}</span><span class="nm">${esc(name)}</span></button>`,
+      )
+      .join("")}</div>`;
+
+  /** Wires one of those. The arrows walk it, the way a radio group is walked. */
+  function wireChoice(m, id, apply) {
+    const box = $("#" + id, m);
+    if (!box) return;
+    const all = $$(".choice", box);
+    const pick = (b) => {
+      if (b.getAttribute("aria-checked") === "true") return;
+      all.forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      apply(b.dataset.v);
+    };
+    all.forEach((b) => (b.onclick = () => pick(b)));
+    box.addEventListener("keydown", (e) => {
+      const step =
+        e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const i = all.findIndex((x) => x.getAttribute("aria-checked") === "true");
+      const next = all[(i + step + all.length) % all.length];
+      pick(next);
+      next.focus();
+    });
+  }
+
+  // The pictures. Ink for what the setting is, grey for what it sits in.
+  const ART = {
+    disc: (r) =>
+      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><circle cx="22" cy="13" r="${r}" fill="#292524"/></svg>`,
+    // The page and the panel beside it. The two of them share the width, so
+    // the picture says what the setting costs: a wider list is a narrower
+    // prototype.
+    panel: (w) =>
+      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><rect x=".7" y=".7" width="42.6" height="24.6" rx="3" fill="#f0efed"/><rect x="${43.3 - w}" y=".7" width="${w}" height="24.6" rx="3" fill="#292524"/></svg>`,
+    type: (size) =>
+      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><text x="22" y="${13 + size / 3}" text-anchor="middle" font-family="Annot Inter, Inter, sans-serif" font-weight="700" font-size="${size}" fill="#292524">Aa</text></svg>`,
+    // The page, dimmed, with the part that is kept lit and the element inside
+    // it. "The whole screen" keeps all of it, so there is nothing left dim.
+    crop: (pad) => {
+      const w = pad === null ? 42.6 : 14 + pad * 2;
+      const h = pad === null ? 24.6 : 8 + pad * 2;
+      return `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><rect x=".7" y=".7" width="42.6" height="24.6" rx="3" fill="#d6d3d1"/><rect x="${22 - w / 2}" y="${13 - h / 2}" width="${w}" height="${h}" rx="2.4" fill="#fff"/><rect x="15" y="9" width="14" height="8" rx="1.6" fill="#292524"/></svg>`;
+    },
+    paper: (w, h) =>
+      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><rect x="${22 - w / 2}" y="${13 - h / 2}" width="${w}" height="${h}" rx="1.6" fill="none" stroke="#292524" stroke-width="1.6"/></svg>`,
+    head: (n) =>
+      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><text x="22" y="19" text-anchor="middle" font-family="Annot Inter, Inter, sans-serif" font-weight="700" font-size="${20 - n * 3}" fill="#292524">H${n}</text></svg>`,
+    flag: (fill) =>
+      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M16 3v20" stroke="#292524" stroke-width="1.8" stroke-linecap="round"/><path d="M16.8 4.4h11l-2.6 4.2 2.6 4.2h-11Z" fill="${fill}" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    none: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M16 6.5 28 19.5M28 6.5 16 19.5" stroke="#a8a29e" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    cross: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M22 3v20M12 13h20" stroke="#292524" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    pin: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M18 22V11a4 4 0 1 1 8 0v11l-4-2.4Z" fill="#292524" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/><circle cx="22" cy="10" r="1.7" fill="#fff"/></svg>`,
+    pen: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M14 22l1.3-4.2 9.6-9.6a2.1 2.1 0 0 1 3 3l-9.6 9.6Z" fill="#292524" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    arrow: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M18 3.5 31 15.5h-6.2l-2 6.2Z" fill="#fff" stroke="#292524" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  };
+
   /** Wires one of those to a preference. */
   function wireSwitch(m, id, apply) {
     const sw = $("#" + id, m);
@@ -1914,8 +1995,12 @@
     return `<label for="docTitle">What the document is called</label>
       <input type="text" id="docTitle" maxlength="120" value="${esc(shape.title || DEFAULT_DOC_TITLE)}">
       <p class="fine left">One document per prototype, found again by this name — so changing it starts a new one. <b>{site}</b> is the prototype's address and <b>{date}</b> is the day it was made.</p>
-      <label for="docHeading">Each annotation's heading</label>
-      <select id="docHeading">${DOC_HEADINGS.map(([value, name]) => `<option value="${value}"${level === value ? " selected" : ""}>${esc(name)}</option>`).join("")}</select>
+      ${choiceRow(
+        "docHeading",
+        "Each annotation's heading",
+        DOC_HEADINGS.map(([value, name], i) => [value, name, ART.head(i + 1)]),
+        level,
+      )}
       <p class="fine left">The level its title is written at, which is what puts it in the document's own outline.</p>`;
   }
 
@@ -1923,7 +2008,7 @@
     const title = $("#docTitle", m);
     if (!title) return;
     title.onchange = () => savePrefs({ destinations: { gdocs: { title: title.value.trim() || DEFAULT_DOC_TITLE } } });
-    $("#docHeading", m).onchange = (e) => savePrefs({ destinations: { gdocs: { heading: e.target.value } } });
+    wireChoice(m, "docHeading", (v) => savePrefs({ destinations: { gdocs: { heading: v } } }));
   }
 
   /** One tab of Settings: its markup, and the wiring that belongs to it. */
@@ -1991,15 +2076,16 @@
       const f = fields();
       const start = prefs.compose || {};
       body.innerHTML = `
-        <label for="setStartLabel">What a new annotation starts as</label>
-        <div class="row2">
-          <select id="setStartLabel" aria-label="Label a new annotation starts with"><option value="">No label</option>${labels()
-            .map((l) => `<option value="${esc(l)}"${start.label === l ? " selected" : ""}>${esc(l)}</option>`)
-            .join("")}</select>
-          <select id="setStartPrio" aria-label="Priority a new annotation starts with"><option value="">No priority</option>${priorities()
-            .map((p) => `<option value="${p.id}"${start.priority === p.id ? " selected" : ""}>${esc(p.name)}</option>`)
-            .join("")}</select>
-        </div>
+        ${choiceRow(
+          "setStartPrio",
+          "What a new annotation starts as",
+          [["", "No priority", ART.none], ...priorities().map((p) => [p.id, p.name, ART.flag(PRIORITY_TONE[p.id])])],
+          start.priority || "",
+        )}
+        <label for="setStartLabel">…and under which label</label>
+        <select id="setStartLabel"><option value="">No label</option>${labels()
+          .map((l) => `<option value="${esc(l)}"${start.label === l ? " selected" : ""}>${esc(l)}</option>`)
+          .join("")}</select>
         <p class="fine left">A note written after another one keeps that one's labels — a run of notes about one thing is filed the same way. This is what the first one starts with.</p>
 
         <label>What every annotation carries</label>
@@ -2014,7 +2100,7 @@
 `;
 
       $("#setStartLabel", m).addEventListener("change", (e) => savePrefs({ compose: { label: e.target.value } }));
-      $("#setStartPrio", m).addEventListener("change", (e) => savePrefs({ compose: { priority: e.target.value } }));
+      wireChoice(m, "setStartPrio", (v) => savePrefs({ compose: { priority: v } }));
       FIELDS.forEach((x) => wireSwitch(m, `field-${x.id}`, (on) => savePrefs({ fields: { [x.id]: on } })));
 
       // Labels are a list rather than a row of chips now: a label can be
@@ -2086,38 +2172,52 @@
 
     if (settingsTab === "look") {
       const step = (of) => prefs.look?.[of] || (of === "cursor" ? "crosshair" : "medium");
-      const pick = (id, of, options) =>
-        `<select id="${id}">${options
-          .map(([value, name]) => `<option value="${value}"${step(of) === value ? " selected" : ""}>${name}</option>`)
-          .join("")}</select>`;
+      const CURSOR_ART = {
+        crosshair: ART.cross,
+        pin: ART.pin,
+        pen: ART.pen,
+        page: ART.arrow,
+      };
       body.innerHTML = `
-        <label for="setMark">Marker size</label>
-        ${pick("setMark", "markers", [
-          ["small", "Small"],
-          ["medium", "Medium"],
-          ["large", "Large"],
-        ])}
+        ${choiceRow(
+          "setMark",
+          "Marker size",
+          [
+            ["small", "Small", ART.disc(5)],
+            ["medium", "Medium", ART.disc(7)],
+            ["large", "Large", ART.disc(9)],
+          ],
+          step("markers"),
+        )}
         <p class="fine left">The numbered discs on the page. Small keeps them out of the way of what they are about; large is for a prototype being shown on a screen across the room.</p>
-        <label for="setWide">Panel width</label>
-        ${pick("setWide", "panel", [
-          ["narrow", "Narrow"],
-          ["medium", "Medium"],
-          ["wide", "Wide"],
-        ])}
+        ${choiceRow(
+          "setWide",
+          "Panel width",
+          [
+            ["narrow", "Narrow", ART.panel(8)],
+            ["medium", "Medium", ART.panel(13)],
+            ["wide", "Wide", ART.panel(19)],
+          ],
+          step("panel"),
+        )}
         <p class="fine left">The page makes room for it, so a wider list is a narrower prototype. On a window with under 400px left beside it the panel goes back to standing over the page whatever is chosen here.</p>
-        <label for="setCursor">Pointer while annotating</label>
-        ${pick(
+        ${choiceRow(
           "setCursor",
-          "cursor",
-          Object.entries(CURSORS).map(([id, c]) => [id, c.name]),
+          "Pointer while annotating",
+          Object.entries(CURSORS).map(([id, c]) => [id, c.name, CURSOR_ART[id]]),
+          step("cursor"),
         )}
         <p class="fine left">The page's own cursors say "follow me" over a link and "type here" over a paragraph, neither of which is what a press does while you are annotating. The section under the pointer breathes while it is being pointed at, so what a click is about to take is never in doubt.</p>
-        <label for="setText">List text size</label>
-        ${pick("setText", "text", [
-          ["small", "Small"],
-          ["medium", "Medium"],
-          ["large", "Large"],
-        ])}
+        ${choiceRow(
+          "setText",
+          "List text size",
+          [
+            ["small", "Small", ART.type(10)],
+            ["medium", "Medium", ART.type(13)],
+            ["large", "Large", ART.type(16)],
+          ],
+          step("text"),
+        )}
         <p class="fine left">How big the annotations read in the list — the one part of Annot measured in dozens of lines.</p>`;
       // Applied before it is saved, not after: a size that only arrives once
       // Chrome has written it to sync is a control that feels broken. A save
@@ -2127,15 +2227,15 @@
         applyLook();
         return savePrefs({ look: patch });
       };
-      $("#setMark", m).addEventListener("change", (e) => setLook({ markers: e.target.value }));
-      $("#setWide", m).addEventListener("change", (e) => {
-        setLook({ panel: e.target.value });
+      wireChoice(m, "setMark", (v) => setLook({ markers: v }));
+      wireChoice(m, "setWide", (v) => {
+        setLook({ panel: v });
         // The panel is the page's margin as well as its own width.
         pushPage();
         render();
       });
-      $("#setText", m).addEventListener("change", (e) => setLook({ text: e.target.value }));
-      $("#setCursor", m).addEventListener("change", (e) => setLook({ cursor: e.target.value }));
+      wireChoice(m, "setText", (v) => setLook({ text: v }));
+      wireChoice(m, "setCursor", (v) => setLook({ cursor: v }));
       return;
     }
 
@@ -2218,18 +2318,29 @@
 
     // ---- reports ----
     body.innerHTML = `
-      <label for="setCrop">How much page a picture holds</label>
-      <select id="setCrop">${CROPS.map((c) => `<option value="${c.id}"${rp.crop === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-      <p class="fine">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
-      <label for="setPage">Page size</label>
-      <select id="setPage"><option value="A4"${rp.pageSize === "A4" ? " selected" : ""}>A4</option><option value="Letter"${rp.pageSize === "Letter" ? " selected" : ""}>Letter</option></select>
+      ${choiceRow(
+        "setCrop",
+        "How much page a picture holds",
+        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 1 : c.id === "context" ? 4.5 : null)]),
+        cropNow(),
+      )}
+      <p class="fine left">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
+      ${choiceRow(
+        "setPage",
+        "Page size",
+        [
+          ["A4", "A4", ART.paper(13, 21)],
+          ["Letter", "Letter", ART.paper(16, 18)],
+        ],
+        rp.pageSize === "Letter" ? "Letter" : "A4",
+      )}
       <p class="fine left">What an annotation carries in the report — the picture, who wrote it, the rest — is Settings → Annotations, because it is the same list wherever the annotation is read.</p>
       <label for="setVersion">Version of ${esc(SITE)}</label>
       <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
       <p class="fine">Typed once for this site and carried on every report from it, so a reader knows which build the notes are about.</p>`;
 
-    $("#setCrop", m).addEventListener("change", (e) => savePrefs({ reports: { crop: e.target.value } }));
-    $("#setPage", m).addEventListener("change", (e) => savePrefs({ reports: { pageSize: e.target.value } }));
+    wireChoice(m, "setCrop", (v) => savePrefs({ reports: { crop: v } }));
+    wireChoice(m, "setPage", (v) => savePrefs({ reports: { pageSize: v } }));
     $("#setVersion", m).addEventListener("change", (e) => saveVersion(e.target.value.trim()));
   }
 
