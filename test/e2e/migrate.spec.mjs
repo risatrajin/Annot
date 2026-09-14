@@ -119,7 +119,7 @@ test("a note from every shape this project has written still loads", async ({ de
   await host(page).locator('.panel [data-act="report"]').click();
   const report = await tab;
   await report.waitForLoadState();
-  await expect(report.locator("section.note")).toHaveCount(shapes.length);
+  await expect(report.locator("li.entry")).toHaveCount(shapes.length);
 
   expect(errors).toEqual([]);
 });

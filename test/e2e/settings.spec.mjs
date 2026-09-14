@@ -264,7 +264,7 @@ test("report preferences change the report", async ({ demo, seed }) => {
     page.locator('#annot-host .panel [data-act="report"]').click(),
   ]);
   await report.waitForLoadState();
-  await expect(report.locator("section.note img")).toHaveCount(0);
+  await expect(report.locator(".entry img")).toHaveCount(0);
   await expect(report.locator(".sub")).not.toContainText("exported by");
   expect(await report.evaluate(() => document.head.innerHTML)).toContain("size:Letter");
 });

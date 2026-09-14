@@ -101,8 +101,8 @@ test("the report only carries pictures Annot made", async ({ demo, seed, worker,
     host(page).locator('.panel [data-act="report"]').click(),
   ]);
   await report.waitForLoadState();
-  await expect(report.locator("section.note")).toHaveCount(1);
-  await expect(report.locator("section.note img")).toHaveCount(0);
+  await expect(report.locator("li.entry")).toHaveCount(1);
+  await expect(report.locator(".entry img")).toHaveCount(0);
   expect(await report.title()).toContain("Prototype review");
 });
 

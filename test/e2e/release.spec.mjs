@@ -94,7 +94,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
   await host(page).locator('.panel [data-act="report"]').click();
   const report = await reportTab;
   await report.waitForLoadState();
-  await expect(report.locator("section.note h2")).toContainText("Headline is three words too long");
+  await expect(report.locator(".entry h3")).toContainText("Headline is three words too long");
   await expect(report.locator("#printBtn")).toBeVisible(); // "Save as PDF" is window.print()
   await report.close();
 

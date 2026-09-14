@@ -185,7 +185,8 @@ test("the report groups by priority, what is wanted most first", async ({ demo, 
   const report = await openReport(page);
   await expect(report.locator(".grp")).toHaveText(["Must2", "Nice1", "No priority1"]);
   // The order on the page follows the headings, not the order they were written.
-  await expect(report.locator("section.note h2")).toHaveText(["2Must one", "4Must two", "1Nice one", "3Plain one"]);
+  await expect(report.locator(".entry h3")).toHaveText(["Must one", "Must two", "Nice one", "Plain one"]);
+  await expect(report.locator(".entry .n")).toHaveText(["2", "4", "1", "3"]);
 });
 
 test("retaking a screenshot keeps the first one, and shows both", async ({ demo, seed, worker }) => {
@@ -277,9 +278,9 @@ test("the report shows before and after side by side", async ({ demo, seed }) =>
 
   const report = await openReport(page);
   // The retaken note has both, the other still has one plain picture.
-  await expect(report.locator("section.note .shots figure")).toHaveCount(2);
-  await expect(report.locator("section.note .shots figcaption")).toHaveText(["Before", "After"]);
-  await expect(report.locator("section.note > img")).toHaveCount(1);
+  await expect(report.locator(".entry .shots figure")).toHaveCount(2);
+  await expect(report.locator(".entry .shots figcaption")).toHaveText(["Before", "After"]);
+  await expect(report.locator(".said > figure.shot img")).toHaveCount(1);
 });
 
 test("Copy reference puts one quotable line on the clipboard", async ({ demo, seed, context, fake }) => {
@@ -366,7 +367,8 @@ test("notes spread over pages come back as one section per page", async ({ demo,
   // No priority headings inside them: one annotation under each is a heading
   // saying what the pill beside it already says.
   await expect(report.locator(".grp")).toHaveCount(0);
-  await expect(report.locator("section.note h2")).toHaveText(["1Pricing is wrong", "3Pricing again", "2Hero is loud"]);
+  await expect(report.locator(".entry h3")).toHaveText(["Pricing is wrong", "Pricing again", "Hero is loud"]);
+  await expect(report.locator(".entry .n")).toHaveText(["1", "3", "2"]);
 });
 
 test("a review of one page has no page headings", async ({ demo, seed }) => {
@@ -377,7 +379,7 @@ test("a review of one page has no page headings", async ({ demo, seed }) => {
 
   const report = await openReport(page);
   await expect(report.locator(".path")).toHaveCount(0);
-  await expect(report.locator("section.note")).toHaveCount(2);
+  await expect(report.locator("li.entry")).toHaveCount(2);
 });
 
 test("the panel filters by sent and not sent once there is somewhere to send", async ({ demo, seed, fake }) => {

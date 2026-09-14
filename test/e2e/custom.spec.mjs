@@ -36,12 +36,12 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
   // lines saying what the first page already said — and the same for the
   // browser and the screen it was written on.
   let report = await openReport(page);
-  const meta = report.locator("section.note .meta");
+  const meta = report.locator(".entry .where");
   await expect(meta).toContainText("On ");
   await expect(report.locator(".cover .sub")).toContainText("Test Reviewer");
   await expect(meta).not.toContainText("Test Reviewer");
   await expect(meta).toContainText(new URL(page.url()).pathname.split("/").pop() || "demo");
-  await expect(report.locator("section.note img")).toHaveCount(1);
+  await expect(report.locator(".entry img")).toHaveCount(1);
   await report.close();
 
   // Three of them off, and the report says three fewer things.
@@ -50,11 +50,11 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
   await modal.locator('[data-act="close"]').click();
 
   report = await openReport(page);
-  await expect(report.locator("section.note img")).toHaveCount(0);
+  await expect(report.locator(".entry img")).toHaveCount(0);
   // The cover line drops the reporter with it: it is the same preference.
   await expect(report.locator(".cover .sub")).not.toContainText("Test Reviewer");
   // And what the note actually says is never a preference.
-  await expect(report.locator("section.note h2")).toContainText("Headline is too long");
+  await expect(report.locator(".entry h3")).toContainText("Headline is too long");
   await report.close();
 
   // Nothing is left with no meta line at all — the row is dropped, not emptied.
@@ -63,7 +63,7 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
     await modal2.locator(`#${id}`).click();
   await modal2.locator('[data-act="close"]').click();
   report = await openReport(page);
-  await expect(report.locator("section.note .meta")).toHaveCount(0);
+  await expect(report.locator(".entry .where")).toHaveCount(0);
   await report.close();
 });
 
@@ -90,8 +90,8 @@ test("what every annotation shares goes on the cover; what they disagree on stay
   const report = await openReport(page);
   // They disagree, so each carries its own and the cover carries neither.
   await expect(report.locator(".cover .sub")).not.toContainText("Test Reviewer");
-  await expect(report.locator("section.note").first().locator(".meta")).toContainText("Test Reviewer");
-  await expect(report.locator("section.note").nth(1).locator(".meta")).toContainText("Someone Else");
+  await expect(report.locator("li.entry").first().locator(".where")).toContainText("Test Reviewer");
+  await expect(report.locator("li.entry").nth(1).locator(".where")).toContainText("Someone Else");
   await report.close();
 });
 
@@ -335,11 +335,11 @@ test("the report's numbers and buttons can be read", async ({ demo, seed }) => {
         const s = getComputedStyle(n);
         return { fg: s.color, bg: s.backgroundColor };
       });
-  for (const sel of ["section.note h2 span", "#printBtn"]) {
+  for (const sel of [".entry .n", "#printBtn"]) {
     const t = await tone(sel);
     expect(t.fg, sel).not.toBe(t.bg);
   }
-  await expect(report.locator("section.note h2 span").first()).toHaveText("1");
+  await expect(report.locator(".entry .n").first()).toHaveText("1");
   await report.close();
 });
 
@@ -819,7 +819,7 @@ test("the report reads as a document, not as a page that was printed", async ({ 
 
   // No cards: paper has no cards. A rule and some space is what separates two
   // annotations, and the page is measured in the units a page is measured in.
-  const note = report.locator("section.note").first();
+  const note = report.locator("li.entry").first();
   const drawn = await note.evaluate((n) => {
     const s = getComputedStyle(n);
     return { radius: s.borderTopLeftRadius, fill: s.backgroundColor, rule: s.borderTopStyle };
@@ -830,7 +830,7 @@ test("the report reads as a document, not as a page that was printed", async ({ 
 
   // And a picture is evidence rather than a poster: it never owns a page.
   const capped = await report
-    .locator("section.note img")
+    .locator(".entry img")
     .first()
     .evaluate((n) => getComputedStyle(n).maxHeight);
   expect(capped).not.toBe("none");

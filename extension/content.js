@@ -6224,65 +6224,90 @@
    * and the description are not on that list: a note with neither is not a
    * note, and there would be nothing left to read.
    */
-  const CSS_REPORT = `@page{size:PAGESIZE;margin:18mm 16mm}
+  // The report is the sheet, on paper. "Read the review" is what a reviewer
+  // looks at before pressing the button, and a document that then arrived in
+  // another language was a second design for one thing — so this is the sheet's
+  // own layout (Mavcil 100-1822): a white page on the dark ground, the number
+  // on a 32px disc down the margin with a thread running to the next one, the
+  // labels across the top, what was said under them, and the picture it was
+  // said about. Measured in px, the same as the sheet, so the preview and the
+  // PDF cannot drift apart; only the page itself is in paper units, because
+  // only the page is paper.
+  const CSS_REPORT = `@page{size:PAGESIZE;margin:16mm 14mm}
 @font-face{font-family:"Annot Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif;--ink:#0c0a09;--body:#292524;--quiet:#6b6560;--rule:#d6d3d1;--hair:#e7e5e4}
+:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif;--ink:#0c0a09;--body:#292524;--quiet:#777169;--faint:#a8a29e;--rule:#e7e5e4}
 *{box-sizing:border-box}
-body{margin:0;background:#e7e5e4;color:var(--body);font:11pt/1.55 var(--annot-font);-webkit-font-smoothing:antialiased}
-/* On screen the document stands on a desk; on paper it is the paper. */
-main{max-width:190mm;margin:8px auto 24px;padding:22mm 18mm;background:#fff;box-shadow:0 10px 40px rgba(41,37,36,.16)}
-.bar{position:sticky;top:0;z-index:2;max-width:190mm;margin:0 auto;padding:24px 0 8px;display:flex;gap:8px;
-background:linear-gradient(#e7e5e4 70%,rgba(231,229,228,0))}
-.bar button{background:var(--body);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:600 15px/22px var(--annot-font);cursor:pointer}
-.bar button:hover{background:var(--ink)}
-/* ---- the cover, at the top of the first page rather than on one of its own */
-.cover{border-bottom:2px solid var(--ink);padding-bottom:10mm;margin-bottom:9mm}
-.kicker{font:600 8.5pt/1.4 var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:var(--quiet);margin:0 0 3mm}
-h1{font:600 26pt/1.12 var(--annot-font);letter-spacing:-.02em;color:var(--ink);margin:0;overflow-wrap:anywhere}
-.sub{margin:5mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--quiet)}
-.sub a{color:var(--body);text-decoration:none;border-bottom:1px solid var(--rule)}
-.tally{margin:4mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--body)}
+/* The dark ground the sheet stands on, so the preview and this tab are the
+   same room. */
+body{margin:0;background:#1c1917;color:var(--ink);font:400 15px/22px var(--annot-font);-webkit-font-smoothing:antialiased}
+.bar{position:sticky;top:0;z-index:2;max-width:720px;margin:0 auto;padding:24px 0 12px;display:flex;gap:8px;
+background:linear-gradient(#1c1917 72%,rgba(28,25,23,0))}
+.bar button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:500 14px/20px var(--annot-font);cursor:pointer}
+.bar button:hover{background:rgba(255,255,255,.24)}
+main{max-width:720px;margin:0 auto 64px;background:#fff;border-radius:10px;padding:46px 60px 56px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+/* ---- the cover, in the sheet header's language */
+header.cover{padding-bottom:18px;border-bottom:1px solid var(--rule);margin-bottom:26px}
+.kicker{margin:0 0 6px;font:500 11px/16px var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+h1{margin:0;font:500 24px/1.2 var(--annot-font);letter-spacing:-.72px;color:var(--ink);overflow-wrap:anywhere}
+.sub{margin:6px 0 0;font:400 12px/16px var(--annot-font);letter-spacing:-.36px;color:var(--quiet);overflow-wrap:anywhere}
+.sub a{color:var(--quiet);text-decoration:none;border-bottom:1px solid var(--rule)}
+.tally{margin:8px 0 0;font:400 13px/18px var(--annot-font);color:var(--body)}
 .tally b{font-weight:600}
-.landed{margin:4mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--body)}
-.numbering{margin:3mm 0 0;font:9pt/1.5 var(--annot-font);color:var(--quiet)}
+.landed{margin:4px 0 0;font:400 12px/16px var(--annot-font);color:var(--body)}
 .landed a{color:var(--body)}
+.numbering{margin:4px 0 0;font:400 12px/16px var(--annot-font);color:var(--faint)}
 /* ---- a screen, and a group inside it */
-.path{font:600 13pt/1.3 var(--annot-font);color:var(--ink);margin:9mm 0 0;padding-top:4mm;border-top:1px solid var(--rule);break-after:avoid;page-break-after:avoid}
+.path{margin:26px 0 14px;padding-top:18px;border-top:1px solid var(--rule);font:500 15px/22px var(--annot-font);color:var(--ink);break-after:avoid;page-break-after:avoid}
 .path:first-of-type{border-top:0;padding-top:0;margin-top:0}
-.path span{font:500 9pt/1.3 var(--annot-font);color:var(--quiet);margin-left:6px}
-.grp{font:600 8.5pt/1.4 var(--annot-font);letter-spacing:.12em;text-transform:uppercase;color:var(--quiet);margin:7mm 0 0;break-after:avoid;page-break-after:avoid}
-.grp span{margin-left:6px;letter-spacing:0;font-weight:500}
-/* ---- one annotation. A rule above it, not a card: paper has no cards. */
-.note{padding:5mm 0 0;margin:5mm 0 0;border-top:1px solid var(--hair);break-inside:auto}
-.note:first-of-type{border-top:0}
-.note h2{font:600 12pt/1.35 var(--annot-font);color:var(--ink);margin:0;display:flex;gap:8px;align-items:baseline;break-after:avoid;page-break-after:avoid}
-.note h2 .n{flex:none;min-width:7mm;font:600 10pt/1.35 var(--annot-font);color:var(--quiet);font-variant-numeric:tabular-nums}
-.tags{margin:2mm 0 0;font:9.5pt/1.5 var(--annot-font)}
-.pill{display:inline-block;font:600 8.5pt/1.4 var(--annot-font);padding:1mm 2.4mm;border-radius:999px;background:#f0efed;color:var(--body);margin-right:1.5mm}
-.pill.must{background:#fbe3e4;color:#a3161c}
-.pill.nice{background:#e2f6d5;color:#054d28}
-/* Outlined rather than filled: what has already landed is a fact about the
-   annotation, not a thing to act on, and it stands beside pills that are. */
-.pill.sent{background:transparent;border:1px solid var(--rule);color:var(--quiet);font-weight:500}
-.meta{margin:2mm 0 0;font:9pt/1.5 var(--annot-font);color:var(--quiet);overflow-wrap:anywhere}
-.note p{margin:2.5mm 0 0;white-space:pre-wrap;font:10.5pt/1.55 var(--annot-font);color:var(--body)}
+.path span{margin-left:8px;font:400 12px/16px var(--annot-font);color:var(--faint)}
+.grp{margin:22px 0 12px;font:500 11px/16px var(--annot-font);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);break-after:avoid;page-break-after:avoid}
+.grp:first-of-type{margin-top:0}
+.grp span{margin-left:6px;letter-spacing:0}
+/* ---- the run, and one annotation in it */
+.run{list-style:none;margin:0;padding:0}
+.entry{display:grid;grid-template-columns:32px 1fr;gap:11px;padding-bottom:34px}
+.entry:last-child{padding-bottom:0}
+.mark{display:flex;flex-direction:column;align-items:center;gap:8px}
+.n{width:32px;height:32px;flex:none;border-radius:50px;background:#292524;color:#fff;display:flex;align-items:center;justify-content:center;
+font:500 13px/1 var(--annot-font);font-variant-numeric:tabular-nums}
+/* The thread belongs inside a run and never crosses a heading. */
+.thread{flex:1 1 auto;width:2px;border-radius:2px;background:var(--rule)}
+.entry:last-child .thread{display:none}
+.top{display:flex;align-items:center;gap:12px;min-height:32px}
+.tags{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:10px;font:500 13px/normal var(--annot-font);color:rgba(0,0,0,.6)}
+.tag.must{color:#dc2626}
+.tag.should{color:#4e4e4e}
+.tag.nice{color:#16a34a}
+.tag.none{color:var(--faint)}
+/* What has already landed is a fact about the annotation rather than a thing
+   to act on, so it is a quiet word where the sheet puts how long ago — which
+   is the wrong question in a document read a week later. */
+.state{flex:none;font:500 12px/normal var(--annot-font);color:var(--faint)}
+.said>h3{margin:2px 0 0;font:600 15px/22px var(--annot-font);color:var(--ink);break-after:avoid;page-break-after:avoid}
+.said>p{margin:4px 0 0;font:400 15px/22px var(--annot-font);color:var(--body);white-space:pre-wrap}
+.said>p.where{margin:8px 0 0;font:400 12px/16px var(--annot-font);color:var(--quiet);white-space:normal;overflow-wrap:anywhere}
+.where b{font-weight:500;color:var(--body)}
 /* A picture is evidence, not a poster: it never owns a page on its own. */
-figure{margin:3.5mm 0 0}
-img{display:block;max-width:100%;max-height:105mm;width:auto;border:1px solid var(--hair)}
-figcaption{margin:1.5mm 0 0;font:8.5pt/1.4 var(--annot-font);color:var(--quiet)}
-.shots{display:flex;gap:4mm;align-items:flex-start}
-.shots figure{margin:3.5mm 0 0;flex:1 1 0;min-width:0}
-.shots img{max-height:75mm}
-.end{margin:10mm 0 0;padding-top:4mm;border-top:1px solid var(--rule);font:9pt/1.5 var(--annot-font);color:var(--quiet)}
+.shot{margin:16px 0 0}
+.shot img{display:block;width:auto;height:auto;max-width:100%;max-height:440px;border-radius:6px;border:1px solid var(--rule)}
+figcaption{margin:6px 0 0;font:400 12px/16px var(--annot-font);color:var(--faint)}
+.shots{display:flex;gap:16px;align-items:flex-start}
+.shots .shot{flex:1 1 0;min-width:0}
+.shots img{max-height:280px}
+.end{margin:34px 0 0;padding-top:18px;border-top:1px solid var(--rule);font:400 12px/16px var(--annot-font);color:var(--faint)}
+@media (max-width:760px){main{border-radius:0;padding:28px 20px 32px}.bar{padding-left:20px;padding-right:20px}}
 @media print{
 body{background:#fff}
-main{max-width:none;margin:0;padding:0;box-shadow:none}
+main{max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none}
 .bar{display:none}
 a{color:inherit}
-/* Keep a heading with what it heads, and let a long annotation run on
-rather than leaving half a page blank to stay whole. */
-.note{break-inside:auto}
-img{max-height:95mm}
+/* Keep an annotation's head with its body, and let a long one run on rather
+than leaving half a page blank to stay whole. */
+.entry{break-inside:auto}
+.top,.said>h3{break-after:avoid;page-break-after:avoid}
+.shot{break-inside:avoid;page-break-inside:avoid}
+.shot img{max-height:105mm}
+.shots img{max-height:75mm}
 }`;
 
   // What every annotation in this report has in common. Set by `reportHtml`
@@ -6295,10 +6320,10 @@ img{max-height:95mm}
   function reportNote(it, n) {
     const f = fields();
     const meta = [];
-    if (f.element) meta.push(`On ${esc(it.element)}`);
-    if (f.device && it.device) meta.push(esc(it.device));
-    if (f.version && it.version) meta.push(`written against ${esc(it.version)}`);
-    if (f.page) meta.push(esc(it.page_url));
+    if (f.element) meta.push(`On <b>${esc(it.element)}</b>`);
+    if (f.device && it.device) meta.push(`<b>${esc(it.device)}</b>`);
+    if (f.version && it.version) meta.push(`<b>${esc(it.version)}</b>`);
+    if (f.page) meta.push(esc(routeOf(it.page_url)));
     // Who wrote it, only when the cover cannot already answer it. A report by
     // one reviewer used to print their name under every single annotation.
     if (f.author && it.author_name && it.author_name !== oneAuthor) meta.push(esc(it.author_name));
@@ -6306,30 +6331,57 @@ img{max-height:95mm}
     // needs is the one that is *different*, and thirty identical grey lines
     // are how the one that differs goes unread.
     if (f.browser && browserOf(it) !== oneBrowser) meta.push(esc(browserOf(it)));
-    const pills =
-      (f.priority && it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "") +
-      (f.labels ? it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("") : "") +
-      // Which of these a reader has to act on and which are already filed is
-      // the first thing they want and the one thing the document never said.
-      (it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : "");
-    return `<section class="note"><h2><span class="n">${n}</span>${esc(it.title)}</h2>
-      ${pills ? `<div class="tags">${pills}</div>` : ""}
-      ${meta.length ? `<div class="meta">${meta.join(" · ")}</div>` : ""}
-      ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
-      ${f.screenshot && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
-      ${
-        f.screenshot && safeShot(it.screenshot)
-          ? safeShot(it.after)
-            ? `<div class="shots"><figure><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
-            : `<img src="${esc(safeShot(it.screenshot))}" alt="">`
-          : ""
-      }</section>`;
+    const tags = [
+      ...(f.priority && it.priority
+        ? [`<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>`]
+        : []),
+      ...(f.labels ? it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`) : []),
+    ].join("");
+    // The sheet's shape, because the sheet is what the reviewer read before
+    // pressing the button and a report that looked like something else was a
+    // second design for one thing: the number on a disc down the margin, a
+    // thread running to the next one, the labels across the top, what was said
+    // under them, and the picture it was said about. What the sheet's top-right
+    // carries is state — there it is how long ago, which is the wrong question
+    // in a document read a week later, so here it is whether it has landed.
+    return `<li class="entry">
+      <div class="mark"><span class="n">${n}</span><span class="thread" aria-hidden="true"></span></div>
+      <div class="said">
+        <div class="top">
+          <div class="tags">${tags || `<span class="tag none">No label</span>`}</div>
+          ${it.sent ? `<span class="state">In ${esc(dest.name)}</span>` : ""}
+        </div>
+        <h3>${esc(it.title)}</h3>
+        ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
+        ${meta.length ? `<p class="where">${meta.join(" · ")}</p>` : ""}
+        ${f.screenshot && safeShot(it.ref) ? `<figure class="shot"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this annotation</figcaption></figure>` : ""}
+        ${
+          !f.screenshot
+            ? // Pictures are switched off for every annotation: nothing is
+              // missing, so nothing is said.
+              ""
+            : safeShot(it.screenshot)
+              ? safeShot(it.after)
+                ? `<div class="shots"><figure class="shot"><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>Before</figcaption></figure><figure class="shot"><img src="${esc(safeShot(it.after))}" alt=""><figcaption>After</figcaption></figure></div>`
+                : `<figure class="shot"><img src="${esc(safeShot(it.screenshot))}" alt=""></figure>`
+              : // The sheet says so rather than leaving a gap, and a reader
+                // holding the document cannot ask why the picture is missing.
+                `<p class="where">No screenshot — the capture was refused when this annotation was written.</p>`
+        }
+      </div>
+    </li>`;
   }
 
   /**
    * Notes grouped by priority, what is wanted most first. A note without one
    * comes last under its own heading rather than being dropped.
    */
+  // One run of entries, threaded together. The thread belongs inside a run and
+  // never crosses a heading, the way the panel's connector never does — so a
+  // grouping is a heading over a run of its own rather than a line drawn
+  // through it.
+  const reportRun = (rows) => `<ol class="run">${rows.map(({ it, n }) => reportNote(it, n)).join("")}</ol>`;
+
   function reportGroups(list, tag = "h2") {
     const groups = [...priorities(), { id: null, name: "No priority" }];
     const held = groups
@@ -6337,14 +6389,11 @@ img{max-height:95mm}
       .filter(({ rows }) => rows.length);
     // A grouping that gathers nothing is not a grouping. One heading over
     // everything is a label on the whole screen, and four headings over four
-    // annotations is four lines saying what the pill beside each of them
+    // annotations is four lines saying what the tag beside each of them
     // already says.
-    if (!held.some(({ rows }) => rows.length > 1)) return list.map(({ it, n }) => reportNote(it, n)).join("");
+    if (!held.some(({ rows }) => rows.length > 1)) return reportRun(list);
     return held
-      .map(
-        ({ g, rows }) =>
-          `<${tag} class="grp">${esc(g.name)}<span>${rows.length}</span></${tag}>${rows.map(({ it, n }) => reportNote(it, n)).join("")}`,
-      )
+      .map(({ g, rows }) => `<${tag} class="grp">${esc(g.name)}<span>${rows.length}</span></${tag}>${reportRun(rows)}`)
       .join("");
   }
 

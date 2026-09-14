@@ -197,7 +197,7 @@ for (const [count, size] of [
     await host(page).locator('.panel [data-act="report"]').click();
     const report = await tab;
     await report.waitForLoadState();
-    await expect(report.locator("section.note")).toHaveCount(count);
+    await expect(report.locator("li.entry")).toHaveCount(count);
 
     // Every picture decoded, and none of them squashed to nothing: a report
     // with a broken image in it is a report nobody trusts.
@@ -217,8 +217,8 @@ for (const [count, size] of [
     // what left half a sheet blank in front of a tall one — the rule is what
     // is asserted, since a PDF cannot be read back.
     const breaks = await report.evaluate(() => ({
-      note: getComputedStyle(document.querySelector("section.note")).breakInside,
-      head: getComputedStyle(document.querySelector("section.note h2")).breakAfter,
+      note: getComputedStyle(document.querySelector("li.entry")).breakInside,
+      head: getComputedStyle(document.querySelector(".entry h3")).breakAfter,
     }));
     expect(breaks.note).toBe("auto");
     expect(breaks.head).toBe("avoid");

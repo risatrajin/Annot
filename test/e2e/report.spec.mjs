@@ -32,8 +32,8 @@ test("the report is of what the panel is showing", async ({ demo, seed, context 
   const report = await tab;
   await report.waitForLoadState();
 
-  await expect(report.locator("section.note")).toHaveCount(1);
-  await expect(report.locator("section.note h2")).toContainText("Middle tier is wrong");
+  await expect(report.locator("li.entry")).toHaveCount(1);
+  await expect(report.locator(".entry h3")).toContainText("Middle tier is wrong");
   // The cover says it is a part of the list, and what was asked for.
   await expect(report.locator(".sub")).toContainText("1 of 3 annotations");
   await expect(report.locator(".sub")).toContainText("“tier”");
@@ -79,7 +79,7 @@ test("the report is one run of notes, in the order the panel is showing", async 
 
   // Nothing is held back into a section of its own: resolving is gone, and
   // with it the only reason the report ever had two runs.
-  await expect(report.locator("section.note h2")).toHaveText([/First/, /Second/, /Third/]);
+  await expect(report.locator(".entry h3")).toHaveText([/First/, /Second/, /Third/]);
   await expect(report.locator("h2.done-of")).toHaveCount(0);
-  await expect(report.locator("section.note .tick")).toHaveCount(0);
+  await expect(report.locator(".entry .tick")).toHaveCount(0);
 });

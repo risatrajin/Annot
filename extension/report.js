@@ -2,16 +2,20 @@
 // this only swaps it in and wires the one button, because an extension page
 // may not run inline scripts.
 
-const EMPTY = `<main style="max-width:820px;margin:0 auto;padding:64px 24px">
-  <h1 style="font:900 34px/40px var(--annot-font);letter-spacing:-.03em;margin:0 0 8px">No report waiting</h1>
-  <p style="font:400 16px/24px var(--annot-font);color:#4e4e4e;margin:0">
-    A report is made from the notes on a prototype. Open the prototype, switch Annot on from the
-    toolbar, then press <b>Report with screenshots (PDF)</b> in the notes panel.
+// The same room the report stands in: a white page on the dark ground, so the
+// one screen that used to look like a bug rather than a state at least looks
+// like the thing it is standing in for.
+const EMPTY = `<main style="max-width:720px;margin:64px auto;background:#fff;border-radius:10px;padding:46px 60px 56px">
+  <p style="margin:0 0 6px;font:500 11px/16px var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:#a8a29e">Prototype review</p>
+  <h1 style="margin:0;font:500 24px/1.2 var(--annot-font);letter-spacing:-.72px;color:#0c0a09">No report waiting</h1>
+  <p style="margin:18px 0 0;font:400 15px/22px var(--annot-font);color:#292524">
+    A report is made from the annotations on a prototype. Open the prototype, switch Annot on from the
+    toolbar, then press <b>Report with screenshots (PDF)</b> in the list.
   </p>
 </main>`;
 
 const FONT = `:root{--annot-font:"Annot Inter",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{margin:0;background:#f5f5f5;color:#292524;font:16px/24px var(--annot-font)}`;
+body{margin:0;background:#1c1917;color:#292524;font:400 15px/22px var(--annot-font);-webkit-font-smoothing:antialiased}`;
 
 chrome.storage.local.get("pendingReport").then(({ pendingReport }) => {
   if (!pendingReport) {
