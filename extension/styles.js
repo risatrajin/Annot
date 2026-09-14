@@ -795,8 +795,12 @@
     .modal .choice:hover { background: #fff; }
     .modal .choice:active { transform: none; }
     .modal .choice[aria-checked="true"] { border-color: #292524; }
-    .modal .choice .art { display: block; height: 26px; }
+    .modal .choice .art { display: block; height: 24px; }
     .modal .choice .art svg { display: block; }
+    /* An icon on a choice is masked, like every other icon in the overlay, so
+       the same file can be tinted where the tint is what tells two apart. */
+    .modal .choice .cart { display: block; width: 24px; height: 24px; background: #292524;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .modal .choice .nm { font: 500 12px/16px var(--annot-font); color: #4e4e4e; text-align: center;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
     .modal .choice[aria-checked="true"] .nm { color: #292524; }

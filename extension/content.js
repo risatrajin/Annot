@@ -72,7 +72,7 @@
   // The one place a priority has a colour: the flag on its choice. The report
   // already tints "must" red and "nice" green, and the three read as a scale
   // only when they are shown together.
-  const PRIORITY_TONE = { must: "#fbe3e4", should: "#f0efed", nice: "#e2f6d5" };
+  const PRIORITY_TONE = { must: "#dc2626", should: "#292524", nice: "#16a34a" };
   // Renaming these was offered for one build and taken out again: three words
   // nobody outside this browser sees, on a scale that means the same thing
   // whatever it is called. `prefs.priorities` is left in storage and ignored,
@@ -1702,35 +1702,48 @@
     });
   }
 
-  // The pictures. Ink for what the setting is, grey for what it sits in.
+  /**
+   * The pictures on a choice. Two kinds, because two different things are
+   * being shown.
+   *
+   * Where the choice is between *things*, the picture is that thing's own
+   * icon, masked out of `icons/ui` like every other icon in the overlay — the
+   * same assets, the same 1.5 stroke, the same weight.
+   *
+   * Where the choice is between *sizes or proportions*, no icon can say it:
+   * "large" is not a picture of anything. Those are drawn, in the same
+   * language as the icons — a 24 grid, 1.5 round strokes, nothing filled that
+   * an outline can say.
+   */
+  const CART = (d, extra = "") =>
+    `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#292524" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${extra}`;
   const ART = {
-    disc: (r) =>
-      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><circle cx="22" cy="13" r="${r}" fill="#292524"/></svg>`,
-    // The page and the panel beside it. The two of them share the width, so
-    // the picture says what the setting costs: a wider list is a narrower
-    // prototype.
+    /** One of the overlay's own icons, masked so it takes a colour. */
+    icon: (name, tone) =>
+      `<i class="cart" style="--glyph:url(${iconUrl(name)})${tone ? `;background:${tone}` : ""}"></i>`,
+    disc: (r) => CART(`<circle cx="12" cy="12" r="${r}"/>`),
+    // The page and the panel beside it, sharing the width: the picture says
+    // what the setting costs.
     panel: (w) =>
-      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><rect x=".7" y=".7" width="42.6" height="24.6" rx="3" fill="#f0efed"/><rect x="${43.3 - w}" y=".7" width="${w}" height="24.6" rx="3" fill="#292524"/></svg>`,
+      CART(
+        `<rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2.5"/><path d="M${21.25 - w} 4.75v14.5"/><rect x="${21.25 - w}" y="4.75" width="${w}" height="14.5" rx="2.5" fill="#292524" stroke="none" opacity=".14"/>`,
+      ),
     type: (size) =>
-      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><text x="22" y="${13 + size / 3}" text-anchor="middle" font-family="Annot Inter, Inter, sans-serif" font-weight="700" font-size="${size}" fill="#292524">Aa</text></svg>`,
-    // The page, dimmed, with the part that is kept lit and the element inside
-    // it. "The whole screen" keeps all of it, so there is nothing left dim.
+      `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><text x="12" y="${12 + size / 3}" text-anchor="middle" font-family="Annot Inter, Inter, sans-serif" font-weight="600" font-size="${size}" fill="#292524">Aa</text></svg>`,
+    // The page, what is kept, and the element inside it. "The whole screen"
+    // keeps all of it, so the kept box is the page.
     crop: (pad) => {
-      const w = pad === null ? 42.6 : 14 + pad * 2;
-      const h = pad === null ? 24.6 : 8 + pad * 2;
-      return `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><rect x=".7" y=".7" width="42.6" height="24.6" rx="3" fill="#d6d3d1"/><rect x="${22 - w / 2}" y="${13 - h / 2}" width="${w}" height="${h}" rx="2.4" fill="#fff"/><rect x="15" y="9" width="14" height="8" rx="1.6" fill="#292524"/></svg>`;
+      const w = pad === null ? 18.5 : 7 + pad * 2;
+      const h = pad === null ? 14.5 : 4.5 + pad * 2;
+      return CART(
+        `<rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2.5" opacity=".35"/>` +
+          (pad === null ? "" : `<rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="1.8"/>`) +
+          `<rect x="8.5" y="9.75" width="7" height="4.5" rx="1.2" fill="#292524" stroke="none"/>`,
+      );
     },
-    paper: (w, h) =>
-      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><rect x="${22 - w / 2}" y="${13 - h / 2}" width="${w}" height="${h}" rx="1.6" fill="none" stroke="#292524" stroke-width="1.6"/></svg>`,
+    paper: (w, h) => CART(`<rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="1.8"/>`),
     head: (n) =>
-      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><text x="22" y="19" text-anchor="middle" font-family="Annot Inter, Inter, sans-serif" font-weight="700" font-size="${20 - n * 3}" fill="#292524">H${n}</text></svg>`,
-    flag: (fill) =>
-      `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M16 3v20" stroke="#292524" stroke-width="1.8" stroke-linecap="round"/><path d="M16.8 4.4h11l-2.6 4.2 2.6 4.2h-11Z" fill="${fill}" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
-    none: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M16 6.5 28 19.5M28 6.5 16 19.5" stroke="#a8a29e" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-    cross: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M22 3v20M12 13h20" stroke="#292524" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-    pin: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M18 22V11a4 4 0 1 1 8 0v11l-4-2.4Z" fill="#292524" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/><circle cx="22" cy="10" r="1.7" fill="#fff"/></svg>`,
-    pen: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M14 22l1.3-4.2 9.6-9.6a2.1 2.1 0 0 1 3 3l-9.6 9.6Z" fill="#292524" stroke="#292524" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
-    arrow: `<svg viewBox="0 0 44 26" width="44" height="26" aria-hidden="true"><path d="M18 3.5 31 15.5h-6.2l-2 6.2Z" fill="#fff" stroke="#292524" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+      `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><text x="12" y="17" text-anchor="middle" font-family="Annot Inter, Inter, sans-serif" font-weight="600" font-size="${15 - n * 2}" fill="#292524">H${n}</text></svg>`,
   };
 
   /** Wires one of those to a preference. */
@@ -2079,7 +2092,10 @@
         ${choiceRow(
           "setStartPrio",
           "What a new annotation starts as",
-          [["", "No priority", ART.none], ...priorities().map((p) => [p.id, p.name, ART.flag(PRIORITY_TONE[p.id])])],
+          [
+            ["", "No priority", ART.icon("close", "#a8a29e")],
+            ...priorities().map((p) => [p.id, p.name, ART.icon("flag-02", PRIORITY_TONE[p.id])]),
+          ],
           start.priority || "",
         )}
         <label for="setStartLabel">…and under which label</label>
@@ -2172,20 +2188,23 @@
 
     if (settingsTab === "look") {
       const step = (of) => prefs.look?.[of] || (of === "cursor" ? "crosshair" : "medium");
-      const CURSOR_ART = {
-        crosshair: ART.cross,
-        pin: ART.pin,
-        pen: ART.pen,
-        page: ART.arrow,
+      // The overlay's own icons: a choice between four pointers is a choice
+      // between four things, and each of them has a picture already. Named
+      // apart from the module's `CURSOR_ART`, which is the cursors themselves.
+      const POINTERS = {
+        crosshair: ART.icon("add-01"),
+        pin: ART.icon("pin-location-01"),
+        pen: ART.icon("pen-line"),
+        page: ART.icon("cursor-01"),
       };
       body.innerHTML = `
         ${choiceRow(
           "setMark",
           "Marker size",
           [
-            ["small", "Small", ART.disc(5)],
-            ["medium", "Medium", ART.disc(7)],
-            ["large", "Large", ART.disc(9)],
+            ["small", "Small", ART.disc(3.2)],
+            ["medium", "Medium", ART.disc(5)],
+            ["large", "Large", ART.disc(7)],
           ],
           step("markers"),
         )}
@@ -2194,9 +2213,9 @@
           "setWide",
           "Panel width",
           [
-            ["narrow", "Narrow", ART.panel(8)],
-            ["medium", "Medium", ART.panel(13)],
-            ["wide", "Wide", ART.panel(19)],
+            ["narrow", "Narrow", ART.panel(4.5)],
+            ["medium", "Medium", ART.panel(7)],
+            ["wide", "Wide", ART.panel(10)],
           ],
           step("panel"),
         )}
@@ -2204,7 +2223,7 @@
         ${choiceRow(
           "setCursor",
           "Pointer while annotating",
-          Object.entries(CURSORS).map(([id, c]) => [id, c.name, CURSOR_ART[id]]),
+          Object.entries(CURSORS).map(([id, c]) => [id, c.name, POINTERS[id]]),
           step("cursor"),
         )}
         <p class="fine left">The page's own cursors say "follow me" over a link and "type here" over a paragraph, neither of which is what a press does while you are annotating. The section under the pointer breathes while it is being pointed at, so what a click is about to take is never in doubt.</p>
@@ -2212,9 +2231,9 @@
           "setText",
           "List text size",
           [
-            ["small", "Small", ART.type(10)],
-            ["medium", "Medium", ART.type(13)],
-            ["large", "Large", ART.type(16)],
+            ["small", "Small", ART.type(8)],
+            ["medium", "Medium", ART.type(11)],
+            ["large", "Large", ART.type(14)],
           ],
           step("text"),
         )}
@@ -2321,7 +2340,7 @@
       ${choiceRow(
         "setCrop",
         "How much page a picture holds",
-        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 1 : c.id === "context" ? 4.5 : null)]),
+        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 0.9 : c.id === "context" ? 3 : null)]),
         cropNow(),
       )}
       <p class="fine left">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>
@@ -2329,8 +2348,8 @@
         "setPage",
         "Page size",
         [
-          ["A4", "A4", ART.paper(13, 21)],
-          ["Letter", "Letter", ART.paper(16, 18)],
+          ["A4", "A4", ART.paper(9, 16)],
+          ["Letter", "Letter", ART.paper(12.5, 14)],
         ],
         rp.pageSize === "Letter" ? "Letter" : "A4",
       )}

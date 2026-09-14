@@ -691,7 +691,10 @@ test("a choice between things you can see is shown as those things", async ({ de
   for (const id of ["setMark", "setWide", "setCursor", "setText"]) {
     const row = modal.locator(`#${id}`);
     await expect(row).toHaveAttribute("role", "radiogroup");
-    await expect(row.locator(".choice .art svg")).not.toHaveCount(0);
+    // A drawn diagram or one of the overlay's own icons, masked: both are
+    // pictures, and which one depends on whether the choice is between sizes
+    // or between things.
+    await expect(row.locator(".choice .art svg, .choice .art .cart")).not.toHaveCount(0);
     await expect(row.locator('.choice[aria-checked="true"]')).toHaveCount(1);
   }
 
@@ -713,4 +716,43 @@ test("a choice between things you can see is shown as those things", async ({ de
   await chosen.focus();
   await page.keyboard.press("ArrowRight");
   await expect(modal.locator('#setMark .choice[aria-checked="true"]')).toHaveAttribute("data-v", "medium");
+});
+
+test("a picture of a thing is that thing's own icon, and it is a file that is there", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page, "look");
+
+  // The four pointers are four things, so each wears its own icon — masked
+  // out of icons/ui like every other icon in the overlay, not redrawn.
+  const masks = await modal
+    .locator("#setCursor .choice .cart")
+    .evaluateAll((n) =>
+      n.map(
+        (i) => (getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage || "").match(/[^/"]+\.svg/)?.[0],
+      ),
+    );
+  expect(masks).toEqual(["add-01.svg", "pin-location-01.svg", "pen-line.svg", "cursor-01.svg"]);
+
+  // And every one of those files is really there.
+  const missing = await page.evaluate(
+    async (list) =>
+      (await Promise.all(list.map(async (u) => ((await fetch(u).catch(() => null))?.ok ? null : u)))).filter(Boolean),
+    await modal
+      .locator("#setCursor .choice .cart")
+      .evaluateAll((n) =>
+        n.map(
+          (i) => (getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage).match(/url\("([^"]+)"\)/)[1],
+        ),
+      ),
+  );
+  expect(missing).toEqual([]);
+
+  // The three priorities are one icon in three tones: the tint is what tells
+  // them apart, which is only possible because it is a mask.
+  await host(page).locator('.modal .tab[data-tab="annotations"]').click();
+  const flags = modal.locator('#setStartPrio .choice:not([data-v=""]) .cart');
+  await expect(flags).toHaveCount(3);
+  const tones = await flags.evaluateAll((n) => n.map((i) => getComputedStyle(i).backgroundColor));
+  expect(new Set(tones).size).toBe(3);
 });
