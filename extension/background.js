@@ -267,7 +267,7 @@ const DEFAULT_PREFS = {
   priorities: { must: "Must", should: "Should", nice: "Nice" },
   // The overlay's own size. Three steps each, because a slider over a number
   // nobody can picture is a way of asking the reviewer to guess.
-  look: { markers: "medium", panel: "medium", text: "medium" },
+  look: { markers: "medium", panel: "medium", text: "medium", cursor: "crosshair" },
   destinations: { autoSend: false },
 };
 

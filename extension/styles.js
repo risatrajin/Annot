@@ -61,7 +61,14 @@
        not on the way in, or it would fly across the page from wherever it was
        last. */
     .hover.fixed { position: fixed; }
+    /* The section under the pointer breathes while it is being pointed at, so
+       what a click is about to take is never in doubt. It is the second loop
+       in the overlay and it breathes at the mic's rate: the two of them are
+       the only things here that repeat, and two rates would be two languages.
+       Under prefers-reduced-motion it stops, like everything else. */
+    @keyframes annot-breathe { from { background: rgba(168,162,158,.10) } to { background: rgba(168,162,158,.24) } }
     .hover { position: absolute; border: 2px solid #292524; border-radius: 6px; background: rgba(168,162,158,.14); pointer-events: none; z-index: 2147483000;
+      animation: annot-breathe 1.2s var(--annot-ease) infinite alternate;
       transition: left var(--annot-fast) var(--annot-ease), top var(--annot-fast) var(--annot-ease), width var(--annot-fast) var(--annot-ease), height var(--annot-fast) var(--annot-ease); }
     .hover .tag { position: absolute; left: -2px; top: -26px; background: #292524; color: #ffffff; font: 600 12px/16px var(--annot-font); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
     .hover.low .tag { top: auto; bottom: -26px; }
@@ -419,7 +426,10 @@
        never crosses a grouping heading. */
     .note-row { display: flex; align-items: stretch; gap: 6px; }
     .note-row + .note-row { margin-top: 16px; position: relative; }
-    .note-row + .note-row::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #fafafa; }
+    /* The connector is the tile carried on between two rows, so it is the
+       tile's own colour. When the tile moved and this did not, the thread
+       between two labels read as a seam rather than as the same piece. */
+    .note-row + .note-row::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #f0efed; }
     /* The tile is the note's label, and pressing it is how the label is
        chosen — a note written without one shows a + rather than nothing,
        because an empty tile says only that something is missing. */
@@ -455,11 +465,11 @@
     .note-row .pick[aria-checked="true"] { background: #292524; border-color: #292524; color: #fff; }
     /* The same tick in the header, for all of them at once. "Mixed" is a dash
        rather than a tick: some of them is not all of them. */
-    .ph .pick.all { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #a8a29e; background: transparent;
+    .bulk .pick.all { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #a8a29e; background: transparent;
       display: grid; place-items: center; font: 700 11px/1 var(--annot-font); color: transparent; padding: 0;
       transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
-    .ph .pick.all:hover { border-color: #292524; }
-    .ph .pick.all[aria-checked="true"], .ph .pick.all[aria-checked="mixed"] { background: #292524; border-color: #292524; color: #fff; }
+    .bulk .pick.all:hover { border-color: #292524; }
+    .bulk .pick.all[aria-checked="true"], .bulk .pick.all[aria-checked="mixed"] { background: #292524; border-color: #292524; color: #fff; }
     .bulk { display: flex; align-items: center; gap: 20px; padding: 4px 0 9px; font: 500 14px/normal var(--annot-font); letter-spacing: -.28px; }
     .bulk .n { flex: 1; min-width: 0; color: #777169; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bulk .lnk, .bulk select { flex: none; background: transparent; border: 0; padding: 0; font: inherit; color: #777169; }
@@ -754,10 +764,6 @@
     .modal .settings .ic:hover:not(:disabled) { background: #f0efed; }
     .modal .settings .ic:disabled { opacity: .35; cursor: default; }
     .modal .settings .ic.del { color: #dc2626; }
-    /* The three words, side by side, because they are one scale and reading
-       them down a column is reading three unrelated fields. */
-    .modal .settings .prios { display: flex; gap: 8px; }
-    .modal .settings .prios input[type=text] { padding: 8px 12px; font: 400 14px/20px var(--annot-font); border-color: #d6d3d1; min-width: 0; }
     .modal .settings .who { display: flex; align-items: center; gap: 24px; padding-bottom: 20px; }
     .modal .settings .face { position: relative; flex: none; width: 80px; height: 80px; display: block; }
     .modal .settings .av.big { width: 80px; height: 80px; }
@@ -826,6 +832,10 @@
     .modal .dest .mark { width: 26px; height: 26px; flex: none; display: block; }
     .modal .dest .mark img { display: block; width: 100%; height: 100%; }
     .modal .dest .nm { flex: 1 1 auto; min-width: 0; font: 500 17px/24px var(--annot-font); letter-spacing: -.01em; }
+    /* Where notes go, under the name of the thing they go to — rather than at
+       the end of a list of five, where it belongs to none of them. */
+    .modal .dest .nm .fine { display: block; margin: 2px 0 0; font: 400 13px/18px var(--annot-font); }
+    .modal .dest[aria-current="true"] .nm { font-weight: 600; }
     /* Not a button of its own: the row is the button, and a button inside a
        button is a second thing to press for one action. */
     .modal .dest .go { flex: none; border-radius: 9999px; border: 1px solid #d6d3d1; padding: 8px 20px;

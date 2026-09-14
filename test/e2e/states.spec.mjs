@@ -96,7 +96,6 @@ test("connect: loading on both paths, and an answer when it is called off", asyn
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
 
   // Empty-ish: what there is to choose, all of which can be chosen. Nothing
   // is greyed out here any more — a row a reviewer cannot press is a row that
@@ -133,7 +132,6 @@ test("connect: a workspace with nothing in it says where to make one", async ({ 
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
   await host(page).locator('.modal [data-kind="asana"]').click();
   await host(page).locator('.modal [data-act="showPat"]').click();
   await host(page).locator(".modal #cToken").fill(PAT);

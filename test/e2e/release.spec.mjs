@@ -101,7 +101,6 @@ test("a fresh profile walks the whole flow without a word in the console", async
   // 6. Connect Asana with a token, through the fake server.
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
   await host(page).locator('.modal [data-kind="asana"]').click();
   // This build has a client id, so both paths are offered; the token one is
   // behind the link. (What an empty client id says is covered below, at the

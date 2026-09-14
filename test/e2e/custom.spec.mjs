@@ -110,40 +110,6 @@ test("a new annotation starts on the label and priority the reviewer picked", as
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 });
 
-test("the three words for how badly it is wanted are the reviewer's own", async ({ demo, seed, worker }) => {
-  await seed();
-  const page = await demo();
-  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
-
-  const modal = await openSettings(page, "annotations");
-  await modal.locator("#prio-must").fill("Blocker");
-  await modal.locator("#prio-must").blur();
-  await modal.locator("#prio-nice").fill("Someday");
-  await modal.locator("#prio-nice").blur();
-  await modal.locator('[data-act="close"]').click();
-
-  // The composer offers them, the filter offers them, the report groups by
-  // them. The id a note stores never changed.
-  await page.locator("#pricing-copy").click();
-  await host(page).locator('.card [data-act="priority"]').click();
-  await expect(host(page).locator('.note-menu [data-p="must"]')).toContainText("Blocker");
-  await host(page).locator('.note-menu [data-p="must"]').click();
-  await host(page).locator(".card #t").fill("Cannot ship");
-  await host(page).locator('.card [data-act="add"]').click();
-  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
-
-  const stored = await worker.evaluate(async () => {
-    const all = await chrome.storage.local.get(null);
-    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
-    return all[key].map((n) => n.priority);
-  });
-  expect(stored).toContain("must");
-
-  const report = await openReport(page);
-  await expect(report.locator(".grp").first()).toContainText("Blocker");
-  await report.close();
-});
-
 test("a label can be renamed, and the annotations filed under it come along", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
@@ -589,4 +555,127 @@ test("the picture sits in the middle of the window when it fits", async ({ demo,
   const above = img.y - stage.y;
   const below = stage.y + stage.height - (img.y + img.height);
   expect(Math.abs(above - below), `${above} above, ${below} below`).toBeLessThan(12);
+});
+
+test("the thread between two labels is the same piece as the labels", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await addNote(page, "#pricing-copy", "Two");
+
+  // A list reads as one thread of annotations, so the connector is the tile
+  // carried on rather than a line drawn between two of them. Two tones there
+  // is a seam.
+  const tones = await page.evaluate(() => {
+    const r = document.getElementById("annot-host").shadowRoot;
+    const rows = r.querySelectorAll(".panel .note-row");
+    return {
+      tile: getComputedStyle(rows[1].querySelector(".tile")).backgroundColor,
+      thread: getComputedStyle(rows[1], "::before").backgroundColor,
+    };
+  });
+  expect(tones.thread).toBe(tones.tile);
+});
+
+test("the pointer says what a press does, and the page gets its own back", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const cursorRule = () => page.evaluate(() => document.getElementById("annot-cursor")?.textContent || "");
+
+  // Annotating: Annot's cursor, written as the one rule it puts in the page —
+  // a cursor cannot be set from inside a closed shadow root.
+  await expect.poll(cursorRule).toContain("crosshair");
+
+  const modal = await openSettings(page, "look");
+  await modal.locator("#setCursor").selectOption("pin");
+  await modal.locator('[data-act="close"]').click();
+  await expect.poll(cursorRule).toContain("data:image/svg+xml");
+  await expect.poll(cursorRule).toContain("!important");
+
+  // Browse is the page on its own, and that includes its own cursors.
+  await host(page).locator('.bar [data-act="browse"]').click();
+  await expect.poll(cursorRule).toBe("");
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await expect.poll(cursorRule).toContain("data:image/svg+xml");
+
+  // And nothing of it is left behind when Annot goes.
+  await host(page).locator('.bar [data-act="off"]').click();
+  await expect.poll(() => page.evaluate(() => !!document.getElementById("annot-cursor"))).toBe(false);
+});
+
+test("the section under the pointer breathes", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').hover();
+  const hover = host(page).locator(".hover");
+  await expect(hover).toBeVisible();
+
+  // One loop, at the same rate as the only other one in the overlay.
+  const breath = await hover.evaluate((n) => {
+    const s = getComputedStyle(n);
+    return { name: s.animationName, time: s.animationDuration, way: s.animationDirection };
+  });
+  expect(breath.name).toBe("annot-breathe");
+  expect(breath.time).toBe("1.2s");
+  expect(breath.way).toBe("alternate");
+});
+
+test("Connection is the destinations themselves, not a button that goes looking", async ({ demo, seed }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+  const page = await demo();
+  const modal = await openSettings(page, "connection");
+
+  // The list is here. There is no screen between the reviewer and it.
+  await expect(modal.locator(".dests .dest")).not.toHaveCount(0);
+  const names = await modal.locator(".dests .dest .nm").allTextContents();
+  expect(names).toContain("Asana");
+  expect(names).toContain("Notion");
+  await expect(modal.locator('[data-act="connect"]')).toHaveCount(0);
+
+  // Pressing one lands on that destination's own credential step, not on a
+  // picker asking which one it was.
+  await modal.locator('.dest[data-kind="clickup"]').click();
+  await expect(host(page).locator(".modal h2")).toHaveText("Connect ClickUp");
+  await expect(host(page).locator(".modal .dests")).toHaveCount(0);
+});
+
+test("the tick that takes them all stands with the selection, not over the list", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await addNote(page, "#pricing-copy", "Two");
+
+  // Nothing selected: no bar, and no tick anywhere in the header.
+  await expect(host(page).locator(".panel .ph .pick")).toHaveCount(0);
+  await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
+
+  await host(page).locator(".panel .note-row").first().locator(".pick").click();
+  const bulk = host(page).locator(".panel .bulk");
+  await expect(bulk).toBeVisible();
+  await expect(bulk.locator(".pick.all")).toHaveAttribute("aria-checked", "mixed");
+  await expect(bulk.locator(".n")).toHaveText("1 selected");
+
+  // It still takes them all, and lets them all go.
+  await bulk.locator(".pick.all").click();
+  await expect(bulk.locator(".n")).toHaveText("2 selected");
+  await expect(bulk.locator(".pick.all")).toHaveAttribute("aria-checked", "true");
+  await bulk.locator(".pick.all").click();
+  await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
+});
+
+test("the three words are three words, and Settings does not ask about them", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { priorities: { must: "Blocker" } } } });
+  const page = await demo();
+
+  // Renaming them was offered for one build and taken out again. A build that
+  // stored a name keeps storing it and nothing reads it.
+  const modal = await openSettings(page, "annotations");
+  await expect(modal.locator("#prio-must")).toHaveCount(0);
+  await expect(modal.locator(".box")).not.toContainText("three levels");
+  await expect(modal.locator("#setStartPrio")).toContainText("Must");
+  await modal.locator('[data-act="close"]').click();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator('.card [data-act="priority"]').click();
+  await expect(host(page).locator('.note-menu [data-p="must"]')).toContainText("Must");
 });

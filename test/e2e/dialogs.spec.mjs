@@ -93,7 +93,8 @@ test("the connect modal closes the same ways", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await openSettings(page, "connection");
-  await host(page).locator('.modal [data-act="connect"]').click();
+  // Connection is the list itself now: pressing a row is the connect step.
+  await host(page).locator('.modal .dest[data-kind="asana"]').click();
   // Wait for the step to finish painting: it asks background.js what is
   // connected before it knows which of the three states to show.
   // Longer than the default: this step asks background.js what is connected,

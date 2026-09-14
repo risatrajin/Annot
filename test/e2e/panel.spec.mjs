@@ -325,17 +325,19 @@ test("slash reaches for the search box from the list", async ({ demo, seed }) =>
   await expect(host(page).locator(".panel #q")).toHaveValue("/one");
 });
 
-test("the header ticks them all, and Escape lets the selection go", async ({ demo, seed }) => {
+test("the selection bar ticks them all, and Escape lets the selection go", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "One");
   await write(page, "#pricing-copy", "Two");
   await write(page, "#hero-copy", "Three");
 
+  // The tick that takes them all stands with the count it changes, so there
+  // is nothing to press until something has been selected.
   const all = host(page).locator('.panel [data-act="pick-all"]');
-  await expect(all).toHaveAttribute("aria-checked", "false");
+  await expect(all).toHaveCount(0);
 
-  // One ticked is some of them, not all: the header says mixed.
+  // One ticked is some of them, not all: the bar says mixed.
   await host(page).locator(".panel [data-pick]").nth(0).click();
   await expect(all).toHaveAttribute("aria-checked", "mixed");
 
@@ -343,26 +345,28 @@ test("the header ticks them all, and Escape lets the selection go", async ({ dem
   await expect(all).toHaveAttribute("aria-checked", "true");
   await expect(host(page).locator(".panel .bulk .n")).toHaveText("3 selected");
 
-  // Pressing it again when they are all ticked is how they are unticked.
+  // Pressing it again when they are all ticked is how they are unticked, and
+  // the bar goes with the selection.
   await all.click();
   await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
 
   // Which is also what Escape does, because a bar standing over the footer is
   // what is in the way when there is nothing else open.
-  await all.click();
+  await host(page).locator(".panel [data-pick]").nth(0).click();
   await expect(host(page).locator(".panel .bulk")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(host(page).locator(".panel .bulk")).toHaveCount(0);
   await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
 
   // And ticking them all is how a list is emptied now.
+  await host(page).locator(".panel [data-pick]").nth(0).click();
   await all.click();
   await host(page).locator('.panel [data-act="bulk-del"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
   await expect(host(page).locator(".panel #hint")).toContainText("3 annotations removed.");
 });
 
-test("the header ticks what is showing, not what is filtered away", async ({ demo, seed }) => {
+test("the tick reads what is showing, not what is filtered away", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "Headline is too long");
@@ -370,13 +374,19 @@ test("the header ticks what is showing, not what is filtered away", async ({ dem
 
   await host(page).locator(".panel #q").fill("tier");
   await expect(rows(page)).toHaveCount(1);
-  await host(page).locator('.panel [data-act="pick-all"]').click();
+  await host(page).locator(".panel [data-pick]").nth(0).click();
   await expect(host(page).locator(".panel .bulk .n")).toHaveText("1 selected");
+  // One of one showing is all of them.
+  await expect(host(page).locator('.panel [data-act="pick-all"]')).toHaveAttribute("aria-checked", "true");
 
   await host(page).locator(".panel #q").fill("");
   await expect(rows(page)).toHaveCount(2);
   await expect(host(page).locator(".panel .bulk .n")).toHaveText("1 selected");
   await expect(host(page).locator('.panel [data-act="pick-all"]')).toHaveAttribute("aria-checked", "mixed");
+
+  // And it takes the ones that are showing now.
+  await host(page).locator('.panel [data-act="pick-all"]').click();
+  await expect(host(page).locator(".panel .bulk .n")).toHaveText("2 selected");
 });
 
 test("a new mount is a clean list, not the last one's search", async ({ demo, seed, worker }) => {

@@ -15,7 +15,6 @@ async function connectDocs(page, folder = "Prototype reviews") {
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
   await host(page).locator('.modal [data-kind="gdocs"]').click();
   await host(page).locator('.modal [data-act="oauth"]').click();
   await expect(host(page).locator(".modal #cList .opt").first()).toBeVisible({ timeout: 20_000 });
@@ -47,7 +46,6 @@ test("Google Docs is offered, and connecting it names the folder", async ({ demo
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
   // Ready, not "coming soon".
   const tile = host(page).locator('.modal [data-kind="gdocs"]');
   await expect(tile).toBeEnabled();

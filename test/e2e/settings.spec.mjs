@@ -328,15 +328,22 @@ test("disconnecting stops the copy naming the tool that has gone", async ({ demo
   const page = await demo();
   const modal = await open(page, "connection");
   await expect(modal.locator("#setAuto")).toHaveCount(1);
-  await expect(modal.locator(".switchrow b").nth(1)).toHaveText("Send to Asana automatically");
+  await expect(modal.locator(".switchrow b").first()).toHaveText("Send to Asana automatically");
 
   await modal.locator('[data-act="disconnect"]').click();
   await modal.locator('.discard [data-act="drop"]').click();
   await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
 
   // Annot works with more than one tool: with none connected, none is named.
+  // Asana is still in the list of destinations, as something that *could* be
+  // connected — what must not survive is copy that assumes it is.
   await expect(page.locator("#annot-host #setAuto")).toHaveCount(0);
-  expect(await page.locator("#annot-host .modal").innerText()).not.toContain("Asana");
+  const said = await page.locator("#annot-host .modal").evaluate((n) => {
+    const copy = n.cloneNode(true);
+    copy.querySelector(".dests")?.remove();
+    return copy.textContent;
+  });
+  expect(said).not.toContain("Asana");
 
   // The panel is the same story: a report, and no mention of a tool.
   await page.locator('#annot-host .modal [data-act="close"]').click();

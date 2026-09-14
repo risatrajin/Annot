@@ -69,7 +69,11 @@
   // saying Must and Nice because a settings screen does.
   const PRIORITY_IDS = ["must", "should", "nice"];
   const PRIORITY_WORDS = { must: "Must", should: "Should", nice: "Nice" };
-  const priorityName = (id) => prefs.priorities?.[id] || PRIORITY_WORDS[id] || "";
+  // Renaming these was offered for one build and taken out again: three words
+  // nobody outside this browser sees, on a scale that means the same thing
+  // whatever it is called. `prefs.priorities` is left in storage and ignored,
+  // like `prefs.speech`.
+  const priorityName = (id) => PRIORITY_WORDS[id] || "";
   const priorities = () => PRIORITY_IDS.map((id) => ({ id, name: priorityName(id) }));
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   /** Which lines an annotation carries. A build that stored none carries all. */
@@ -229,6 +233,9 @@
   let linked = false;
   let connected = false;
   let destContainer = "";
+  // Every destination there is. Settings lists them rather than sending the
+  // reviewer through a picker to find out what they are.
+  let catalog = [];
   // Preferences from background.js. The API key is never among them.
   let prefs = {
     writing: { mode: "off", provider: "anthropic", hasKey: false },
@@ -482,9 +489,64 @@
     panel: { medium: 380, narrow: 320, wide: 460 },
     text: { small: 0.92, medium: 1, large: 1.14 },
   };
+
+  /**
+   * What the pointer looks like while a page is being annotated.
+   *
+   * The page's own cursors were what showed: a hand over every link and a bar
+   * over every paragraph, which is the page saying "follow me" and "type
+   * here" at a moment when neither is what a press does. Annot's cursor says
+   * what the press does instead — it marks.
+   *
+   * A cursor cannot be set from inside a closed shadow root, so this is the
+   * one rule Annot writes into the page's own document. It is one element,
+   * carrying one rule, and `unpushPage` takes it away again.
+   */
+  const CURSORS = {
+    crosshair: { name: "Crosshair", css: "crosshair" },
+    pin: { name: "Pin", css: null },
+    pen: { name: "Pen", css: null },
+    page: { name: "The page's own", css: "" },
+  };
+  // Drawn here rather than fetched, because a cursor is a URL the page's own
+  // CSP would have to allow and a data: URL is nobody's to block.
+  const CURSOR_ART = {
+    pin: {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M10 24 10 13a5 5 0 1 1 8 0L18 24 14 21Z" fill="#292524" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="11" r="2.2" fill="#fff"/></svg>`,
+      at: "14 24",
+    },
+    pen: {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M5 23 6.6 18 18.4 6.2a2.6 2.6 0 0 1 3.7 3.7L10.3 21.7Z" fill="#292524" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`,
+      at: "5 23",
+    },
+  };
+  const cursorCss = (id) => {
+    const art = CURSOR_ART[id];
+    if (!art) return CURSORS[id]?.css ?? CURSORS.crosshair.css;
+    return `url("data:image/svg+xml,${encodeURIComponent(art.svg)}") ${art.at}, crosshair`;
+  };
+  const CURSOR_ID = "annot-cursor";
+  /** The one rule Annot writes into the page, and takes away again. */
+  function applyCursor() {
+    const want = root && review && !wall ? cursorCss(prefs.look?.cursor || "crosshair") : "";
+    let tag = document.getElementById(CURSOR_ID);
+    if (!want) {
+      tag?.remove();
+      return;
+    }
+    if (!tag) {
+      tag = document.createElement("style");
+      tag.id = CURSOR_ID;
+      (document.head || document.documentElement).appendChild(tag);
+    }
+    // `*` and !important, because a page that sets its own cursor on every
+    // button would otherwise win on every button.
+    tag.textContent = `html, html *:not(#annot-host):not(#annot-host *) { cursor: ${want} !important; }`;
+  }
   const lookStep = (of, fallback) => LOOKS[of][prefs.look?.[of]] ?? LOOKS[of][fallback];
   /** The overlay's own size, as three custom properties on the host. */
   function applyLook() {
+    applyCursor();
     if (!root) return;
     root.host.style.setProperty("--annot-mark", `${lookStep("markers", "medium")}px`);
     root.host.style.setProperty("--annot-wide", `${lookStep("panel", "medium")}px`);
@@ -529,6 +591,7 @@
   /** The page as it was found, whatever state the overlay was in. */
   function unpushPage() {
     document.documentElement.style.removeProperty("margin-right");
+    document.getElementById(CURSOR_ID)?.remove();
   }
   const panelWidth = () =>
     panelOpen ? Math.round(ui.panel?.getBoundingClientRect().width || lookStep("panel", "medium") || PANEL_W) : 0;
@@ -796,12 +859,16 @@
     ui.hover?.classList.remove("fixed");
     if (ui.hover) ui.hover.hidden = true;
     document.documentElement.classList.remove("annot-walled");
+    applyCursor(); // the page under the wall is being annotated again
     if (had) render(); // the page's own markers come back with the page
   }
 
   function openWall() {
     if (wall) return;
     tourDid("sizes");
+    // The wall is Annot's own furniture, and what is pointed at inside a frame
+    // is a page of its own: the cursor goes back to being the page's.
+    setTimeout(applyCursor, 0);
     const url = location.href;
     wall = el(
       "div",
@@ -1344,10 +1411,12 @@
     stopWatchingRoutes();
     frameWatch?.disconnect();
     zoomWatch?.disconnect();
-    // Leave the page exactly as it was found.
-    unpushPage();
     closeWall();
     viewport = "desktop";
+    // Leave the page exactly as it was found — last, because closing the wall
+    // is Annot putting its own furniture away and puts the cursor back while
+    // it does it.
+    unpushPage();
     root?.host.remove();
     root = null;
     ui = {};
@@ -1942,14 +2011,7 @@
         <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="Add a label"><button class="btn-t" type="button" data-act="add-label">Add</button></div>
         <p class="fine left">The five Annot ships with have a picture of their own; one of yours carries its first letter. The order here is the order they are offered in.</p>
 
-        <label>What the three levels are called</label>
-        <div class="prios">${priorities()
-          .map(
-            (x) =>
-              `<input type="text" id="prio-${x.id}" maxlength="24" aria-label="What ${esc(x.name)} is called" value="${esc(x.name)}">`,
-          )
-          .join("")}</div>
-        <p class="fine left">Your own three words for it. A note remembers which of the three it is, not what it was called, so renaming one renames it everywhere at once.</p>`;
+`;
 
       $("#setStartLabel", m).addEventListener("change", (e) => savePrefs({ compose: { label: e.target.value } }));
       $("#setStartPrio", m).addEventListener("change", (e) => savePrefs({ compose: { priority: e.target.value } }));
@@ -2019,23 +2081,11 @@
         }
       });
 
-      PRIORITY_IDS.forEach((id) => {
-        const box = $(`#prio-${id}`, m);
-        box.onchange = async () => {
-          const word = box.value.trim();
-          if (!word) {
-            box.value = priorityName(id);
-            return;
-          }
-          await savePrefs({ priorities: { [id]: word } });
-          render();
-        };
-      });
       return;
     }
 
     if (settingsTab === "look") {
-      const step = (of) => prefs.look?.[of] || "medium";
+      const step = (of) => prefs.look?.[of] || (of === "cursor" ? "crosshair" : "medium");
       const pick = (id, of, options) =>
         `<select id="${id}">${options
           .map(([value, name]) => `<option value="${value}"${step(of) === value ? " selected" : ""}>${name}</option>`)
@@ -2055,6 +2105,13 @@
           ["wide", "Wide"],
         ])}
         <p class="fine left">The page makes room for it, so a wider list is a narrower prototype. On a window with under 400px left beside it the panel goes back to standing over the page whatever is chosen here.</p>
+        <label for="setCursor">Pointer while annotating</label>
+        ${pick(
+          "setCursor",
+          "cursor",
+          Object.entries(CURSORS).map(([id, c]) => [id, c.name]),
+        )}
+        <p class="fine left">The page's own cursors say "follow me" over a link and "type here" over a paragraph, neither of which is what a press does while you are annotating. The section under the pointer breathes while it is being pointed at, so what a click is about to take is never in doubt.</p>
         <label for="setText">List text size</label>
         ${pick("setText", "text", [
           ["small", "Small"],
@@ -2078,16 +2135,26 @@
         render();
       });
       $("#setText", m).addEventListener("change", (e) => setLook({ text: e.target.value }));
+      $("#setCursor", m).addEventListener("change", (e) => setLook({ cursor: e.target.value }));
       return;
     }
 
     if (settingsTab === "connection") {
+      // The destinations themselves, not a button that goes looking for them.
+      // Pressing one lands on its own credential step: the picker was a screen
+      // whose whole job was to show this list.
       body.innerHTML = `
-        <div class="switchrow boxed">
-          <i class="ico" style="--glyph:url(${iconUrl("network")})"></i>
-          <span class="grow"><b>${linked ? `Connected to ${esc(dest.name)}` : "Nothing is connected"}</b><span class="fine left" id="destWhere"></span></span>
-          <button class="btn-t" type="button" data-act="connect">${connected ? "Change" : "Connect"}</button>
-        </div>
+        <div class="dests">${catalog
+          .map(
+            (
+              d,
+            ) => `<button class="dest" type="button" data-kind="${esc(d.id)}"${dest.kind === d.id ? ' aria-current="true"' : ""}>
+          <span class="mark"><img src="${destMark(d.id)}" alt=""></span>
+          <span class="nm">${esc(d.name)}${dest.kind === d.id ? `<span class="fine left" id="destWhere"></span>` : ""}</span>
+          <span class="go">${dest.kind === d.id ? (linked ? "Change" : "Finish") : "Connect"}</span></button>`,
+          )
+          .join("")}</div>
+        ${dest.kind ? "" : `<p class="fine left" id="destWhere"></p>`}
         ${connected ? `<div class="row2"><button class="btn-t del" type="button" data-act="disconnect">Disconnect</button></div>` : ""}
         ${linked ? switchRow("setAuto", `Send to ${dest.name} automatically`, "When you make a report, anything not sent yet goes too.", prefs.destinations.autoSend) : ""}
         ${docShapeHtml()}`;
@@ -2095,10 +2162,16 @@
       $("#destWhere", m).textContent = linked
         ? `Notes go to ${dest.name} · ${destContainer}${me?.email ? ` · ${me.email}` : ""}`
         : "Reports only. Nothing is connected.";
-      $('[data-act="connect"]', m).onclick = () => {
-        m.remove();
-        openConnect();
-      };
+      $$("[data-kind]", body).forEach(
+        (b) =>
+          (b.onclick = async () => {
+            // Choosing the one already connected is how its place is changed,
+            // and `chooseDestination` leaves that one's credential alone.
+            await send({ type: "choose", kind: b.dataset.kind });
+            m.remove();
+            openConnect();
+          }),
+      );
       const drop = $('[data-act="disconnect"]', m);
       drop?.addEventListener("click", () =>
         askFirst(body, {
@@ -2349,6 +2422,7 @@
     destContainer = s.container?.name || "";
     if (s.prefs) prefs = s.prefs;
     if (s.providers) providers = s.providers;
+    if (s.catalog) catalog = s.catalog;
     // `kind` comes with the name, because one thing in Settings is a property
     // of a particular destination rather than of destinations in general.
     dest = s.name ? { kind: s.kind, name: s.name, words: { ...NO_DEST.words, ...(s.words || {}) } } : { ...NO_DEST };
@@ -2392,6 +2466,8 @@
   function toggleMode() {
     if (card?.dirty?.()) return nudge(card);
     review = !review;
+    // Browse is the page on its own, and that includes its own cursors.
+    applyCursor();
     ui.hover.hidden = true;
     closeCard();
     // Browse has no hover to pick with, so a note waiting to be pointed at
@@ -5478,11 +5554,6 @@
       "div",
       "panel",
       `<div class="ph"><h3>Annotations</h3>
-        ${
-          shown.length
-            ? `<button type="button" class="pick all" role="checkbox" aria-checked="${allShown ? "true" : someShown ? "mixed" : "false"}" data-act="pick-all" aria-label="${allShown ? "Untick every annotation" : `Tick every annotation shown (${shown.length})`}" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>`
-            : ""
-        }
         <button class="x" data-act="history" aria-label="Everything reviewed here" title="Everything reviewed here"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? "Show the markers on the page" : "Hide the markers on the page"}" title="${marksOff ? "Show the markers" : "Hide the markers"}"><i class="glyph" style="--glyph:url(${iconUrl(marksOff ? "eye-closed" : "view")})"></i></button>
         <button class="x" data-act="settings" aria-label="Settings" title="Settings"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
@@ -5499,6 +5570,7 @@
         ${
           picked.size
             ? `<div class="bulk">
+          <button type="button" class="pick all" role="checkbox" aria-checked="${allShown ? "true" : someShown ? "mixed" : "false"}" data-act="pick-all" aria-label="${allShown ? "Untick every annotation" : `Tick every annotation shown (${shown.length})`}" title="${allShown ? "Untick them all" : "Tick them all"}">${allShown ? "✓" : "–"}</button>
           <span class="n">${picked.size} selected</span>
           <select id="bulkLabel" aria-label="Add a label to the selected notes"><option value="">Add Label</option>${labels()
             .map((l) => `<option value="${esc(l)}">${esc(l)}</option>`)

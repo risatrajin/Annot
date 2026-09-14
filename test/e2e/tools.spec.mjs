@@ -14,7 +14,6 @@ async function connect(page, kind, token, name) {
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
   await host(page).locator(`.modal [data-kind="${kind}"]`).click();
   // Neither of these has OAuth, so the credential step is the only one.
   await expect(host(page).locator(".modal #cToken")).toBeVisible();
@@ -56,7 +55,6 @@ test("every destination in the list can be pressed, and wears its own mark", asy
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
 
   // No "coming soon" and nothing disabled: a row a reviewer cannot press is a
   // row that should not be in the list.
@@ -153,7 +151,6 @@ test("a credential either tool refuses is said in words, and nothing is stored",
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.panel [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
-  await host(page).locator('.modal [data-act="connect"]').click();
   await host(page).locator('.modal [data-kind="notion"]').click();
   await host(page).locator(".modal #cToken").fill("ntn_not-a-real-secret");
   await host(page).locator('.modal [data-act="pat"]').click();
