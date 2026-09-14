@@ -35,7 +35,7 @@ test("the report is of what the panel is showing", async ({ demo, seed, context 
   await expect(report.locator("section.note")).toHaveCount(1);
   await expect(report.locator("section.note h2")).toContainText("Middle tier is wrong");
   // The cover says it is a part of the list, and what was asked for.
-  await expect(report.locator(".sub")).toContainText("1 of 3 notes");
+  await expect(report.locator(".sub")).toContainText("1 of 3 annotations");
   await expect(report.locator(".sub")).toContainText("“tier”");
 });
 

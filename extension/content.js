@@ -72,7 +72,15 @@
   // The one place a priority has a colour: the flag on its choice. The report
   // already tints "must" red and "nice" green, and the three read as a scale
   // only when they are shown together.
-  const PRIORITY_TONE = { must: "#dc2626", should: "#292524", nice: "#16a34a" };
+  // Three different pictures, not one picture three times: a flag in three
+  // colours is one icon repeated, and a row of those says only that something
+  // about them differs. A blocker burns, a should is flagged, a nice-to-have
+  // is a nice-to-have.
+  const PRIORITY_ART = {
+    must: { icon: "flame", tone: "#dc2626" },
+    should: { icon: "flag-02", tone: "#292524" },
+    nice: { icon: "stars", tone: "#16a34a" },
+  };
   // Renaming these was offered for one build and taken out again: three words
   // nobody outside this browser sees, on a scale that means the same thing
   // whatever it is called. `prefs.priorities` is left in storage and ignored,
@@ -133,7 +141,6 @@
           ? `${Math.round(m / 60)}h ago`
           : new Date(ts).toLocaleDateString();
   };
-  const stamp = () => new Date().toISOString().slice(0, 10);
 
   // A prototype's screen is its whole address, not just its path: hash routers
   // (#/pricing) and query routers (?tab=pricing) are how most of them work,
@@ -2094,7 +2101,7 @@
           "What a new annotation starts as",
           [
             ["", "No priority", ART.icon("close", "#a8a29e")],
-            ...priorities().map((p) => [p.id, p.name, ART.icon("flag-02", PRIORITY_TONE[p.id])]),
+            ...priorities().map((p) => [p.id, p.name, ART.icon(PRIORITY_ART[p.id].icon, PRIORITY_ART[p.id].tone)]),
           ],
           start.priority || "",
         )}
@@ -6124,6 +6131,62 @@
    * and the description are not on that list: a note with neither is not a
    * note, and there would be nothing left to read.
    */
+  const CSS_REPORT = `@page{size:PAGESIZE;margin:18mm 16mm}
+@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif;--ink:#0c0a09;--body:#292524;--quiet:#6b6560;--rule:#d6d3d1;--hair:#e7e5e4}
+*{box-sizing:border-box}
+body{margin:0;background:#e7e5e4;color:var(--body);font:11pt/1.55 var(--annot-font);-webkit-font-smoothing:antialiased}
+/* On screen the document stands on a desk; on paper it is the paper. */
+main{max-width:190mm;margin:24px auto;padding:22mm 18mm;background:#fff;box-shadow:0 10px 40px rgba(41,37,36,.16)}
+.bar{max-width:190mm;margin:24px auto 0;display:flex;gap:8px}
+.bar button{background:var(--body);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:600 15px/22px var(--annot-font);cursor:pointer}
+.bar button:hover{background:var(--ink)}
+/* ---- the cover, at the top of the first page rather than on one of its own */
+.cover{border-bottom:2px solid var(--ink);padding-bottom:10mm;margin-bottom:9mm}
+.kicker{font:600 8.5pt/1.4 var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:var(--quiet);margin:0 0 3mm}
+h1{font:600 26pt/1.12 var(--annot-font);letter-spacing:-.02em;color:var(--ink);margin:0;overflow-wrap:anywhere}
+.sub{margin:5mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--quiet)}
+.sub a{color:var(--body);text-decoration:none;border-bottom:1px solid var(--rule)}
+.tally{margin:4mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--body)}
+.tally b{font-weight:600}
+.landed{margin:4mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--body)}
+.landed a{color:var(--body)}
+/* ---- a screen, and a group inside it */
+.path{font:600 13pt/1.3 var(--annot-font);color:var(--ink);margin:9mm 0 0;padding-top:4mm;border-top:1px solid var(--rule);break-after:avoid;page-break-after:avoid}
+.path:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.path span{font:500 9pt/1.3 var(--annot-font);color:var(--quiet);margin-left:6px}
+.grp{font:600 8.5pt/1.4 var(--annot-font);letter-spacing:.12em;text-transform:uppercase;color:var(--quiet);margin:7mm 0 0;break-after:avoid;page-break-after:avoid}
+.grp span{margin-left:6px;letter-spacing:0;font-weight:500}
+/* ---- one annotation. A rule above it, not a card: paper has no cards. */
+.note{padding:5mm 0 0;margin:5mm 0 0;border-top:1px solid var(--hair);break-inside:auto}
+.note:first-of-type{border-top:0}
+.note h2{font:600 12pt/1.35 var(--annot-font);color:var(--ink);margin:0;display:flex;gap:8px;align-items:baseline;break-after:avoid;page-break-after:avoid}
+.note h2 .n{flex:none;min-width:7mm;font:600 10pt/1.35 var(--annot-font);color:var(--quiet);font-variant-numeric:tabular-nums}
+.tags{margin:2mm 0 0;font:9.5pt/1.5 var(--annot-font)}
+.pill{display:inline-block;font:600 8.5pt/1.4 var(--annot-font);padding:1mm 2.4mm;border-radius:999px;background:#f0efed;color:var(--body);margin-right:1.5mm}
+.pill.must{background:#fbe3e4;color:#a3161c}
+.pill.nice{background:#e2f6d5;color:#054d28}
+.meta{margin:2mm 0 0;font:9pt/1.5 var(--annot-font);color:var(--quiet);overflow-wrap:anywhere}
+.note p{margin:2.5mm 0 0;white-space:pre-wrap;font:10.5pt/1.55 var(--annot-font);color:var(--body)}
+/* A picture is evidence, not a poster: it never owns a page on its own. */
+figure{margin:3.5mm 0 0}
+img{display:block;max-width:100%;max-height:105mm;width:auto;border:1px solid var(--hair)}
+figcaption{margin:1.5mm 0 0;font:8.5pt/1.4 var(--annot-font);color:var(--quiet)}
+.shots{display:flex;gap:4mm;align-items:flex-start}
+.shots figure{margin:3.5mm 0 0;flex:1 1 0;min-width:0}
+.shots img{max-height:75mm}
+.end{margin:10mm 0 0;padding-top:4mm;border-top:1px solid var(--rule);font:9pt/1.5 var(--annot-font);color:var(--quiet)}
+@media print{
+body{background:#fff}
+main{max-width:none;margin:0;padding:0;box-shadow:none}
+.bar{display:none}
+a{color:inherit}
+/* Keep a heading with what it heads, and let a long annotation run on
+rather than leaving half a page blank to stay whole. */
+.note{break-inside:auto}
+img{max-height:95mm}
+}`;
+
   function reportNote(it, n) {
     const f = fields();
     const meta = [];
@@ -6136,8 +6199,8 @@
     const pills =
       (f.priority && it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "") +
       (f.labels ? it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("") : "");
-    return `<section class="note"><h2><span>${n}</span>${esc(it.title)}</h2>
-      ${pills ? `<div>${pills}</div>` : ""}
+    return `<section class="note"><h2><span class="n">${n}</span>${esc(it.title)}</h2>
+      ${pills ? `<div class="tags">${pills}</div>` : ""}
       ${meta.length ? `<div class="meta">${meta.join(" · ")}</div>` : ""}
       ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
       ${f.screenshot && safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>Pasted with this note</figcaption></figure>` : ""}
@@ -6156,9 +6219,15 @@
    */
   function reportGroups(list, tag = "h2") {
     const groups = [...priorities(), { id: null, name: "No priority" }];
-    return groups
+    const held = groups
       .map((g) => ({ g, rows: list.filter(({ it }) => (it.priority || null) === g.id) }))
-      .filter(({ rows }) => rows.length)
+      .filter(({ rows }) => rows.length);
+    // A grouping that gathers nothing is not a grouping. One heading over
+    // everything is a label on the whole screen, and four headings over four
+    // annotations is four lines saying what the pill beside each of them
+    // already says.
+    if (!held.some(({ rows }) => rows.length > 1)) return list.map(({ it, n }) => reportNote(it, n)).join("");
+    return held
       .map(
         ({ g, rows }) =>
           `<${tag} class="grp">${esc(g.name)}<span>${rows.length}</span></${tag}>${rows.map(({ it, n }) => reportNote(it, n)).join("")}`,
@@ -6196,12 +6265,54 @@
    * reviewer says which notes they mean, and a report that quietly includes
    * the other four is a report they have to explain.
    */
+  /**
+   * The report, as a document rather than as a page that was printed.
+   *
+   * It was a column of rounded white cards on a grey ground — which is what
+   * the panel is, and what a reader holding paper has no use for. A document
+   * has a cover, rules between its parts and margins that belong to the sheet:
+   * millimetres and points here rather than pixels, because that is what the
+   * page is measured in. The cards are gone; an annotation is a rule and some
+   * space, and the numbers run down the margin.
+   *
+   * `rows` is what the panel is showing — a filter and a search are how a
+   * reviewer says which notes they mean, and a report that quietly includes
+   * the other four is a report they have to explain.
+   */
   function reportHtml(rows) {
+    const when = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    const counted = priorities()
+      .map((p) => ({ p, n: rows.filter(({ it }) => it.priority === p.id).length }))
+      .filter(({ n }) => n);
+    const none = rows.filter(({ it }) => !it.priority).length;
+    // What the reader is holding, before they read any of it.
+    const tally = [
+      ...counted.map(({ p, n }) => `<b>${n}</b> ${esc(p.name.toLowerCase())}`),
+      none ? `<b>${none}</b> unprioritised` : "",
+    ].filter(Boolean);
+    // Where they went, when they have gone: the cover is the one place a
+    // reader can be handed the link without opening an annotation.
+    const parent = rows.map(({ it }) => it.sent).find((sent) => sent?.url);
+    const sub = [
+      `${rows.length === notes.length ? `${notes.length}` : `${rows.length} of ${notes.length}`} annotation${notes.length === 1 ? "" : "s"}`,
+      version ? esc(version) : "",
+      when,
+      fields().author ? esc(me?.name || "") : "",
+    ].filter(Boolean);
+
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
-<style>@page{size:${prefs.reports.pageSize === "Letter" ? "Letter" : "A4"};margin:14mm}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif}body{margin:0;background:#f5f5f5;color:#292524;font:16px/24px var(--annot-font)}main{max-width:820px;margin:0 auto;padding:40px 24px}h1{font-size:34px;line-height:40px;font-weight:900;letter-spacing:-.03em;margin:0 0 4px}.sub{color:#4e4e4e;margin:0 0 24px}.sub a{color:#292524}.bar{display:flex;gap:8px;margin:0 0 24px}.bar button{background:#292524;color:#fff;border:0;border-radius:24px;padding:10px 20px;font:600 15px/22px var(--annot-font);cursor:pointer}.note{background:#fff;border-radius:24px;padding:24px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid}.note h2{font-size:18px;line-height:24px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.note h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#292524;color:#fff;font-size:13px;flex:none}.pill{display:inline-block;font:600 12px/16px var(--annot-font);padding:3px 10px;border-radius:999px;background:#f5f5f5;color:#4e4e4e;margin-right:4px}.meta{font-size:13px;line-height:18px;color:#696969;margin:6px 0 10px;word-break:break-all}p{margin:0 0 10px;white-space:pre-wrap}img{max-width:100%;border-radius:12px;border:1px solid #f5f5f5;display:block}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0}.shots figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.ref{margin:0 0 12px}.ref figcaption{font-size:12px;line-height:16px;color:#696969;margin-top:6px}.path{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.01em;margin:36px 0 4px;display:flex;align-items:baseline;gap:10px;border-top:1px solid #d9ddd7;padding-top:20px}.path:first-of-type{border-top:0;padding-top:0;margin-top:24px}.path span{font-size:12px;font-weight:600;color:#4e4e4e}.grp{font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4e4e4e;margin:28px 0 10px;display:flex;align-items:center;gap:8px}.grp span{font-size:12px;letter-spacing:0;font-weight:600;background:#fff;border-radius:999px;padding:2px 8px}.pill.must{background:#fbe3e4;color:#dc2626}.pill.nice{background:#e2f6d5;color:#054d28}@media print{body{background:#fff}.bar{display:none}.note{border:1px solid #f5f5f5}.grp span{border:1px solid #f5f5f5}}</style></head><body><main>
-<h1>Prototype review: ${esc(SITE)}</h1><p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a>${version ? ` · Version ${esc(version)}` : ""} · ${rows.length === notes.length ? `${notes.length} notes` : `${rows.length} of ${notes.length} notes${narrowing() ? ` — ${esc(narrowing())}` : ""}`} · ${stamp()}${fields().author ? ` · exported by ${esc(me?.name || "")}` : ""}</p>
+<style>${CSS_REPORT.replace("PAGESIZE", prefs.reports.pageSize === "Letter" ? "Letter" : "A4")}</style></head><body>
 <div class="bar"><button id="printBtn">Save as PDF</button><button id="saveBtn">Save as HTML</button></div>
+<main>
+<header class="cover">
+  <p class="kicker">Prototype review</p>
+  <h1>${esc(SITE)}</h1>
+  <p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a> · ${sub.join(" · ")}${rows.length !== notes.length && narrowing() ? ` · ${esc(narrowing())}` : ""}</p>
+  ${tally.length ? `<p class="tally">${tally.join(" &nbsp;·&nbsp; ")}</p>` : ""}
+  ${parent ? `<p class="landed">Sent to ${esc(dest.name)} — <a href="${esc(safeUrl(parent.url))}">${esc(parent.gid ? `Prototype review: ${SITE}` : parent.url)}</a></p>` : ""}
+</header>
 ${reportBody(rows)}
+<p class="end">Written in the browser with Annot. Nothing left it but this.</p>
 </main></body></html>`;
   }
 

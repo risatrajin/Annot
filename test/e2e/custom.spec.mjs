@@ -258,29 +258,32 @@ test("nothing of Annot's ends up in the picture of the page", async ({ demo, see
     { x: mark.x + mark.width / 2 - 8, y: mark.y + mark.height / 2 },
     { x: mark.x + mark.width / 2 + 8, y: mark.y + mark.height / 2 },
   ];
+  // `decode()` rather than `onload`: a load event is not a promise that the
+  // pixels are there, and a canvas drawn from an undecoded image reads back
+  // as transparent — which is not a colour, and would look like a pass.
   const pixels = await page.evaluate(
-    ({ src, points }) =>
-      new Promise((res, rej) => {
-        const i = new Image();
-        i.onerror = rej;
-        i.onload = () => {
-          const c = document.createElement("canvas");
-          c.width = i.width;
-          c.height = i.height;
-          const g = c.getContext("2d");
-          g.drawImage(i, 0, 0);
-          const s = i.width / innerWidth;
-          res(
-            points.map((p) => {
-              const d = g.getImageData(Math.round(p.x * s), Math.round(p.y * s), 1, 1).data;
-              return [d[0], d[1], d[2]];
-            }),
-          );
-        };
-        i.src = src;
-      }),
+    async ({ src, points }) => {
+      const i = new Image();
+      i.src = src;
+      await i.decode();
+      const c = document.createElement("canvas");
+      c.width = i.naturalWidth;
+      c.height = i.naturalHeight;
+      const g = c.getContext("2d");
+      g.drawImage(i, 0, 0);
+      const s = i.naturalWidth / innerWidth;
+      return points.map((p) => {
+        const d = g.getImageData(Math.round(p.x * s), Math.round(p.y * s), 1, 1).data;
+        return [d[0], d[1], d[2], d[3]];
+      });
+    },
     { src: shot, points },
   );
+  // Every reading has to be of a pixel that was actually painted.
+  expect(
+    pixels.every((p) => p[3] === 255),
+    `unpainted pixels: ${JSON.stringify(pixels)}`,
+  ).toBe(true);
   const dark = pixels.filter((p) => p[0] < 90 && p[1] < 90 && p[2] < 90);
   expect(dark.length, `the first note's marker was photographed: ${JSON.stringify(pixels)}`).toBe(0);
 });
@@ -755,4 +758,92 @@ test("a picture of a thing is that thing's own icon, and it is a file that is th
   await expect(flags).toHaveCount(3);
   const tones = await flags.evaluateAll((n) => n.map((i) => getComputedStyle(i).backgroundColor));
   expect(new Set(tones).size).toBe(3);
+});
+
+test("the report reads as a document, not as a page that was printed", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+  await addNote(page, "#pricing-copy", "Price is hard to find");
+
+  const report = await openReport(page);
+  // A cover at the top of the first page rather than one of its own: five
+  // annotations do not earn a sheet of paper with a title on it.
+  const cover = report.locator(".cover");
+  await expect(cover.locator(".kicker")).toHaveText("Prototype review");
+  await expect(cover.locator("h1")).toHaveText(new URL(page.url()).hostname);
+  await expect(cover.locator(".sub")).toContainText("2 annotations");
+  // What the reader is holding, before they read any of it.
+  await expect(cover.locator(".tally")).toContainText("unprioritised");
+
+  // No cards: paper has no cards. A rule and some space is what separates two
+  // annotations, and the page is measured in the units a page is measured in.
+  const note = report.locator("section.note").first();
+  const drawn = await note.evaluate((n) => {
+    const s = getComputedStyle(n);
+    return { radius: s.borderTopLeftRadius, fill: s.backgroundColor, rule: s.borderTopStyle };
+  });
+  expect(drawn.radius).toBe("0px");
+  expect(drawn.fill).toBe("rgba(0, 0, 0, 0)");
+  await expect(report.locator(".end")).toContainText("Annot");
+
+  // And a picture is evidence rather than a poster: it never owns a page.
+  const capped = await report
+    .locator("section.note img")
+    .first()
+    .evaluate((n) => getComputedStyle(n).maxHeight);
+  expect(capped).not.toBe("none");
+  await report.close();
+});
+
+test("a grouping that gathers nothing is not a grouping", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // One annotation of each priority: four headings over four annotations is
+  // four lines saying what the pill beside each of them already says.
+  for (const [sel, title, prio] of [
+    ['[data-testid="hero-heading"]', "One", "must"],
+    ["#pricing-copy", "Two", "should"],
+  ]) {
+    await page.locator(sel).click();
+    await host(page).locator(".card #t").fill(title);
+    await host(page).locator('.card [data-act="priority"]').click();
+    await host(page).locator(`.note-menu [data-p="${prio}"]`).click();
+    await host(page).locator('.card [data-act="add"]').click();
+  }
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
+
+  let report = await openReport(page);
+  await expect(report.locator(".grp")).toHaveCount(0);
+  await report.close();
+
+  // A third that shares a priority with one of them is a group that gathers.
+  await page.locator("#closing-copy").click();
+  await host(page).locator(".card #t").fill("Three");
+  await host(page).locator('.card [data-act="priority"]').click();
+  await host(page).locator('.note-menu [data-p="must"]').click();
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
+
+  report = await openReport(page);
+  await expect(report.locator(".grp")).toHaveCount(2);
+  await expect(report.locator(".grp").first()).toContainText("Must");
+  await report.close();
+});
+
+test("each priority wears a picture of its own", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page, "annotations");
+
+  // A flag in three colours is one icon repeated, and a row of those says
+  // only that something about them differs.
+  const icons = await modal
+    .locator('#setStartPrio .choice:not([data-v=""]) .cart')
+    .evaluateAll((n) =>
+      n.map((i) => (getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage).match(/[^/"]+\.svg/)[0]),
+    );
+  expect(new Set(icons).size).toBe(3);
+  expect(icons).toEqual(["flame.svg", "flag-02.svg", "stars.svg"]);
 });

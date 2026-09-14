@@ -212,11 +212,16 @@ for (const [count, size] of [
       expect(p.shown).toBeGreaterThan(0);
     }
 
-    // A note never straddles a page break, because the print stylesheet says
-    // so — the rule is what is asserted, since a PDF cannot be read back.
-    expect(await report.evaluate(() => getComputedStyle(document.querySelector("section.note")).breakInside)).toBe(
-      "avoid",
-    );
+    // An annotation may run on across a page break, and its heading may not
+    // be left behind on the page before. It used to be kept whole, which is
+    // what left half a sheet blank in front of a tall one — the rule is what
+    // is asserted, since a PDF cannot be read back.
+    const breaks = await report.evaluate(() => ({
+      note: getComputedStyle(document.querySelector("section.note")).breakInside,
+      head: getComputedStyle(document.querySelector("section.note h2")).breakAfter,
+    }));
+    expect(breaks.note).toBe("auto");
+    expect(breaks.head).toBe("avoid");
 
     const pdf = await report.pdf({ format: size, printBackground: true });
     // A PDF that rendered: the header, and more pages the more notes there are.

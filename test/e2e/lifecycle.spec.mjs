@@ -178,11 +178,14 @@ test("the report groups by priority, what is wanted most first", async ({ demo, 
   await addNote(page, { target: "#pricing-copy", title: "Nice one", priority: "nice" });
   await addNote(page, { target: '[data-testid="hero-heading"]', title: "Must one", priority: "must" });
   await addNote(page, { target: "#deep-copy", title: "Plain one" });
+  // Two under one heading, because a grouping that gathers nothing is not a
+  // grouping and the report does not print headings for it.
+  await addNote(page, { target: "#closing-copy", title: "Must two", priority: "must" });
 
   const report = await openReport(page);
-  await expect(report.locator(".grp")).toHaveText(["Must1", "Nice1", "No priority1"]);
+  await expect(report.locator(".grp")).toHaveText(["Must2", "Nice1", "No priority1"]);
   // The order on the page follows the headings, not the order they were written.
-  await expect(report.locator("section.note h2")).toHaveText(["2Must one", "1Nice one", "3Plain one"]);
+  await expect(report.locator("section.note h2")).toHaveText(["2Must one", "4Must two", "1Nice one", "3Plain one"]);
 });
 
 test("retaking a screenshot keeps the first one, and shows both", async ({ demo, seed, worker }) => {
@@ -315,8 +318,9 @@ test("a version typed once rides on every report from that site", async ({ demo,
   expect(saved.versions[fake.url]).toBe("v3");
 
   report = await openReport(page);
-  await expect(report.locator(".sub")).toContainText("Version v3");
-  await expect(report.locator(".sub")).toContainText("exported by Test Reviewer");
+  // The build and who exported it, on the cover's own line.
+  await expect(report.locator(".sub")).toContainText("v3");
+  await expect(report.locator(".sub")).toContainText("Test Reviewer");
 });
 
 test("notes spread over pages come back as one section per page", async ({ demo, seed, fake }) => {
@@ -357,10 +361,11 @@ test("notes spread over pages come back as one section per page", async ({ demo,
   await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
 
   const report = await openReport(page);
-  // One section per page, in the order the pages were first written about,
-  // and priorities inside each of them.
+  // One section per page, in the order the pages were first written about.
   await expect(report.locator(".path")).toHaveText(["/demo/pricing2 notes", "/demo/index.html1 note"]);
-  await expect(report.locator(".grp")).toHaveText(["Must1", "Nice1", "No priority1"]);
+  // No priority headings inside them: one annotation under each is a heading
+  // saying what the pill beside it already says.
+  await expect(report.locator(".grp")).toHaveCount(0);
   await expect(report.locator("section.note h2")).toHaveText(["1Pricing is wrong", "3Pricing again", "2Hero is loud"]);
 });
 

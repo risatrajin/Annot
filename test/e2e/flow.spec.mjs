@@ -70,7 +70,10 @@ test("add two notes, send them to Asana, then export the report", async ({ demo,
   await report.waitForLoadState();
   await expect(report).toHaveURL(/report\.html$/);
   await expect(report.locator("section.note")).toHaveCount(2);
-  await expect(report.locator("h1")).toContainText("Prototype review");
+  // The prototype's address is the title; what kind of document it is, is
+  // the line above it.
+  await expect(report.locator(".kicker")).toHaveText("Prototype review");
+  await expect(report.locator("h1")).toContainText("127.0.0.1");
 });
 
 test("notes stay in the browser until Send is pressed", async ({ demo, seed, fake }) => {
