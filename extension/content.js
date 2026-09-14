@@ -155,10 +155,19 @@
   };
   const here = () => routeOf(location.href);
   const onThisRoute = (it) => routeOf(it.page_url) === here();
-  const sentence = (s) =>
-    String(s || "")
-      .charAt(0)
-      .toUpperCase() + String(s || "").slice(1);
+  /**
+   * Which screen a note is on, in words. The route is the identity — two notes
+   * are on the same screen when their routes match — but a home page's route is
+   * "/", and a pill carrying one character is a control-sized object saying
+   * nothing. So the pill takes the page's own title when the route has no word
+   * in it, and the route itself the rest of the time, because "/pricing" is
+   * shorter and more exact than whatever the page calls itself.
+   */
+  const screenName = (it) => {
+    const route = routeOf(it.page_url);
+    if (/[a-z0-9]/i.test(route)) return route;
+    return (it.page_title || "").trim() || route;
+  };
   // A label is the reviewer's own words: it is text, never markup, and never a
   // class name of its own — "Copy edit" would be two classes, and a label
   // called "sent" or "failed" would take a state's styling.
@@ -959,10 +968,17 @@
 
     const zoomTo = (value) => {
       // Fit what is on the wall: singling out an iPad should not go on
-      // leaving room for one that is not there.
-      const tallest = Math.max(...onWall().map((d) => dimOf(d).h));
+      // leaving room for one that is not there. Both axes, because a wall that
+      // fitted the height and let an iPad Pro run off the side was a control
+      // saying "Fit" over a device you had to scroll to find. The devices wrap,
+      // so the width to fit is the widest single device rather than all of
+      // them laid end to end.
+      const on = onWall().map(dimOf);
+      const tallest = Math.max(...on.map((d) => d.h));
+      const widest = Math.max(...on.map((d) => d.w));
       const room = innerHeight - 150;
-      const z = value === "fit" ? Math.min(1, room / tallest) : Number(value);
+      const across = wall.clientWidth - 44; // the strip's own padding
+      const z = value === "fit" ? Math.min(1, room / tallest, across / widest) : Number(value);
       wall.style.setProperty("--z", String(z));
     };
     const refit = () => zoomTo($("#wallZoom", wall).value);
@@ -1131,6 +1147,13 @@
         if (!review || !wall) return;
         e.preventDefault();
         e.stopPropagation();
+        // The device dropdown closes on a click outside it, and a click that
+        // landed inside a device is outside it. The top document already does
+        // this; the frames did not, and since the wall started wrapping there
+        // is very little of it left that is not a device. A click that closed
+        // something is a click that has been spent — it does not also write a
+        // note, the same rule `relayClick` keeps.
+        if (picks) return closePicks();
         if (card?.dirty?.()) return nudge(card);
         const n = under(e);
         if (!n) return;
@@ -1443,6 +1466,9 @@
     // Everything that only made sense while this mount was up.
     drawn.clear();
     liveStatus.clear();
+    // What the last list was showing is not an answer about the next one, and
+    // Send reads it.
+    shownNow = null;
     undone = null;
     tourAt = -1;
     picked.clear();
@@ -4480,7 +4506,7 @@
     // while it is open narrows it too — the panel stands in front of it and
     // is worked while it is read. With the panel closed there is nothing to
     // follow, so the rows it was opened on stand.
-    if (preview) drawSheet(panelOpen ? shownNow : preview.rows);
+    if (preview) drawSheet(panelOpen && shownNow ? shownNow : preview.rows);
   }
 
   /** One annotation on the sheet. */
@@ -4959,7 +4985,7 @@
     {
       id: "list",
       title: "There it is",
-      text: "Every annotation lands in the list, which opens itself on the first one. Annotate opens it again after you close it, and Browse hands the page back when you want to click through it.",
+      text: "It has landed in the list on the right, and so will the rest. Feedback opens the list again after you close it, and Browse hands the page back when you want to click through it.",
       anchor: () => $('[data-act="feedback"]', ui.bar),
     },
     {
@@ -5086,7 +5112,12 @@
     if (it.lastError) return `<span class="pill failed">Failed</span>`;
     return "";
   }
-  const sendLabel = (pending) => (sending ? "Sending…" : `Send ${pending || ""} to ${dest.name}`);
+  // "Send these 3" when a filter or a search has narrowed the list, the way the
+  // report says it, so nobody presses it expecting the rest.
+  const sendLabel = (pending, all = true) =>
+    sending
+      ? "Sending…"
+      : `Send ${pending && !all ? `these ${pending} ` : pending ? `${pending} ` : ""}to ${dest.name}`;
 
   /**
    * A page that sets CSS `zoom` on <html> scales everything under it, and the
@@ -5417,7 +5448,20 @@
   // setting, so nothing about it is stored.
   const onLabels = new Set();
   // The rows the panel drew last, so the sheet can be of the same list.
-  let shownNow = [];
+  // What the list is showing, and `null` until it has been painted once — an
+  // empty array is a real answer (a filter that matches nothing) and must not
+  // read as "not asked yet".
+  let shownNow = null;
+  /**
+   * What Send would send: the unsent annotations *the list is showing*.
+   * The report has always been of what the panel shows — a filter and a search
+   * are how a reviewer says which annotations they mean — and Send counted the
+   * whole of `notes` instead, so a list narrowed to one still offered to send
+   * three, and a list narrowed to nothing still offered to send them all. The
+   * one action that cannot be taken back is the last one that should ignore
+   * the narrowing. Before the first paint the list is everything.
+   */
+  const pendingNow = () => (shownNow ? shownNow.map(({ it }) => it) : notes).filter((i) => !i.sent);
   const matches = (it) =>
     (filter === "all" || (filter === "sent" ? !!it.sent : filter === "unsent" ? !it.sent : it.priority === filter)) &&
     // A note matches if it carries any of the ticked labels: ticking two is
@@ -5724,7 +5768,7 @@
     const state = [
       statusPill(it),
       it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "",
-      onThisRoute(it) ? "" : `<span class="pill where">${esc(routeOf(it.page_url))}</span>`,
+      onThisRoute(it) ? "" : `<span class="pill where">${esc(screenName(it))}</span>`,
       it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : "",
     ]
       .filter(Boolean)
@@ -5790,7 +5834,6 @@
     // be pointing at a node that is no longer on the page.
     $(".pmenu")?.remove();
     ui.panel?.remove();
-    const pending = notes.filter((i) => !i.sent);
     // An order that has stopped being offered — "by version", once every note
     // is from one build again — must not leave the list in an order the menu
     // cannot show.
@@ -5807,6 +5850,7 @@
         .filter(({ it }) => !words.length || words.every((w) => searchable(it).includes(w))),
     );
     shownNow = shown;
+    const pending = pendingNow();
     const sifted = narrowed();
     // Every row that is showing, ticked or not. "Clear list" used to be the
     // way a list was emptied; ticking thirty rows one at a time is not a
@@ -5859,12 +5903,17 @@
             hint
               ? hint.html
               : linked
-                ? `${esc(sentence((dest.words.item || "note") + "s"))} with screenshots, under “Prototype review: ${esc(SITE)}” in your chosen ${esc(dest.words.container || "project")}.`
+                ? // Two lines of standing type over a list with room for four rows,
+                  // saying the same thing on the first annotation and the
+                  // three-hundredth. The parent and the container are named in
+                  // full by the question Send asks before it sends anything,
+                  // which is where the reviewer is actually deciding.
+                  `To ${esc(dest.name)}, as ${esc((dest.words.item || "note") + "s")} with screenshots.`
                 : `Annotations stay in this browser until you make a report.`
           }</p>
           ${
             linked
-              ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${sendLabel(pending.length)}</button>
+              ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${esc(sendLabel(pending.length, pending.length === notes.filter((i) => !i.sent).length))}</button>
               <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
               : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
           }
@@ -6004,7 +6053,9 @@
    */
   async function makeReport(rows) {
     const auto = prefs.destinations.autoSend && linked;
-    const pending = notes.filter((i) => !i.sent).length;
+    // The same set Send would take, so the report and the send that follows it
+    // are of the same annotations.
+    const pending = pendingNow().length;
     await send({ type: "report", html: reportHtml(rows) });
     if (!auto || !pending) return;
     await sendBatch();
@@ -6085,7 +6136,7 @@
    * where that is — rather than only naming the count on the button.
    */
   function confirmSend(p) {
-    const pending = notes.filter((i) => !i.sent);
+    const pending = pendingNow();
     if (!pending.length || sending) return;
     const retry = pending.filter((i) => i.lastError).length;
     askFirst($(".foot", p), {
@@ -6104,7 +6155,7 @@
 
   async function sendBatch() {
     if (sending) return;
-    const pending = notes.filter((i) => !i.sent);
+    const pending = pendingNow();
     if (!pending.length) return;
 
     sending = true;
@@ -6179,8 +6230,9 @@
 *{box-sizing:border-box}
 body{margin:0;background:#e7e5e4;color:var(--body);font:11pt/1.55 var(--annot-font);-webkit-font-smoothing:antialiased}
 /* On screen the document stands on a desk; on paper it is the paper. */
-main{max-width:190mm;margin:24px auto;padding:22mm 18mm;background:#fff;box-shadow:0 10px 40px rgba(41,37,36,.16)}
-.bar{max-width:190mm;margin:24px auto 0;display:flex;gap:8px}
+main{max-width:190mm;margin:8px auto 24px;padding:22mm 18mm;background:#fff;box-shadow:0 10px 40px rgba(41,37,36,.16)}
+.bar{position:sticky;top:0;z-index:2;max-width:190mm;margin:0 auto;padding:24px 0 8px;display:flex;gap:8px;
+background:linear-gradient(#e7e5e4 70%,rgba(231,229,228,0))}
 .bar button{background:var(--body);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:600 15px/22px var(--annot-font);cursor:pointer}
 .bar button:hover{background:var(--ink)}
 /* ---- the cover, at the top of the first page rather than on one of its own */
@@ -6192,6 +6244,7 @@ h1{font:600 26pt/1.12 var(--annot-font);letter-spacing:-.02em;color:var(--ink);m
 .tally{margin:4mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--body)}
 .tally b{font-weight:600}
 .landed{margin:4mm 0 0;font:10pt/1.5 var(--annot-font);color:var(--body)}
+.numbering{margin:3mm 0 0;font:9pt/1.5 var(--annot-font);color:var(--quiet)}
 .landed a{color:var(--body)}
 /* ---- a screen, and a group inside it */
 .path{font:600 13pt/1.3 var(--annot-font);color:var(--ink);margin:9mm 0 0;padding-top:4mm;border-top:1px solid var(--rule);break-after:avoid;page-break-after:avoid}
@@ -6208,6 +6261,9 @@ h1{font:600 26pt/1.12 var(--annot-font);letter-spacing:-.02em;color:var(--ink);m
 .pill{display:inline-block;font:600 8.5pt/1.4 var(--annot-font);padding:1mm 2.4mm;border-radius:999px;background:#f0efed;color:var(--body);margin-right:1.5mm}
 .pill.must{background:#fbe3e4;color:#a3161c}
 .pill.nice{background:#e2f6d5;color:#054d28}
+/* Outlined rather than filled: what has already landed is a fact about the
+   annotation, not a thing to act on, and it stands beside pills that are. */
+.pill.sent{background:transparent;border:1px solid var(--rule);color:var(--quiet);font-weight:500}
 .meta{margin:2mm 0 0;font:9pt/1.5 var(--annot-font);color:var(--quiet);overflow-wrap:anywhere}
 .note p{margin:2.5mm 0 0;white-space:pre-wrap;font:10.5pt/1.55 var(--annot-font);color:var(--body)}
 /* A picture is evidence, not a poster: it never owns a page on its own. */
@@ -6229,6 +6285,13 @@ rather than leaving half a page blank to stay whole. */
 img{max-height:95mm}
 }`;
 
+  // What every annotation in this report has in common. Set by `reportHtml`
+  // before it builds any of them, and empty when they disagree — in which case
+  // each one prints its own.
+  let oneAuthor = "";
+  let oneBrowser = "";
+  const browserOf = (it) => `${it.meta?.browser || ""} · ${screenSize(it.meta?.viewport)}`;
+
   function reportNote(it, n) {
     const f = fields();
     const meta = [];
@@ -6236,11 +6299,19 @@ img{max-height:95mm}
     if (f.device && it.device) meta.push(esc(it.device));
     if (f.version && it.version) meta.push(`written against ${esc(it.version)}`);
     if (f.page) meta.push(esc(it.page_url));
-    if (f.author) meta.push(esc(it.author_name));
-    if (f.browser) meta.push(`${esc(it.meta?.browser)} · ${esc(screenSize(it.meta?.viewport))}`);
+    // Who wrote it, only when the cover cannot already answer it. A report by
+    // one reviewer used to print their name under every single annotation.
+    if (f.author && it.author_name && it.author_name !== oneAuthor) meta.push(esc(it.author_name));
+    // Same for the browser and the screen it was written on: what the reader
+    // needs is the one that is *different*, and thirty identical grey lines
+    // are how the one that differs goes unread.
+    if (f.browser && browserOf(it) !== oneBrowser) meta.push(esc(browserOf(it)));
     const pills =
       (f.priority && it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "") +
-      (f.labels ? it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("") : "");
+      (f.labels ? it.labels.map((l) => `<span class="pill">${esc(l)}</span>`).join("") : "") +
+      // Which of these a reader has to act on and which are already filed is
+      // the first thing they want and the one thing the document never said.
+      (it.sent ? `<span class="pill sent">In ${esc(dest.name)}</span>` : "");
     return `<section class="note"><h2><span class="n">${n}</span>${esc(it.title)}</h2>
       ${pills ? `<div class="tags">${pills}</div>` : ""}
       ${meta.length ? `<div class="meta">${meta.join(" · ")}</div>` : ""}
@@ -6323,6 +6394,15 @@ img{max-height:95mm}
    */
   function reportHtml(rows) {
     const when = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    // One reviewer, one browser: say it once on the cover instead of under
+    // every annotation. `only` is the value when they all share it, "" when
+    // they do not — and then each annotation carries its own again.
+    const only = (of) => {
+      const all = new Set(rows.map(({ it }) => of(it)).filter(Boolean));
+      return all.size === 1 ? [...all][0] : "";
+    };
+    oneAuthor = only((it) => it.author_name);
+    oneBrowser = only(browserOf);
     const counted = priorities()
       .map((p) => ({ p, n: rows.filter(({ it }) => it.priority === p.id).length }))
       .filter(({ n }) => n);
@@ -6339,8 +6419,14 @@ img{max-height:95mm}
       `${rows.length === notes.length ? `${notes.length}` : `${rows.length} of ${notes.length}`} annotation${notes.length === 1 ? "" : "s"}`,
       version ? esc(version) : "",
       when,
-      fields().author ? esc(me?.name || "") : "",
+      fields().author && oneAuthor ? esc(oneAuthor) : "",
+      fields().browser && oneBrowser ? esc(oneBrowser) : "",
     ].filter(Boolean);
+    // The annotations keep the numbers they have on the prototype, so a
+    // grouped report counts 1, 3, 2. That is deliberate and it looks like a
+    // mistake, which is a line of type cheaper to write than to explain twice.
+    const numbering =
+      rows.length > 1 ? "Numbered as they were written, so the numbers follow the review rather than this page." : "";
 
     return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
 <style>${CSS_REPORT.replace("PAGESIZE", prefs.reports.pageSize === "Letter" ? "Letter" : "A4")}</style></head><body>
@@ -6352,9 +6438,10 @@ img{max-height:95mm}
   <p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a> · ${sub.join(" · ")}${rows.length !== notes.length && narrowing() ? ` · ${esc(narrowing())}` : ""}</p>
   ${tally.length ? `<p class="tally">${tally.join(" &nbsp;·&nbsp; ")}</p>` : ""}
   ${parent ? `<p class="landed">Sent to ${esc(dest.name)} — <a href="${esc(safeUrl(parent.url))}">${esc(parent.gid ? `Prototype review: ${SITE}` : parent.url)}</a></p>` : ""}
+  ${numbering ? `<p class="numbering">${esc(numbering)}</p>` : ""}
 </header>
 ${reportBody(rows)}
-<p class="end">Written in the browser with Annot. Nothing left it but this.</p>
+<p class="end">Written in the browser with Annot.${parent ? "" : " Nothing left it but this."}</p>
 </main></body></html>`;
   }
 

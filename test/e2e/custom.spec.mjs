@@ -31,11 +31,15 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
 
-  // All of them, to start with.
+  // All of them, to start with. Who wrote it is on the cover rather than under
+  // every annotation — one reviewer's name printed thirty times is thirty grey
+  // lines saying what the first page already said — and the same for the
+  // browser and the screen it was written on.
   let report = await openReport(page);
   const meta = report.locator("section.note .meta");
   await expect(meta).toContainText("On ");
-  await expect(meta).toContainText("Test Reviewer");
+  await expect(report.locator(".cover .sub")).toContainText("Test Reviewer");
+  await expect(meta).not.toContainText("Test Reviewer");
   await expect(meta).toContainText(new URL(page.url()).pathname.split("/").pop() || "demo");
   await expect(report.locator("section.note img")).toHaveCount(1);
   await report.close();
@@ -46,10 +50,9 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
   await modal.locator('[data-act="close"]').click();
 
   report = await openReport(page);
-  await expect(report.locator("section.note .meta")).not.toContainText("Test Reviewer");
   await expect(report.locator("section.note img")).toHaveCount(0);
   // The cover line drops the reporter with it: it is the same preference.
-  await expect(report.locator(".sub")).not.toContainText("exported by");
+  await expect(report.locator(".cover .sub")).not.toContainText("Test Reviewer");
   // And what the note actually says is never a preference.
   await expect(report.locator("section.note h2")).toContainText("Headline is too long");
   await report.close();
@@ -61,6 +64,34 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
   await modal2.locator('[data-act="close"]').click();
   report = await openReport(page);
   await expect(report.locator("section.note .meta")).toHaveCount(0);
+  await report.close();
+});
+
+test("what every annotation shares goes on the cover; what they disagree on stays on them", async ({
+  demo,
+  seed,
+  fake,
+  worker,
+}) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
+  // A second annotation from someone else — two people reviewing the same
+  // prototype in the same browser is what a shared machine looks like.
+  await worker.evaluate(async (origin) => {
+    const key = `notes:${origin}`;
+    const { [key]: list } = await chrome.storage.local.get(key);
+    await chrome.storage.local.set({
+      [key]: [...list, { ...list[0], id: "n-other", title: "Pricing is wrong", author_name: "Someone Else" }],
+    });
+  }, fake.url);
+  await expect(page.locator("#annot-host .panel .note-row")).toHaveCount(2);
+
+  const report = await openReport(page);
+  // They disagree, so each carries its own and the cover carries neither.
+  await expect(report.locator(".cover .sub")).not.toContainText("Test Reviewer");
+  await expect(report.locator("section.note").first().locator(".meta")).toContainText("Test Reviewer");
+  await expect(report.locator("section.note").nth(1).locator(".meta")).toContainText("Someone Else");
   await report.close();
 });
 

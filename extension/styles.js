@@ -324,13 +324,17 @@
     /* Narrow, the labels give way before anything else: the switch and the
        icons are what the bar is for, and a truncated word still reads. */
     .bar .mode { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
-    /* Narrow, the mode that is off gives way first: the lit one carries the
-       count, and is the one worth the room. */
+    /* Narrow, the mode that is *on* gives way first. It used to be the other
+       way round — the lit one carried the count and was thought worth the room
+       — and what that took away at 500px was the word "Browse", which is the
+       only way out of review and back to clicking the prototype. Nobody has to
+       be told which mode they are in; the switch is showing them. The label
+       worth the last of the room is the one naming where the switch goes. */
     .bar .lab { overflow: hidden; text-overflow: ellipsis; }
     .bar .lab { flex: none; }
-    /* The lit one is the last thing to give, and only ever by truncating. */
-    .bar.tight .lab.on { flex: 0 1 auto; min-width: 0; }
-    .bar.snug .lab.off { display: none; }
+    /* The one that is off is the last to give, and only ever by truncating. */
+    .bar.tight .lab.off { flex: 0 1 auto; min-width: 0; }
+    .bar.snug .lab.on { display: none; }
     /* Too narrow for everything: the device wall needs a window it can put ten
        frames in, so its pair is what goes — the switch and the ✕ are what the
        bar is for. Nothing is allowed to overflow the pill, because what spills
@@ -455,7 +459,11 @@
     .note-row .m .num { font-weight: 600; color: #0c0a09; }
     .note-row .m .dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: #d6d3d1; }
     .note-row .m .when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .note-row .t { font: 500 14px/normal var(--annot-font); color: #0c0a09; margin-top: 8px; }
+    /* Two lines and then an ellipsis. A row is read by the dozen, and one
+       verbose first line used to cost three rows of everyone else's; the whole
+       of it is on the note's own card, one press away. */
+    .note-row .t { font: 500 14px/1.35 var(--annot-font); color: #0c0a09; margin-top: 8px;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
     /* Only what the meta line has no room for, and only when there is any:
        how it went to the tool, how badly it is wanted, and the screen or the
        build when they are not the ones in front of you. */
@@ -593,7 +601,13 @@
     .wall-top .btn-t { background: transparent; color: #ffffff; border-color: rgba(255,255,255,.3); }
     .wall-top .x { position: static; background: rgba(255,255,255,.12); color: #ffffff; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
-    .wall-scroll { flex: 1 1 auto; overflow: auto; display: flex; align-items: flex-start; gap: 22px; padding: 22px 22px 96px; }
+    /* The devices wrap onto as many rows as they need. One row of fourteen ran
+       four thousand pixels wide inside a thousand-pixel window, with ten of
+       them off the right edge behind a sideways scroll nobody goes looking
+       for — and the only zoom that would have fitted them on one line is one
+       nothing is legible at. Down is the scroll a page already has. */
+    .wall-scroll { flex: 1 1 auto; overflow: auto; display: flex; flex-wrap: wrap;
+      align-items: flex-start; align-content: flex-start; gap: 22px; padding: 22px 22px 96px; }
     /* The frame is its real size and then scaled, so the room it takes is the
        scaled size — otherwise every device would leave a gap the width of a
        phone next to it. */

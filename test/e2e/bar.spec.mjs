@@ -465,7 +465,8 @@ test("the bar holds its ground when the window is too narrow for it and the pane
         panelLeft: Math.round(panel.left),
         panelWidth: Math.round(panel.width),
         browse: Math.round(r.querySelector("#browseLabel").getBoundingClientRect().width),
-        feedback: r.querySelector("#feedbackLabel").textContent,
+        browseText: r.querySelector("#browseLabel").textContent,
+        feedback: Math.round(r.querySelector("#feedbackLabel").getBoundingClientRect().width),
       };
     });
 
@@ -482,16 +483,20 @@ test("the bar holds its ground when the window is too narrow for it and the pane
     // The panel gives way too rather than taking three quarters of a small
     // window and leaving the bar nowhere to go.
     expect(m.panelWidth, `panel at ${w}px`).toBeLessThanOrEqual(Math.min(380, Math.round(w * 0.62)));
-    // Whatever room is left, the lit label keeps its count: it is what the
-    // reviewer came to the bar to read.
-    expect(m.feedback, `count at ${w}px`).toBe("Annotate (1)");
+    // Whatever room is left, the way out keeps its word. Browse is the only
+    // way back to clicking the prototype, and a nameless toggle beside a ✕ is
+    // not a way out anybody finds.
+    expect(m.browseText, `the way out at ${w}px`).toBe("Browse");
+    expect(m.browse, `the way out is drawn at ${w}px`).toBeGreaterThan(0);
   }
 
-  // And the one that gives way first is the mode that is off: the switch
-  // beside it already says which one that is.
+  // And the one that gives way first is the mode that is *on*: the switch
+  // beside it already says which one that is, so its word is the spare one.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  expect((await measure()).feedback).toBeGreaterThan(0);
   await page.setViewportSize({ width: 640, height: 360 });
-  expect((await measure()).browse).toBe(0);
-  await expect(host(page).locator("#feedbackLabel")).toBeVisible();
+  expect((await measure()).feedback).toBe(0);
+  await expect(host(page).locator("#browseLabel")).toBeVisible();
 });
 
 test("nothing in the bar spills out of it, however little room there is", async ({ demo, seed }) => {
@@ -541,6 +546,31 @@ test("nothing in the bar spills out of it, however little room there is", async 
   await page.setViewportSize({ width: 400, height: 320 });
   expect((await fits()).tight).toBe(true);
   await expect(host(page).locator('.bar [data-act="mobile"]')).toBeHidden();
+});
+
+test("narrow, the label that survives is the one naming the way out", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  const bar = host(page).locator(".bar");
+
+  // Wide, both are there and the lit one carries the count.
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Annotate (1)");
+  await expect(bar.locator("#browseLabel")).toBeVisible();
+
+  // Narrow, the *lit* one goes. Nobody has to be told which mode they are in —
+  // the switch is showing them — and Browse is the only way out of review and
+  // back to clicking the prototype, so its word is the last to give.
+  await page.setViewportSize({ width: 500, height: 800 });
+  await page.waitForTimeout(400);
+  await expect(bar.locator("#browseLabel")).toBeVisible();
+  await expect(bar.locator("#browseLabel")).toHaveText("Browse");
+  await expect(bar.locator("#feedbackLabel")).toBeHidden();
+
+  // And it still does what it says.
+  await bar.locator('[data-act="mode"]').click();
+  await expect(bar.locator('[data-act="mode"]')).toHaveAttribute("aria-checked", "false");
+  await expect(host(page).locator(".panel")).toHaveCount(0);
 });
 
 test("what has to keep clear of the panel reads its real width", async ({ demo, seed }) => {
