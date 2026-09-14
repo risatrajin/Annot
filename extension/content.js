@@ -513,38 +513,78 @@
    * one rule Annot writes into the page's own document. It is one element,
    * carrying one rule, and `unpushPage` takes it away again.
    */
+  /**
+   * What the pointer is while a page is being annotated. Each is one of the
+   * overlay's own icons, used twice over: as the picture on its choice, and
+   * as the cursor itself. The file is the single source of both, because
+   * these get swapped out and a shape copied into two places is a shape that
+   * will disagree with itself.
+   *
+   * `at` is the hotspot — which pixel of the drawing is the point. A
+   * crosshair points from its middle; a hand and an arrow point from a tip,
+   * and a comment points from where it would be dropped.
+   */
   const CURSORS = {
-    crosshair: { name: "Crosshair", css: "crosshair" },
-    pin: { name: "Pin", css: null },
-    pen: { name: "Pen", css: null },
-    page: { name: "The page's own", css: "" },
+    crosshair: { name: "Crosshair", icon: "plus", at: "14 14" },
+    point: { name: "Point", icon: "hand-pointing-left-04", at: "20 7" },
+    comment: { name: "Comment", icon: "comment-add-01", at: "3 4" },
+    select: { name: "Select", icon: "cursor-magic-selection-02", at: "4 5" },
   };
-  // Drawn here rather than fetched, because a cursor is a URL the page's own
-  // CSP would have to allow and a data: URL is nobody's to block.
-  const CURSOR_ART = {
-    pin: {
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M10 24 10 13a5 5 0 1 1 8 0L18 24 14 21Z" fill="#292524" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="11" r="2.2" fill="#fff"/></svg>`,
-      at: "14 24",
-    },
-    pen: {
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M5 23 6.6 18 18.4 6.2a2.6 2.6 0 0 1 3.7 3.7L10.3 21.7Z" fill="#292524" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`,
-      at: "5 23",
-    },
-  };
-  const cursorCss = (id) => {
-    const art = CURSOR_ART[id];
-    if (!art) return CURSORS[id]?.css ?? CURSORS.crosshair.css;
-    return `url("data:image/svg+xml,${encodeURIComponent(art.svg)}") ${art.at}, crosshair`;
-  };
+
+  /**
+   * An outline icon is invisible over half the pages there are, so the cursor
+   * is the icon drawn twice: a fat white stroke underneath it, and the ink
+   * one on top. Read out of the file rather than written down again here —
+   * `--glyph` masks it for the choice, and this makes a cursor of it.
+   */
+  const cursorMade = new Map();
+  async function cursorCss(id) {
+    if (cursorMade.has(id)) return cursorMade.get(id);
+    const want = CURSORS[id] || CURSORS.crosshair;
+    let out = "crosshair";
+    try {
+      const text = await fetch(iconUrl(want.icon)).then((r) => r.text());
+      const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+      const svg = doc.documentElement;
+      if (svg.tagName !== "svg") throw new Error("not an svg");
+      svg.setAttribute("width", "26");
+      svg.setAttribute("height", "26");
+      const drawn = [...svg.querySelectorAll("path, circle, rect, line, polyline, polygon")];
+      for (const n of drawn) {
+        const halo = n.cloneNode(true);
+        halo.setAttribute("stroke", "#ffffff");
+        halo.setAttribute("stroke-width", "4");
+        halo.setAttribute("stroke-linecap", "round");
+        halo.setAttribute("stroke-linejoin", "round");
+        halo.setAttribute("fill", "none");
+        svg.insertBefore(halo, svg.firstChild);
+        n.setAttribute("stroke", "#292524");
+      }
+      out = `url("data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}") ${want.at}, crosshair`;
+    } catch {
+      // A file that will not load is a cursor Annot does not have; the
+      // browser's crosshair is nearer to right than the page's own hand.
+    }
+    cursorMade.set(id, out);
+    return out;
+  }
+
   const CURSOR_ID = "annot-cursor";
   /** The one rule Annot writes into the page, and takes away again. */
-  function applyCursor() {
-    const want = root && review && !wall ? cursorCss(prefs.look?.cursor || "crosshair") : "";
-    let tag = document.getElementById(CURSOR_ID);
-    if (!want) {
-      tag?.remove();
+  async function applyCursor() {
+    const on = () => root && review && !wall;
+    if (!on()) {
+      document.getElementById(CURSOR_ID)?.remove();
       return;
     }
+    const want = await cursorCss(prefs.look?.cursor || "crosshair");
+    // Reading the file took a turn of the loop, and review may have gone off
+    // in it — the page gets itself back rather than a rule nobody asked for.
+    if (!on()) {
+      document.getElementById(CURSOR_ID)?.remove();
+      return;
+    }
+    let tag = document.getElementById(CURSOR_ID);
     if (!tag) {
       tag = document.createElement("style");
       tag.id = CURSOR_ID;
@@ -1737,15 +1777,21 @@
       ),
     type: (size) =>
       `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><text x="12" y="${12 + size / 3}" text-anchor="middle" font-family="Annot Inter, Inter, sans-serif" font-weight="600" font-size="${size}" fill="#292524">Aa</text></svg>`,
-    // The page, what is kept, and the element inside it. "The whole screen"
-    // keeps all of it, so the kept box is the page.
+    /**
+     * The page, what is kept out of it, and the element. The element is the
+     * same size in all three and the kept box grows around it, because what
+     * the setting changes is how much page comes with it — the three used to
+     * shrink the element instead, which read as "the whole screen" holding
+     * the least of anything.
+     */
     crop: (pad) => {
-      const w = pad === null ? 18.5 : 7 + pad * 2;
-      const h = pad === null ? 14.5 : 4.5 + pad * 2;
+      const page = { x: 2.75, y: 4.75, w: 18.5, h: 14.5 };
+      const w = pad === null ? page.w : Math.min(page.w, 6.4 + pad * 2);
+      const h = pad === null ? page.h : Math.min(page.h, 4.9 + pad * 2);
       return CART(
-        `<rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2.5" opacity=".35"/>` +
-          (pad === null ? "" : `<rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="1.8"/>`) +
-          `<rect x="8.5" y="9.75" width="7" height="4.5" rx="1.2" fill="#292524" stroke="none"/>`,
+        `<rect x="${page.x}" y="${page.y}" width="${page.w}" height="${page.h}" rx="2.5" opacity=".3"/>` +
+          `<rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="2"/>` +
+          `<rect x="9.5" y="10.25" width="5" height="3.5" rx="1" fill="#292524" stroke="none"/>`,
       );
     },
     paper: (w, h) => CART(`<rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="1.8"/>`),
@@ -2198,12 +2244,8 @@
       // The overlay's own icons: a choice between four pointers is a choice
       // between four things, and each of them has a picture already. Named
       // apart from the module's `CURSOR_ART`, which is the cursors themselves.
-      const POINTERS = {
-        crosshair: ART.icon("add-01"),
-        pin: ART.icon("pin-location-01"),
-        pen: ART.icon("pen-line"),
-        page: ART.icon("cursor-01"),
-      };
+      // The same file the cursor itself is made from.
+      const POINTERS = Object.fromEntries(Object.entries(CURSORS).map(([id, c]) => [id, ART.icon(c.icon)]));
       body.innerHTML = `
         ${choiceRow(
           "setMark",
@@ -2347,7 +2389,7 @@
       ${choiceRow(
         "setCrop",
         "How much page a picture holds",
-        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 0.9 : c.id === "context" ? 3 : null)]),
+        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 0 : c.id === "context" ? 2.6 : null)]),
         cropNow(),
       )}
       <p class="fine left">Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here.</p>

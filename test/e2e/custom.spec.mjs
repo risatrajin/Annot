@@ -590,10 +590,15 @@ test("the pointer says what a press does, and the page gets its own back", async
   await expect.poll(cursorRule).toContain("crosshair");
 
   const modal = await openSettings(page, "look");
-  await choose(page, "setCursor", "pin");
+  await choose(page, "setCursor", "point");
   await modal.locator('[data-act="close"]').click();
   await expect.poll(cursorRule).toContain("data:image/svg+xml");
   await expect.poll(cursorRule).toContain("!important");
+  // The cursor is the icon drawn twice: a fat white stroke under the ink one,
+  // because an outline icon is invisible over half the pages there are.
+  const drawn = decodeURIComponent((await cursorRule()).match(/data:image\/svg\+xml,([^"]+)/)[1]);
+  expect(drawn).toContain("#ffffff");
+  expect(drawn).toContain("#292524");
 
   // Browse is the page on its own, and that includes its own cursors.
   await host(page).locator('.bar [data-act="browse"]').click();
@@ -735,7 +740,12 @@ test("a picture of a thing is that thing's own icon, and it is a file that is th
         (i) => (getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage || "").match(/[^/"]+\.svg/)?.[0],
       ),
     );
-  expect(masks).toEqual(["add-01.svg", "pin-location-01.svg", "pen-line.svg", "cursor-01.svg"]);
+  expect(masks).toEqual([
+    "plus.svg",
+    "hand-pointing-left-04.svg",
+    "comment-add-01.svg",
+    "cursor-magic-selection-02.svg",
+  ]);
 
   // And every one of those files is really there.
   const missing = await page.evaluate(
@@ -846,4 +856,53 @@ test("each priority wears a picture of its own", async ({ demo, seed }) => {
     );
   expect(new Set(icons).size).toBe(3);
   expect(icons).toEqual(["flame.svg", "flag-02.svg", "stars.svg"]);
+});
+
+test("the cursor and its picture are the same file", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page, "look");
+
+  // A shape copied into two places is a shape that will disagree with itself,
+  // so the icon on the choice and the cursor on the page are read out of one
+  // file. The proof is that every one of them is drawn from what is in it.
+  for (const id of ["crosshair", "point", "comment", "select"]) {
+    const name = await modal
+      .locator(`#setCursor .choice[data-v="${id}"] .cart`)
+      .evaluate((n) => (getComputedStyle(n).maskImage || getComputedStyle(n).webkitMaskImage).match(/[^/"]+\.svg/)[0]);
+    await choose(page, "setCursor", id);
+    const file = await page.evaluate(
+      async (u) => (await fetch(u)).text(),
+      await modal
+        .locator(`#setCursor .choice[data-v="${id}"] .cart`)
+        .evaluate(
+          (n) => (getComputedStyle(n).maskImage || getComputedStyle(n).webkitMaskImage).match(/url\("([^"]+)"\)/)[1],
+        ),
+    );
+    const first = file.match(/ d="([^"]{12,})"/)[1].slice(0, 24);
+    await expect
+      .poll(() => page.evaluate(() => document.getElementById("annot-cursor")?.textContent || ""), { timeout: 5000 })
+      .toContain(encodeURIComponent(first).replace(/%20/g, "%20"));
+    expect(name).toBeTruthy();
+  }
+});
+
+test("the crop pictures grow, because what grows is the page around it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page, "reports");
+
+  // The element is the same size in all three and the box around it grows.
+  // They used to shrink the element instead, which read as "the whole screen"
+  // holding the least of anything.
+  const boxes = await modal.locator("#setCrop .choice .art svg").evaluateAll((n) =>
+    n.map((svg) => {
+      const [, kept] = svg.querySelectorAll("rect");
+      const el = svg.querySelectorAll("rect")[2];
+      return { kept: +kept.getAttribute("width"), el: +el.getAttribute("width") };
+    }),
+  );
+  expect(boxes.map((b) => b.el)).toEqual([boxes[0].el, boxes[0].el, boxes[0].el]);
+  expect(boxes[0].kept).toBeLessThan(boxes[1].kept);
+  expect(boxes[1].kept).toBeLessThan(boxes[2].kept);
 });
