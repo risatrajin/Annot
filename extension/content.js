@@ -522,6 +522,7 @@
     // Text metrics settle once the face is in, and the plates resize with them.
     document.fonts?.ready?.then(placeBar).catch(() => {});
     startTour();
+    openWhatWasWaitedOn();
     // Anything else calling itself #annot-host is from an instance that did not
     // get to clean up. Ours is the one we just made.
     document.querySelectorAll(HOSTS).forEach((n) => {
@@ -1411,6 +1412,44 @@
     placeBar();
   }
 
+  /**
+   * One note, to be opened on the other side of a navigation.
+   *
+   * `location.href` throws the overlay away and builds a new one, so nothing
+   * in memory survives it. Stamped, because this is a thing somebody just
+   * pressed rather than a preference: a tab reopened tomorrow on the same
+   * address should not have a card spring open at it.
+   */
+  const WAITED = "annotOpenNext";
+  const WAIT_MS = 30_000;
+  const waitOn = (id) => {
+    if (!id) return;
+    try {
+      chrome.storage.local.set({ [WAITED]: { id, at: Date.now() } });
+    } catch {
+      // Storage is gone, which only costs the card opening itself.
+    }
+  };
+  async function openWhatWasWaitedOn() {
+    let waited = null;
+    try {
+      ({ [WAITED]: waited } = await chrome.storage.local.get(WAITED));
+      if (waited) await chrome.storage.local.remove(WAITED);
+    } catch {
+      return; // same
+    }
+    if (!waited || Date.now() - waited.at > WAIT_MS) return;
+    const it = notes.find((n) => n.id === waited.id);
+    if (!it || !onThisRoute(it)) return;
+    // A note written on a device has no marker out here to scroll to; its card
+    // opens in the middle and says which phone it belongs to.
+    if (!it.device) {
+      const { y } = locate(it);
+      scrollTo({ top: y - innerHeight / 2, behavior: "smooth" });
+    }
+    setTimeout(() => openDetail(it), it.device ? 0 : 250);
+  }
+
   function onResize() {
     if (orphaned()) return;
     zoomAt = null;
@@ -1951,6 +1990,8 @@
           // Never over unsaved work, and never without saying what happened.
           if (card?.dirty?.()) return nudge(card);
           toast(`Opening ${new URL(url).host}…`);
+          // No note to wait on here: this opens a prototype, not one row of
+          // it — the reviewer is going back to a review, not to a card.
           location.href = url;
         }),
     );
@@ -6239,6 +6280,12 @@
           if (!onThisRoute(it)) {
             if (card?.dirty?.()) return nudge(card);
             toast(t("panelOpening", routeOf(it.page_url)));
+            // What was pressed, kept across the navigation it causes. Without
+            // it the page changed and nothing opened: the overlay mounts fresh
+            // on the other screen with no memory of the row, and for a note
+            // written on a device there is not even a marker out here to find
+            // — those belong to the device and are drawn on the wall.
+            waitOn(it.id);
             location.href = it.page_url;
             return;
           }
