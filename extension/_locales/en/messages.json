@@ -1225,5 +1225,8 @@
   },
   "connectOpening": {
     "message": "Opening…"
+  },
+  "summarizeNeedsKey": {
+    "message": "Summarize needs your $1 key."
   }
 }

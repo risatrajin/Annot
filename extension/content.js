@@ -6366,8 +6366,7 @@
     // four words and a full stop.
     if (!prefs.writing.hasKey) {
       sayHtml(
-        `Summarize needs your ${esc(providerName())} key. <button type="button" class="link" data-act="setkey">${t("settingsAddInSettings")}</button>`,
-        true,
+        `${esc(t("summarizeNeedsKey", providerName()))} <button type="button" class="link" data-act="setkey">${t("settingsAddInSettings")}</button>`,
       );
       return;
     }

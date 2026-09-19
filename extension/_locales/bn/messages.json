@@ -1225,5 +1225,8 @@
   },
   "connectOpening": {
     "message": "খুলছি…"
+  },
+  "summarizeNeedsKey": {
+    "message": "Summarize-এর জন্য আপনার $1 কী দরকার।"
   }
 }
