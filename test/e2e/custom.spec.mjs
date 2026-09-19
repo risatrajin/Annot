@@ -1079,6 +1079,30 @@ test("a grouping that gathers nothing is not a grouping", async ({ demo, seed })
   await report.close();
 });
 
+test("one heading over everything is a label on the whole page", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // Three annotations that all share one priority land in one bucket, and a
+  // heading over that bucket names every annotation under it. The cover
+  // already says how many there are of each.
+  for (const [sel, title] of [
+    ['[data-testid="hero-heading"]', "One"],
+    ["#pricing-copy", "Two"],
+    ["#closing-copy", "Three"],
+  ]) {
+    await page.locator(sel).click();
+    await host(page).locator(".card #t").fill(title);
+    await host(page).locator('.card [data-act="add"]').click();
+  }
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
+
+  const report = await openReport(page);
+  await expect(report.locator(".entry")).toHaveCount(3);
+  await expect(report.locator(".grp")).toHaveCount(0);
+  await report.close();
+});
+
 test("each priority wears a picture of its own", async ({ demo, seed }) => {
   await seed();
   const page = await demo();

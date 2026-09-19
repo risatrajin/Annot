@@ -6521,9 +6521,13 @@ body{background:#fff}
 main{max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none}
 .bar{display:none}
 a{color:inherit}
-/* Keep an annotation's head with its body, and let a long one run on rather
-than leaving half a page blank to stay whole. */
-.entry{break-inside:auto}
+/* An annotation goes on one page. It used to be allowed to break so a tall
+one did not leave half a sheet blank, and what that actually did was put the
+words at the top of one page and the picture they are about alone on the next,
+with the rest of the first page empty anyway. A picture is capped at 105mm and
+the words above it are a line or three, so one of these fits on a page almost
+always; the rare one that does not is the only one that breaks. */
+.entry{break-inside:avoid;page-break-inside:avoid}
 .top,.said>h3{break-after:avoid;page-break-after:avoid}
 .shot{break-inside:avoid;page-break-inside:avoid}
 .shot img{max-height:105mm}
@@ -6535,7 +6539,21 @@ than leaving half a page blank to stay whole. */
   // each one prints its own.
   let oneAuthor = "";
   let oneBrowser = "";
-  const browserOf = (it) => `${it.meta?.browser || ""} · ${screenSize(it.meta?.viewport)}`;
+  let oneScreen = "";
+  /** Just the browser, which is what two annotations can actually share. */
+  const justBrowser = (it) => String(it.meta?.browser || "");
+  /**
+   * Which screen it was written at, when the device has not already said so.
+   *
+   * A note taken on the wall records its viewport as "402×874 iPhone 16 Pro
+   * (device frame)" and its device as "iPhone 16 Pro 402×874", so the line
+   * read `iPhone 16 Pro 402×874 · … · 402×874 iPhone 16 Pro (device frame)` —
+   * the same phone twice, in two spellings, four words apart.
+   */
+  const justScreen = (it) => (it.device ? "" : screenSize(it.meta?.viewport));
+
+  /** The route this entry is printed under, when a heading already says it. */
+  let underPath = null;
 
   function reportNote(it, n) {
     const f = fields();
@@ -6543,14 +6561,25 @@ than leaving half a page blank to stay whole. */
     if (f.element) meta.push(`On <b>${esc(it.element)}</b>`);
     if (f.device && it.device) meta.push(`<b>${esc(it.device)}</b>`);
     if (f.version && it.version) meta.push(`<b>${esc(it.version)}</b>`);
-    if (f.page) meta.push(esc(routeOf(it.page_url)));
+    // Not under a heading that is the same address. A review of five screens
+    // printed the route once as the section and again under every annotation
+    // inside it.
+    if (f.page && routeOf(it.page_url) !== underPath) meta.push(esc(routeOf(it.page_url)));
     // Who wrote it, only when the cover cannot already answer it. A report by
     // one reviewer used to print their name under every single annotation.
     if (f.author && it.author_name && it.author_name !== oneAuthor) meta.push(esc(it.author_name));
     // Same for the browser and the screen it was written on: what the reader
     // needs is the one that is *different*, and thirty identical grey lines
     // are how the one that differs goes unread.
-    if (f.browser && browserOf(it) !== oneBrowser) meta.push(esc(browserOf(it)));
+    if (f.browser) {
+      const said = [
+        justBrowser(it) === oneBrowser ? "" : justBrowser(it),
+        justScreen(it) === oneScreen ? "" : justScreen(it),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      if (said) meta.push(esc(said));
+    }
     const tags = [
       ...(f.priority && it.priority
         ? [`<span class="tag ${priorityClass(it.priority)}"># ${esc(priorityName(it.priority))}</span>`]
@@ -6607,11 +6636,13 @@ than leaving half a page blank to stay whole. */
     const held = groups
       .map((g) => ({ g, rows: list.filter(({ it }) => (it.priority || null) === g.id) }))
       .filter(({ rows }) => rows.length);
-    // A grouping that gathers nothing is not a grouping. One heading over
-    // everything is a label on the whole screen, and four headings over four
-    // annotations is four lines saying what the tag beside each of them
-    // already says.
-    if (!held.some(({ rows }) => rows.length > 1)) return reportRun(list);
+    // A grouping that gathers nothing is not a grouping. Four headings over
+    // four annotations is four lines saying what the tag beside each of them
+    // already says — and one heading over everything is a label on the whole
+    // page, which is why a single bucket is no grouping either however many
+    // it holds: "No priority 3" over three unprioritised annotations tells a
+    // reader what the cover told them.
+    if (held.length < 2 || !held.some(({ rows }) => rows.length > 1)) return reportRun(list);
     return held
       .map(({ g, rows }) => `<${tag} class="grp">${esc(g.name)}<span>${rows.length}</span></${tag}>${reportRun(rows)}`)
       .join("");
@@ -6628,7 +6659,10 @@ than leaving half a page blank to stay whole. */
     return paths
       .map((path) => {
         const here = rows.filter(({ it }) => routeOf(it.page_url) === path);
-        return `<h2 class="path">${esc(path)}<span>${here.length} note${here.length === 1 ? "" : "s"}</span></h2>${reportGroups(here, "h3")}`;
+        underPath = path;
+        const out = `<h2 class="path">${esc(path)}<span>${here.length} note${here.length === 1 ? "" : "s"}</span></h2>${reportGroups(here, "h3")}`;
+        underPath = null;
+        return out;
       })
       .join("");
   }
@@ -6671,7 +6705,8 @@ than leaving half a page blank to stay whole. */
       return all.size === 1 ? [...all][0] : "";
     };
     oneAuthor = only((it) => it.author_name);
-    oneBrowser = only(browserOf);
+    oneBrowser = only(justBrowser);
+    oneScreen = only(justScreen);
     const counted = priorities()
       .map((p) => ({ p, n: rows.filter(({ it }) => it.priority === p.id).length }))
       .filter(({ n }) => n);
@@ -6690,6 +6725,7 @@ than leaving half a page blank to stay whole. */
       when,
       fields().author && oneAuthor ? esc(oneAuthor) : "",
       fields().browser && oneBrowser ? esc(oneBrowser) : "",
+      fields().browser && oneScreen ? esc(oneScreen) : "",
     ].filter(Boolean);
     // The annotations keep the numbers they have on the prototype, so a
     // grouped report counts 1, 3, 2. That is deliberate and it looks like a

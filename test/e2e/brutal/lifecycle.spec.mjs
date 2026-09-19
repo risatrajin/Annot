@@ -212,15 +212,20 @@ for (const [count, size] of [
       expect(p.shown).toBeGreaterThan(0);
     }
 
-    // An annotation may run on across a page break, and its heading may not
-    // be left behind on the page before. It used to be kept whole, which is
-    // what left half a sheet blank in front of a tall one — the rule is what
-    // is asserted, since a PDF cannot be read back.
+    // An annotation goes on one page, and its heading is not left behind on
+    // the page before. Letting it run on was meant to save the half sheet a
+    // tall one leaves — what it actually did was put the words at the top of
+    // one page and the picture they are about alone on the next, with the
+    // rest of the first page empty anyway. The rule is what is asserted,
+    // since a PDF cannot be read back.
+    // Read under print media: the page-break rules live in `@media print`,
+    // because only the page is paper.
+    await report.emulateMedia({ media: "print" });
     const breaks = await report.evaluate(() => ({
       note: getComputedStyle(document.querySelector("li.entry")).breakInside,
       head: getComputedStyle(document.querySelector(".entry h3")).breakAfter,
     }));
-    expect(breaks.note).toBe("auto");
+    expect(breaks.note).toBe("avoid");
     expect(breaks.head).toBe("avoid");
 
     const pdf = await report.pdf({ format: size, printBackground: true });
