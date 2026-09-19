@@ -9,17 +9,18 @@
     "test:headed": "playwright test --headed",
     "fake-asana": "node test/fake-asana.mjs --serve",
     "lint": "eslint .",
-    "check": "eslint . && prettier --check . && node scripts/messages.mjs && playwright test",
+    "check": "eslint . && prettier --check . && node scripts/messages.mjs && node scripts/unused-icons.mjs && playwright test",
     "package": "node scripts/package.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pretest": "eslint . && node scripts/messages.mjs",
+    "pretest": "eslint . && node scripts/messages.mjs && node scripts/unused-icons.mjs",
     "unused-css": "node scripts/unused-css.mjs",
     "dupes": "node scripts/duplicate-helpers.mjs",
     "copy": "node scripts/copy-audit.mjs > docs/COPY.md",
     "states": "playwright test test/e2e/states.spec.mjs",
     "messages": "node scripts/messages.mjs",
-    "smoke": "playwright test -c playwright.smoke.config.mjs"
+    "smoke": "playwright test -c playwright.smoke.config.mjs",
+    "unused-icons": "node scripts/unused-icons.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

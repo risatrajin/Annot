@@ -1,4 +1,10 @@
 node_modules
+
+# A git worktree checked out inside the repo is another copy of it, not
+# content of its own: `extension/loops.js` above is anchored at the root and
+# does not reach the same file one level down, so every run from here reported
+# the vendored one as unformatted.
+.claude/
 test-results
 playwright-report
 extension/loops.js
