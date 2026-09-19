@@ -549,7 +549,9 @@
     /* The chips that used to sit under the search — All, and one per priority
        — are behind this button now. A row of them was a row of counts nobody
        read, and the design has one control where they were. */
-    .find .sift { flex: none; width: 36px; background: #fff; border: 1px solid #e7e5e4; border-radius: 50px; display: grid; place-items: center; padding: 0; }
+    /* A circle, not whatever the search box's height makes of it: the row
+       stretches its children, and 36px wide against a 46px input is an oval. */
+    .find .sift { flex: none; align-self: center; width: 36px; height: 36px; background: #fff; border: 1px solid #e7e5e4; border-radius: 50%; display: grid; place-items: center; padding: 0; }
     .find .sift .glyph { display: block; width: 20px; height: 20px; background: #777169;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background var(--annot-fast) var(--annot-ease); }
     .find .sift[aria-expanded="true"] { border-color: #0c0a09; }
