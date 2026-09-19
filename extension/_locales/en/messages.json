@@ -503,9 +503,6 @@
   "wallPortrait": {
     "message": "Portrait"
   },
-  "wallTurn": {
-    "message": "Turn every device on its side"
-  },
   "wallTogether": {
     "message": "Scrolling one frame scrolls the rest"
   },
@@ -1054,9 +1051,6 @@
   },
   "shotAfter2": {
     "message": "After"
-  },
-  "wallLandscape2": {
-    "message": "Landscape"
   },
   "cardOn": {
     "message": "On "

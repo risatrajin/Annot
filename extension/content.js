@@ -800,7 +800,8 @@
   // Scrolling one frame scrolls the rest with it, which is the whole point of
   // putting them side by side.
   let together = false,
-    syncedAt = 0;
+    syncedAt = 0,
+    driver = null;
 
   const shownDevices = () => {
     const picked = prefs.viewport?.devices;
@@ -924,11 +925,20 @@
 
   /**
    * Puts every other frame where this one is. The scrolls this causes arrive
-   * as scroll events of their own, so a short window after a sync is ignored
-   * rather than the frames bouncing off each other forever.
+   * as scroll events of their own, so the frames would bounce off each other
+   * forever without a window in which one of them is ignored.
+   *
+   * What is ignored is the *echo*, not the frame doing the scrolling. It used
+   * to be everything, for 120ms after each sync — and a wheel sends a scroll
+   * every frame it moves, so every one of them landed inside the window its
+   * predecessor had just opened: the wall synced once and then went dead for
+   * as long as the reviewer kept scrolling, which is what "it does not work"
+   * was. The frame that last drove goes on driving; the others wait.
    */
   function scrollTogether(view) {
-    if (!together || !wall || Date.now() - syncedAt < 120) return;
+    if (!together || !wall) return;
+    if (view !== driver && Date.now() - syncedAt < 120) return;
+    driver = view;
     syncedAt = Date.now();
     const top = view.scrollY;
     for (const f of $$("iframe", wall)) {
@@ -955,6 +965,7 @@
     landscape = false;
     alone = null;
     together = false;
+    driver = null;
     const had = !!wall;
     wall?.remove();
     wall = null;
@@ -980,7 +991,7 @@
         <b>${t("wallEvery")}</b>
         <span class="fine">${esc(routeOf(url))} · live, in a frame each. Hover and click inside one to write a note against that device.</span>
         <button class="btn-t" type="button" data-act="picks" aria-expanded="false"><span id="pickCount"></span> ▾</button>
-        <button class="btn-t" type="button" data-act="turn" aria-pressed="false" title="${t("wallTurn")}">${t("wallLandscape2")}</button>
+        <button class="btn-t ico-t" type="button" data-act="turn" aria-pressed="false" title="${t("wallLandscape")}" aria-label="${t("wallLandscape")}">${ART.turn(true)}</button>
         <button class="btn-t" type="button" data-act="together" aria-pressed="false" title="${t("wallTogether")}">${t("wallScrollTogether")}</button>
         <button class="btn-t" type="button" data-act="all" hidden>${t("wallShowAll")}</button>
         <label class="zoom">${t("wallZoom")}
@@ -1043,8 +1054,13 @@
 
     $('[data-act="turn"]', wall).onclick = (e) => {
       landscape = !landscape;
-      e.currentTarget.setAttribute("aria-pressed", String(landscape));
-      e.currentTarget.textContent = landscape ? t("wallPortrait") : t("wallLandscape");
+      // The button is a phone drawn the way pressing it would leave every
+      // device: lying down while they are standing, standing while they are
+      // not. The word it used to carry is its tooltip.
+      const b = e.currentTarget;
+      b.setAttribute("aria-pressed", String(landscape));
+      b.innerHTML = ART.turn(!landscape);
+      b.title = b.ariaLabel = landscape ? t("wallPortrait") : t("wallLandscape");
       // A frame that changes size re-runs the page's own media queries, so
       // nothing has to be reloaded for the layout to answer.
       paintSizes();
@@ -1873,6 +1889,18 @@
     icon: (name, tone) =>
       `<i class="cart" style="--glyph:url(${iconUrl(name)})${tone ? `;background:${tone}` : ""}"></i>`,
     disc: (r) => CART(`<circle cx="12" cy="12" r="${r}"/>`),
+    /**
+     * A phone standing up, or the same phone lying down: the wall's own
+     * orientation button, which is a proportion and so has no icon to export.
+     * It is drawn in `currentColor` rather than the ink every other picture
+     * here takes, because the wall is a dark ground.
+     */
+    turn: (lying) =>
+      `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+        lying
+          ? `<rect x="2.25" y="6.5" width="19.5" height="11" rx="2.5"/><path d="M18.25 9.5v5"/>`
+          : `<rect x="6.5" y="2.25" width="11" height="19.5" rx="2.5"/><path d="M9.5 18.25h5"/>`
+      }</svg>`,
     // The page and the panel beside it, sharing the width: the picture says
     // what the setting costs.
     panel: (w) =>

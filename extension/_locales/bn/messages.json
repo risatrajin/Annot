@@ -503,9 +503,6 @@
   "wallPortrait": {
     "message": "পোর্ট্রেট"
   },
-  "wallTurn": {
-    "message": "প্রতিটা ডিভাইস কাত করুন"
-  },
   "wallTogether": {
     "message": "এক ফ্রেম স্ক্রল করলে বাকিগুলোও স্ক্রল হয়"
   },
@@ -1054,9 +1051,6 @@
   },
   "shotAfter2": {
     "message": "পরে"
-  },
-  "wallLandscape2": {
-    "message": "ল্যান্ডস্কেপ"
   },
   "cardOn": {
     "message": "যার উপর "

@@ -26,7 +26,10 @@ test("the whole wall can be turned on its side", async ({ demo, seed }) => {
   await expect(ip15.locator("figcaption .px")).toHaveText("393 × 852");
 
   await w.locator('[data-act="turn"]').click();
-  await expect(w.locator('[data-act="turn"]')).toHaveText("Portrait");
+  // The button is a picture of what pressing it would do, and the word it
+  // used to carry is its tooltip; thrown, it is the wall's one filled pill.
+  await expect(w.locator('[data-act="turn"]')).toHaveAttribute("title", "Portrait");
+  await expect(w.locator('[data-act="turn"]')).toHaveAttribute("aria-pressed", "true");
   await expect(ip15.locator("figcaption .px")).toHaveText("852 × 393");
   // The frame really is that shape, so the page's own media queries answer it.
   const box = await ip15.locator("iframe").boundingBox();
@@ -106,4 +109,20 @@ test("the frames can be made to scroll together", async ({ demo, seed }) => {
     .locator("body")
     .evaluate(() => scrollTo(0, 700));
   await expect.poll(() => topOf(b)).toBe(700);
+
+  // And it goes on following. A wheel sends a scroll every frame it moves,
+  // and the window after each sync is for the echo that sync causes — not
+  // for the frame doing the scrolling, which used to be ignored along with
+  // it: the wall synced once and then went dead under a wheel that never
+  // stopped sending.
+  await a
+    .contentFrame()
+    .locator("body")
+    .evaluate(async () => {
+      for (const y of [720, 760, 800, 840, 880]) {
+        scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 16));
+      }
+    });
+  await expect.poll(() => topOf(b)).toBe(880);
 });

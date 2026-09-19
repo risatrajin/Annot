@@ -636,6 +636,17 @@
     .wall-top select:hover { border-color: rgba(255,255,255,.45); }
     .wall-top select:focus-visible { outline: 0; border-color: #ffffff; }
     .wall-top .btn-t { background: transparent; color: #ffffff; border-color: rgba(255,255,255,.3); }
+    /* .btn-t:hover fills with #f0efed, which on the wall is white type on a
+       near-white pill: the words went. Up here the ground is dark, so hover
+       is a little more light rather than a lot. */
+    .wall-top .btn-t:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.55); color: #ffffff; }
+    /* A toggle that looks the same thrown and not says nothing. Pressed is
+       the white pill, which is the only fill this ground has. */
+    .wall-top .btn-t[aria-pressed="true"] { background: #ffffff; border-color: #ffffff; color: #1c1917; }
+    .wall-top .btn-t[aria-pressed="true"]:hover:not(:disabled) { background: #f0efed; border-color: #f0efed; color: #1c1917; }
+    /* The one whose whole label is a picture. */
+    .wall-top .btn-t.ico-t { padding: 6px 10px; display: grid; place-items: center; }
+    .wall-top .btn-t.ico-t svg { display: block; }
     .wall-top .x { position: static; background: rgba(255,255,255,.12); color: #ffffff; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
     /* The devices wrap onto as many rows as they need. One row of fourteen ran
@@ -758,7 +769,7 @@
     .picks .size:hover { background: rgba(255,255,255,.08); }
     .picks .size .box { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(255,255,255,.4); display: grid; place-items: center;
       font: 700 12px/1 var(--annot-font); color: transparent; transition: background var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
-    .picks .size[aria-checked="true"] .box { background: #a8a29e; border-color: #a8a29e; color: #292524; }
+    .picks .size[aria-checked="true"] .box { background: #ffffff; border-color: #ffffff; color: #0c0a09; }
     .picks .size .nm { font: 600 14px/20px var(--annot-font); }
     .picks .size .px { font: 600 13px/20px var(--annot-font); color: #a8a29e; }
     .picks .size .note { grid-column: 2 / -1; font: 400 12px/16px var(--annot-font); color: #a8a29e; }
