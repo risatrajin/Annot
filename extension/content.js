@@ -133,6 +133,12 @@
   const SITE = location.hostname;
   // Which build of Annot this is, for the one line that says so. Read once and
   // guarded: an overlay left behind by a reload has no runtime to ask.
+  /**
+   * Where a reviewer says what is broken or missing. Empty until there is a
+   * form to send them to — the line is there either way, because the offer is
+   * what is being made, and a link to nowhere is worse than a sentence.
+   */
+  const FEEDBACK_URL = "";
   const VERSION = (() => {
     try {
       return chrome.runtime.getManifest().version;
@@ -2107,7 +2113,14 @@
       </div>
       <section class="sec pane" role="tabpanel" id="setBody"></section>
 
-      <p class="fine about">Annot${VERSION ? ` ${esc(VERSION)}` : ""} — made by Risat Rajin. <a href="https://risatrajin.com" target="_blank" rel="noopener noreferrer">${t("settingsAbout")}</a></p>
+      <p class="fine about">
+        <span class="tell">${
+          FEEDBACK_URL
+            ? `<a href="${esc(FEEDBACK_URL)}" target="_blank" rel="noopener noreferrer">${t("settingsTell")}</a>`
+            : t("settingsTell")
+        }</span>
+        <span class="by">${t("settingsMadeBy", `Annot${VERSION ? ` ${esc(VERSION)}` : ""}`, `<a href="https://risatrajin.com" target="_blank" rel="noopener noreferrer">Rajin</a>`)}</span>
+      </p>
     </div>`,
     );
     root.appendChild(m);

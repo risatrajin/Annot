@@ -374,12 +374,16 @@ test("one line at the end says whose this is, and links out to them", async ({ d
 
   const about = modal.locator(".about");
   await expect(about).toHaveCount(1);
-  await expect(about).toContainText("made by Risat Rajin");
+  await expect(about).toContainText("made by Rajin");
   // The build, so a bug report can say which one.
   await expect(about).toContainText(/Annot \d+\.\d+\.\d+/);
+  // And the offer to report one, at the other end of the same line.
+  await expect(about.locator(".tell")).toContainText(/bug/i);
 
+  // The name is the link: "About Me" beside it was a second thing to press
+  // for the one place it goes.
   const link = about.locator("a");
-  await expect(link).toHaveText(/About Me/);
+  await expect(link).toHaveText("Rajin");
   await expect(link).toHaveAttribute("href", "https://risatrajin.com");
   // It opens away from the prototype, and carries nothing with it.
   await expect(link).toHaveAttribute("target", "_blank");

@@ -731,9 +731,6 @@
   "settingsForgotten": {
     "message": "Annot এই মেশিনের সবকিছু ভুলে গেছে। আবার শুরু করতে টুলবারের আইকন চাপুন।"
   },
-  "settingsAbout": {
-    "message": "আমার সম্পর্কে ↗"
-  },
   "settingsAddInSettings": {
     "message": "সেটিংসে যোগ করুন"
   },
@@ -1228,5 +1225,11 @@
   },
   "summarizeNeedsKey": {
     "message": "Summarize-এর জন্য আপনার $1 কী দরকার।"
+  },
+  "settingsTell": {
+    "message": "বাগ জানান বা কিছু চান"
+  },
+  "settingsMadeBy": {
+    "message": "$1 — বানিয়েছেন $2"
   }
 }

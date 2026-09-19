@@ -731,9 +731,6 @@
   "settingsForgotten": {
     "message": "Annot has forgotten everything on this machine. Press the toolbar icon to start again."
   },
-  "settingsAbout": {
-    "message": "About Me ↗"
-  },
   "settingsAddInSettings": {
     "message": "Add it in Settings"
   },
@@ -1228,5 +1225,11 @@
   },
   "summarizeNeedsKey": {
     "message": "Summarize needs your $1 key."
+  },
+  "settingsTell": {
+    "message": "Report a bug or ask for something"
+  },
+  "settingsMadeBy": {
+    "message": "$1 — made by $2"
   }
 }

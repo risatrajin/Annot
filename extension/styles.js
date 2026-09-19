@@ -1069,7 +1069,11 @@
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #f5f5f5; border-radius: 16px; font: 400 14px/20px var(--annot-font); color: #4e4e4e; }
     /* Whose this is, once, at the end — the last line of the settings rather
        than a section of its own. */
-    .modal .about { margin: 22px 0 0; text-align: center; color: #777169; }
+    /* The offer on the left, who made it on the right: one is something to
+       act on and the other is a signature, and centring them together read as
+       one sentence about neither. */
+    .modal .about { margin: 22px 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #777169; }
+    .modal .about .by { margin-left: auto; }
     .modal .about a { color: #292524; }
     .modal .preview .av { width: 44px; height: 44px; flex: none; display: block; border-radius: 14px; overflow: hidden; }
     /* A toast is something to read, never something to press — and a sticky
