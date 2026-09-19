@@ -339,6 +339,11 @@
        frames in, so its pair is what goes — the switch and the ✕ are what the
        bar is for. Nothing is allowed to overflow the pill, because what spills
        out of it lands on the label and eats its clicks. */
+    /* And before either of those, the gear: a preference is the one thing on
+       here nobody is in the middle of, and the way out of review must not be
+       what pays for it. Narrower than this there is no room for Settings and
+       the window is what has to give. */
+    .bar.snug .tools .ico[data-act="settings"] { display: none; }
     .bar.tight .tools .ico[data-act="desktop"], .bar.tight .tools .ico[data-act="mobile"] { display: none; }
     .bar.snug .pill { gap: 10px; }
     .bar.tight .pill { padding: 12px 14px; gap: 8px; }
@@ -360,6 +365,13 @@
     .bar .ico[aria-pressed="true"] { color: #fff; }
     .bar .ico[aria-pressed="true"]::before { opacity: .55; transform: none; }
     .bar .ico .glyph { position: relative; }
+    /* The two viewport icons share a 24 box and are not the same picture. The
+       phone's ink fills it top to bottom (y 2 to 22, so its mass centres on
+       12); the television is a screen from y 3 to 17 with a thin stand under
+       it, which centres on 10 and is two pixels of ink shorter. The box is
+       what is centred, the ink is what is seen, so the television is grown to
+       match the phone's height and dropped onto the same line. */
+    .bar .ico[data-act="desktop"] .glyph { width: 26px; height: 26px; transform: translateY(1px); }
     .bar button:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; border-radius: 6px; }
 
     /* Browse and Feedback are the switch said in words, and each is also the
@@ -390,7 +402,9 @@
     .bar .sw[aria-checked="true"] .knob { left: 19px; }
     .bar .sw .ind { width: 10px; height: 10px; border-radius: 20px; background: transparent; border: 1px solid #939799; box-sizing: border-box;
       transition: width var(--annot-slow) var(--annot-ease), height var(--annot-slow) var(--annot-ease), border-color var(--annot-slow) var(--annot-ease), border-width var(--annot-slow) var(--annot-ease), background var(--annot-slow) var(--annot-ease); }
-    .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #292524; }
+    /* White, not ink: the knob it stands in is a dark grey disc, and a dark
+       bar on it read as a hole rather than as a mark. */
+    .bar .sw[aria-checked="true"] .ind { width: 4px; height: 10px; border-width: 0; background: #ffffff; }
     /* Plus Jakarta's ascent and descent are lopsided, so centring the line box
        leaves the letters sitting low. Trim the box to the cap height and the
        baseline, and flex centring then centres what you actually see. */

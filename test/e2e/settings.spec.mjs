@@ -269,21 +269,34 @@ test("report preferences change the report", async ({ demo, seed }) => {
   expect(await report.evaluate(() => document.head.innerHTML)).toContain("size:Letter");
 });
 
-test("the panel's gear is the icon, not a filled square", async ({ demo, seed }) => {
+test("the bar's gear is the icon, not a filled square", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  await page.locator('#annot-host .bar [data-act="feedback"]').click();
 
   // Icons are masks over a solid fill. Without the mask the button renders as
   // an 18px block of ink, which is what it was.
   const mask = await page.evaluate(() => {
-    const g = document.getElementById("annot-host").shadowRoot.querySelector('.ph [data-act="settings"] .glyph');
+    const g = document.getElementById("annot-host").shadowRoot.querySelector('.bar [data-act="settings"] .glyph');
     const s = getComputedStyle(g);
     return { image: s.maskImage || s.webkitMaskImage, size: s.maskSize || s.webkitMaskSize };
   });
   expect(mask.image).toContain("chrome-extension://");
   expect(mask.image).toContain("setting.svg");
   expect(mask.size).toBe("contain");
+});
+
+test("Settings is reachable from Browse, not from Annotate only", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // Browse is the page on its own: it takes the panel away, and the panel's
+  // header is where the gear used to be — so the name, the picture and every
+  // preference were behind a mode change. The bar is on the page in both.
+  const host = page.locator("#annot-host");
+  await host.locator('.bar [data-act="browse"]').click();
+  await expect(host.locator(".panel")).toHaveCount(0);
+  await host.locator('.bar [data-act="settings"]').click();
+  await expect(host.locator(".modal h2")).toHaveText("Settings");
 });
 
 test("every on/off in Settings is the same switch", async ({ demo, seed, worker }) => {

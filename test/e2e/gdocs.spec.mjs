@@ -13,7 +13,7 @@ const host = (p) => p.locator("#annot-host");
 /** Connects Google Docs through Settings, the way a reviewer does. */
 async function connectDocs(page, folder = "Prototype reviews") {
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-kind="gdocs"]').click();
   await host(page).locator('.modal [data-act="oauth"]').click();
@@ -44,7 +44,7 @@ test("Google Docs is offered, and connecting it names the folder", async ({ demo
   const page = await demo();
 
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   // Ready, not "coming soon".
   const tile = host(page).locator('.modal [data-kind="gdocs"]');
@@ -178,7 +178,7 @@ test("the doc's shape is set where the connection is, and only when it is Google
   // Asana is connected here, and a doc title is not a thing Asana has.
   const modal = await (async () => {
     await host(page).locator('.bar [data-act="feedback"]').click();
-    await host(page).locator('.panel [data-act="settings"]').click();
+    await host(page).locator('.bar [data-act="settings"]').click();
     await host(page).locator('.modal .tab[data-tab="connection"]').click();
     return host(page).locator(".modal");
   })();
@@ -192,7 +192,7 @@ test("the doc's shape is set where the connection is, and only when it is Google
   await host(page).locator('.modal [data-act="close"]').click();
   await connectDocs(page);
 
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   const docs = host(page).locator(".modal");
   await expect(docs.locator("#docTitle")).toHaveValue("Prototype review: {site}");
@@ -225,7 +225,7 @@ test("a Drive with more folders than one page still lists the one you want", asy
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-kind="gdocs"]').click();
   await host(page).locator('.modal [data-act="oauth"]').click();

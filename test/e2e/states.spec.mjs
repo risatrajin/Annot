@@ -94,7 +94,7 @@ test("connect: loading on both paths, and an answer when it is called off", asyn
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
 
   // Empty-ish: what there is to choose, all of which can be chosen. Nothing
@@ -130,7 +130,7 @@ test("connect: a workspace with nothing in it says where to make one", async ({ 
   fake.state.emptyProjects = true;
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-kind="asana"]').click();
   await host(page).locator('.modal [data-act="showPat"]').click();

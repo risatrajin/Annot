@@ -163,7 +163,7 @@ test("a step waits behind a dialog rather than being lost to it", async ({ conte
   // Settings, opened in the middle of the tour. A bubble floating over a
   // dialog is two things asking at once, so the step is put away —
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await expect(host(page).locator(".modal h2")).toHaveText("Settings");
   await expect(coach(page)).toHaveCount(0);
 

@@ -100,7 +100,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
   await report.close();
 
   // 6. Connect Asana with a token, through the fake server.
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-kind="asana"]').click();
   // This build has a client id, so both paths are offered; the token one is
@@ -134,7 +134,7 @@ test("a fresh profile walks the whole flow without a word in the console", async
   expect(fake.state.calls.every((c) => !c.path.includes(PAT))).toBe(true);
 
   // 8. Disconnect, and the copy stops naming a tool that has gone.
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-act="disconnect"]').click();
   // It asks first: a credential is not thrown away on one press.
@@ -167,7 +167,7 @@ test("what ships is reports-first: no Connection tab, and no Send", async ({ dem
   await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { annotDestinations: false } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
 
   await expect(host(page).locator(".modal .tab")).toHaveCount(5);
   await expect(host(page).locator('.modal .tab[data-tab="connection"]')).toHaveCount(0);
@@ -196,7 +196,7 @@ test("a reviewer who is already connected keeps the tab", async ({ demo, seed })
   await seed({ local: { annotDestinations: false } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await expect(host(page).locator('.modal .tab[data-tab="connection"]')).toHaveCount(1);
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await expect(host(page).locator('.modal [data-act="disconnect"]')).toBeVisible();

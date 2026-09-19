@@ -15,7 +15,7 @@ export const host = (p) => p.locator("#annot-host");
 /** Connect with a pasted credential: Notion, ClickUp, and Asana's token path. */
 export async function connectWithToken(page, kind, token) {
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator(`.modal [data-kind="${kind}"]`).click();
   // The connect step is painted after the adapter has been asked which ways in
@@ -35,7 +35,7 @@ export async function connectWithToken(page, kind, token) {
 /** Connect through a real sign-in. The person at the keyboard does that part. */
 export async function connectWithOAuth(page, kind) {
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator(`.modal [data-kind="${kind}"]`).click();
   await expect(host(page).locator('.modal [data-act="oauth"]')).toBeVisible();

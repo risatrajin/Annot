@@ -279,7 +279,7 @@ export async function sendNow(scope) {
 export async function openSettings(page, tab) {
   const host = page.locator("#annot-host");
   if (!(await host.locator(".panel").count())) await host.locator('.bar [data-act="feedback"]').click();
-  await host.locator('.panel [data-act="settings"]').click();
+  await host.locator('.bar [data-act="settings"]').click();
   await expect(host.locator(".modal h2")).toHaveText("Settings");
   if (tab) await settingsTab(page, tab);
   return host.locator(".modal");

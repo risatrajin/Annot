@@ -1354,6 +1354,7 @@
         <div class="tools">
           <button class="ico" data-act="desktop" title="${t("barDesktop")}" aria-label="${t("barDesktop")}" aria-pressed="true">${icon("modern-tv")}</button>
           <button class="ico" data-act="mobile" title="${t("barMobile")}" aria-label="${t("barMobile")}" aria-pressed="false">${icon("smart-phone-02")}</button>
+          <button class="ico" data-act="settings" title="${t("panelSettings")}" aria-label="${t("panelSettings")}">${icon("setting")}</button>
           <button class="ico" data-act="off" title="${t("barOff")}" aria-label="${t("barOff")}">${icon("x")}</button>
         </div>
       </div>
@@ -1378,6 +1379,10 @@
         if (act === "off") stopReview();
         if (act === "desktop") setViewport("desktop");
         if (act === "mobile") setViewport("mobile");
+        // Settings stood in the panel's header, which is reachable from
+        // Annotate only: the name, the picture and every preference were
+        // behind a mode change. The bar is on the page in both.
+        if (act === "settings") openSettings();
       } catch (err) {
         // A button that does nothing tells nobody why. This one does.
         warn(`That did not open: ${err?.message || err}`);
@@ -2932,8 +2937,9 @@
     // The mode carries the list: Annotate brings it, Browse takes it away.
     // Browse is the page on its own — nothing of Annot's over it and nothing
     // of Annot's beside it — and the list comes back with one press. What it
-    // costs is that Settings and the history, which live in the panel header,
-    // are reachable from Annotate only.
+    // cost was that Settings and the history, which lived in the panel
+    // header, were reachable from Annotate only; the gear is on the bar now,
+    // which is on the page in both modes.
     togglePanel(review);
     // render, not paintBar: the covers over embedded pages belong to Feedback.
     render();
@@ -6118,7 +6124,6 @@
       `<div class="ph"><h3>${t("panelTitle")}</h3>
         <button class="x" data-act="history" aria-label="${t("panelHistory")}" title="${t("panelHistory")}"><i class="glyph" style="--glyph:url(${iconUrl("history")})"></i></button>
         <button class="x" data-act="marks" aria-pressed="${marksOff}" aria-label="${marksOff ? t("panelMarksShow") : t("panelMarksHide")}" title="${marksOff ? t("panelMarksShowShort") : t("panelMarksHideShort")}"><i class="glyph" style="--glyph:url(${iconUrl(marksOff ? "eye-closed" : "view")})"></i></button>
-        <button class="x" data-act="settings" aria-label="${t("panelSettings")}" title="${t("panelSettings")}"><i class="glyph" style="--glyph:url(${iconUrl("setting")})"></i></button>
         <button class="x" data-act="close" aria-label="${t("close")}"><i class="glyph" style="--glyph:url(${iconUrl("x")})"></i></button></div>
       ${
         notes.length
@@ -6295,7 +6300,6 @@
         }),
     );
     $('[data-act="preview"]', p)?.addEventListener("click", () => openSheet(shown));
-    $('[data-act="settings"]', p).onclick = () => openSettings();
     $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);
     if (report) report.onclick = () => makeReport(shown);

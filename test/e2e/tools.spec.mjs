@@ -12,7 +12,7 @@ const host = (p) => p.locator("#annot-host");
 
 async function connect(page, kind, token, name) {
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator(`.modal [data-kind="${kind}"]`).click();
   // Neither of these has OAuth, so the credential step is the only one.
@@ -53,7 +53,7 @@ test("every destination in the list can be pressed, and wears its own mark", asy
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
 
   // No "coming soon" and nothing disabled: a row a reviewer cannot press is a
@@ -149,7 +149,7 @@ test("a credential either tool refuses is said in words, and nothing is stored",
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
   await host(page).locator('.modal [data-kind="notion"]').click();
   await host(page).locator(".modal #cToken").fill("ntn_not-a-real-secret");
@@ -246,7 +246,7 @@ test("a token step says how to get the token, and opens the page it is on", asyn
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
 
   // Every destination that asks for a pasted credential says where that comes
@@ -287,7 +287,7 @@ test("pressing a destination answers in the same frame, and the card does not re
   await seed({ replace: true, sync: { me: { name: "Rajin" } } });
   const page = await demo();
   await host(page).locator('.bar [data-act="feedback"]').click();
-  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.bar [data-act="settings"]').click();
   await host(page).locator('.modal .tab[data-tab="connection"]').click();
 
   // Two messages to a worker that may be asleep, and nothing on screen
