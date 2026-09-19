@@ -5,6 +5,11 @@ test/profile
 test-results
 playwright-report
 
+# Screenshots and probes written while working. Six megabytes of them reached
+# a commit once, through a throwaway `git add -A` that a later `reset --soft`
+# kept staged.
+scratchpad
+
 # The private key that pins the extension id. Never committed.
 *.pem
 
