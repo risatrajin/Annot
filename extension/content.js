@@ -1619,19 +1619,14 @@
     const m = el(
       "div",
       "modal",
-      `<form class="box">
+      `<form class="box first">
       <h2>${t("firstWho")}</h2>
       <p class="lede">${t("firstNameWhy")}</p>
-      <div class="preview">
-        <span class="av" id="avPreview">${AnnotAvatar.avatarSvg("")}</span>
-        <div class="grow">
-          <span id="avName">${t("firstAvatar")}</span>
-          <div class="row2">
-            <button class="btn-t" type="button" data-act="pick">Upload a picture</button>
-            <button class="btn-t del" type="button" data-act="drop-avatar" hidden>${t("panelRemove")}</button>
-          </div>
-        </div>
-      </div>
+      <span class="face">
+        <span class="av big" id="avPreview">${AnnotAvatar.avatarSvg("")}</span>
+        <button class="shoot" type="button" data-act="pick" aria-label="${t("cardUploadPicture")}" title="${t("cardUploadPicture")}"><i class="glyph" style="--glyph:url(${iconUrl("camera-ai")})"></i></button>
+      </span>
+      <button class="link" type="button" data-act="drop-avatar" hidden>${t("panelRemove")}</button>
       <input type="file" id="whoFile" accept="image/*" hidden>
       <p class="err" id="whoErr"></p>
       <label for="who">${t("firstNameLabel")}</label>
@@ -1647,7 +1642,6 @@
     const start = $('[data-act="start"]', m);
     asDialog(m, () => {}, { dismissable: false });
     const preview = $("#avPreview", m);
-    const previewName = $("#avName", m);
     const fail = $("#whoErr", m);
     const drop = $('[data-act="drop-avatar"]', m);
     // A picture chosen here is stored as it is chosen, the same as in
@@ -1657,7 +1651,6 @@
     const paint = () => {
       const name = input.value.trim();
       preview.innerHTML = picture ? `<img src="${esc(picture)}" alt="">` : AnnotAvatar.avatarSvg(name);
-      previewName.textContent = name || t("settingsYourAvatar");
       drop.hidden = !picture;
     };
     paint();

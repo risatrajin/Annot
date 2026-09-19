@@ -1009,6 +1009,28 @@
     .ph .x .glyph { display: block; width: 18px; height: 18px; margin: 0 auto; background: #292524;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .modal .fine { margin: 12px 0 0; font: 400 13px/18px var(--annot-font); color: #777169; text-align: center; }
+    /* The first run is one column down the middle: what it asks, the picture
+       it is asking about, then the name. It was a heading over a grey strip
+       with the avatar on the left, its own caption beside it and an Upload
+       button next to that — three places to look for one thing, and the
+       camera on the picture is what Settings already uses for exactly this. */
+    .modal .box.first { text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .modal .box.first h2 { font-size: 21px; line-height: 28px; }
+    .modal .box.first .lede { margin-bottom: 22px; }
+    .modal .box.first .face { position: relative; flex: none; width: 80px; height: 80px; display: block; }
+    .modal .box.first .av.big { width: 80px; height: 80px; }
+    .modal .box.first .shoot { position: absolute; right: 2px; bottom: -2px; width: 28px; height: 28px; padding: 0;
+      border: 2px solid #fff; border-radius: 50%; background: #292524; display: grid; place-items: center; cursor: pointer; }
+    .modal .box.first .shoot .glyph { width: 16px; height: 16px; background: #fff;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    /* A display of block on .modal .link beats the browser's own hidden, the
+       way display grid does on a marker — so Remove stood under an avatar
+       nobody had uploaded. */
+    .modal .box.first .link { margin-top: 10px; font: 500 13px/18px var(--annot-font); color: #777169; }
+    .modal .box.first .link[hidden] { display: none; }
+    .modal .box.first label { margin-top: 22px; text-align: center; }
+    .modal .box.first input[type=text] { text-align: center; }
+    .modal .box.first .err:empty { margin: 0; }
     .modal .preview .fine { color: #4e4e4e; }
     .modal .preview { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px 16px; background: #f5f5f5; border-radius: 16px; font: 400 14px/20px var(--annot-font); color: #4e4e4e; }
     /* Whose this is, once, at the end — the last line of the settings rather

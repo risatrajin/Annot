@@ -425,9 +425,6 @@
   "settingsYourName": {
     "message": "Your name"
   },
-  "settingsYourAvatar": {
-    "message": "Your avatar"
-  },
   "settingsReviewer": {
     "message": "Reviewer"
   },
@@ -592,9 +589,6 @@
   },
   "firstStart": {
     "message": "Start reviewing"
-  },
-  "firstAvatar": {
-    "message": "Your avatar"
   },
   "panelTitle": {
     "message": "Annotations"

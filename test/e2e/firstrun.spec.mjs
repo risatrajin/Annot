@@ -136,3 +136,46 @@ test("a picture chosen on the first run can be taken off again", async ({ contex
   await expect(modal.locator("#avPreview svg")).toBeVisible();
   await expect(modal.locator('[data-act="drop-avatar"]')).toBeHidden();
 });
+
+test("the first run is one column down the middle", async ({ context, fake, seed }) => {
+  await seed({ replace: true, sync: {} });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fake.demoUrl);
+  const modal = host(page).locator(".modal");
+  await modal.waitFor();
+
+  // It was a heading over a grey strip with the avatar on the left, its own
+  // caption beside it, and an Upload button next to that: three places to
+  // look for one thing. The camera sits on the picture it changes, which is
+  // what Settings already does for exactly this.
+  await expect(modal.locator('[data-act="pick"].shoot')).toBeVisible();
+  await expect(modal.locator(".preview")).toHaveCount(0);
+  await expect(modal.locator(".box")).not.toContainText("Upload a picture");
+
+  const laid = await page.evaluate(() => {
+    const r = document.getElementById("annot-host").shadowRoot;
+    const mid = (s) => {
+      const b = r.querySelector(s).getBoundingClientRect();
+      return Math.round(b.x + b.width / 2);
+    };
+    const box = r.querySelector(".modal .box").getBoundingClientRect();
+    const face = r.querySelector(".modal .face").getBoundingClientRect();
+    const field = r.querySelector(".modal #who").getBoundingClientRect();
+    return {
+      centre: Math.round(box.x + box.width / 2),
+      face: mid(".modal .face"),
+      heading: mid(".modal h2"),
+      field: mid(".modal #who"),
+      button: mid('.modal [data-act="start"]'),
+      // The name is under the picture, not beside it.
+      nameBelow: field.top > face.bottom,
+      heads: parseFloat(getComputedStyle(r.querySelector(".modal h2")).fontSize),
+    };
+  });
+  for (const part of ["face", "heading", "field", "button"]) {
+    expect(Math.abs(laid[part] - laid.centre), `${part} is off centre`).toBeLessThanOrEqual(1);
+  }
+  expect(laid.nameBelow, "the name is not under the picture").toBe(true);
+  // Smaller than the 24px every other card's heading is.
+  expect(laid.heads).toBeLessThan(24);
+});

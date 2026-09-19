@@ -38,15 +38,15 @@ test("the name modal previews the avatar as you type", async ({ context, fake, s
   await page.goto(fake.demoUrl);
 
   const modal = host(page).locator(".modal");
-  await expect(modal.locator("#avName")).toHaveText("Your avatar");
+  // The picture is the only thing that says whose this is: the caption that
+  // stood beside it went with the column layout, and the name is the field
+  // under it now.
+  await expect(modal.locator("#avPreview svg")).toBeVisible();
 
   await modal.locator("#who").fill("Rajin");
-  await expect(modal.locator("#avName")).toHaveText("Rajin");
-  await expect(modal.locator("#avPreview svg")).toBeVisible();
   const rajin = await modal.locator("#avPreview svg").innerHTML();
 
   await modal.locator("#who").fill("Ada");
-  await expect(modal.locator("#avName")).toHaveText("Ada");
   const ada = await modal.locator("#avPreview svg").innerHTML();
   expect(ada).not.toBe(rajin);
 

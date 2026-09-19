@@ -425,9 +425,6 @@
   "settingsYourName": {
     "message": "আপনার নাম"
   },
-  "settingsYourAvatar": {
-    "message": "আপনার ছবি"
-  },
   "settingsReviewer": {
     "message": "রিভিউয়ার"
   },
@@ -592,9 +589,6 @@
   },
   "firstStart": {
     "message": "রিভিউ শুরু করুন"
-  },
-  "firstAvatar": {
-    "message": "আপনার ছবি"
   },
   "panelTitle": {
     "message": "অ্যানোটেশন"
