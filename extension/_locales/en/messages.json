@@ -1234,5 +1234,8 @@
   },
   "labelMoveShort": {
     "message": "Drag to reorder"
+  },
+  "connectOpening": {
+    "message": "Opening…"
   }
 }

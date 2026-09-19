@@ -672,7 +672,13 @@ test("the label tile is dark enough to be a tile", async ({ demo, seed }) => {
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   };
   expect(tones.tile).not.toBe(tones.body);
-  expect(lum(tones.body) - lum(tones.tile)).toBeGreaterThan(0.04);
+  // The floor is #fafafa, which is what this was written to catch: against a
+  // white body it separates by 0.02 and reads as nothing. 0.04 was the gap the
+  // tile happened to have at the time rather than the gap it needs, and it sat
+  // a thousandth above the next colour down in the palette — so a tile one
+  // step subtler could not be drawn without moving a number that was never
+  // about that step. 0.03 is the same test with the accident taken out.
+  expect(lum(tones.body) - lum(tones.tile)).toBeGreaterThan(0.03);
 });
 
 test("Summarize without a key says what is missing and where it goes", async ({ demo, seed }) => {

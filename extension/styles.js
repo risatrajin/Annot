@@ -433,18 +433,25 @@
     /* The connector is the tile carried on between two rows, so it is the
        tile's own colour. When the tile moved and this did not, the thread
        between two labels read as a seam rather than as the same piece. */
-    .note-row + .note-row::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #f0efed; }
+    .note-row + .note-row::before { content: ""; position: absolute; left: 12px; top: -16px; width: 4px; height: 16px; background: #f5f5f5; border-radius: 999px; }
     /* The tile is the note's label, and pressing it is how the label is
        chosen — a note written without one shows a + rather than nothing,
        because an empty tile says only that something is missing. */
     /* Dark enough to be a tile. At #fafafa it was a white square on a white
-       card, and the thing you press to file a note read as nothing at all. */
-    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: #f0efed; display: grid; place-items: center;
+       card, and the thing you press to file a note read as nothing at all —
+       which is the floor, and #f5f5f5 is a step above it rather than at it.
+       Fully round, so the thread that runs between two of them reads as one
+       piece with the tiles rather than as a line drawn between two boxes. */
+    .note-row .tile { flex: none; width: 28px; padding: 0 4px; border: 0; border-radius: 999px; background: #f5f5f5; display: grid; place-items: center;
       transition: background var(--annot-fast) var(--annot-ease); }
     .note-row .tile img { display: block; width: 20px; height: 20px; }
     .note-row .tile .glyph { display: block; width: 20px; height: 20px; background: #777169;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .note-row .tile .ltr { font: 700 12px/1 var(--annot-font); color: #777169; }
+    /* The row and its tile darken together: with only the body moving, a
+       lighter tile and a tinted body met in the middle and the pair stopped
+       reading as one row. */
+    .note-row:hover .tile { background: #f0efed; }
     .note-row .tile:hover, .note-row .tile[aria-expanded="true"] { background: #e7e5e4; }
     .note-row .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px 14px; border-radius: 6px; background: #fff; transition: background var(--annot-fast) var(--annot-ease); }
     .note-row:hover .body, .note-row.picked .body { background: #fafafa; }
@@ -742,6 +749,10 @@
     .coach b { display: block; font: 600 15px/22px var(--annot-font); color: #a8a29e; margin-bottom: 2px; }
     .coach .step { font: 600 11px/16px var(--annot-font); color: #777169; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
     .modal { animation: annot-fade var(--annot-slow) var(--annot-ease) both; position: fixed; inset: 0; z-index: 2147483005; background: rgba(41,37,36,.55); display: grid; place-items: center; padding: 24px; }
+    /* A card that stepped in for one already standing does not arrive: it is
+       the same card showing a different step, and growing a second one in the
+       first one's place is two animations for one thing. */
+    .modal.swapped, .modal.swapped .box { animation: none; }
     .modal .box { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: relative; background: #fff; color: #292524; border-radius: 24px; padding: 32px; width: 420px; max-width: 100%; max-height: 86vh; overflow: auto; }
     .modal h2 { margin: 0 0 6px; font: 600 24px/31px var(--annot-font); letter-spacing: -.02em; }
     .modal .box.wide h2 { margin-bottom: 22px; }
@@ -879,6 +890,15 @@
        rest state is the quiet edge now, so darkening is a change you can
        actually see: #d6d3d1 at rest, #a8a29e under the pointer, the ink when
        it has the caret. */
+    /* What to do, before the box that asks for the result of doing it. */
+    .modal .steps { margin: 0 0 16px; padding-left: 22px; font: 400 14px/21px var(--annot-font); color: #4e4e4e; }
+    .modal .steps li { margin-top: 8px; }
+    .modal .steps li:first-child { margin-top: 0; }
+    .modal .btn-t.wide { display: block; width: 100%; margin: 0 0 20px; text-align: center; text-decoration: none; }
+    /* The row that was pressed, while the step it opens is being fetched. */
+    .modal .dest.busy { background: #f5f5f5; }
+    .modal .dest:disabled { cursor: default; }
+    .modal .dest:disabled:not(.busy) { opacity: .5; }
     .modal select:hover, .modal input[type=text]:hover, .modal input[type=password]:hover { border-color: #a8a29e; }
     .modal select:focus-visible, .modal input[type=text]:focus-visible, .modal input[type=password]:focus-visible,
     .modal textarea:focus-visible {

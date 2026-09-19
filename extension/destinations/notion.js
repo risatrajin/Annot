@@ -111,7 +111,18 @@ export const notion = {
         label: "Connect with secret",
         field: "Notion internal integration secret",
         placeholder: "ntn_…",
-        help: "notion.so/my-integrations → New integration → copy the Internal Integration Secret. Then open the page you want annotations to land in, press ⋯ → Connections, and add that integration — Notion shows an integration only the pages it has been given.",
+        // Steps rather than a paragraph: this is a thing to do in another tab
+        // while reading, and the second half of it — sharing the page with
+        // the integration — is the one everybody misses, because nothing in
+        // Notion asks for it and the list here just comes back empty.
+        where: { label: "Open Notion integrations", url: "https://www.notion.so/my-integrations" },
+        steps: [
+          "In Notion, open Settings → Connections → Develop or manage integrations, and press New integration.",
+          "Name it Annot, pick your workspace, and create it.",
+          "Copy the Internal Integration Secret and paste it below.",
+          "Open the page you want annotations to land in, press ⋯ → Connections, and add Annot. Notion shows an integration only the pages it has been given — without this the list of pages comes back empty.",
+        ],
+        help: "The secret stays in your own browser and is sent only to Notion.",
       },
     ];
   },

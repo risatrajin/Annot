@@ -145,7 +145,13 @@ export const asana = {
       link: "Use a personal access token instead",
       field: "Asana personal access token",
       placeholder: "1/1234567890:abcdef…",
-      help: "Asana → your avatar → Settings → Apps → Developer apps → Create new token. Paste it once. It stays in your own browser.",
+      where: { label: "Open Asana developer apps", url: "https://app.asana.com/0/my-apps" },
+      steps: [
+        "In Asana, press your avatar at the top right and choose My Settings.",
+        "Open the Apps tab, then Developer apps, and press Create new token.",
+        "Copy the token and paste it below — Asana shows it once.",
+      ],
+      help: "The token stays in your own browser and is sent only to Asana.",
       // Said out loud rather than left to be guessed. With no client id there
       // is no "Connect with Asana" button at all, and a reviewer who was told
       // to expect one is owed the reason it is missing.

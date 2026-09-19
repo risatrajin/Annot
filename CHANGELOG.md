@@ -74,6 +74,17 @@ pixel to one device pixel.
 - "Clear list" and "Clear sent" are gone: ticking rows and pressing Remove is
   how a list is emptied, and that one is undoable.
 
+**What ships**
+
+- Reports first, and only reports. Settings has five tabs; Connection is not
+  one of them. The four destinations are built and driven end to end by the
+  suite, but Asana's OAuth app and Google's are yours to register and Google
+  has no token to paste instead — so a Connection tab in this build is a list
+  where half the rows could only explain themselves. Nothing has to be
+  connected to use Annot, which was the rule already. A reviewer who is
+  already connected keeps the tab, because a connection nobody can change is
+  worse than one nobody can make.
+
 **Connecting, on a real account**
 
 - Notion, ClickUp and Google Docs read every page of what they ask for, not
@@ -86,6 +97,22 @@ pixel to one device pixel.
   reads the same pages, so an annotation past the first one was written twice.
   The fakes page now too, and with the paging taken back out both Notion and
   ClickUp make a second review beside the first.
+
+**Connecting, on screen**
+
+- Each destination that asks for a pasted credential now says how to get one,
+  in steps above the box rather than a paragraph under it, with a button that
+  opens the page those steps happen on. Notion's carry the half nothing in
+  Notion asks for — a page has to be shared with the integration — which was
+  the difference between a list of pages and an empty one with no reason given.
+- Pressing a destination answers in the same frame. It sent two messages to a
+  service worker that may be asleep with nothing on screen between the press
+  and the answer, so the row looked dead for as long as it took to wake up;
+  the row says what it is doing, and `choose` hands the settings back with it.
+- A card that steps in for one already standing no longer plays an entrance of
+  its own. It is the same card showing a different step, and growing a second
+  one where the first was is two animations for one thing.
+- Notion's mark is the Notion mark.
 
 **Hardened for the store**
 

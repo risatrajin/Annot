@@ -157,6 +157,51 @@ test("a fresh profile walks the whole flow without a word in the console", async
   expect(said).toEqual([]);
 });
 
+test("what ships is reports-first: no Connection tab, and no Send", async ({ demo, seed }) => {
+  // The four destinations are built and driven end to end by the suite, and
+  // two of them cannot be registered from this repo — so a Connection tab in
+  // this build is a list where half the rows could only explain themselves.
+  // Nothing has to be connected to use Annot, which is the product rule
+  // already; this is that rule with the tab taken off until the OAuth apps
+  // exist. Every other test turns it back on with `annotDestinations`.
+  await seed({ replace: true, sync: { me: { name: "Rajin" } }, local: { annotDestinations: false } });
+  const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await host(page).locator('.panel [data-act="settings"]').click();
+
+  await expect(host(page).locator(".modal .tab")).toHaveCount(5);
+  await expect(host(page).locator('.modal .tab[data-tab="connection"]')).toHaveCount(0);
+  // The five that are left are the five, in order.
+  await expect(host(page).locator(".modal .tab")).toHaveText([
+    "Writing help",
+    "Annotations",
+    "Reports",
+    "Appearance",
+    "Remove Data",
+  ]);
+  await host(page).locator('.modal [data-act="close"]').click();
+
+  // And the panel's primary is the report, because nothing names a tool.
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("One");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await expect(host(page).locator('.panel [data-act="send"]')).toHaveCount(0);
+  await expect(host(page).locator(".panel .foot .btn-p")).toContainText("Report");
+});
+
+test("a reviewer who is already connected keeps the tab", async ({ demo, seed }) => {
+  // A connection nobody can change or disconnect is worse than one nobody can
+  // make, so the tab follows the connection rather than the flag.
+  await seed({ local: { annotDestinations: false } });
+  const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await host(page).locator('.panel [data-act="settings"]').click();
+  await expect(host(page).locator('.modal .tab[data-tab="connection"]')).toHaveCount(1);
+  await host(page).locator('.modal .tab[data-tab="connection"]').click();
+  await expect(host(page).locator('.modal [data-act="disconnect"]')).toBeVisible();
+});
+
 test("with no Google app registered, Connect offers nothing to press", () => {
   // Google has no personal access token, so an unregistered build has no way
   // in at all — and the button was live, taking the reviewer to Google with an

@@ -1234,5 +1234,8 @@
   },
   "labelMoveShort": {
     "message": "টেনে ক্রম বদলান"
+  },
+  "connectOpening": {
+    "message": "খুলছি…"
   }
 }

@@ -241,3 +241,66 @@ for (const [kind, token, name] of [
     }
   });
 }
+
+test("a token step says how to get the token, and opens the page it is on", async ({ demo, seed }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+  const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.modal .tab[data-tab="connection"]').click();
+
+  // Every destination that asks for a pasted credential says where that comes
+  // from, in steps, before the box asking for it — a paragraph under the box
+  // is where somebody looks after they are stuck rather than before. Notion's
+  // second half is the one everybody misses: nothing in Notion asks you to
+  // share the page with the integration, and the list of pages just comes
+  // back empty.
+  for (const [kind, where] of [
+    ["asana", "app.asana.com"],
+    ["notion", "notion.so/my-integrations"],
+    ["clickup", "app.clickup.com"],
+  ]) {
+    await host(page).locator(`.modal [data-kind="${kind}"]`).click();
+    const instead = host(page).locator('.modal [data-act="showPat"]');
+    await expect(host(page).locator(".modal #cToken")).toHaveCount(1);
+    if (await instead.count()) await instead.click();
+
+    await expect(host(page).locator(".modal .steps li").first()).toBeVisible();
+    expect(await host(page).locator(".modal .steps li").count(), kind).toBeGreaterThan(1);
+    const link = host(page).locator(".modal .btn-t.wide");
+    await expect(link).toHaveAttribute("href", new RegExp(where.replace(/[.]/g, "\\.")));
+    // It opens in its own tab and hands nothing over with it.
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+
+    await host(page).locator('.modal [data-act="back"]').click();
+    await expect(host(page).locator(".modal .dests")).toBeVisible();
+  }
+
+  // Notion's steps name the half nothing in Notion asks for.
+  await host(page).locator('.modal [data-kind="notion"]').click();
+  await expect(host(page).locator(".modal .steps")).toContainText("Connections");
+  await expect(host(page).locator(".modal .steps")).toContainText("comes back empty");
+});
+
+test("pressing a destination answers in the same frame, and the card does not regrow", async ({ demo, seed }) => {
+  await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+  const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.modal .tab[data-tab="connection"]').click();
+
+  // Two messages to a worker that may be asleep, and nothing on screen
+  // between the press and the answer: the row looked dead for as long as it
+  // took to wake up.
+  const row = host(page).locator('.modal [data-kind="notion"]');
+  await row.click();
+  await expect(host(page).locator(".modal #cToken")).toBeVisible();
+
+  // And the card that opens is the same card showing a different step, not a
+  // second one growing where the first was.
+  const entered = await host(page)
+    .locator(".modal .box")
+    .evaluate((n) => getComputedStyle(n).animationName);
+  expect(entered, "the replacement card played an entrance of its own").toBe("none");
+});

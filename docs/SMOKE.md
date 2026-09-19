@@ -63,9 +63,28 @@ Google-এ personal access token বলে কিছু নেই, তাই এ
    Scopes-এ যোগ করো: `.../auth/documents` আর `.../auth/drive.file`
    **Test users**-এ তোমার নিজের Gmail যোগ করো (নাহলে সাইন-ইন আটকাবে)
 4. **Credentials → Create credentials → OAuth client ID**
-   টাইপ: **Chrome Extension**, Item ID: `mjgclalbennkjlhhcdnjpgaiodepapag`
-   (`docs/PUBLISHING.md`-এর ০.৫ দেখো — এই ID স্থির)
-5. Client ID আর secret `.env.smoke`-এ বসাও
+
+   টাইপ: **Web application** — **"Chrome Extension" নয়।**
+
+   এটা ভুল করলে `redirect_uri_mismatch`-এ আটকে যাবে, আর Google কারণটা বলবে না।
+   Google Cloud-এর "Chrome Extension" টাইপটা `chrome.identity.getAuthToken`-এর
+   জন্য, যেটা Chrome-এ সাইন-ইন করা প্রোফাইলের সাথে বাঁধা। Annot ওটা ব্যবহার
+   করে না — করে `launchWebAuthFlow`, যেটা `chromiumapp.org`-এ ফেরত আসে, আর
+   ওটা Google-এর চোখে একটা সাধারণ redirect URI।
+
+   **Authorised redirect URIs**-এ ঠিক এটা বসাও, শেষের `/` সহ:
+   ```
+   https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/
+   ```
+   (`docs/PUBLISHING.md`-এর ০.৫ দেখো — manifest-এ `key` থাকায় এই ID স্থির,
+   unpacked আর স্টোর দুই জায়গাতেই এক।)
+
+5. Client ID আর client secret দুটোই `.env.smoke`-এ বসাও।
+
+   Web application ক্লায়েন্টে Google একটা secret দেয় আর এক্সচেঞ্জে সেটা চায়।
+   এটা আসল অর্থে গোপন কিছু না — PKCE (S256) হলো যেটা আসলে এক্সচেঞ্জ পাহারা
+   দেয় — কিন্তু Google ছাড়া নেবে না। `config` ফিল্ড হিসেবে রাখা, কনস্ট্যান্ট
+   না, যাতে repo-তে কখনো ক্রেডেনশিয়াল না থাকে।
 
 **এই রানটা হেডলেস চলে না।** একটা উইন্ডো খুলবে, তুমি নিজে Google-এ সাইন ইন করবে, স্ক্রিপ্ট তিন মিনিট অপেক্ষা করবে। ক্রেডেনশিয়াল আমি বা স্ক্রিপ্ট কেউ টাইপ করে না — তুমি করো।
 

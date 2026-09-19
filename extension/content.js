@@ -8,6 +8,9 @@
   // is still in the page, and its capturing click handler is still eating the
   // page's clicks. The DOM is shared across worlds, so a claim event on it is
   // how a new instance tells any older one to stand down.
+  /** Whether the Connection tab is offered. See `settingsTabs`. */
+  let destinationsOn = false;
+
   const CLAIM = "annot:claim";
   const HOSTS = "#annot-host";
   let claiming = false;
@@ -483,7 +486,8 @@
     // Closed in production so the page cannot reach into the overlay. The
     // annotDebug flag opens it, which is how the Playwright suite drives the UI.
     loadFont();
-    const { annotDebug } = await chrome.storage.local.get("annotDebug");
+    const { annotDebug, annotDestinations } = await chrome.storage.local.get(["annotDebug", "annotDestinations"]);
+    destinationsOn = !!annotDestinations;
     root = host.attachShadow({ mode: annotDebug ? "open" : "closed" });
     root.appendChild(Object.assign(el("style"), { textContent: css }));
     ui.layer = el("div", "layer");
@@ -1973,6 +1977,27 @@
     { id: "connection", name: t("tabConnection") },
     { id: "forget", name: t("tabForget"), end: true },
   ];
+  /**
+   * Which of them are offered. Everything but Connection, for now.
+   *
+   * The four destinations are built and driven end to end by the suite, but
+   * two of them cannot be registered from this repo — Asana's OAuth app and
+   * Google's are the reviewer's own to create, and Google has no token to
+   * paste instead — so a Connection tab in this build is a list where half
+   * the rows can only explain themselves. Annot's product rule is reports
+   * first and nothing has to be connected, so a release without it is the
+   * shape the design already has rather than a feature taken away.
+   *
+   * Two things keep it reachable. A reviewer who *is* connected keeps the tab,
+   * because a connection nobody can change or disconnect is worse than one
+   * nobody can make. And `local.annotDestinations` turns it on, the way
+   * `annotDebug` opens the shadow root — which is how the suite goes on
+   * driving every adapter through the flow a reviewer uses, so the thing that
+   * comes back is the thing that was tested.
+   *
+   * Bringing it back is deleting this function.
+   */
+  const settingsTabs = () => SETTINGS_TABS.filter((tab) => tab.id !== "connection" || destinationsOn || linked);
 
   function openSettings(tab) {
     const already = $(".modal");
@@ -1981,7 +2006,7 @@
     if (already?.dataset.kind === "first-run") return;
     already?.remove();
     if (tab) settingsTab = tab;
-    if (!SETTINGS_TABS.some((tab) => tab.id === settingsTab)) settingsTab = "writing";
+    if (!settingsTabs().some((tab) => tab.id === settingsTab)) settingsTab = "writing";
 
     const m = el(
       "div",
@@ -2005,10 +2030,12 @@
       <p class="err" id="profileErr"></p>
 
       <div class="tabs" role="tablist" aria-label="${t("panelSettings")}">
-        ${SETTINGS_TABS.map(
-          (tab) =>
-            `<button type="button" role="tab" class="tab${tab.end ? " end" : ""}" data-tab="${tab.id}" aria-selected="${tab.id === settingsTab}" tabindex="${tab.id === settingsTab ? 0 : -1}">${esc(tab.name)}</button>`,
-        ).join("")}
+        ${settingsTabs()
+          .map(
+            (tab) =>
+              `<button type="button" role="tab" class="tab${tab.end ? " end" : ""}" data-tab="${tab.id}" aria-selected="${tab.id === settingsTab}" tabindex="${tab.id === settingsTab ? 0 : -1}">${esc(tab.name)}</button>`,
+          )
+          .join("")}
         <span class="ink" hidden></span>
       </div>
       <section class="sec pane" role="tabpanel" id="setBody"></section>
@@ -2499,6 +2526,14 @@
         ${linked ? switchRow("setAuto", t("settingsAutoSend", dest.name), t("panelReportTakesUnsent"), prefs.destinations.autoSend) : ""}
         ${docShapeHtml()}`;
 
+      /** The row that was pressed, saying so while the next card is fetched. */
+      const busyRow = (b) => {
+        $$("[data-kind]", body).forEach((x) => (x.disabled = true));
+        b.classList.add("busy");
+        const go = $(".go", b);
+        if (go) go.textContent = t("connectOpening");
+      };
+
       $("#destWhere", m).textContent = linked
         ? t("settingsGoesTo", dest.name, destContainer) + (me?.email ? ` · ${me.email}` : "")
         : t("panelUnlinkedHint");
@@ -2507,8 +2542,12 @@
           (b.onclick = async () => {
             // Choosing the one already connected is how its place is changed,
             // and `chooseDestination` leaves that one's credential alone.
+            busyRow(b);
             await send({ type: "choose", kind: b.dataset.kind });
-            m.remove();
+            // Left standing on purpose: `openConnect` takes away whatever
+            // modal it finds, and what it finds is how it knows it is stepping
+            // in for one rather than arriving. Removing it here first made it
+            // arrive, with an entrance, over the card it had just replaced.
             openConnect();
           }),
       );
@@ -2590,10 +2629,15 @@
   async function openConnect() {
     const already = $(".modal");
     if (already?.dataset.kind === "first-run") return;
+    // One card going and another growing in its place is two animations for
+    // one thing — and what the reviewer is looking at is the same card showing
+    // a different step. A card that replaces one already standing arrives
+    // without the entrance.
+    const swapping = !!already;
     already?.remove();
     const m = el(
       "div",
-      "modal",
+      `modal${swapping ? " swapped" : ""}`,
       `<div class="box"><button class="x" data-act="close" aria-label="${t("close")}">✕</button><div id="cBody"></div></div>`,
     );
     root.appendChild(m);
@@ -2607,8 +2651,16 @@
     const body = $("#cBody", m);
     let state = await send({ type: "settings" });
 
-    const paint = async () => {
-      state = await send({ type: "settings" });
+    /** The pressed row, saying so, until the step it opens has arrived. */
+    const busy = (b) => {
+      $$("[data-kind]", body).forEach((x) => (x.disabled = true));
+      b.classList.add("busy");
+      const go = $(".go", b);
+      if (go) go.textContent = t("connectOpening");
+    };
+
+    const paint = async (known) => {
+      state = known || (await send({ type: "settings" }));
       if (!state.kind) return paintPick();
       if (!state.connected) return paintConnect();
       paintPlace();
@@ -2629,8 +2681,13 @@
       $$("[data-kind]", body).forEach(
         (b) =>
           (b.onclick = async () => {
-            await send({ type: "choose", kind: b.dataset.kind });
-            paint();
+            // Two messages to a worker that may be asleep, and nothing on
+            // screen between the press and the answer: the row looked dead for
+            // as long as it took to wake up. It says what it is doing first,
+            // and `choose` hands back the settings so the second ask is gone.
+            busy(b);
+            const r = await send({ type: "choose", kind: b.dataset.kind });
+            paint(r?.settings);
           }),
       );
     }
@@ -2648,7 +2705,19 @@
           ${pat?.note ? `<p class="fine">${esc(pat.note)}</p>` : ""}
           ${
             pat
-              ? `<label for="cToken">${esc(pat.field)}</label>
+              ? `${
+                  // How to get the thing this field is asking for. It was one
+                  // paragraph under the box, which is where somebody looks
+                  // after they are stuck rather than before — and for Notion
+                  // half of it is a second job in another tab that nothing in
+                  // Notion asks for, so the list of pages simply came back
+                  // empty with no way to know why.
+                  pat.steps?.length
+                    ? `<ol class="steps">${pat.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`
+                    : ""
+                }
+          ${pat.where ? `<a class="btn-t wide" href="${esc(safeUrl(pat.where.url))}" target="_blank" rel="noopener noreferrer">${esc(pat.where.label)} ↗</a>` : ""}
+          <label for="cToken">${esc(pat.field)}</label>
           <input type="password" id="cToken" autocomplete="off" placeholder="${esc(pat.placeholder || "")}">
           <button class="btn-t" type="button" data-act="pat" style="width:100%;margin-top:12px">${esc(pat.label)}</button>
           <p class="fine">${esc(pat.help || "")}</p>`

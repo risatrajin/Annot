@@ -824,7 +824,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return sendResponse({ ok: true, ...(await settings()) });
       case "choose": {
         await chooseDestination(msg.kind);
-        return sendResponse({ ok: true });
+        // The settings come back with it. The overlay asked for them straight
+        // afterwards, which is a second wake-up of a worker that had only just
+        // got up, with the card empty for the length of both.
+        return sendResponse({ ok: true, settings: await settings() });
       }
       case "connect":
         return sendResponse({ ok: true, me: await connect(msg) });

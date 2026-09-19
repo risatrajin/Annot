@@ -71,7 +71,13 @@ export const clickup = {
         label: "Connect with token",
         field: "ClickUp API token",
         placeholder: "pk_12345678_ABCDEF…",
-        help: "ClickUp → your avatar, bottom left → Settings → Apps → API Token → Generate. Paste it once. It stays in your own browser.",
+        where: { label: "Open ClickUp settings", url: "https://app.clickup.com/settings/apps" },
+        steps: [
+          "In ClickUp, press your avatar at the bottom left and choose Settings.",
+          "Open Apps, and under API Token press Generate.",
+          "Copy the token and paste it below.",
+        ],
+        help: "The token stays in your own browser and is sent only to ClickUp.",
       },
     ];
   },

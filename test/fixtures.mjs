@@ -196,7 +196,17 @@ export const test = base.extend({
         // The first run's four steps are marked done: a coach card over every
         // test is noise, and a step that repaints while a test is typing is a
         // flake. The tour's own spec passes `hints: {}` to get them back.
-        local: { activeOrigins: [fake.url], annotDebug: true, hints: { tour: 1 }, ...local },
+        // annotDestinations offers the Connection tab, which 0.2.0 does not:
+        // the adapters are all here and all driven through the flow a reviewer
+        // uses, and what ships is reports-first until the two OAuth apps are
+        // registered. See `settingsTabs` in content.js.
+        local: {
+          activeOrigins: [fake.url],
+          annotDebug: true,
+          annotDestinations: true,
+          hints: { tour: 1 },
+          ...local,
+        },
       };
       await worker.evaluate(async ({ sync, local }) => {
         await chrome.storage.sync.clear();
