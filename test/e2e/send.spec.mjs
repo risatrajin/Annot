@@ -84,8 +84,8 @@ test("a note remembers which build it was written against", async ({ demo, seed,
 
   // The row says so when a note is not from the build being looked at.
   const rows = host(page).locator(".panel .note-row");
-  await expect(rows.nth(0).locator(".pill.where")).toHaveText("v1");
-  await expect(rows.nth(1).locator(".pill.where")).toHaveCount(0);
+  await expect(rows.nth(0).locator(".st .where")).toHaveText("v1");
+  await expect(rows.nth(1).locator(".st .where")).toHaveCount(0);
 
   // And the list can be put in build order, which only appears once there is
   // more than one build to put it in.

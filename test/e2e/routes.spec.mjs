@@ -24,12 +24,12 @@ test("a pushState route change takes the old screen's markers away", async ({ de
   await expect(host(page).locator(".marker")).toHaveCount(0);
   // The note is still in the list, and says which screen it belongs to.
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  await expect(host(page).locator(".panel .note-row .pill.where")).toHaveText("/demo/index.html");
+  await expect(host(page).locator(".panel .note-row .st .where")).toHaveText("/demo/index.html");
 
   // Back again, and it is where it was.
   await page.evaluate(() => history.back());
   await expect(host(page).locator(".marker")).toHaveCount(1);
-  await expect(host(page).locator(".panel .note-row .pill.where")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row .st .where")).toHaveCount(0);
 });
 
 test("a hash route is a screen of its own", async ({ demo, seed }) => {
@@ -47,8 +47,8 @@ test("a hash route is a screen of its own", async ({ demo, seed }) => {
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 
   // Each note carries the screen it was written on.
-  await expect(host(page).locator(".panel .note-row").first().locator(".pill.where")).toHaveText("/demo/index.html");
-  await expect(host(page).locator(".panel .note-row").nth(1).locator(".pill.where")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row").first().locator(".st .where")).toHaveText("/demo/index.html");
+  await expect(host(page).locator(".panel .note-row").nth(1).locator(".st .where")).toHaveCount(0);
 });
 
 test("a query route is a screen of its own too", async ({ demo, seed }) => {

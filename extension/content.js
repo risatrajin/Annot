@@ -5978,8 +5978,12 @@
     const state = [
       statusPill(it),
       it.priority ? `<span class="pill ${priorityClass(it.priority)}">${esc(priorityName(it.priority))}</span>` : "",
-      onThisRoute(it) ? "" : `<span class="pill where">${esc(screenName(it))}</span>`,
-      it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : "",
+      // The screen and the build are not state: they are where this was
+      // written. A pill around a route made an object out of an address, and
+      // its border pushed the word off the left edge every other line of the
+      // row starts at.
+      onThisRoute(it) ? "" : `<span class="where">${esc(screenName(it))}</span>`,
+      it.version && it.version !== version ? `<span class="where">${esc(it.version)}</span>` : "",
     ]
       .filter(Boolean)
       .join("");
@@ -5987,7 +5991,7 @@
       ${labelTile(it, n)}
       <div class="body">
         <button type="button" class="open">
-          <div class="m"><span class="num">${String(n).padStart(2, "0")}</span>${dot}<span>${esc(it.device || t("wallDesktop"))}</span>${dot}<span class="when">${esc(rowDate(it.created))}</span></div>
+          <div class="m"><span class="num">${String(n).padStart(2, "0")}</span>${dot}<i class="on ${it.device ? "phone" : "desk"}" style="--glyph:url(${iconUrl(it.device ? "smart-phone-02" : "modern-tv")})" title="${esc(it.device || t("wallDesktop"))}" aria-label="${esc(it.device || t("wallDesktop"))}"></i>${dot}<span class="when">${esc(rowDate(it.created))}</span></div>
           <div class="t">${esc(it.title)}</div>
           ${state ? `<div class="st">${state}</div>` : ""}
           ${it.lastError ? `<div class="why${it.sent ? " soft" : ""}">${esc(it.lastError.message)}</div>` : ""}

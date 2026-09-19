@@ -466,6 +466,15 @@
     .note-row .m .num { font-weight: 600; color: #0c0a09; }
     .note-row .m .dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: #d6d3d1; }
     .note-row .m .when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Which screen it was written on, as the thing rather than its name. The
+       words were "IPHONE 16 PRO 402×874", which is most of a line that is read
+       by the dozen and is the same on every row of a review done on one
+       device; the title says it on hover, where somebody is asking. */
+    .note-row .m .on { flex: none; width: 13px; height: 13px; background: rgba(0,0,0,.58);
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    /* Where it was written, on the left edge the title and the tile keep. A
+       pill made an object out of an address. */
+    .note-row .st .where { font: 400 12px/16px var(--annot-font); color: #777169; }
     /* Two lines and then an ellipsis. A row is read by the dozen, and one
        verbose first line used to cost three rows of everyone else's; the whole
        of it is on the note's own card, one press away. */

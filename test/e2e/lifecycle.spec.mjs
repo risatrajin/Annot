@@ -433,7 +433,7 @@ test("a note from another page says which one, and opening it says so too", asyn
   await host(page).locator('[data-act="feedback"]').click();
 
   const row = host(page).locator(".panel .note-row").first();
-  await expect(row.locator(".pill.where")).toHaveText("/demo/pricing");
+  await expect(row.locator(".st .where")).toHaveText("/demo/pricing");
   // No marker for it here: it does not belong to this page.
   await expect(host(page).locator(".marker")).toHaveCount(0);
 });
