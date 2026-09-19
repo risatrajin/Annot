@@ -998,12 +998,6 @@
   "labelRow": {
     "message": "Label $1"
   },
-  "labelUp": {
-    "message": "Move $1 up"
-  },
-  "labelDown": {
-    "message": "Move $1 down"
-  },
   "labelRemove": {
     "message": "Remove $1"
   },
@@ -1234,5 +1228,11 @@
   },
   "connectUnderYourName": {
     "message": "Notes you send arrive under your name."
+  },
+  "labelMove": {
+    "message": "Move $1 — drag it, or press the arrow keys"
+  },
+  "labelMoveShort": {
+    "message": "Drag to reorder"
   }
 }

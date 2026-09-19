@@ -2128,6 +2128,72 @@
     wireChoice(m, "docHeading", (v) => savePrefs({ destinations: { gdocs: { heading: v } } }));
   }
 
+  /**
+   * Dragging a row of the labels list by its handle.
+   *
+   * The rows are moved in the DOM while the pointer is down rather than
+   * repainted from storage, because a repaint replaces the element the
+   * pointer is holding. What is written is read back off the DOM at the end,
+   * so what was let go of is what is saved.
+   *
+   * Escape puts the list back the way it was: a reorder is cheap to undo while
+   * it is happening and expensive afterwards, when it looks like the order
+   * somebody chose.
+   */
+  function startDrag(e, grip, box, write) {
+    if (e.button) return; // a right-click is not a drag
+    const row = grip.closest(".lrow");
+    const was = [...box.children];
+    e.preventDefault();
+    row.classList.add("lifting");
+
+    const over = (y) => {
+      for (const other of box.children) {
+        if (other === row) continue;
+        const b = other.getBoundingClientRect();
+        if (y < b.top + b.height / 2) return other;
+      }
+      return null;
+    };
+    const onMove = (ev) => {
+      const before = over(ev.clientY);
+      if (before === row.nextSibling || before === row) return;
+      box.insertBefore(row, before);
+    };
+    const stop = (save) => {
+      removeEventListener("pointermove", onMove, true);
+      removeEventListener("pointerup", onUp, true);
+      removeEventListener("pointercancel", onCancel, true);
+      removeEventListener("keydown", onKey, true);
+      row.classList.remove("lifting");
+      if (!save) {
+        was.forEach((n) => box.appendChild(n));
+        return;
+      }
+      const order = [...box.querySelectorAll("input[data-was]")].map((i) => i.dataset.was);
+      // Nothing moved is nothing to write, and a write repaints the list out
+      // from under whatever the reviewer was about to do next.
+      if (order.join("\u0000") !== labels().join("\u0000")) write(order);
+    };
+    const onUp = () => stop(true);
+    const onCancel = () => stop(false);
+    const onKey = (ev) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      stop(false);
+    };
+    // On the window, not on the grip, and not through pointer capture: moving
+    // the row takes the grip out of the document and puts it back, and a node
+    // that leaves the document loses the capture with it — which is why the
+    // first drag reordered one row and then went dead. The composer's own
+    // grip is on the window for a neighbouring reason.
+    addEventListener("pointermove", onMove, true);
+    addEventListener("pointerup", onUp, true);
+    addEventListener("pointercancel", onCancel, true);
+    addEventListener("keydown", onKey, true);
+  }
+
   /** One tab of Settings: its markup, and the wiring that belongs to it. */
   function paintTab(m, body) {
     const w = prefs.writing;
@@ -2141,8 +2207,11 @@
           <label for="setProvider">${t("settingsProvider")}</label>
           <select id="setProvider">${providers.map((p) => `<option value="${esc(p.id)}"${w.provider === p.id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
           <label for="setKey">${t("settingsApiKey")}</label>
-          <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
-          <div class="row2"><button class="btn-t" type="button" data-act="test">${t("btnTest")}</button><span class="fine" id="testOut"></span></div>
+          <div class="field">
+            <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
+            <button class="btn-t inset" type="button" data-act="test" ${w.hasKey ? "" : "hidden"}>${t("btnTest")}</button>
+          </div>
+          <p class="fine" id="testOut"></p>
           <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy, Summarize or the mic. ${hears ? "A recording goes the same way, once, and is kept by nobody here." : `${esc(providerName())} takes no audio, so there is no mic on a note — pick a provider that hears to record into one.`}</p>
         </div>`;
 
@@ -2167,6 +2236,16 @@
         $("#testOut", m).textContent = t("saySaved");
       });
       const testBtn = $('[data-act="test"]', m);
+      // Nothing to test until there is something to test with, so the button
+      // is not there until then — an empty field beside a live Test is an
+      // invitation to press it and be told off. A stored key shows as a run of
+      // spaces rather than as itself, so the length is what is asked, not the
+      // trimmed length: the field having something in it is the whole question.
+      const showTest = () => {
+        testBtn.hidden = !key.value.length;
+      };
+      key?.addEventListener("input", showTest);
+      showTest();
       testBtn?.addEventListener("click", async () => {
         const out = $("#testOut", m);
         const typed = key.value.trim();
@@ -2214,7 +2293,8 @@
 
         <label>${t("settingsLabelsTitle")}</label>
         <div id="setLabels"></div>
-        <div class="row2"><input type="text" id="newLabel" maxlength="24" placeholder="${t("panelAddLabel")}"><button class="btn-t" type="button" data-act="add-label">${t("btnAdd")}</button></div>
+        <div class="field add"><input type="text" id="newLabel" maxlength="24" placeholder="${t("panelAddLabel")}">
+          <button class="btn-t inset" type="button" data-act="add-label" hidden>${t("btnAdd")}</button></div>
         <p class="fine left">${t("settingsLabelsWhy")}</p>
 
 `;
@@ -2231,9 +2311,9 @@
         box.innerHTML = all
           .map(
             (l, i) =>
-              `<div class="lrow"><input type="text" maxlength="24" data-was="${esc(l)}" value="${esc(l)}" aria-label="${t("labelRow", esc(l))}">
-              <button class="ic" type="button" data-up="${i}" aria-label="${t("labelUp", esc(l))}"${i === 0 ? " disabled" : ""}>↑</button>
-              <button class="ic" type="button" data-down="${i}" aria-label="${t("labelDown", esc(l))}"${i === all.length - 1 ? " disabled" : ""}>↓</button>
+              `<div class="lrow" data-at="${i}">
+              <button class="grip" type="button" data-grip="${i}" aria-label="${t("labelMove", esc(l))}" title="${t("labelMoveShort")}"></button>
+              <input type="text" maxlength="24" data-was="${esc(l)}" value="${esc(l)}" aria-label="${t("labelRow", esc(l))}">
               <button class="ic del" type="button" data-drop="${esc(l)}" aria-label="${t("labelRemove", esc(l))}">✕</button></div>`,
           )
           .join("");
@@ -2242,14 +2322,33 @@
           paintLabels();
         };
         $$("[data-drop]", box).forEach((b) => (b.onclick = () => write(labels().filter((l) => l !== b.dataset.drop))));
-        const move = (i, to) => {
+        const move = async (i, to) => {
           const next = labels();
           if (to < 0 || to >= next.length) return;
-          [next[i], next[to]] = [next[to], next[i]];
-          write(next);
+          next.splice(to, 0, next.splice(i, 1)[0]);
+          await write(next);
+          // The list is rebuilt, so the grip that was being used is a new
+          // element: the focus goes to the one now holding that label, or a
+          // keyboard walks the list once and is dropped at the top of it.
+          $(`[data-grip="${to}"]`, box)?.focus();
         };
-        $$("[data-up]", box).forEach((b) => (b.onclick = () => move(+b.dataset.up, +b.dataset.up - 1)));
-        $$("[data-down]", box).forEach((b) => (b.onclick = () => move(+b.dataset.down, +b.dataset.down + 1)));
+        // Dragging is how a list is reordered, and pressing the handle and
+        // walking it with the arrows is how the same thing is done without a
+        // mouse — the two buttons this replaces were the only keyboard path
+        // there was, so the handle has to carry it.
+        $$("[data-grip]", box).forEach((g) => {
+          g.addEventListener("keydown", (e) => {
+            const at = +g.dataset.grip;
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              move(at, at - 1);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              move(at, at + 1);
+            }
+          });
+          g.addEventListener("pointerdown", (e) => startDrag(e, g, box, write));
+        });
         // Renaming a label renames the word on a screen, not the word on the
         // notes already filed under it: those carry the text they were given.
         // So the notes are brought along, here, rather than left orphaned.
@@ -2278,12 +2377,22 @@
         await savePrefs({ reports: { labels: [...labels(), value] } });
         field.value = "";
         paintLabels();
+        showAdd();
       };
-      $('[data-act="add-label"]', m).onclick = addLabel;
+      const addBtn = $('[data-act="add-label"]', m);
+      addBtn.onclick = addLabel;
+      // Same rule as Test: a button that belongs to a field is part of it, and
+      // an empty field beside a live Add is an invitation to press nothing.
+      const showAdd = () => {
+        addBtn.hidden = !$("#newLabel", m).value.trim();
+      };
+      $("#newLabel", m).addEventListener("input", showAdd);
+      showAdd();
       $("#newLabel", m).addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
           addLabel();
+          showAdd();
         }
       });
 

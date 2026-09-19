@@ -10,7 +10,11 @@ import { readFile } from "node:fs/promises";
 const styles = await readFile("extension/styles.js", "utf8");
 // Only what is inside the template literal: the wrapper around it mentions
 // `root.AnnotStyles`, and a dotted name is what this looks for.
-const css = styles.slice(styles.indexOf("const css = `"), styles.lastIndexOf("`;"));
+const whole = styles.slice(styles.indexOf("const css = `"), styles.lastIndexOf("`;"));
+// A `url("data:image/svg+xml,…")` is a picture, not a rule. The dot in
+// `www.w3.org` reads as a class to the regex below, and two dead classes
+// nobody declared is exactly the kind of noise that gets a report ignored.
+const css = whole.replace(/url\(\s*(['"]?)data:[^)]*\1\s*\)/g, "url()");
 const rest = await readFile("extension/content.js", "utf8");
 
 const classes = new Set();

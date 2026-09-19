@@ -95,6 +95,106 @@ test("what every annotation shares goes on the cover; what they disagree on stay
   await report.close();
 });
 
+test("a field says which state it is in with its border, and nothing else", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic" } } } });
+  const page = await demo();
+  const modal = await openSettings(page, "writing");
+  const field = modal.locator("select").first();
+  const away = () => page.mouse.move(4, 4);
+
+  const now = () =>
+    field.evaluate((n) => {
+      const s = getComputedStyle(n);
+      return { border: s.borderTopColor, outline: parseFloat(s.outlineWidth) || 0, shadow: s.boxShadow };
+    });
+
+  // Three states, and each one is a different border. The resting border used
+  // to be the darkest ink there is, which left hover setting the background to
+  // the white it already was and the focus ring standing a pixel outside a
+  // border of the same colour — two borders and a halo, for one field.
+  await away();
+  expect((await now()).border).toBe("rgb(214, 211, 209)");
+  await field.hover();
+  await expect.poll(async () => (await now()).border).toBe("rgb(168, 162, 158)");
+  await field.focus();
+  await away();
+  await expect.poll(async () => (await now()).border).toBe("rgb(41, 37, 36)");
+
+  // And that is the whole of it: no ring outside the border, no halo outside
+  // the ring.
+  const lit = await now();
+  expect(lit.outline, "a focus ring outside a border that already darkened").toBe(0);
+  expect(lit.shadow, "a halo outside the ring").toBe("none");
+});
+
+test("Test stands inside the key field, and only once there is a key to test", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic" } } } });
+  const page = await demo();
+  const modal = await openSettings(page, "writing");
+  const key = modal.locator("#setKey");
+  const test = modal.locator('[data-act="test"]');
+
+  // Nothing to test with, so nothing to press: an empty field beside a live
+  // Test is an invitation to press it and be told off.
+  await expect(test).toBeHidden();
+
+  await key.fill("sk-ant-abc123");
+  await expect(test).toBeVisible();
+
+  // Inside the field it acts on, on the right, rather than under it looking
+  // like the next thing to do.
+  const [field, button] = await Promise.all([key.boundingBox(), test.boundingBox()]);
+  expect(button.x, "Test starts outside the field").toBeGreaterThan(field.x);
+  expect(button.x + button.width, "Test runs past the field").toBeLessThanOrEqual(field.x + field.width + 1);
+  expect(button.height, "Test is taller than the field it sits in").toBeLessThan(field.height);
+  // Vertically centred, within a pixel of rounding.
+  const off = Math.abs(button.y + button.height / 2 - (field.y + field.height / 2));
+  expect(off, "Test is not centred in the field").toBeLessThanOrEqual(1);
+  // And the text stops before it rather than running underneath.
+  const pad = await key.evaluate((n) => parseFloat(getComputedStyle(n).paddingRight));
+  expect(pad).toBeGreaterThanOrEqual(button.width + 8);
+
+  await key.fill("");
+  await expect(test).toBeHidden();
+});
+
+test("a key already stored shows Test without anything being typed", async ({ demo, seed }) => {
+  // A stored key is never handed back to the overlay — it shows as a run of
+  // spaces — so the question is whether the field holds anything, not whether
+  // what it holds looks like a key.
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: "sk-ant-stored" } } } });
+  const page = await demo();
+  const modal = await openSettings(page, "writing");
+  await expect(modal.locator('[data-act="test"]')).toBeVisible();
+});
+
+test("the chevron on a select has room of its own", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic" } } } });
+  const page = await demo();
+  const modal = await openSettings(page, "writing");
+
+  // The browser's own chevron is painted hard against the right border and
+  // nothing in CSS moves it, so Annot draws its own — which means the right
+  // padding has to make room for it, or a long provider name runs underneath.
+  const drawn = await modal
+    .locator("select")
+    .first()
+    .evaluate((n) => {
+      const s = getComputedStyle(n);
+      return {
+        appearance: s.appearance,
+        padRight: parseFloat(s.paddingRight),
+        image: s.backgroundImage,
+        pos: s.backgroundPosition,
+      };
+    });
+  expect(drawn.appearance).toBe("none");
+  expect(drawn.image).toContain("svg");
+  // The glyph is 18px and sits 16px in, so anything under 34 would overlap it.
+  expect(drawn.padRight).toBeGreaterThanOrEqual(34);
+  expect(drawn.pos).toContain("16px");
+});
+
 test("a line switched off is a line the destination never sees", async ({ demo, seed, fake }) => {
   await seed();
   const page = await demo();
@@ -175,17 +275,92 @@ test("labels can be reordered, and that is the order they are offered in", async
   const modal = await openSettings(page, "annotations");
 
   await expect(modal.locator("#setLabels .lrow input").first()).toHaveValue("Bug");
-  // The first row cannot go up, and the last cannot go down.
-  await expect(modal.locator("#setLabels .lrow").first().locator("[data-up]")).toBeDisabled();
-  await expect(modal.locator("#setLabels .lrow").last().locator("[data-down]")).toBeDisabled();
 
-  await modal.locator("#setLabels .lrow").first().locator("[data-down]").click();
+  // The handle carries the keyboard, because it replaced the only keyboard
+  // path there was: two buttons that could each swap a row with its neighbour,
+  // one press at a time.
+  await modal.locator('[data-grip="0"]').focus();
+  await page.keyboard.press("ArrowDown");
   await expect(modal.locator("#setLabels .lrow input").first()).toHaveValue("Design");
+  // And the focus goes with the row rather than being dropped at the top of a
+  // list that was just rebuilt.
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getElementById("annot-host").shadowRoot.activeElement?.dataset?.grip ?? null),
+    )
+    .toBe("1");
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
   await host(page).locator('.card [data-act="labels"]').click();
   await expect(host(page).locator(".note-menu .opt").first()).toContainText("Design");
+});
+
+test("a label row is dragged by its handle, and Escape puts the list back", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const modal = await openSettings(page, "annotations");
+  const rows = modal.locator("#setLabels .lrow input");
+  const order = () => rows.evaluateAll((n) => n.map((i) => i.value));
+  // The list sits below the fold of a tall pane, and a drag to a point outside
+  // the window is a drag the browser never delivers.
+  await modal.locator("#setLabels .lrow").first().scrollIntoViewIfNeeded();
+
+  const grip = await modal.locator('[data-grip="0"]').boundingBox();
+  const third = await modal.locator("#setLabels .lrow").nth(2).boundingBox();
+  const drag = async (toY, then) => {
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, toY, { steps: 14 });
+    await then?.();
+    await page.mouse.up();
+  };
+
+  // Two places down, in one gesture — which is the whole point of a handle
+  // over a pair of buttons that could only ever move a row past one neighbour.
+  await drag(third.y + third.height * 0.7);
+  await expect.poll(order).toEqual(["Design", "Copy", "Bug", "Question", "Idea"]);
+  // And it is written down, not just shown.
+  const stored = await worker.evaluate(() => chrome.storage.sync.get("prefs").then((r) => r.prefs.reports.labels));
+  expect(stored).toEqual(["Design", "Copy", "Bug", "Question", "Idea"]);
+
+  // Escape while it is in the air puts the list back: a reorder is cheap to
+  // undo while it is happening and expensive afterwards, when it looks like
+  // the order somebody chose.
+  const again = await modal.locator('[data-grip="0"]').boundingBox();
+  const last = await modal.locator("#setLabels .lrow").last().boundingBox();
+  await page.mouse.move(again.x + again.width / 2, again.y + again.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(again.x + again.width / 2, last.y + last.height * 0.7, { steps: 14 });
+  await expect.poll(order).not.toEqual(["Design", "Copy", "Bug", "Question", "Idea"]);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect.poll(order).toEqual(["Design", "Copy", "Bug", "Question", "Idea"]);
+  // The Escape belonged to the drag, so it did not also close the card.
+  await expect(host(page).locator(".modal")).toHaveCount(1);
+});
+
+test("Add stands inside the label field, and only once there is a word", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page, "annotations");
+  const field = modal.locator("#newLabel");
+  const add = modal.locator('[data-act="add-label"]');
+
+  await expect(add).toBeHidden();
+  await field.fill("Motion");
+  await expect(add).toBeVisible();
+
+  const [box, button] = await Promise.all([field.boundingBox(), add.boundingBox()]);
+  expect(button.x).toBeGreaterThan(box.x);
+  expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width + 1);
+
+  await add.click();
+  await expect(modal.locator("#setLabels .lrow input").last()).toHaveValue("Motion");
+  // Added and gone again: the field is empty, so there is nothing to add.
+  await expect(field).toHaveValue("");
+  await expect(add).toBeHidden();
 });
 
 test("the overlay is the size the reviewer asked for", async ({ demo, seed }) => {
@@ -269,11 +444,34 @@ test("nothing of Annot's ends up in the picture of the page", async ({ demo, see
 
   // One note, so there is a marker on the page — and a toast, and a panel.
   await addNote(page, '[data-testid="hero-heading"]', "One");
-  const mark = await host(page).locator(".marker").first().boundingBox();
 
   // A second one, taken with all of that still on screen. It used to come out
   // with "Added." across it and the first note's marker in it.
-  await addNote(page, "#pricing-copy", "Two");
+  //
+  // Next to the first, not further down the page: clicking something below the
+  // fold scrolls to reach it, the capture is then of *that* view, and the first
+  // note's marker is four hundred pixels above the top of the picture. The
+  // sample points landed off the image and read back transparent, which is not
+  // a colour and passed the darkness check by not being dark. It is asserted
+  // below rather than assumed.
+  await addNote(page, '[data-testid="hero-cta"]', "Two");
+  expect(await page.evaluate(() => Math.round(scrollY)), "the page scrolled, so the picture is of somewhere else").toBe(
+    0,
+  );
+
+  // Where the marker is *now*, not where it was before the second note was
+  // written. Two things move it between those moments: its own drop-in
+  // animation, and the scroll the second capture does to bring its element
+  // into view and then undoes. A box read before either had settled put the
+  // sample points on the hero heading, which is near-black type and reads as a
+  // marker that was photographed — or off the picture altogether, which reads
+  // back as transparent and fails the painted check. Both were the measurement
+  // being wrong rather than the picture.
+  await host(page)
+    .locator(".marker")
+    .first()
+    .evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished.catch(() => {}))));
+  const mark = await host(page).locator(".marker").first().boundingBox();
 
   // The whole viewport, so the pixel the marker sits over is in the picture.
   const shot = await worker.evaluate(async () => {
@@ -310,10 +508,12 @@ test("nothing of Annot's ends up in the picture of the page", async ({ demo, see
     },
     { src: shot, points },
   );
-  // Every reading has to be of a pixel that was actually painted.
+  // Every reading has to be of a pixel that was actually painted. A point off
+  // the edge of the picture reads back transparent, which is not a colour and
+  // would otherwise pass the darkness check below by not being dark.
   expect(
     pixels.every((p) => p[3] === 255),
-    `unpainted pixels: ${JSON.stringify(pixels)}`,
+    `sampled outside the picture, or an undecoded one: ${JSON.stringify(pixels)}`,
   ).toBe(true);
   const dark = pixels.filter((p) => p[0] < 90 && p[1] < 90 && p[2] < 90);
   expect(dark.length, `the first note's marker was photographed: ${JSON.stringify(pixels)}`).toBe(0);

@@ -597,7 +597,14 @@
     .wall-top b { font: 600 16px/24px var(--annot-font); }
     .wall-top .fine { flex: 1 1 auto; margin: 0; color: #a8a29e; font: 400 12px/16px var(--annot-font); }
     .wall-top .zoom { display: flex; align-items: center; gap: 8px; font: 600 12px/16px var(--annot-font); color: #a8a29e; }
-    .wall-top select { background: #1c1917; color: #ffffff; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 6px 8px; font: 600 12px/16px var(--annot-font); }
+    /* The same chevron, in white, on the one select that stands on the dark. */
+    .wall-top select { appearance: none; -webkit-appearance: none; background: #1c1917; color: #ffffff; border: 1px solid rgba(255,255,255,.2);
+      border-radius: 10px; padding: 6px 30px 6px 10px; font: 600 12px/16px var(--annot-font);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center; background-size: 16px 16px;
+      transition: border-color var(--annot-fast) var(--annot-ease); }
+    .wall-top select:hover { border-color: rgba(255,255,255,.45); }
+    .wall-top select:focus-visible { outline: 0; border-color: #ffffff; }
     .wall-top .btn-t { background: transparent; color: #ffffff; border-color: rgba(255,255,255,.3); }
     .wall-top .x { position: static; background: rgba(255,255,255,.12); color: #ffffff; }
     /* Room at the bottom for the bar, which stays in front of all of this. */
@@ -740,8 +747,13 @@
     .modal .box.wide h2 { margin-bottom: 22px; }
     .modal .lede { margin: 0 0 20px; font: 400 15px/22px var(--annot-font); color: #4e4e4e; }
     .modal label { display: block; font: 600 14px/20px var(--annot-font); margin: 0 0 6px; }
-    .modal input[type=text] { width: 100%; background: #fff; color: #292524; border: 1px solid #292524; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font); }
-    .modal input:focus-visible, .modal select:focus-visible, .modal textarea:focus-visible { outline: 2px solid #292524; outline-offset: 1px; }
+    .modal input[type=text] { width: 100%; background: #fff; color: #292524; border: 1px solid #d6d3d1; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font);
+      transition: border-color var(--annot-fast) var(--annot-ease); }
+    /* A field of its own carries the focus in its border (below), so the ring
+       is for the rest — a checkbox, a file button, anything without a border
+       to darken. */
+    .modal input[type=file]:focus-visible, .modal input[type=checkbox]:focus-visible { outline: 2px solid #292524; outline-offset: 1px; }
+    .modal select, .modal input[type=text], .modal input[type=password], .modal textarea { outline: 0; }
     .modal .btn-p { width: 100%; margin-top: 16px; }
     .modal .x { position: absolute; top: 18px; right: 18px; }
     .modal .box.wide { width: 520px; }
@@ -756,8 +768,30 @@
     .modal .sec .fine { text-align: left; margin-top: 8px; }
     .modal .sec .row2 { margin-top: 12px; }
     .modal .sec .fine + .btn-t, .modal .sec .fine + .btn-p { margin-top: 12px; }
-    .modal select { width: 100%; background: #fff; color: #292524; border: 1px solid #292524; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--annot-font); }
-    .modal input[type=password] { width: 100%; background: #fff; color: #292524; border: 1px solid #292524; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font); }
+    .modal select { width: 100%; background: #fff; color: #292524; border: 1px solid #d6d3d1; border-radius: 12px; padding: 11px 14px; font: 400 15px/22px var(--annot-font);
+      transition: border-color var(--annot-fast) var(--annot-ease); }
+    .modal input[type=password] { width: 100%; background: #fff; color: #292524; border: 1px solid #d6d3d1; border-radius: 12px; padding: 12px 16px; font: 400 16px/24px var(--annot-font);
+      transition: border-color var(--annot-fast) var(--annot-ease); }
+    /* The chevron is drawn here rather than left to the browser: the native one
+       is painted hard against the right border with no padding of its own, and
+       nothing in CSS moves it. Turning the appearance off takes it away, and this puts
+       one back where there is room for it — the icons' own language, a 24 grid
+       with 1.5 round strokes, in the colour of the text beside it. The right
+       padding is the gap plus the glyph, so a long option name stops short of
+       it rather than running underneath. */
+    .modal select { appearance: none; -webkit-appearance: none; padding-right: 42px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23292524' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 16px center; background-size: 18px 18px; }
+    /* A button that belongs to the field it acts on stands inside it, on the
+       right, rather than under it looking like the next thing to do. The
+       field's right padding clears it, and it is placed with insets rather
+       than a translate, because every button takes the press through one
+       transform and a second one on the same element would fight it. */
+    .modal .field { position: relative; }
+    .modal .field input { padding-right: 84px; }
+    .modal .field .inset { position: absolute; right: 7px; top: 7px; bottom: 7px; display: grid; place-items: center;
+      padding: 0 14px; background: #fff; }
+    .modal .field .inset[hidden] { display: none; }
     .modal .row2 { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
     .modal .row2 input[type=text] { flex: 1; }
     .modal .grow { flex: 1; }
@@ -772,8 +806,22 @@
     .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
     /* Six tabs need more shoulder than four did. */
     .modal .box.settings { padding: 24px; width: 640px; }
-    .modal .settings .lrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .modal .settings .lrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; background: #fff; }
     .modal .settings .lrow input[type=text] { flex: 1 1 auto; padding: 8px 12px; font: 400 14px/20px var(--annot-font); border-color: #d6d3d1; }
+    /* Six dots, in front: the one control that says "this can be moved"
+       without saying which way. Two buttons stood here and could only ever
+       swap a row with its neighbour, one press at a time, and the order they
+       were pressed in is not the order anybody is thinking in. Drawn rather
+       than masked from a file, because a grip is a control's affordance and
+       not one of the overlay's icons. */
+    .modal .settings .grip { flex: none; width: 22px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+      cursor: grab; touch-action: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a8a29e'%3E%3Ccircle cx='9' cy='6' r='1.6'/%3E%3Ccircle cx='15' cy='6' r='1.6'/%3E%3Ccircle cx='9' cy='12' r='1.6'/%3E%3Ccircle cx='15' cy='12' r='1.6'/%3E%3Ccircle cx='9' cy='18' r='1.6'/%3E%3Ccircle cx='15' cy='18' r='1.6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: center; background-size: 20px 20px; }
+    .modal .settings .grip:hover, .modal .settings .grip:focus-visible { background-color: #f0efed; }
+    /* A row being carried, and the gap it is being carried over. */
+    .modal .settings .lrow.lifting { position: relative; z-index: 1; box-shadow: 0 6px 18px rgba(41,37,36,.18); border-radius: 10px; }
+    .modal .settings .lrow.lifting .grip { cursor: grabbing; }
     .modal .settings .ic { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid #d6d3d1; border-radius: 8px; background: #fff; color: #292524; font: 400 14px/1 var(--annot-font); display: grid; place-items: center; }
     .modal .settings .ic:hover:not(:disabled) { background: #f0efed; }
     .modal .settings .ic:disabled { opacity: .35; cursor: default; }
@@ -822,9 +870,26 @@
        not pointed at by it. */
     .modal .settings .lab { display: block; font: 600 14px/20px var(--annot-font); color: #292524; margin: 20px 0 8px; }
     .modal .settings .pane > .lab:first-child { margin-top: 0; }
-    /* And the fields keep to the same rule: a border that darkens, nothing
-       that fills or gives. */
-    .modal select:hover, .modal input[type=text]:hover, .modal input[type=password]:hover { background: #fff; }
+    /* And the fields keep to the same rule as a choice: a border that darkens,
+       nothing that fills or gives. It said that before and could not do it —
+       the resting border was already the darkest ink there is, so hover had
+       nowhere to go and set the background to the white it already was, and
+       the only state anyone could see was the focus ring, which stood one
+       pixel outside a border of the same colour and read as two borders. The
+       rest state is the quiet edge now, so darkening is a change you can
+       actually see: #d6d3d1 at rest, #a8a29e under the pointer, the ink when
+       it has the caret. */
+    .modal select:hover, .modal input[type=text]:hover, .modal input[type=password]:hover { border-color: #a8a29e; }
+    .modal select:focus-visible, .modal input[type=text]:focus-visible, .modal input[type=password]:focus-visible,
+    .modal textarea:focus-visible {
+      border-color: #292524;
+      /* The overlay's one focus language is an ink outline and a soft halo
+         around it, which is right on a pill and wrong on a bordered field:
+         over a border of its own it is three rings deep. The border carries
+         the focus here instead, which is the same thing a choice does. */
+      outline: 0;
+      box-shadow: none;
+    }
     .modal .settings .tabs { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4;
       overflow-x: auto; scrollbar-width: none; }
     .modal .settings .tabs::-webkit-scrollbar { display: none; }

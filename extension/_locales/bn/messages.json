@@ -998,12 +998,6 @@
   "labelRow": {
     "message": "লেবেল $1"
   },
-  "labelUp": {
-    "message": "$1 উপরে নিন"
-  },
-  "labelDown": {
-    "message": "$1 নিচে নিন"
-  },
   "labelRemove": {
     "message": "$1 সরান"
   },
@@ -1234,5 +1228,11 @@
   },
   "connectUnderYourName": {
     "message": "আপনার পাঠানো নোট আপনার নামে পৌঁছায়।"
+  },
+  "labelMove": {
+    "message": "$1 সরান — টেনে নিন, বা তীর চাপুন"
+  },
+  "labelMoveShort": {
+    "message": "টেনে ক্রম বদলান"
   }
 }
