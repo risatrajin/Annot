@@ -13,6 +13,26 @@
 const nameOf = (t) => t?.name || "";
 
 /** Every list under a team, with the space it lives in as its group. */
+/**
+ * Every page of a list's tasks, not the first hundred.
+ *
+ * ClickUp pages `/list/{id}/task` at 100 and says `last_page` when there are
+ * no more. Reading one page is enough against a fake and wrong against a real
+ * list: `findOrCreateParent` looks through these for the prototype's own task
+ * and makes a second one when it cannot see it, and `listItems` reads the
+ * `Annot ref:` out of them to know what a half-sent batch already sent — so an
+ * annotation past the first page looks unsent and is written again.
+ */
+async function everyTask(ctx, listId, query) {
+  const all = [];
+  for (let page = 0; page < 50; page++) {
+    const r = await ctx.http({ method: "GET", path: `/list/${listId}/task?${query}&page=${page}` });
+    all.push(...(r.tasks || []));
+    if (r.last_page !== false) break;
+  }
+  return all;
+}
+
 async function listsIn(ctx, team) {
   const out = [];
   const { spaces = [] } = await ctx.http({ method: "GET", path: `/team/${team.id}/space?archived=false` });
@@ -94,10 +114,7 @@ export const clickup = {
 
   async findOrCreateParent(ctx, { host, origin, reporter }) {
     const name = `Prototype review: ${host}`;
-    const { tasks = [] } = await ctx.http({
-      method: "GET",
-      path: `/list/${ctx.container.id}/task?subtasks=false&include_closed=false`,
-    });
+    const tasks = await everyTask(ctx, ctx.container.id, "subtasks=false&include_closed=false");
     const found = tasks.find((t) => nameOf(t) === name && !t.parent);
     if (found) return { id: found.id, url: found.url, name: nameOf(found) };
 
@@ -114,10 +131,7 @@ export const clickup = {
 
   /** The subtasks already under the parent, so a half-sent batch can resume. */
   async listItems(ctx, parentId) {
-    const { tasks = [] } = await ctx.http({
-      method: "GET",
-      path: `/list/${ctx.container.id}/task?subtasks=true&include_closed=true`,
-    });
+    const tasks = await everyTask(ctx, ctx.container.id, "subtasks=true&include_closed=true");
     return tasks
       .filter((t) => t.parent === parentId)
       .map((t) => ({ id: t.id, url: t.url, body: t.description || t.text_content || "" }));

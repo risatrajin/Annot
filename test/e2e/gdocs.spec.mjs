@@ -205,3 +205,34 @@ test("the doc's shape is set where the connection is, and only when it is Google
   expect(prefs.prefs.destinations.gdocs.title).toBe("Review of {site} — {date}");
   expect(prefs.prefs.destinations.gdocs.heading).toBe("HEADING_3");
 });
+
+test("a Drive with more folders than one page still lists the one you want", async ({ demo, seed, fake }) => {
+  // Drive answers a hundred at a time and expects to be asked for the rest.
+  // An adapter that reads the first page only is not missing a row for its own
+  // sake: the folder the reviewer keeps their reviews in is simply not offered,
+  // and there is nothing on screen to say why.
+  const g = fake.state.google;
+  g.pageSize = 2;
+  for (let i = 0; i < 5; i++) {
+    g.files.set(`older-${i}`, {
+      id: `older-${i}`,
+      name: `Older folder ${i}`,
+      mimeType: "application/vnd.google-apps.folder",
+      parents: ["root"],
+    });
+  }
+
+  await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+  const page = await demo();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await host(page).locator('.panel [data-act="settings"]').click();
+  await host(page).locator('.modal .tab[data-tab="connection"]').click();
+  await host(page).locator('.modal [data-kind="gdocs"]').click();
+  await host(page).locator('.modal [data-act="oauth"]').click();
+
+  const rows = host(page).locator(".modal #cList .opt");
+  await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+  // Six folders, and the seeded one is on the last page.
+  await expect(rows).toHaveCount(6);
+  await expect(host(page).locator(".modal #cList")).toContainText("Prototype reviews");
+});

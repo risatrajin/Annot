@@ -162,3 +162,82 @@ test("a credential either tool refuses is said in words, and nothing is stored",
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
   expect(sync.destination?.auth).toBeFalsy();
 });
+
+// Everything else in this file runs against a handful of rows, which is the
+// one shape a real account never has. Notion and ClickUp both hand back a
+// hundred at a time and expect to be asked for the rest, and an adapter that
+// reads the first page only fails in the two places it is most expensive:
+// `findOrCreateParent` makes a second parent beside the one it could not see,
+// and `listItems` — which reads the `Annot ref:` to know what a half-sent
+// batch already sent — calls everything past the first page unsent and writes
+// it into the reviewer's account again.
+//
+// The fake's page size is turned down rather than a hundred and one rows
+// written, so the edge is reached in a test anyone can read.
+for (const [kind, token, name] of [
+  ["notion", NOTION_SECRET, "Notion"],
+  ["clickup", CLICKUP_TOKEN, "ClickUp"],
+]) {
+  test(`${name} is read a page at a time, and every page of it`, async ({ demo, seed, fake }) => {
+    const state = fake.state.tools;
+    state.notion.pageSize = 2;
+    state.clickup.pageSize = 2;
+    // Rows that were already there. Without them the prototype's own parent is
+    // the first thing in the account and sits on page one, where an adapter
+    // that never asks for page two still finds it — which is how this test
+    // passed against the bug it is here to catch.
+    const home = state.notion.pages.get("page-home");
+    for (let i = 0; i < 4; i++) {
+      home.children.push({ id: `filler-${i}`, type: "paragraph", rich: [{ plain_text: `older ${i}` }] });
+      state.clickup.tasks.set(`filler-${i}`, {
+        id: `filler-${i}`,
+        name: `Older task ${i}`,
+        description: "",
+        text_content: "",
+        parent: null,
+        list: "list-1",
+        tags: [],
+      });
+    }
+    await seed({ replace: true, sync: { me: { name: "Rajin" } } });
+    const page = await demo();
+    await connect(page, kind, token, name);
+
+    // Five, so the parent and the annotations both run past a page of two.
+    // Each on an element of its own: a marker sits on the last one clicked,
+    // and a second click there is a click on the marker.
+    const targets = [
+      "#site-title",
+      '[data-testid="hero-heading"]',
+      "#hero-copy",
+      "#pricing-copy",
+      "#deep-copy",
+      // Not the last thing on the page: scrolling to reach that one puts it
+      // under the bar, which stands on the bottom edge of the window.
+      '[data-testid="hero-cta"]',
+    ];
+    for (let i = 0; i < 5; i++) await addNote(page, targets[i], `Note ${i + 1}`);
+    await sendAll(page);
+    await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(5, { timeout: 30_000 });
+
+    // A second batch into the same place. The parent has to be found again
+    // among rows that no longer fit on one page, and nothing already sent may
+    // be sent twice.
+    await addNote(page, targets[5], "Note 6");
+    await sendAll(page);
+    await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(6, { timeout: 30_000 });
+
+    if (kind === "notion") {
+      const reviews = [...state.notion.pages.values()].filter((p) => p.title.startsWith("Prototype review:"));
+      expect(reviews, "a second review page was made beside the first").toHaveLength(1);
+      const headings = reviews[0].children.filter((b) => /^heading_/.test(b.type));
+      expect(headings, "an annotation was written twice").toHaveLength(6);
+    } else {
+      const tasks = [...state.clickup.tasks.values()];
+      const parentTasks = tasks.filter((t) => !t.parent && t.name.startsWith("Prototype review:"));
+      expect(parentTasks, "a second parent task was made beside the first").toHaveLength(1);
+      const subs = tasks.filter((t) => t.parent === parentTasks[0].id);
+      expect(subs, "an annotation was written twice").toHaveLength(6);
+    }
+  });
+}

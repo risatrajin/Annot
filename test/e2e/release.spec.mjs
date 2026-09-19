@@ -5,6 +5,7 @@
 
 import { test, expect, PAT, sendNow } from "../fixtures.mjs";
 import { asana } from "../../extension/destinations/asana.js";
+import { gdocs } from "../../extension/destinations/gdocs.js";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -154,6 +155,20 @@ test("a fresh profile walks the whole flow without a word in the console", async
 
   await page.waitForTimeout(500);
   expect(said).toEqual([]);
+});
+
+test("with no Google app registered, Connect offers nothing to press", () => {
+  // Google has no personal access token, so an unregistered build has no way
+  // in at all — and the button was live, taking the reviewer to Google with an
+  // empty client id and back with an error nobody could act on.
+  const unset = gdocs.authMethods({ oauthClientId: "" });
+  expect(unset.map((m) => m.id)).toEqual(["oauth"]);
+  expect(unset[0].ready).toBe(false);
+  expect(unset[0].note).toMatch(/no Google app registered/);
+
+  const set = gdocs.authMethods({ oauthClientId: "1234567890" });
+  expect(set.map((m) => m.id)).toEqual(["oauth"]);
+  expect(set[0].ready).not.toBe(false);
 });
 
 test("with no Asana app registered, Connect says so instead of failing", () => {

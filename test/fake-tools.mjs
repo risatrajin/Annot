@@ -19,14 +19,32 @@ export function toolsState() {
       pages: new Map(),
       uploads: new Map(),
       next: 0,
+      // Both of these page at 100 for real. A test that wants to show what an
+      // adapter does at the edge of a page turns it down rather than writing
+      // a hundred and one of anything.
+      pageSize: 100,
     },
     clickup: {
       tasks: new Map(), // id -> { id, name, description, parent, list, tags: [] }
       tags: new Map(), // space id -> Set of names
       attachments: [],
       next: 0,
+      pageSize: 100,
     },
   };
+}
+
+/**
+ * One page of rows, the way Notion hands them over: a slice, whether there is
+ * more, and the cursor to ask for the next. The cursor is the index, because
+ * what is being tested is the adapter following one rather than Notion's own
+ * opaque token format.
+ */
+function cursored(all, start, size) {
+  const from = Number(start || 0);
+  const slice = all.slice(from, from + size);
+  const more = from + size < all.length;
+  return { results: slice, has_more: more, next_cursor: more ? String(from + size) : null };
 }
 
 const rich = (content) => [{ type: "text", text: { content }, plain_text: content }];
@@ -75,14 +93,13 @@ export async function handleTools({ state, path, method, url, req, reply, readBo
     }
 
     if (api === "/search" && method === "POST") {
-      return reply(200, {
-        results: [...n.pages.values()].map((p) => ({
-          object: "page",
-          id: p.id,
-          archived: p.archived,
-          properties: { title: { type: "title", title: rich(p.title) } },
-        })),
-      });
+      const all = [...n.pages.values()].map((p) => ({
+        object: "page",
+        id: p.id,
+        archived: p.archived,
+        properties: { title: { type: "title", title: rich(p.title) } },
+      }));
+      return reply(200, cursored(all, body.start_cursor, n.pageSize));
     }
 
     if (api === "/pages" && method === "POST") {
@@ -108,13 +125,12 @@ export async function handleTools({ state, path, method, url, req, reply, readBo
     if (children && method === "GET") {
       const page = n.pages.get(children[1]);
       if (!page) return reply(404, { message: "Could not find block." });
-      return reply(200, {
-        results: page.children.map((b) =>
-          b.type === "child_page"
-            ? { object: "block", id: b.id, type: "child_page", child_page: { title: b.title } }
-            : { object: "block", id: b.id, type: b.type, [b.type]: { rich_text: b.rich } },
-        ),
-      });
+      const all = page.children.map((b) =>
+        b.type === "child_page"
+          ? { object: "block", id: b.id, type: "child_page", child_page: { title: b.title } }
+          : { object: "block", id: b.id, type: b.type, [b.type]: { rich_text: b.rich } },
+      );
+      return reply(200, cursored(all, new URL(url).searchParams.get("start_cursor"), n.pageSize));
     }
     if (children && method === "PATCH") {
       const page = n.pages.get(children[1]);
@@ -199,9 +215,17 @@ export async function handleTools({ state, path, method, url, req, reply, readBo
 
     const listTasks = /^\/list\/([^/?]+)\/task$/.exec(api);
     if (listTasks && method === "GET") {
-      const want = new URL(url).searchParams.get("subtasks") === "true";
+      const q = new URL(url).searchParams;
+      const want = q.get("subtasks") === "true";
       const all = [...c.tasks.values()].filter((t) => t.list === listTasks[1]);
-      return reply(200, { tasks: want ? all : all.filter((t) => !t.parent) });
+      const rows = want ? all : all.filter((t) => !t.parent);
+      // ClickUp hands back a page at a time and says `last_page: false` while
+      // there is more. A fake that answers in one page cannot show an adapter
+      // that only ever read the first.
+      const page = Number(q.get("page") || 0);
+      const size = c.pageSize;
+      const slice = rows.slice(page * size, page * size + size);
+      return reply(200, { tasks: slice, last_page: (page + 1) * size >= rows.length });
     }
     if (listTasks && method === "POST") {
       const task = {

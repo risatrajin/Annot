@@ -12,6 +12,9 @@ export const GOOGLE_CODE = "google-test-code";
 
 export function googleState() {
   return {
+    // Turned down by a test that wants to reach the edge of a page without
+    // writing a hundred and one folders.
+    pageSize: 100,
     files: new Map(), // id -> { id, name, mimeType, parents, size }
     docs: new Map(), // id -> { documentId, title, paras: [{ text, style }] }
     tokens: new Map(), // access token -> true
@@ -140,7 +143,18 @@ export async function handleGoogle({ state, path, method, url, req, reply, readB
       if (inParent && !(f.parents || []).includes(inParent)) return false;
       return f.mimeType !== "application/vnd.google-apps.folder";
     });
-    return reply(200, { files: files.map((f) => ({ id: f.id, name: f.name })) });
+    // Drive hands back a page at a time with a `nextPageToken`, and a Drive
+    // with more folders than one page is an ordinary Drive. A fake that
+    // answers in one page cannot show an adapter that never asks for page two
+    // — the folder the reviewer wants is simply not in the list.
+    const size = g.pageSize || 100;
+    const from = Number(url.searchParams.get("pageToken") || 0);
+    const slice = files.slice(from, from + size);
+    const more = from + size < files.length;
+    return reply(200, {
+      files: slice.map((f) => ({ id: f.id, name: f.name })),
+      ...(more ? { nextPageToken: String(from + size) } : {}),
+    });
   }
 
   if (api === "/drive/v3/files" && method === "POST") {

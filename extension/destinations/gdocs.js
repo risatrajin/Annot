@@ -176,11 +176,17 @@ export const gdocs = {
   // button that cannot work.
   authMethods(config) {
     if (config.oauthClientId) return [{ id: "oauth", label: "Connect with Google" }];
+    // There is no such thing as a Google personal access token, so with no
+    // client id there is no way in at all. `ready: false` is how the connect
+    // step knows to say so rather than offer a button that signs in to
+    // nothing: it was live, and pressing it took the reviewer to Google with
+    // an empty client id and back with an error nobody could act on.
     return [
       {
         id: "oauth",
         label: "Connect with Google",
-        note: "This build has no Google app configured yet.",
+        ready: false,
+        note: "This build has no Google app registered yet, and Google has no token to paste instead. Nothing to do here until it does.",
       },
     ];
   },
@@ -236,16 +242,24 @@ export const gdocs = {
   async listContainers(ctx) {
     const group = { id: "drive", name: "Google Drive" };
     const q = "mimeType = 'application/vnd.google-apps.folder' and trashed = false";
-    const r = await ctx.http({
-      method: "GET",
-      url: `${ctx.config.driveBase}/files?${new URLSearchParams({
+    // Every page. Drive hands back a hundred at a time with a `nextPageToken`,
+    // and a Drive with more folders than that is an ordinary Drive — the one
+    // the reviewer wants would simply not be in the list.
+    const out = [];
+    let token = null;
+    do {
+      const params = {
         q,
         orderBy: "modifiedTime desc",
         pageSize: "100",
-        fields: "files(id,name)",
-      })}`,
-    });
-    return (r.files || []).map((f) => ({ id: f.id, name: f.name, group }));
+        fields: "nextPageToken,files(id,name)",
+      };
+      if (token) params.pageToken = token;
+      const r = await ctx.http({ method: "GET", url: `${ctx.config.driveBase}/files?${new URLSearchParams(params)}` });
+      out.push(...(r.files || []).map((f) => ({ id: f.id, name: f.name, group })));
+      token = r.nextPageToken || null;
+    } while (token && out.length < 2000);
+    return out;
   },
 
   async findOrCreateParent(ctx, { host, origin, reporter }) {

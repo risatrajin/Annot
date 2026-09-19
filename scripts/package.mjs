@@ -87,10 +87,63 @@ const background = await readFile(join(SRC, "background.js"), "utf8");
 // comment mentions by name — so the check is for the code, not for the word.
 if (/deepMerge\(CONFIG/.test(background)) die("background.js carries a test config override");
 if (/oauthClientId:\s*"[^"]*(localhost|127\.0\.0\.1)/.test(background)) die("background.js points at a local server");
+/**
+ * The same text with its comments taken out, so these checks read the code
+ * rather than the prose about it. A comment saying why Annot does *not* use
+ * the debugger API is not a debugger statement, and it failed the build.
+ *
+ * Walked rather than regexed: a string can hold `//` — every https URL in
+ * here does — and a comment can hold a quote. Stripping with a pattern either
+ * cuts a URL in half, which hides whatever followed it on that line, or trips
+ * over an apostrophe. Both make a release gate quietly stop looking.
+ */
+function codeOnly(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === "/" && next === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+      continue;
+    }
+    if (c === "/" && next === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i++;
+      i += 2;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      const quote = c;
+      out += c;
+      i++;
+      while (i < text.length && text[i] !== quote) {
+        if (text[i] === "\\") {
+          out += text[i] + (text[i + 1] ?? "");
+          i += 2;
+          continue;
+        }
+        out += text[i];
+        i++;
+      }
+      out += quote;
+      i++;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
 for (const file of await walk(SRC)) {
   if (/^_locales\//.test(file)) continue;
-  const text = /\.(js|html|json|css)$/.test(file) ? await readFile(join(SRC, file), "utf8") : "";
-  if (/\bdebugger\b/.test(text)) die(`${file} has a debugger statement`);
+  const raw = /\.(js|html|json|css)$/.test(file) ? await readFile(join(SRC, file), "utf8") : "";
+  // HTML and JSON have no `//` comments to speak of, and JSON has none at all;
+  // running them through the walker would treat an apostrophe in prose as a
+  // string. Only the scripts are stripped.
+  const text = /\.js$/.test(file) ? codeOnly(raw) : raw;
+  if (/(^|[;{}])\s*debugger\b/m.test(text)) die(`${file} has a debugger statement`);
   if (/\bconsole\.(log|debug|trace)\(/.test(text)) die(`${file} logs to the console`);
   if (/localhost|127\.0\.0\.1/.test(text)) die(`${file} names a local server`);
 }

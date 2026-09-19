@@ -111,6 +111,18 @@
   // whatever it is called. `prefs.priorities` is left in storage and ignored,
   // like `prefs.speech`.
   const priorityName = (id) => PRIORITY_WORDS[id] || "";
+  /**
+   * The class a priority wears, out of the fixed three and nothing else.
+   *
+   * A label's pill has taken its class from a fixed list since the beginning,
+   * for the reason written in the conventions: a class name is markup, and
+   * markup never comes from data. A priority was going straight into the
+   * attribute on the strength of it being Annot's own word — which it is,
+   * until a note written by a build that is not this one, or a storage row
+   * somebody edited, says otherwise. The report is an extension page, so the
+   * one that got through would be running with the extension's privileges.
+   */
+  const priorityClass = (id) => (PRIORITY_IDS.includes(id) ? id : "");
   const priorities = () => PRIORITY_IDS.map((id) => ({ id, name: priorityName(id) }));
   const labels = () => (prefs.reports.labels?.length ? prefs.reports.labels : DEFAULT_LABELS);
   /** Which lines an annotation carries. A build that stored none carries all. */
@@ -2629,7 +2641,8 @@
       const pat = state.authMethods.find((a) => a.id === "pat");
       body.innerHTML = `<h2>Connect ${esc(state.name)}</h2>
         <p class="lede">${t("connectUnderYourName")}</p>
-        ${oauth ? `<button class="btn-p" type="button" data-act="oauth">${esc(oauth.label)}</button>` : ""}
+        ${oauth ? `<button class="btn-p" type="button" data-act="oauth"${oauth.ready === false ? " disabled" : ""}>${esc(oauth.label)}</button>` : ""}
+        ${oauth?.note ? `<p class="fine">${esc(oauth.note)}</p>` : ""}
         ${pat && oauth ? `<button class="link" type="button" data-act="showPat">${esc(pat.link || t("settingsUseToken"))}</button>` : ""}
         <div id="patBox" class="${pat && !oauth ? "" : "hide"}">
           ${pat?.note ? `<p class="fine">${esc(pat.note)}</p>` : ""}
@@ -4508,7 +4521,7 @@
         <div class="d-who"><span class="av">${avatarFor(it.author_name, it.author_avatar)}</span>${esc(it.author_name)}${it.meta?.viewport ? ` · ${esc(screenSize(it.meta.viewport))}` : ""} · ${when(it.created)}${it.edited ? ` · edited ${when(it.edited)}` : ""}</div>
         <div class="d-meta">
           <span class="n">#${i}</span>
-          ${it.priority ? `<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>` : ""}
+          ${it.priority ? `<span class="tag ${priorityClass(it.priority)}"># ${esc(priorityName(it.priority))}</span>` : ""}
           ${it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`).join("")}
           ${it.sent?.url ? `<a class="out" href="${esc(safeUrl(it.sent.url))}" target="_blank" rel="noopener noreferrer">In ${esc(dest.name)} ↗</a>` : ""}
         </div>
@@ -4643,7 +4656,9 @@
   function sheetEntry(it, n) {
     const shot = safeShot(it.after || it.screenshot);
     const tags = [
-      ...(it.priority ? [`<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>`] : []),
+      ...(it.priority
+        ? [`<span class="tag ${priorityClass(it.priority)}"># ${esc(priorityName(it.priority))}</span>`]
+        : []),
       ...it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`),
     ].join("");
     return `<li class="entry" data-id="${esc(it.id)}">
@@ -5900,7 +5915,7 @@
     const dot = `<span class="dot" aria-hidden="true"></span>`;
     const state = [
       statusPill(it),
-      it.priority ? `<span class="pill ${it.priority}">${esc(priorityName(it.priority))}</span>` : "",
+      it.priority ? `<span class="pill ${priorityClass(it.priority)}">${esc(priorityName(it.priority))}</span>` : "",
       onThisRoute(it) ? "" : `<span class="pill where">${esc(screenName(it))}</span>`,
       it.version && it.version !== version ? `<span class="pill where">${esc(it.version)}</span>` : "",
     ]
@@ -6476,7 +6491,7 @@ than leaving half a page blank to stay whole. */
     if (f.browser && browserOf(it) !== oneBrowser) meta.push(esc(browserOf(it)));
     const tags = [
       ...(f.priority && it.priority
-        ? [`<span class="tag ${it.priority}"># ${esc(priorityName(it.priority))}</span>`]
+        ? [`<span class="tag ${priorityClass(it.priority)}"># ${esc(priorityName(it.priority))}</span>`]
         : []),
       ...(f.labels ? it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`) : []),
     ].join("");

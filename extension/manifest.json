@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2d6+zthWPrG68OUTZgKA7ydUv9GuFLqdkBbsImt1OsvcSzH+n3QSf2bcpGbdghkK4XkV3lGqDVMUGDKzXOZPDjh+PIiEcki+cICAY6t20iJWiuraf040Fn1w5/hC4o1SD8ZYbzmOK305vm0jRUgeAnxa1vCytbnrUAFKi5sZJ0xik6yKlpT5MqrQ+Wvb8NB+SKSZ14+igi8BsuTbfuQaqUyF3Q+mSP1g9d1tgQqT2O623pOFAVtMJHFiGw9+/yuXlPEtL2o0D+1r+beZc6M0zKuYfetkHlHerFT4Tl/WaZaR65k7HvS7LE7kX7nQlZaEXqIniv9R2JW/Xk1kfmoTxwIDAQAB",
   "icons": {
     "16": "icons/16.png",
@@ -17,11 +17,13 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Annot — annotate this page"
+    "default_title": "Annot \u2014 annotate this page"
   },
   "commands": {
     "_execute_action": {
-      "suggested_key": { "default": "Alt+Shift+A" },
+      "suggested_key": {
+        "default": "Alt+Shift+A"
+      },
       "description": "__MSG_cmdToggle__"
     }
   },
@@ -34,7 +36,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["report.html", "icons/ui/*.svg", "icons/dest/*.svg", "fonts/*.woff2"],
+      "resources": ["icons/ui/*.svg", "icons/dest/*.svg", "fonts/*.woff2"],
       "matches": ["<all_urls>"]
     }
   ]

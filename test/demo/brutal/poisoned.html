@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>"&gt;&lt;img src=x onerror=alert('title')&gt;</title>
+<!--
+  A prototype under review that is trying to get its own markup into the
+  reviewer's report.
+
+  This is the attack the report has to survive, and it is not the one the input
+  tests cover. Those are about what the *reviewer* types, which a reviewer
+  chose to type. Everything here comes from the page instead — its title, the
+  words an element says, the address it is at — and all three are carried into
+  the annotation and printed in a tab at the extension's own origin, where
+  markup that ran would run with the extension's privileges and could read the
+  destination credential straight out of chrome.storage.
+
+  Nothing on this page is unusual for a prototype to contain. A CMS field, a
+  user's display name in a mock, a product title out of a fixture: any of them
+  can hold a quote and a less-than.
+-->
+<style>
+  body {
+    font: 16px/1.5 system-ui;
+    padding: 24px;
+    max-width: 720px;
+  }
+  .block {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 18px;
+    margin: 14px 0;
+  }
+</style>
+<body>
+  <!-- Under 32 characters on purpose: that is the length at which Annot stops
+       quoting an element's own words back, and a payload it never carried
+       would prove nothing. -->
+  <h1 id="p-heading" data-testid="p-heading">"&gt;&lt;img src=x onerror=alert(1)&gt;</h1>
+
+  <div class="block" id="p-attr" data-testid="p-attr" aria-label="&quot; onmouseover=&quot;alert('aria')">
+    An element whose own accessible name is trying to close an attribute
+  </div>
+
+  <div class="block" id="p-script" data-testid="p-script">
+    &lt;script&gt;alert('text')&lt;/script&gt; as the words an element says
+  </div>
+
+  <!-- A link Annot would be asked to follow. Its href is not one it may. -->
+  <a class="block" id="p-link" data-testid="p-link" href="javascript:alert('href')">A link to nowhere Annot goes</a>
+
+  <script>
+    // Anything of ours that ever ran would be counted here, and the brutal
+    // harness fails on the console line as well.
+    window.__ran = 0;
+    window.alert = (what) => {
+      window.__ran++;
+      console.error("poisoned page: something ran —", what);
+    };
+  </script>
+</body>

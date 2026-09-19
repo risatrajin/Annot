@@ -813,6 +813,11 @@ async function sendBatch({ notes, host, origin }, report) {
 
 // ---- messages -------------------------------------------------------------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  // Only Annot's own pages and its content scripts. There is no
+  // `externally_connectable`, so nothing else can reach this listener today —
+  // this is what keeps that true if one is ever added, and it is the first
+  // thing a store review looks for on a worker that holds a credential.
+  if (sender.id !== chrome.runtime.id) return;
   (async () => {
     switch (msg.type) {
       case "settings":

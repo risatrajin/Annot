@@ -43,6 +43,50 @@ function titleOf(page) {
 const HEADINGS = ["heading_1", "heading_2", "heading_3"];
 const headingKind = (options) => (HEADINGS.includes(options?.heading) ? options.heading : "heading_2");
 
+/**
+ * Every page of a Notion list, not the first hundred.
+ *
+ * Notion pages everything at 100 and hands back a `next_cursor`. A fake that
+ * answers in one page cannot show what that costs, and the cost is not a
+ * missing row: `listItems` reads the `Annot ref:` out of the blocks to know
+ * what a half-sent batch already sent, and an annotation is a heading plus its
+ * paragraphs — so a hundred blocks is about thirty annotations. Stopping there
+ * means the thirty-first looks unsent, and pressing Send again writes it into
+ * the reviewer's page a second time. `findOrCreateParent` reads the same
+ * children to find the prototype's own page, and stopping there makes a second
+ * one beside it.
+ */
+async function everyChild(ctx, id) {
+  const all = [];
+  let cursor = null;
+  do {
+    const q = new URLSearchParams({ page_size: "100" });
+    if (cursor) q.set("start_cursor", cursor);
+    const r = await ctx.http({ method: "GET", path: `/blocks/${id}/children?${q}` });
+    all.push(...(r.results || []));
+    cursor = r.has_more ? r.next_cursor : null;
+  } while (cursor);
+  return all;
+}
+
+/** The same, for the pages this integration has been given. */
+async function everyPage(ctx) {
+  const all = [];
+  let cursor = null;
+  do {
+    const body = {
+      filter: { value: "page", property: "object" },
+      sort: { direction: "descending", timestamp: "last_edited_time" },
+      page_size: 100,
+    };
+    if (cursor) body.start_cursor = cursor;
+    const r = await ctx.http({ method: "POST", path: "/search", body });
+    all.push(...(r.results || []));
+    cursor = r.has_more ? r.next_cursor : null;
+  } while (cursor);
+  return all;
+}
+
 export const notion = {
   id: "notion",
   name: "Notion",
@@ -108,24 +152,15 @@ export const notion = {
   /** The pages the integration has been given, most recently edited first. */
   async listContainers(ctx) {
     const group = ctx.identity?.groups?.[0] || { id: "notion", name: "Notion" };
-    const r = await ctx.http({
-      method: "POST",
-      path: "/search",
-      body: {
-        filter: { value: "page", property: "object" },
-        sort: { direction: "descending", timestamp: "last_edited_time" },
-        page_size: 100,
-      },
-    });
-    return (r.results || [])
+    return (await everyPage(ctx))
       .filter((p) => p.object === "page" && !p.archived)
       .map((p) => ({ id: p.id, name: titleOf(p), group }));
   },
 
   async findOrCreateParent(ctx, { host, origin, reporter }) {
     const name = `Prototype review: ${host}`;
-    const kids = await ctx.http({ method: "GET", path: `/blocks/${ctx.container.id}/children?page_size=100` });
-    const found = (kids.results || []).find((b) => b.type === "child_page" && b.child_page?.title === name);
+    const kids = await everyChild(ctx, ctx.container.id);
+    const found = kids.find((b) => b.type === "child_page" && b.child_page?.title === name);
     if (found) return { id: found.id, url: `https://www.notion.so/${found.id.replace(/-/g, "")}`, name };
 
     const page = await ctx.http({
@@ -146,11 +181,10 @@ export const notion = {
    * half-sent batch to know where it got to.
    */
   async listItems(ctx, parentId) {
-    const r = await ctx.http({ method: "GET", path: `/blocks/${parentId}/children?page_size=100` });
     const url = `https://www.notion.so/${String(parentId).replace(/-/g, "")}`;
     const items = [];
     let open = null;
-    for (const block of r.results || []) {
+    for (const block of await everyChild(ctx, parentId)) {
       if (HEADINGS.includes(block.type)) {
         open = { url, body: "", title: wordsOf(block), block: block.id };
         items.push(open);

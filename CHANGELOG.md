@@ -1,33 +1,108 @@
 # Changelog
 
-## Unreleased
-- **Preview all**: every annotation on one screen, side by side from #1, each
-  in the same card a marker opens. It is of what the panel is showing, the way
-  the report is.
-- "Clear list" and "Clear sent" are gone, and so is Clear on the selection bar.
-  Ticking rows and pressing Remove is how a list is emptied, and that one is
-  undoable.
-- The panel's markers toggle shows the state it is in: a closed eye while they
-  are hidden, an open one while they are shown.
-- "Annotations stay in this browser until you make a report." is above the
-  button it is about rather than under it.
-- Settings ends with one line saying which build this is, who made it, and a
-  link out to them.
-- Settings → Voice says where dictation itself is switched on — on Windows as
-  well as on a Mac — for anyone who presses the keys and gets nothing. Annot
-  starts no dictation and never could.
-- A page that sets CSS `zoom` on `<html>` no longer moves the overlay with it:
-  the highlight, the markers and the crop landed off by the zoom factor.
-- The overlay no longer inherits a page's `dir="rtl"`. `all: initial` is
-  specified not to reset direction, so on an RTL page the whole bar and panel
-  flipped.
-- A page that stops every event at the document — some do, to drive their own
-  menus — no longer leaves the overlay looking alive and doing nothing. The
-  click reaches Annot's own buttons again.
-- After a 401 the panel says the sign-in has to be renewed, instead of offering
-  to try a batch again that cannot succeed until it is.
+## 0.2.0 — 2026-09-19
+
+Second release. Four destinations instead of one, the overlay in two
+languages, and the report is now the same page the reviewer read before
+pressing the button.
+
+**Where notes go.** Google Docs, Notion and ClickUp join Asana, and Connection
+is the list of all four rather than a card that goes looking for one. Every row
+can be pressed — "coming soon" is gone, because a row a reviewer cannot press
+is a row that should not be in the list. Google Docs signs in; Notion takes an
+internal integration secret and ClickUp a personal API token, both because
+their token exchange needs a client secret that would have to ship inside the
+extension.
+
+**The review, on one page.** *Read the review* lays every annotation down a
+single sheet, and the report is now that same sheet on paper: the number on a
+black disc down the margin with a thread running to the next, the labels across
+the top, and the picture it was said about. It was a column of rounded cards on
+grey, which is what the panel is and what a reader holding paper has no use
+for. An annotation already in the tracker says so; one reviewer's name, browser
+and screen size are said once on the cover instead of under every entry.
+
+**Settings.** Who is reviewing across the top, six tabs over one pane. Anything
+that is a choice between things you can see is shown as those things — marker
+size as three discs, the pointer as the four pointers, how much page a picture
+holds as the page dimmed around what is kept — rather than as a dropdown, which
+is the one control that can show none of it. A field says its state in its
+border and nothing else. Labels are reordered by dragging the handle in front
+of them; Test and Add stand inside the fields they act on, and are not there
+until there is something to act on.
+
+**The keyboard.** One key each, no modifier: `n` writes a note on whatever the
+highlight is around, `l` the list, `b` Browse, `d` every screen at once, `r` the
+review, `?` a card saying all of it.
+
+**Two languages.** Every word a reviewer reads is a key in `_locales`, in
+English and Bengali, and the source carries the key and nothing else.
+
+**The device wall** shows fourteen current devices, wraps to as many rows as it
+needs, and Fit now fits both directions — it measured the height alone, and ten
+of the fourteen stood off the right edge behind a sideways scroll nobody goes
+looking for.
+
+**Pictures are sharper**, three ways: a note written on the wall is
+photographed with the wall back at 1:1, nothing is ever drawn larger than its
+own pixels, and the lightbox's multiples are of the size the picture was on
+screen rather than of its own pixel count — so 2× on a 2× capture is one image
+pixel to one device pixel.
+
+**Fixed**
+
+- Send obeyed nothing. The report has always been of what the list is showing;
+  Send counted every note regardless, so a list narrowed to one still offered
+  to send three, and a list narrowed to nothing still offered to send them all.
+  The one action that cannot be taken back was the last one ignoring the
+  filter.
+- Narrow, the bar dropped the word "Browse" — the only way out of review and
+  back to clicking the prototype — and kept the one naming the mode the switch
+  was already showing.
+- Overlay furniture was photographed into screenshots: a note taken after
+  another came out with "Added." across it and the first note's marker in it.
+- The report's numbers and its buttons were drawn in the colour of what they
+  stood on, and a switch's knob was the colour of the track it had slid onto.
+- A page that sets CSS `zoom` on `<html>` no longer moves the overlay with it,
+  and the overlay no longer inherits a page's `dir="rtl"`.
+- A page that stops every event at the document no longer leaves the overlay
+  looking alive and doing nothing.
+- After a 401 the panel says the sign-in has to be renewed instead of offering
+  to try a batch that cannot succeed until it is.
 - When the extension is reloaded or updated under an open page, the overlay
   stands itself down and leaves the page as it found it.
+- "Clear list" and "Clear sent" are gone: ticking rows and pressing Remove is
+  how a list is emptied, and that one is undoable.
+
+**Connecting, on a real account**
+
+- Notion, ClickUp and Google Docs read every page of what they ask for, not
+  the first hundred. Each of those APIs pages at a hundred and expects to be
+  asked for the rest; a fake holds three rows and agreed with the adapters. On
+  a real account it cost the two things that matter most: the Drive folder or
+  Notion page you keep reviews in was not in the list to pick, and — worse —
+  the prototype's own parent could not be found on the second send, so the
+  review landed in two places. The `Annot ref:` a half-sent batch resumes from
+  reads the same pages, so an annotation past the first one was written twice.
+  The fakes page now too, and with the paging taken back out both Notion and
+  ClickUp make a second review beside the first.
+
+**Hardened for the store**
+
+- `report.html` is no longer web-accessible. It is opened by the extension with
+  `chrome.tabs.create` and never by a page, and listing it let any site both
+  frame it and prove Annot was installed.
+- The service worker answers only Annot's own pages and content scripts
+  (`sender.id`), which is what keeps that true if `externally_connectable` is
+  ever added.
+- A priority's class name comes from the fixed three and nothing else. A label's
+  always did; a priority was going into the attribute on the strength of being
+  Annot's own word, which it is until a note from another build says otherwise —
+  and the report is an extension page.
+- A new adversarial pass covers the case the others did not: the prototype
+  under review as the attacker. Its title, the words its elements say and the
+  address it is at are all copied into the annotation without being asked, and
+  printed in a tab at the extension's own origin.
 
 ## 0.1.0 — 2026-09-11
 
