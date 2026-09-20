@@ -74,7 +74,13 @@ Kimi (Moonshot) or DeepSeek. Pressing Tidy sends that one annotation's text to t
 provider; pressing Summarize sends the titles and descriptions of the
 annotations in your list. Your key is stored in your browser, is sent only to that provider,
 is never shown back to the page, and is never written to a log or put in a URL.
-Neither is your Asana credential.
+Neither is your Asana credential. When a provider refuses a request, what it
+said is shown and kept so you can see why — with your key taken out of it,
+because some providers quote the credential they refused.
+
+Each of the three is its own switch, so a key you added for Tidy does not also
+put a microphone on your annotations unless you leave that one on. Switched off
+means the feature is not there, not that it is there and greyed out.
 
 **Dictation, if you use it.** There is a microphone on an annotation only when
 you have given Annot an API key that can hear — OpenAI, Google Gemini, Groq and

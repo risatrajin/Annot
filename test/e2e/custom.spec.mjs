@@ -403,7 +403,15 @@ test("the list text size is the list's, and nothing else moves with it", async (
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "Headline is too long");
 
-  const rowHeight = async () => Math.round((await host(page).locator(".panel .note-row").first().boundingBox()).height);
+  // Waited for, not just asked for: a box read while the panel is still
+  // arriving comes back null, and the row is measured twice here — once
+  // before Settings is opened and once after it closes, which is exactly
+  // when the panel is moving.
+  const rowHeight = async () => {
+    const row = host(page).locator(".panel .note-row").first();
+    await expect(row).toBeVisible();
+    return Math.round((await row.boundingBox()).height);
+  };
   // Where the marker is laid out, not where it is painted this frame: one
   // that has just landed is still finishing the animation it arrives with.
   const markerAt = () =>
@@ -700,15 +708,16 @@ test("Summarize cannot be pressed without a key, and says so where the key goes"
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
 
+  // Nothing to press in the panel, because there is nothing behind it.
+  await expect(host(page).locator('.panel [data-act="summary"]')).toHaveCount(0);
+
+  // And the switch that would put it there cannot be thrown, with the reason
+  // on its own row rather than printed over the footer after the press.
   await openSettings(page, "writing");
-  const row = host(page).locator('.modal .buy:has([data-buy="summary"])');
+  const row = host(page).locator(".modal .switchrow:has(#buy-summary)");
   await expect(row).toHaveClass(/\boff\b/);
   await expect(row).toContainText(/key/i);
-  await expect(row.locator('[data-buy="summary"]')).toBeDisabled();
-
-  // Nothing of it is left in the panel.
-  await host(page).locator('.modal [data-act="close"]').click();
-  await expect(host(page).locator('.panel [data-act="summary"]')).toHaveCount(0);
+  await expect(row.locator("#buy-summary")).toBeDisabled();
 });
 
 test("the settings tabs are marked by one thing that travels", async ({ demo, seed }) => {
