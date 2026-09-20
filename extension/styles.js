@@ -639,6 +639,13 @@
     .foot .hint { font: 400 12px/16px var(--annot-font); color: #777169; text-align: center; margin: 0; }
     .foot .err { font: 400 12px/16px var(--annot-font); color: #dc2626; text-align: center; margin: 0; }
     .foot .hint a { color: #0c0a09; }
+    /* Something Annot said stays said until it says something else. On a line
+       the reviewer has read and acted on that is a line over the footer for
+       the rest of the session, so it carries the way to take it down. */
+    .foot .said { position: relative; padding: 0 22px; }
+    .foot .hint-x { position: absolute; top: -3px; right: 0; width: 20px; height: 20px; padding: 0; border: 0;
+      border-radius: 50%; background: transparent; color: #a8a29e; font: 400 12px/1 var(--annot-font); display: grid; place-items: center; }
+    .foot .hint-x:hover { background: #f0efed; color: #0c0a09; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own

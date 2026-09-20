@@ -121,6 +121,26 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   expect(saved[0].title).toBe("Headline is too long");
 });
 
+test("what Annot said can be taken back down", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Headline is too long");
+
+  // A line stays said until something else is said, which on one the reviewer
+  // has read and acted on is a line over the footer for the rest of the
+  // session with nothing to press.
+  await host(page).locator(".marker").first().click();
+  await host(page).locator('.card [data-act="del"]').click();
+  const hint = host(page).locator(".panel #hint");
+  await expect(hint).toContainText("Annotation removed.");
+
+  await hint.locator('[data-act="hint-off"]').click();
+  await expect(hint).not.toContainText("Annotation removed.");
+  await expect(hint.locator('[data-act="hint-off"]')).toHaveCount(0);
+  // And the line it falls back to is the one the footer always carries.
+  await expect(hint).toHaveClass(/hint/);
+});
+
 test("a note sent onward links to it, and a note with nothing to show has no picture", async ({
   demo,
   seed,

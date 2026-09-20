@@ -6293,9 +6293,9 @@
               <b>${t("panelEmptyTitle")}</b><span>${t("panelEmptyWhat")}</span></div>`
         }</div>
         <div class="foot">
-          <p class="${hint?.error ? "err" : "hint"}" id="hint" role="status" aria-live="polite">${
+          <p class="${hint?.error ? "err" : "hint"}${hint ? " said" : ""}" id="hint" role="status" aria-live="polite">${
             hint
-              ? hint.html
+              ? hintHtml()
               : linked
                 ? // Two lines of standing type over a list with room for four rows,
                   // saying the same thing on the first annotation and the
@@ -6510,18 +6510,32 @@
     hint = { html, error };
     paintHint();
   }
+  /**
+   * What Annot last said, with the way to take it back down.
+   *
+   * It stays said until something else is said, which on a line the reviewer
+   * has read and acted on is a line standing over the footer for the rest of
+   * the session with nothing to press.
+   */
+  const hintHtml = () =>
+    `${hint.html}<button type="button" class="hint-x" data-act="hint-off" aria-label="${t("close")}" title="${t("close")}">✕</button>`;
+
   function paintHint() {
     const h = ui.panel && $("#hint", ui.panel);
     if (!h || !hint) return;
-    h.className = hint.error ? "err" : "hint";
-    h.innerHTML = hint.html;
+    h.className = `${hint.error ? "err" : "hint"} said`;
+    h.innerHTML = hintHtml();
     const back = $('[data-act="undo"]', h);
     if (back) back.onclick = undoRemove;
     // Retrying is the same send, and it asks the same question first.
     const again = $('[data-act="retry"]', h);
     if (again) again.onclick = () => confirmSend(ui.panel);
-    const key = $('[data-act="setkey"]', h);
-    if (key) key.onclick = () => openSettings("writing");
+    const off = $('[data-act="hint-off"]', h);
+    if (off)
+      off.onclick = () => {
+        hint = null;
+        renderPanel();
+      };
   }
 
   // background.js reports each note as it lands. Persisting here, one note at a
