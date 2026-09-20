@@ -256,7 +256,7 @@
     .card.compose .add:disabled { opacity: .6; }
     .card.compose .tidy { margin: 0; }
     .card.compose .tidy .btn-t { padding: 6px 12px; font: 600 13px/18px var(--annot-font); }
-    .card.compose .discard { margin: 10px 16px 0; }
+    .card.compose .discard { margin: 10px 16px 12px; }
     /* The little lists the toolbar opens. */
     .note-menu { position: absolute; left: 12px; right: 12px; bottom: 54px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
       box-shadow: 0 12px 32px rgba(41,37,36,.24); border: 1px solid #f5f5f5; animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
@@ -525,7 +525,13 @@
     .bulk .lnk.del { color: #dc2626; }
     .bulk .lnk:focus-visible, .bulk select:focus-visible { outline: 2px solid #292524; outline-offset: 2px; border-radius: 4px; }
     .card .err { margin: 10px 0 0; font: 600 13px/18px var(--annot-font); color: #dc2626; }
-    .discard { animation: annot-pop var(--annot-slow) var(--annot-ease) both; margin-top: 10px; padding: 12px 14px; background: #fee2e2; border-radius: 12px; font: 600 13px/18px var(--annot-font); color: #dc2626; }
+    /* A question, not an alarm. It was a #fee2e2 block with every word in
+       #dc2626 — a saturated fill this system does not have anywhere else, for
+       something the reviewer is being asked rather than told. The red is on
+       the one button that cannot be undone, which is where this design keeps
+       it, and the rest is the quiet surface with a border. */
+    .discard { animation: annot-pop var(--annot-slow) var(--annot-ease) both; margin-top: 10px; padding: 12px 14px;
+      background: #fafafa; border: 1px solid #e7e5e4; border-radius: 12px; font: 500 13px/18px var(--annot-font); color: #0c0a09; }
     .discard .grow { display: block; margin-bottom: 10px; }
     .discard .row2 { display: flex; gap: 8px; }
     .discard .btn-t { background: transparent; }
