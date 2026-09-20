@@ -1046,6 +1046,27 @@ test("the report reads as a document, not as a page that was printed", async ({ 
   await expect(cover.locator(".logo")).toBeVisible();
   await expect(cover.locator(".wave")).toBeVisible();
   await expect(cover.locator(".foot")).toContainText("Powered by Annot");
+  // The drawing is a panel standing on the page, not ink running off it:
+  // white down both sides and under it, and the wordmark inside the black.
+  const panel = await cover.evaluate((c) => {
+    const box = c.getBoundingClientRect();
+    const drawn = c.querySelector(".wave > path").getBoundingClientRect();
+    // The line itself, not its box: the padding under it is what holds it
+    // clear of the panel's lower edge.
+    const line = document.createRange();
+    line.selectNodeContents(c.querySelector(".foot"));
+    const foot = line.getBoundingClientRect();
+    return {
+      left: drawn.left - box.left,
+      right: box.right - drawn.right,
+      below: box.bottom - drawn.bottom,
+      inside: foot.top > drawn.top && foot.bottom < drawn.bottom,
+    };
+  });
+  expect(panel.left).toBeGreaterThan(4);
+  expect(panel.right).toBeGreaterThan(4);
+  expect(panel.below).toBeGreaterThan(4);
+  expect(panel.inside).toBe(true);
   // What the reader is holding, before they read any of it — as facts with a
   // name each rather than one grey run of words joined with middots.
   const facts = cover.locator(".facts");
