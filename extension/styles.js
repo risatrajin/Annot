@@ -639,6 +639,17 @@
     .foot .hint { font: 400 12px/16px var(--annot-font); color: #777169; text-align: center; margin: 0; }
     .foot .err { font: 400 12px/16px var(--annot-font); color: #dc2626; text-align: center; margin: 0; }
     .foot .hint a { color: #0c0a09; }
+    /* The report and the summary are of the same notes, so they stand on one
+       row: the summary is a square beside it rather than a third word in the
+       row of quiet links, where it read as another thing to decide between. */
+    .foot .acts { display: flex; align-items: stretch; gap: 8px; }
+    .foot .acts .grow { flex: 1 1 auto; min-width: 0; }
+    .foot .sq { flex: none; width: 48px; align-self: stretch; padding: 0; display: grid; place-items: center;
+      background: transparent; color: #0c0a09; border: 1px solid #d6d3d1; border-radius: 9999px; }
+    .foot .sq:hover:not(:disabled) { background: #f0efed; border-color: #292524; }
+    .foot .sq:disabled { opacity: .45; }
+    .foot .sq .glyph { display: block; width: 20px; height: 20px; background: currentColor;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     /* Something Annot said stays said until it says something else. On a line
        the reviewer has read and acted on that is a line over the footer for
        the rest of the session, so it carries the way to take it down. */
@@ -647,26 +658,18 @@
       border-radius: 50%; background: transparent; color: #a8a29e; font: 400 12px/1 var(--annot-font); display: grid; place-items: center; }
     .foot .hint-x:hover { background: #f0efed; color: #0c0a09; }
 
-    /* What one key buys, as the three things rather than as a sentence about
-       them — each locked, with its reason on its own row, until there is a
-       key for it. */
-    .modal .buy { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 14px;
-      border: 1px solid #e7e5e4; border-radius: 12px; background: #fff; }
-    .modal .buy .glyph { flex: none; width: 20px; height: 20px; background: #292524;
-      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .modal .buy-t { flex: 1; min-width: 0; }
-    .modal .buy-t b { display: block; font: 600 14px/20px var(--annot-font); color: #0c0a09; }
-    .modal .buy-t span { display: block; font: 400 12px/16px var(--annot-font); color: #777169; }
-    /* Where it lives, under what it does — not in the slot the one button
-       stands in, where a grey word read as a button that failed to render. */
-    .modal .buy-w { display: block; margin-top: 2px; font: 400 12px/16px var(--annot-font); color: #a8a29e; }
-    .modal .buy .btn-t { flex: none; padding: 6px 14px; }
-    /* Locked is dimmed, not hidden: a feature nobody can find is worse than
-       one that says why it is not working yet. */
-    .modal .buy.off { background: #fafafa; }
-    .modal .buy.off .glyph { background: #a8a29e; }
-    .modal .buy.off .buy-t b { color: #777169; }
-    .modal .fine.bad { color: #dc2626; }
+    /* Where a switch lives, or why it cannot be thrown yet: the line under
+       what it does, in the quietest tone this card has. */
+    .modal .switchrow .fine.also { display: block; margin: 2px 0 0; color: #a8a29e; }
+    /* What the last check said, and the way to take the key out: a key that
+       is stored and refused is one the reviewer wants gone, and pasting
+       something else over it was the only way there was. */
+    .modal .keyline { display: flex; align-items: baseline; gap: 12px; }
+    .modal .keyline .fine { flex: 1 1 auto; min-width: 0; margin-top: 8px; }
+    .modal .keyline .link.del { flex: none; color: #dc2626; text-decoration: underline; }
+    .modal .fine .dim { color: #a8a29e; }
+    .modal .fine .ok { color: #16a34a; }
+    .modal .fine .warn { color: #dc2626; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own

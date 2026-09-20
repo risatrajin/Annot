@@ -330,7 +330,11 @@ export function createFakeAsana() {
       const raw = (await readBody(req)).toString("utf8");
       const body = JSON.parse(raw || "{}");
       const key = req.headers["x-api-key"] || "";
-      state.calls.push({ method, path, ai: true, key, system: body.system, at: Date.now() });
+      state.calls.push({ method, path, ai: true, key, model: body.model, system: body.system, at: Date.now() });
+      // Some providers quote the credential they refused. 400, not 401, so
+      // the adapter prints the provider's own words rather than its own
+      // sentence about the key — which is where a key could get out.
+      if (body.model === "echo-the-key") return json(res, 400, { error: { message: `no such model, key was ${key}` } });
       if (key !== AI_KEY) return json(res, 401, { error: { message: "invalid x-api-key" } });
       const said = body.messages?.[0]?.content || "";
       return json(res, 200, { content: [{ type: "text", text: `Tidied: ${said}` }] });
@@ -340,7 +344,15 @@ export function createFakeAsana() {
     if (path === "/ai/v1/chat/completions" && method === "POST") {
       const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
       const key = (req.headers.authorization || "").replace(/^Bearer /, "");
-      state.calls.push({ method, path, ai: true, key, system: body.messages?.[0]?.content, at: Date.now() });
+      state.calls.push({
+        method,
+        path,
+        ai: true,
+        key,
+        model: body.model,
+        system: body.messages?.[0]?.content,
+        at: Date.now(),
+      });
       if (key !== AI_KEY) return json(res, 401, { error: { message: "invalid api key" } });
       const said = body.messages?.[1]?.content || "";
       return json(res, 200, { choices: [{ message: { role: "assistant", content: `Tidied: ${said}` } }] });

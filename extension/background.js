@@ -23,17 +23,25 @@ const CONFIG = {
   // the key they supplied, after they pressed a button.
   // `hearModel` is the one that turns a recording into words; a provider
   // without one cannot, and says so rather than failing on a press.
+  // A model id is the one thing here with an expiry date on it. Google
+  // retired `gemini-2.0-flash` and answered every press with a paragraph
+  // naming its replacement, which is a feature that breaks on a date nobody
+  // here chose — so where a provider publishes a name that always points at
+  // its current model, that is the name used, and the retirement is theirs to
+  // handle rather than ours to ship a release for. Four of the seven have
+  // one. The three that do not are pinned, and `writing.models` is how a
+  // reviewer moves off a pinned id the day it goes, without waiting for us.
   writing: {
     anthropic: { apiBase: "https://api.anthropic.com/v1", model: "claude-sonnet-5" },
     openai: { apiBase: "https://api.openai.com/v1", model: "gpt-4o-mini", hearModel: "whisper-1" },
-    google: { apiBase: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.0-flash" },
+    google: { apiBase: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-flash-latest" },
     groq: {
       apiBase: "https://api.groq.com/openai/v1",
       model: "llama-3.3-70b-versatile",
       hearModel: "whisper-large-v3-turbo",
     },
     mistral: { apiBase: "https://api.mistral.ai/v1", model: "mistral-small-latest", hearModel: "voxtral-mini-latest" },
-    kimi: { apiBase: "https://api.moonshot.ai/v1", model: "kimi-k3" },
+    kimi: { apiBase: "https://api.moonshot.ai/v1", model: "kimi-k2-turbo-preview" },
     deepseek: { apiBase: "https://api.deepseek.com/v1", model: "deepseek-chat" },
   },
   destinations: {
@@ -238,7 +246,23 @@ chrome.action.onClicked.addListener(toggleReview);
 
 const PREFS_KEY = "prefs";
 const DEFAULT_PREFS = {
-  writing: { mode: "off" /* or "key" */, provider: "anthropic", key: "" },
+  // `use` is which of the three the key is spent on. All three the moment
+  // there is a key — one key, three things — and each one the reviewer's to
+  // switch off, which is not the same as having no key at all.
+  writing: {
+    mode: "off" /* or "key" */,
+    provider: "anthropic",
+    key: "",
+    use: { tidy: true, summary: true, mic: true },
+    // Per provider, and empty unless the reviewer has named one: see modelFor.
+    models: {},
+    // What the last check said. A key that is stored is not a key that works
+    // — it can be mistyped, revoked, or perfectly good and pointed at a model
+    // the provider has since retired — and "there is something in the field"
+    // was the only thing Annot knew. Cleared whenever the key, the provider
+    // or the model changes, because none of those has been checked yet.
+    checked: null,
+  },
   // Which devices the wall shows. null means all of them.
   viewport: { devices: null },
   reports: {
@@ -527,7 +551,7 @@ async function settings() {
     help: adapter?.help || null,
     // Deliberately no API key either: publicPrefs swaps it for hasKey.
     prefs: publicPrefs(await readPrefs()),
-    providers: providerList(),
+    providers: providerList(CONFIG.writing),
   };
 }
 
@@ -845,8 +869,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await pickContainer(msg.container);
         return sendResponse({ ok: true });
       }
-      case "prefs-set":
-        return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(msg.patch)) });
+      case "prefs-set": {
+        // A key, a provider or a model that changed has not been checked, so
+        // whatever the last check said is about something else now.
+        const w = msg.patch?.writing || {};
+        const stale = "key" in w || "provider" in w || "models" in w;
+        const patch = stale ? mergePrefs(msg.patch, { writing: { checked: null } }) : msg.patch;
+        return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(patch)) });
+      }
       case "avatar-set":
         return sendResponse({ ok: true, me: await setAvatar(msg.dataUrl) });
       case "ai-rewrite": {
@@ -856,7 +886,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "ai-test": {
         const prefs = await readPrefs();
         const writing = mergePrefs(prefs.writing, msg.writing || {});
-        await rewrite(writing, CONFIG.writing, "tidy", "the button is to small");
+        // The verdict is kept, not just printed: the three things this key
+        // buys are locked while the last word from the provider was a
+        // refusal, and a refusal the reviewer has walked away from is one
+        // they should still meet when they come back.
+        try {
+          await rewrite(writing, CONFIG.writing, "tidy", "the button is to small");
+        } catch (err) {
+          await writePrefs({ writing: { checked: { ok: false, said: err.message, at: Date.now() } } });
+          throw err;
+        }
+        await writePrefs({ writing: { checked: { ok: true, said: "", at: Date.now() } } });
         return sendResponse({ ok: true });
       }
       // Everything Annot has put in this browser, gone. The privacy note

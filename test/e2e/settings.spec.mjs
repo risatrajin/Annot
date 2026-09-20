@@ -95,6 +95,14 @@ test("Test makes one call with the key, and says when it is wrong", async ({ dem
   await modal.locator('[data-act="test"]').click();
   await expect(modal.locator("#testOut")).toHaveText("That key works.");
 
+  // And the verdict is kept, so the three things this key buys follow what
+  // the provider said rather than the field having something in it. Closing
+  // Settings and opening it again is where that used to be lost.
+  await modal.locator('[data-act="close"]').click();
+  await openSettings(page, "writing");
+  await expect(page.locator("#annot-host .modal #testOut")).toContainText("working");
+  await expect(page.locator("#annot-host .modal .switchrow:has(#buy-tidy)")).not.toHaveClass(/\boff\b/);
+
   // One call, carrying the key in a header — never in the URL.
   const calls = fake.state.calls.filter((c) => c.ai);
   expect(calls).toHaveLength(1);
@@ -127,11 +135,93 @@ test("writing help is one switch, and it is off", async ({ demo, seed, worker })
   expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.writing.mode).toBe("key");
 
   // And what the key buys arrives with it — locked, because the switch being
-  // on is not a key: three rows, each saying why it cannot be used yet.
-  const buys = page.locator("#annot-host .modal .buy");
+  // on is not a key: three switches, each saying why it cannot be thrown yet.
+  const buys = page.locator("#annot-host .modal #keyBox .switchrow");
   await expect(buys).toHaveCount(3);
-  for (const row of await buys.all()) await expect(row).toHaveClass(/\boff\b/);
-  await expect(page.locator('#annot-host .modal [data-buy="summary"]')).toBeDisabled();
+  for (const row of await buys.all()) {
+    await expect(row).toHaveClass(/\boff\b/);
+    await expect(row.locator(".also")).toContainText(/key/i);
+    await expect(row.locator('[role="switch"]')).toBeDisabled();
+  }
+});
+
+test("a key the provider refused is not a key, and can be taken out", async ({ demo, seed, worker }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "openai", key: "sk-wrong" } } } });
+  const page = await demo();
+  await openSettings(page, "writing");
+  const modal = page.locator("#annot-host .modal");
+
+  // Stored is not working: it can be mistyped, revoked, or perfectly good and
+  // pointed at a model the provider has since retired. Until it has been
+  // checked, Annot says only that much.
+  await expect(modal.locator("#testOut")).toContainText("not checked yet");
+
+  await modal.locator('[data-act="test"]').click();
+  await expect(modal.locator("#testOut")).toContainText("did not accept that key");
+  // The three read as ready over a key every press came back refused on.
+  for (const id of ["buy-tidy", "buy-summary", "buy-mic"])
+    await expect(modal.locator(`.switchrow:has(#${id})`)).toHaveClass(/\boff\b/);
+  await expect(page.locator('#annot-host .panel [data-act="summary"]')).toHaveCount(0);
+
+  // And there was no way to take a refused key out but to paste over it.
+  await modal.locator('[data-act="drop-key"]').click();
+  await expect(modal.locator("#setKey")).toHaveValue("");
+  await expect(modal.locator('[data-act="drop-key"]')).toHaveCount(0);
+  expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.writing.key).toBe("");
+  await expect(modal.locator(".switchrow:has(#buy-tidy) .also")).toContainText(/Add a key/i);
+});
+
+test("a key unlocks the three, and each is the reviewer's to switch off", async ({ demo, seed, worker }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "openai", key: AI_KEY } } } });
+  const page = await demo();
+  await openSettings(page, "writing");
+  const modal = page.locator("#annot-host .modal");
+
+  // One key, three things: all three on the moment there is a key.
+  for (const id of ["buy-tidy", "buy-summary", "buy-mic"])
+    await expect(modal.locator(`#${id}`)).toHaveAttribute("aria-checked", "true");
+
+  // And each is the reviewer's: a reviewer who types their notes wants Tidy
+  // and no mic, which is not the same as having no key at all.
+  await modal.locator("#buy-tidy").click();
+  await expect(modal.locator("#buy-tidy")).toHaveAttribute("aria-checked", "false");
+  expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.writing.use.tidy).toBe(false);
+
+  // Switched off here is gone from where it is used, not greyed out there.
+  await modal.locator('[data-act="close"]').click();
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = page.locator("#annot-host .card");
+  await card.locator("#t").fill("One");
+  await card.locator('[data-act="add"]').click();
+  await page.locator("#annot-host .panel .note-row .open").click();
+  await page.locator('#annot-host .card [data-act="edit"]').click();
+  await expect(card.locator('[data-act="tidy"]')).toHaveCount(0);
+  // The other two are untouched.
+  await expect(page.locator('#annot-host .panel [data-act="summary"]')).toHaveCount(1);
+});
+
+test("a key that has just been pasted unlocks what it buys", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page);
+  await modal.locator("#setAiOn").click();
+
+  // The rows are built before the key is, so they used to go on saying "Add
+  // a key above to use this" over a key that was already stored — and the
+  // reviewer had to close Settings and open it again to find that out.
+  for (const id of ["buy-tidy", "buy-summary"])
+    await expect(modal.locator(`.switchrow:has(#${id})`)).toHaveClass(/\boff\b/);
+  await modal.locator("#setKey").fill(AI_KEY);
+  await modal.locator("#setKey").dispatchEvent("change");
+  for (const id of ["buy-tidy", "buy-summary"])
+    await expect(modal.locator(`.switchrow:has(#${id})`)).not.toHaveClass(/\boff\b/);
+  // Anthropic takes no audio, so that one stays locked for its own reason.
+  await expect(modal.locator(".switchrow:has(#buy-mic)")).toHaveClass(/\boff\b/);
+  await expect(modal.locator(".switchrow:has(#buy-mic) .also")).toContainText(/audio/i);
+
+  // And the press that saved the key still has its Test button under it.
+  await expect(modal.locator('[data-act="test"]')).toBeVisible();
+  await expect(modal.locator("#testOut")).toHaveText("Saved.");
 });
 
 test("a reviewer left on the on-device model lands back on off", async ({ demo, seed, bg }) => {
@@ -307,7 +397,8 @@ test("every on/off in Settings is the same switch", async ({ demo, seed, worker 
 
   // No native checkboxes left in here: one shape for on and off, on every tab.
   await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
-  await expect(modal.locator('[role="switch"]')).toHaveCount(1);
+  // Writing help, and the three things its key buys.
+  await expect(modal.locator('[role="switch"]')).toHaveCount(4);
 
   await settingsTab(page, "connection");
   await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);

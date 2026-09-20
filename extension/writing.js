@@ -157,8 +157,20 @@ export const PROVIDERS = {
   deepseek: openAiLike({ name: "DeepSeek", placeholder: "sk-…" }),
 };
 
-export const providerList = () =>
-  Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, placeholder: p.placeholder, hears: !!p.hears }));
+/**
+ * The providers, for the overlay. `model` is the one Annot ships with for
+ * each: Settings shows it as the placeholder of the field that overrides it,
+ * so emptying that field is visibly a way back to this rather than a way to
+ * nothing.
+ */
+export const providerList = (config = {}) =>
+  Object.entries(PROVIDERS).map(([id, p]) => ({
+    id,
+    name: p.name,
+    placeholder: p.placeholder,
+    hears: !!p.hears,
+    model: config[id]?.model || "",
+  }));
 
 /** base64 back to something multipart can carry. */
 function blobOf(base64, mime) {
@@ -182,7 +194,7 @@ async function runProvider(provider, config, key, kind, text) {
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const detail = spec.error(json);
+    const detail = hideKey(spec.error(json), key);
     if (res.status === 401 || res.status === 403) throw new Error(`${spec.name} did not accept that key.`);
     throw new Error(detail ? `${spec.name} said: ${detail}` : `${spec.name} returned ${res.status}.`);
   }
@@ -204,7 +216,7 @@ export async function transcribe(writing, config, audio) {
   if (!writing.key) throw new Error(t("aiNoKey"));
   if (!audio?.base64) throw new Error(t("aiNothingRecorded"));
 
-  const req = spec.listen(config[writing.provider] || {}, writing.key, audio);
+  const req = spec.listen(modelFor(writing, config[writing.provider] || {}), writing.key, audio);
   let res;
   try {
     res = await fetch(req.url, { method: "POST", headers: req.headers, body: req.form || JSON.stringify(req.body) });
@@ -213,7 +225,7 @@ export async function transcribe(writing, config, audio) {
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const detail = spec.error(json);
+    const detail = hideKey(spec.error(json), writing.key);
     if (res.status === 401 || res.status === 403) throw new Error(`${spec.name} did not accept that key.`);
     throw new Error(detail ? `${spec.name} said: ${detail}` : `${spec.name} returned ${res.status}.`);
   }
@@ -226,9 +238,42 @@ export async function transcribe(writing, config, audio) {
  * Rewrites `text`. `writing` is { mode, provider, key } straight from storage.
  * Throws with something a reviewer can act on; never logs the key.
  */
+/**
+ * The shipped model for this provider, or the one the reviewer named instead.
+ *
+ * A model id is the one thing in CONFIG with an expiry date on it: Google
+ * retired the one Annot shipped with and answered every press with a
+ * paragraph about it, which is a feature breaking on a date nobody here
+ * chose. Four of the seven providers publish a name that always points at
+ * their current model and those are used; the other three are pinned, and
+ * this is how a reviewer moves off a pinned id the day it goes rather than
+ * waiting for a release.
+ */
+/**
+ * A provider's own words, with the key taken out of them.
+ *
+ * `spec.error(json)` is whatever came back, verbatim, and some providers
+ * quote the credential they refused in it. The field that holds the key is
+ * masked on screen, so printing a fragment of it in the line underneath —
+ * and, since the verdict of the last check is kept, storing it — would undo
+ * that. The key is never logged; this is the same rule for what is shown.
+ */
+const hideKey = (said, key) => {
+  const text = String(said || "");
+  const secret = String(key || "").trim();
+  if (secret.length < 8) return text;
+  // The whole of it, and the long run that a provider that truncates leaves.
+  return text.split(secret).join("…").split(secret.slice(0, 12)).join("…");
+};
+
+export const modelFor = (writing, config) => {
+  const mine = String(writing.models?.[writing.provider] || "").trim();
+  return mine ? { ...config, model: mine } : config;
+};
+
 export async function rewrite(writing, config, kind, text) {
   if (!PROMPTS[kind]) throw new Error(t("aiUnknownKind"));
   if (!text?.trim()) throw new Error(t("aiNothingToRewrite"));
   if (writing.mode !== "key") throw new Error("Writing help is off. Turn it on in Settings.");
-  return runProvider(writing.provider, config[writing.provider] || {}, writing.key, kind, text);
+  return runProvider(writing.provider, modelFor(writing, config[writing.provider] || {}), writing.key, kind, text);
 }

@@ -4,7 +4,7 @@
 // still types into the field, which needs no button of Annot's, and the last
 // two tests here are that contract.
 
-import { test, expect, AI_KEY, openSettings } from "../fixtures.mjs";
+import { test, expect, AI_KEY, openSettings, calls } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -436,6 +436,62 @@ test("no mic without a key that can hear", async ({ demo, seed }) => {
   // And the toolbar is otherwise itself.
   await expect(card.locator('[data-act="labels"]')).toHaveCount(1);
   await expect(card.locator('[data-act="priority"]')).toHaveCount(1);
+});
+
+test("a model that a provider has retired is one field, not a release", async ({ demo, seed, fake }) => {
+  // A model id is the one thing in CONFIG with an expiry date on it. Google
+  // retired the one Annot shipped with and answered every press with a
+  // paragraph naming the replacement — a feature breaking on a date nobody
+  // here chose, with nothing the reviewer could do but wait.
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY } } } });
+  const page = await demo();
+  const host = page.locator("#annot-host");
+
+  await openSettings(page, "writing");
+  // The shipped one is the placeholder, so emptying the field is visibly a
+  // way back to it rather than a way to nothing.
+  await expect(host.locator(".modal #setModel")).toHaveAttribute("placeholder", "test-model");
+  await host.locator(".modal #setModel").fill("claude-next");
+  await host.locator(".modal #setModel").dispatchEvent("change");
+  await host.locator('.modal [data-act="close"]').click();
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host.locator(".card #t").fill("headline to small");
+  await host.locator('.card [data-act="add"]').click();
+  await host.locator(".panel .note-row .open").click();
+  await host.locator('.card [data-act="edit"]').click();
+  await host.locator('.card [data-act="tidy"]').click();
+  await expect(host.locator(".card .offer .was")).toContainText("Tidied:", { timeout: 10_000 });
+
+  expect(
+    calls(fake)
+      .filter((c) => c.ai)
+      .at(-1).model,
+  ).toBe("claude-next");
+});
+
+test("a provider that quotes the key back does not get to print it", async ({ demo, seed, worker }) => {
+  // The field that holds the key is masked on screen. `spec.error(json)` is
+  // whatever the provider sent, verbatim, and some of them quote the
+  // credential they refused — which would undo that in the line underneath,
+  // and, since the verdict of the last check is kept, store it as well.
+  await seed({
+    sync: {
+      prefs: { writing: { mode: "key", provider: "anthropic", key: AI_KEY, models: { anthropic: "echo-the-key" } } },
+    },
+  });
+  const page = await demo();
+  const host = page.locator("#annot-host");
+
+  await openSettings(page, "writing");
+  await host.locator('.modal [data-act="test"]').click();
+  await expect(host.locator(".modal #testOut")).toContainText("no such model", { timeout: 10_000 });
+  await expect(host.locator(".modal #testOut")).not.toContainText(AI_KEY);
+
+  // And not into storage either, which syncs between machines.
+  const said = (await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.writing.checked.said;
+  expect(said).toContain("no such model");
+  expect(said).not.toContain(AI_KEY);
 });
 
 test("no mic for a provider that cannot hear", async ({ demo, seed }) => {

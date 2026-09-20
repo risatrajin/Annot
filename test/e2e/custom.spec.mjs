@@ -454,7 +454,15 @@ test("nothing of Annot's ends up in the picture of the page", async ({ demo, see
   // sample points landed off the image and read back transparent, which is not
   // a colour and passed the darkness check by not being dark. It is asserted
   // below rather than assumed.
-  await addNote(page, '[data-testid="hero-cta"]', "Two");
+  // `#hero-copy`, the line directly under the first note's heading: the panel
+  // reflows the page into what is left of the window, and an element that was
+  // comfortably above the fold before that can be below it after — at which
+  // point writing on it scrolls to reach it, the capture is of *that* view,
+  // and the first note's marker is hundreds of pixels above the top of the
+  // picture. The sample points then land off the image and read back
+  // transparent, which is not a colour and passes the darkness check by not
+  // being dark. The CTA under it was close enough to the fold to do that.
+  await addNote(page, "#hero-copy", "Two");
   expect(await page.evaluate(() => Math.round(scrollY)), "the page scrolled, so the picture is of somewhere else").toBe(
     0,
   );

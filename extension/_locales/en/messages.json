@@ -1253,12 +1253,6 @@
   "buySummaryWhat": {
     "message": "One paragraph from every annotation, on the clipboard"
   },
-  "buySummaryBtn": {
-    "message": "Summarize"
-  },
-  "buySummaryNone": {
-    "message": "Nothing to summarize yet — write an annotation first."
-  },
   "buyMicName": {
     "message": "Dictation"
   },
@@ -1270,5 +1264,26 @@
   },
   "buySummaryWhere": {
     "message": "Here, on the whole list"
+  },
+  "settingsModel": {
+    "message": "Model"
+  },
+  "settingsModelWhy": {
+    "message": "Leave this empty for the one Annot ships with. Fill it in if your provider retires that one before we do."
+  },
+  "settingsKeyRemove": {
+    "message": "Remove key"
+  },
+  "settingsKeyUnchecked": {
+    "message": "Stored, not checked yet — press Test."
+  },
+  "settingsKeyWorks": {
+    "message": "Checked and working."
+  },
+  "settingsKeyRefused": {
+    "message": "The last check was refused."
+  },
+  "settingsBuysRefused": {
+    "message": "The last check was refused — see above"
   }
 }

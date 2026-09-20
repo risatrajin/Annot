@@ -1253,12 +1253,6 @@
   "buySummaryWhat": {
     "message": "প্রতিটা অ্যানোটেশন থেকে এক প্যারা, ক্লিপবোর্ডে"
   },
-  "buySummaryBtn": {
-    "message": "সারাংশ"
-  },
-  "buySummaryNone": {
-    "message": "সারাংশ করার মতো কিছু নেই — আগে একটা অ্যানোটেশন লিখুন।"
-  },
   "buyMicName": {
     "message": "ডিকটেশন"
   },
@@ -1270,5 +1264,26 @@
   },
   "buySummaryWhere": {
     "message": "এখানে, পুরো লিস্টের উপর"
+  },
+  "settingsModel": {
+    "message": "মডেল"
+  },
+  "settingsModelWhy": {
+    "message": "খালি রাখলে Annot যেটা নিয়ে আসে সেটাই চলবে। প্রোভাইডার ওটা বন্ধ করে দিলে এখানে নতুনটা লিখুন।"
+  },
+  "settingsKeyRemove": {
+    "message": "কী সরান"
+  },
+  "settingsKeyUnchecked": {
+    "message": "সেভ হয়েছে, এখনো যাচাই হয়নি — Test চাপুন।"
+  },
+  "settingsKeyWorks": {
+    "message": "যাচাই হয়েছে, কাজ করছে।"
+  },
+  "settingsKeyRefused": {
+    "message": "শেষ যাচাইটা ফিরিয়ে দেওয়া হয়েছে।"
+  },
+  "settingsBuysRefused": {
+    "message": "শেষ যাচাই ফিরিয়ে দেওয়া হয়েছে — উপরে দেখুন"
   }
 }

@@ -251,8 +251,21 @@
    * audio — Claude does not — so the answer comes from the provider list
    * rather than from the switch alone.
    */
-  const micRecords = () => writingWorks() && !!providers.find((p) => p.id === prefs.writing.provider)?.hears;
+  /**
+   * Whether one of the three things a key buys is on.
+   *
+   * The switch being on is not the same as having a key, and having a key is
+   * not the same as wanting all three of them: a reviewer who types their
+   * notes wants Tidy and no mic. Anything left over from a build that had no
+   * `use` counts as on, because that is what it was.
+   */
+  const keyRefused = () => prefs.writing.checked?.ok === false;
+  const uses = (what) =>
+    writingWorks() && !!prefs.writing.hasKey && !keyRefused() && prefs.writing.use?.[what] !== false;
+  const micRecords = () => uses("mic") && !!providers.find((p) => p.id === prefs.writing.provider)?.hears;
   const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || "your provider";
+  /** The model Annot ships with for the provider that is picked. */
+  const shippedModel = () => providers.find((p) => p.id === prefs.writing.provider)?.model || "";
 
   let root = null,
     ui = {},
@@ -304,7 +317,7 @@
   let catalog = [];
   // Preferences from background.js. The API key is never among them.
   let prefs = {
-    writing: { mode: "off", provider: "anthropic", hasKey: false },
+    writing: { mode: "off", provider: "anthropic", hasKey: false, use: { tidy: true, summary: true, mic: true } },
     viewport: { devices: null },
     reports: { labels: [], pageSize: "A4", screenshots: true, reporter: true, crop: "context" },
     destinations: { autoSend: false },
@@ -1829,10 +1842,14 @@
    * an icon it stands in a card of its own, which is what the design gives the
    * two switches that are a feature rather than a preference.
    */
-  const switchRow = (id, title, note, on, { off = false, icon = "" } = {}) =>
+  const switchRow = (id, title, note, on, { off = false, icon = "", also = "" } = {}) =>
     `<div class="switchrow${off ? " off" : ""}${icon ? " boxed" : ""}">
       ${icon ? `<i class="ico" style="--glyph:url(${iconUrl(icon)})"></i>` : ""}
-      <span class="grow"><b>${esc(title)}</b>${note ? `<span class="fine left">${esc(note)}</span>` : ""}</span>
+      <span class="grow"><b>${esc(title)}</b>${note ? `<span class="fine left">${esc(note)}</span>` : ""}${
+        // Where it lives, or why it cannot be switched yet: the line under
+        // what it does rather than a word in the slot the switch stands in.
+        also ? `<span class="fine left also">${esc(also)}</span>` : ""
+      }</span>
       <button type="button" class="sw2" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(title)}"${off ? " disabled" : ""}><span class="knob"></span></button>
     </div>`;
 
@@ -2360,19 +2377,17 @@
   const BUYS = [
     {
       id: "tidy",
-      icon: "pen-line",
+      icon: "cursor-magic-selection-02",
       name: t("buyTidyName"),
       what: t("buyTidyWhat"),
       where: t("buyTidyWhere"),
     },
     {
       id: "summary",
-      icon: "stars",
+      icon: "copy-01",
       name: t("buySummaryName"),
       what: t("buySummaryWhat"),
       where: t("buySummaryWhere"),
-      act: true,
-      button: t("buySummaryBtn"),
     },
     {
       id: "mic",
@@ -2383,13 +2398,60 @@
     },
   ];
 
+  /**
+   * The three rows, which a key changes without changing anything else on
+   * this tab. They used to be built with the whole pane and the pane was
+   * built before the key was pasted, so they went on saying "Add a key above
+   * to use this" over a key that was already stored — and rebuilding the
+   * whole pane to fix that took the Test button out from under the press
+   * that had just saved it.
+   */
+  /**
+   * What the last check said about the key that is stored.
+   *
+   * A key that is stored is not a key that works: it can be mistyped,
+   * revoked, or perfectly good and pointed at a model the provider has since
+   * retired. Annot knew only that the field had something in it, so the three
+   * things the key buys read as ready while every press came back refused.
+   */
+  const keyState = (w) => {
+    if (!w.hasKey) return "";
+    if (!w.checked) return `<span class="dim">${esc(t("settingsKeyUnchecked"))}</span>`;
+    return w.checked.ok
+      ? `<span class="ok">${esc(t("settingsKeyWorks"))}</span>`
+      : `<span class="warn">${esc(w.checked.said || t("settingsKeyRefused"))}</span>`;
+  };
+
+  function buyRows(w) {
+    const hears = providers.find((p) => p.id === w.provider)?.hears !== false;
+    return BUYS.map((b) => {
+      // Each of the three is the reviewer's to switch off, and none of them
+      // can be switched at all until there is a key — a switch that cannot
+      // apply is dimmed and disabled, the way every other one here is. A
+      // provider that takes no audio buys two of the three, and that reason
+      // belongs on the row it applies to rather than in a paragraph under
+      // all of them.
+      const off = !w.hasKey
+        ? t("settingsBuysLocked")
+        : w.checked?.ok === false
+          ? t("settingsBuysRefused")
+          : b.id === "mic" && !hears
+            ? t("settingsBuysDeaf", providerName())
+            : "";
+      return switchRow(`buy-${b.id}`, b.name, b.what, !off && w.use?.[b.id] !== false, {
+        icon: b.icon,
+        off: !!off,
+        also: off || b.where,
+      });
+    }).join("");
+  }
+
   /** One tab of Settings: its markup, and the wiring that belongs to it. */
   function paintTab(m, body) {
     const w = prefs.writing;
     const rp = prefs.reports;
 
     if (settingsTab === "writing") {
-      const hears = providers.find((p) => p.id === w.provider)?.hears !== false;
       body.innerHTML = `
         ${switchRow("setAiOn", t("settingsOwnKey"), t("settingsWritingWhat"), w.mode === "key", { icon: "stars" })}
         <div id="keyBox" class="${w.mode === "key" ? "" : "hide"}">
@@ -2400,62 +2462,32 @@
             <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
             <button class="btn-t inset" type="button" data-act="test" ${w.hasKey ? "" : "hidden"}>${t("btnTest")}</button>
           </div>
-          <p class="fine" id="testOut"></p>
+          <div class="keyline">
+            <p class="fine" id="testOut">${keyState(w)}</p>
+            ${w.hasKey ? `<button class="link del" type="button" data-act="drop-key">${t("settingsKeyRemove")}</button>` : ""}
+          </div>
           <p class="fine">${t("settingsKeyKept")}</p>
 
+          <label for="setModel">${t("settingsModel")}</label>
+          <input type="text" id="setModel" autocomplete="off" spellcheck="false"
+            placeholder="${esc(shippedModel())}" value="${esc(w.models?.[w.provider] || "")}">
+          <p class="fine left">${t("settingsModelWhy")}</p>
+
           <label>${t("settingsBuysTitle")}</label>
-          ${BUYS.map((b) => {
-            // A provider that takes no audio buys two of the three, and the
-            // reason belongs on the row it applies to rather than in a
-            // paragraph under all of them.
-            const off = !w.hasKey
-              ? t("settingsBuysLocked")
-              : b.id === "mic" && !hears
-                ? t("settingsBuysDeaf", providerName())
-                : "";
-            // Where it lives goes on its own line rather than in the slot the
-            // one button stands in: a grey word sitting where a button would
-            // be reads as a button that failed to render, and then the row
-            // that has one looks arbitrary. Only Summarize can be run from
-            // here — Tidy needs a written note in front of it and the mic
-            // needs an open one — so only Summarize has anything to press.
-            return `<div class="buy${off ? " off" : ""}">
-              <i class="glyph" style="--glyph:url(${iconUrl(b.icon)})" aria-hidden="true"></i>
-              <div class="buy-t"><b>${esc(b.name)}</b><span>${esc(b.what)}</span>
-                <span class="buy-w">${esc(off || b.where)}</span></div>
-              ${b.act ? `<button class="btn-t" type="button" data-buy="${b.id}"${off ? " disabled" : ""}>${esc(b.button)}</button>` : ""}
-            </div>`;
-          }).join("")}
-          <p class="fine" id="buyOut"></p>
+          <div id="buyRows">${buyRows(w)}</div>
         </div>`;
 
-      // The one of the three that is not already where it is used.
-      $('[data-buy="summary"]', m)?.addEventListener("click", async (e) => {
-        const out = $("#buyOut", m);
-        const btn = e.currentTarget;
-        if (!notes.length) {
-          out.className = "fine";
-          out.textContent = t("buySummaryNone");
-          return;
-        }
-        btn.disabled = true;
-        out.className = "fine";
-        out.textContent = t("statusSummarizing");
-        const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
-        const r = await send({ type: "ai-rewrite", kind: "changelog", text });
-        btn.disabled = false;
-        if (!r?.ok) {
-          out.className = "fine bad";
-          out.textContent = r.error;
-          return;
-        }
-        try {
-          await navigator.clipboard.writeText(r.text);
-          out.textContent = t("saySummaryCopied");
-        } catch {
-          out.textContent = `${t("panelSummaryReady")} ${r.text}`;
-        }
-      });
+      // Each of the three is its own switch, and every one of them changes
+      // what is drawn outside this card — Tidy under a note, the mic on it,
+      // the summary beside the report — so each repaints the overlay.
+      const wireBuys = () =>
+        BUYS.forEach((b) =>
+          wireSwitch(m, `buy-${b.id}`, async (on) => {
+            await savePrefs({ writing: { use: { [b.id]: on } } });
+            render();
+          }),
+        );
+      wireBuys();
 
       wireSwitch(m, "setAiOn", async (on) => {
         $("#keyBox", m).classList.toggle("hide", !on);
@@ -2466,15 +2498,36 @@
 
       const provider = $("#setProvider", m);
       const key = $("#setKey", m);
+      // Both of these change which of the three can be switched on — a key
+      // unlocks all of them, and a provider that takes no audio locks the
+      // mic — and the rows were built before either was true, so they went
+      // on saying "Add a key above to use this" over a key that had just
+      // been pasted. Only the rows are drawn again: rebuilding the pane took
+      // the Test button out from under the press that had saved the key.
+      const again = () => {
+        const rows = $("#buyRows", m);
+        if (!rows) return;
+        rows.innerHTML = buyRows(prefs.writing);
+        wireBuys();
+      };
+      // A model id is the one thing here with an expiry date on it: a provider
+      // retires one and every press comes back with a paragraph about it. The
+      // shipped name is the placeholder, so emptying this field is how the
+      // reviewer goes back to it.
+      $("#setModel", m)?.addEventListener("change", async (e) => {
+        await savePrefs({ writing: { models: { [prefs.writing.provider]: e.target.value.trim() } } });
+      });
       provider?.addEventListener("change", async () => {
-        key.placeholder = providers.find((p) => p.id === provider.value)?.placeholder || "";
         await savePrefs({ writing: { provider: provider.value } });
         render(); // whether a note has a mic follows the provider
+        again();
       });
       key?.addEventListener("change", async () => {
         const value = key.value.trim();
         if (!value || /^\s+$/.test(value)) return;
         await savePrefs({ writing: { key: value } });
+        render(); // Tidy, the mic and the summary arrive with the key
+        again();
         $("#testOut", m).textContent = t("saySaved");
       });
       const testBtn = $('[data-act="test"]', m);
@@ -2500,12 +2553,25 @@
           const r = await send({ type: "ai-test", writing: { mode: "key", provider: provider.value } });
           out.className = r?.ok ? "fine ok" : "fine warn";
           out.textContent = r?.ok ? t("sayKeyWorks") : r.error;
+          // background.js has written the verdict down, so the three things
+          // this key buys follow what the provider actually said rather than
+          // the fact that the field has something in it.
+          await refreshSettings();
+          again();
         } catch (err) {
           out.className = "fine warn";
           out.textContent = err.message;
         } finally {
           testBtn.disabled = false;
         }
+      });
+
+      // A key that is stored and refused is a key the reviewer wants out, and
+      // there was no way to take it out but to paste something else over it.
+      $('[data-act="drop-key"]', m)?.addEventListener("click", async () => {
+        await savePrefs({ writing: { key: "" } });
+        render();
+        paintTab(m, body);
       });
       return;
     }
@@ -4379,8 +4445,9 @@
   function wireTidy(c, fieldId = "d") {
     const row = $("#tidyRow", c);
     // No button for something that cannot run: a Tidy that only ever explains
-    // itself is worse than no Tidy.
-    if (!row || !writingWorks()) return;
+    // itself is worse than no Tidy. Which is also why it follows the switch
+    // in Settings rather than the key alone — off there means off here.
+    if (!row || !uses("tidy")) return;
     row.innerHTML = `<button class="btn-t" type="button" data-act="tidy">${t("btnTidy")}</button><span class="fine" id="tidyNote"></span>`;
     const note = $("#tidyNote", c);
     const field = $("#" + fieldId, c);
@@ -6418,10 +6485,21 @@
                 : `Annotations stay in this browser until you make a report.`
           }</p>
           ${
-            linked
-              ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${esc(sendLabel(pending.length, pending.length === notes.filter((i) => !i.sent).length))}</button>
-              <button class="btn-s" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
-              : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
+            // The summary is of the same notes the report is of, so it stands
+            // beside it: a square of its own rather than a word in the row of
+            // quiet links, where it read as a third thing to decide between.
+            // It is there only once there is a key and the reviewer has left
+            // it switched on.
+            (() => {
+              const sum = uses("summary")
+                ? `<button class="sq" data-act="summary" ${notes.length ? "" : "disabled"} aria-label="${t("buySummaryName")}" title="${t("buySummaryName")}"><i class="glyph" style="--glyph:url(${iconUrl("copy-01")})"></i></button>`
+                : "";
+              const act = linked
+                ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${esc(sendLabel(pending.length, pending.length === notes.filter((i) => !i.sent).length))}</button>
+                  <div class="acts"><button class="btn-s grow" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>${sum}</div>`
+                : `<div class="acts"><button class="btn-p grow" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>${sum}</div>`;
+              return act;
+            })()
           }
           <div class="row2">
             <button class="lnk" data-act="preview" ${shown.length ? "" : "disabled"}>${t("panelReadReview")}</button>
@@ -6560,6 +6638,7 @@
     if (report) report.onclick = () => makeReport(shown);
     const sendBtn = $('[data-act="send"]', p);
     if (sendBtn) sendBtn.onclick = () => confirmSend(p);
+    $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     // The status line is rendered with the panel, so anything inside it —
     // "Undo" — has to be wired again here.
     paintHint();
@@ -6583,6 +6662,24 @@
     await sendBatch();
     if (!hint?.error)
       say(pending === 1 ? t("reportAndSentOne", dest.name) : t("reportAndSentMany", pending, dest.name));
+  }
+
+  /** One paragraph from every note, on the clipboard. */
+  async function summarize(e) {
+    if (!notes.length) return;
+    const button = e.currentTarget;
+    button.disabled = true;
+    say(t("statusSummarizing"));
+    const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
+    const r = await send({ type: "ai-rewrite", kind: "changelog", text });
+    button.disabled = false;
+    if (!r?.ok) return say(r.error, true);
+    try {
+      await navigator.clipboard.writeText(r.text);
+      say(t("saySummaryCopied"));
+    } catch {
+      sayHtml(`<span>${t("panelSummaryReady")}</span> ${esc(r.text)}`);
+    }
   }
 
   function say(text, isError) {
