@@ -432,7 +432,7 @@
     "message": "আমার নিজের API কী ব্যবহার করুন"
   },
   "settingsWritingWhat": {
-    "message": "একটা কী, তিনটা কাজ: নোটের নিচে Tidy, প্যানেলে Summarize for changelog, আর যে মাইক কথাকে লেখা বানায়। একটা না চাপা পর্যন্ত কিছুই পাঠানো হয় না।"
+    "message": "একটা কী, তিনটা কাজ: Tidy, চেঞ্জলগের সারাংশ, আর কথা লেখায় বদলানোর মাইক। আপনি না চাপা পর্যন্ত কিছুই পাঠানো হয় না।"
   },
   "settingsTestKey": {
     "message": "পরীক্ষা করছি…"
@@ -602,9 +602,6 @@
   "panelStaysHere": {
     "message": "রিপোর্ট না বানানো পর্যন্ত অ্যানোটেশন এই ব্রাউজারেই থাকে।"
   },
-  "panelSummarize": {
-    "message": "চেঞ্জলগের জন্য সারাংশ"
-  },
   "panelReadReview": {
     "message": "রিভিউ পড়ুন"
   },
@@ -730,9 +727,6 @@
   },
   "settingsForgotten": {
     "message": "Annot এই মেশিনের সবকিছু ভুলে গেছে। আবার শুরু করতে টুলবারের আইকন চাপুন।"
-  },
-  "settingsAddInSettings": {
-    "message": "সেটিংসে যোগ করুন"
   },
   "connectWhere": {
     "message": "নোটগুলো কোথায় যাবে?"
@@ -1223,9 +1217,6 @@
   "connectOpening": {
     "message": "খুলছি…"
   },
-  "summarizeNeedsKey": {
-    "message": "Summarize-এর জন্য আপনার $1 কী দরকার।"
-  },
   "settingsTell": {
     "message": "বাগ জানান বা কিছু চান"
   },
@@ -1234,5 +1225,47 @@
   },
   "btnLabels": {
     "message": "লেবেল"
+  },
+  "settingsKeyKept": {
+    "message": "আপনার কী এই ব্রাউজারেই থাকে, আর যায় শুধু আপনার বেছে নেওয়া প্রোভাইডারের কাছে — শুধু তখনই, যখন আপনি এগুলোর কোনোটা চাপেন। নিজে থেকে কিছু যায় না।"
+  },
+  "settingsBuysTitle": {
+    "message": "কী দিয়ে কী হয়"
+  },
+  "settingsBuysDeaf": {
+    "message": "$1 অডিও নেয় না — শোনে এমন প্রোভাইডার বাছুন"
+  },
+  "settingsBuysLocked": {
+    "message": "ব্যবহার করতে উপরে একটা কী দিন"
+  },
+  "buyTidyName": {
+    "message": "Tidy"
+  },
+  "buyTidyWhat": {
+    "message": "লেখা নোটের ভাষা পরিষ্কার করে"
+  },
+  "buyTidyWhere": {
+    "message": "নোট এডিট করার সময় নিচে"
+  },
+  "buySummaryName": {
+    "message": "চেঞ্জলগের জন্য সারাংশ"
+  },
+  "buySummaryWhat": {
+    "message": "প্রতিটা অ্যানোটেশন থেকে এক প্যারা, ক্লিপবোর্ডে"
+  },
+  "buySummaryBtn": {
+    "message": "সারাংশ"
+  },
+  "buySummaryNone": {
+    "message": "সারাংশ করার মতো কিছু নেই — আগে একটা অ্যানোটেশন লিখুন।"
+  },
+  "buyMicName": {
+    "message": "ডিকটেশন"
+  },
+  "buyMicWhat": {
+    "message": "টাইপ না করে বলে নোট লিখুন"
+  },
+  "buyMicWhere": {
+    "message": "নোটের মাইক"
   }
 }

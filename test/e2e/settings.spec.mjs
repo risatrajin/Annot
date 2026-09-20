@@ -119,7 +119,6 @@ test("writing help is one switch, and it is off", async ({ demo, seed, worker })
   await page.locator("#annot-host .card #t").fill("One");
   await page.locator('#annot-host .card [data-act="add"]').click();
   await expect(page.locator("#annot-host .panel .note-row")).toHaveCount(1);
-  await expect(page.locator('#annot-host .panel [data-act="summary"]')).toHaveCount(0);
 
   await openSettings(page);
   await page.locator("#annot-host #setAiOn").click();
@@ -127,9 +126,12 @@ test("writing help is one switch, and it is off", async ({ demo, seed, worker })
   await expect(page.locator("#annot-host #keyBox")).toBeVisible();
   expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs.writing.mode).toBe("key");
 
-  // And the buttons arrive with it.
-  await page.locator('#annot-host .modal [data-act="close"]').click();
-  await expect(page.locator('#annot-host .panel [data-act="summary"]')).toHaveCount(1);
+  // And what the key buys arrives with it — locked, because the switch being
+  // on is not a key: three rows, each saying why it cannot be used yet.
+  const buys = page.locator("#annot-host .modal .buy");
+  await expect(buys).toHaveCount(3);
+  for (const row of await buys.all()) await expect(row).toHaveClass(/\boff\b/);
+  await expect(page.locator('#annot-host .modal [data-buy="summary"]')).toBeDisabled();
 });
 
 test("a reviewer left on the on-device model lands back on off", async ({ demo, seed, bg }) => {
@@ -189,7 +191,6 @@ test("with writing help off there is no Tidy and no summarize", async ({ demo, s
   await page.locator("#annot-host .card #t").fill("A note");
   await page.locator('#annot-host .card [data-act="add"]').click();
   await expect(page.locator("#annot-host .panel .note-row")).toHaveCount(1);
-  await expect(page.locator('#annot-host .panel [data-act="summary"]')).toHaveCount(0);
 });
 
 test("auto-send makes Report send the pending notes too", async ({ demo, seed, fake }) => {

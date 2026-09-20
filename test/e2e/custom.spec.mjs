@@ -681,21 +681,26 @@ test("the label tile is dark enough to be a tile", async ({ demo, seed }) => {
   expect(lum(tones.body) - lum(tones.tile)).toBeGreaterThan(0.03);
 });
 
-test("Summarize without a key says what is missing and where it goes", async ({ demo, seed }) => {
-  // The switch is on and no key was ever pasted: the one way to press this
-  // and be told off.
+test("Summarize cannot be pressed without a key, and says so where the key goes", async ({ demo, seed }) => {
+  // The switch is on and no key was ever pasted. Summarize used to stand in
+  // the panel's footer, where pressing it printed a line saying which key was
+  // missing — and that line then stood over the footer for the rest of the
+  // session with nothing to press. It is here instead, beside the field it
+  // is asking for, and it is simply not pressable until that field has
+  // something in it.
   await seed({ sync: { prefs: { writing: { mode: "key", provider: "openai", key: "" } } } });
   const page = await demo();
   await addNote(page, '[data-testid="hero-heading"]', "One");
 
-  await host(page).locator('.panel [data-act="summary"]').click();
-  const hint = host(page).locator(".panel #hint");
-  await expect(hint).toContainText("OpenAI");
-  await expect(hint).toContainText("key");
-  // And a way out of it, rather than four words and a full stop.
-  await hint.locator('[data-act="setkey"]').click();
-  await expect(host(page).locator(".modal .tab[data-tab='writing']")).toHaveAttribute("aria-selected", "true");
-  await expect(host(page).locator(".modal #setKey")).toBeVisible();
+  await openSettings(page, "writing");
+  const row = host(page).locator('.modal .buy:has([data-buy="summary"])');
+  await expect(row).toHaveClass(/\boff\b/);
+  await expect(row).toContainText(/key/i);
+  await expect(row.locator('[data-buy="summary"]')).toBeDisabled();
+
+  // Nothing of it is left in the panel.
+  await host(page).locator('.modal [data-act="close"]').click();
+  await expect(host(page).locator('.panel [data-act="summary"]')).toHaveCount(0);
 });
 
 test("the settings tabs are marked by one thing that travels", async ({ demo, seed }) => {

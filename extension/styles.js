@@ -646,6 +646,25 @@
     .foot .hint-x { position: absolute; top: -3px; right: 0; width: 20px; height: 20px; padding: 0; border: 0;
       border-radius: 50%; background: transparent; color: #a8a29e; font: 400 12px/1 var(--annot-font); display: grid; place-items: center; }
     .foot .hint-x:hover { background: #f0efed; color: #0c0a09; }
+
+    /* What one key buys, as the three things rather than as a sentence about
+       them — each locked, with its reason on its own row, until there is a
+       key for it. */
+    .modal .buy { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 14px;
+      border: 1px solid #e7e5e4; border-radius: 12px; background: #fff; }
+    .modal .buy .glyph { flex: none; width: 20px; height: 20px; background: #292524;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .modal .buy-t { flex: 1; min-width: 0; }
+    .modal .buy-t b { display: block; font: 600 14px/20px var(--annot-font); color: #0c0a09; }
+    .modal .buy-t span { display: block; font: 400 12px/16px var(--annot-font); color: #777169; }
+    .modal .buy-w { flex: none; font: 400 12px/16px var(--annot-font); color: #a8a29e; text-align: right; }
+    .modal .buy .btn-t { flex: none; padding: 6px 14px; }
+    /* Locked is dimmed, not hidden: a feature nobody can find is worse than
+       one that says why it is not working yet. */
+    .modal .buy.off { background: #fafafa; }
+    .modal .buy.off .glyph { background: #a8a29e; }
+    .modal .buy.off .buy-t b { color: #777169; }
+    .modal .fine.bad { color: #dc2626; }
     /* Never in the way: a hint goes on its own, so only a link inside one is
        clickable. */
     /* Every screen at once. A frame is a real viewport, so the page's own

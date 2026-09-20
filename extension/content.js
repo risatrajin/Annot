@@ -2341,6 +2341,40 @@
     addEventListener("keydown", onKey, true);
   }
 
+  /**
+   * What one key buys, said as the three things rather than as a sentence
+   * about them. Locked until there is a key, because a feature nobody can
+   * find is worse than one that says why it is not working yet — and
+   * Summarize lives here rather than in the panel's footer: it is the one of
+   * the three that is not already where it is used, and putting it under the
+   * list it needs meant a reviewer with no key pressed it and got a line over
+   * the footer that stayed there.
+   */
+  const BUYS = [
+    {
+      id: "tidy",
+      icon: "pen-line",
+      name: t("buyTidyName"),
+      what: t("buyTidyWhat"),
+      where: t("buyTidyWhere"),
+    },
+    {
+      id: "summary",
+      icon: "stars",
+      name: t("buySummaryName"),
+      what: t("buySummaryWhat"),
+      act: true,
+      button: t("buySummaryBtn"),
+    },
+    {
+      id: "mic",
+      icon: "mic-01",
+      name: t("buyMicName"),
+      what: t("buyMicWhat"),
+      where: t("buyMicWhere"),
+    },
+  ];
+
   /** One tab of Settings: its markup, and the wiring that belongs to it. */
   function paintTab(m, body) {
     const w = prefs.writing;
@@ -2359,8 +2393,54 @@
             <button class="btn-t inset" type="button" data-act="test" ${w.hasKey ? "" : "hidden"}>${t("btnTest")}</button>
           </div>
           <p class="fine" id="testOut"></p>
-          <p class="fine">Your key is kept in this browser and sent only to the provider you picked, only when you press Tidy, Summarize or the mic. ${hears ? "A recording goes the same way, once, and is kept by nobody here." : `${esc(providerName())} takes no audio, so there is no mic on a note — pick a provider that hears to record into one.`}</p>
+          <p class="fine">${t("settingsKeyKept")}</p>
+
+          <label>${t("settingsBuysTitle")}</label>
+          ${BUYS.map((b) => {
+            // A provider that takes no audio buys two of the three, and the
+            // reason belongs on the row it applies to rather than in a
+            // paragraph under all of them.
+            const off = !w.hasKey
+              ? t("settingsBuysLocked")
+              : b.id === "mic" && !hears
+                ? t("settingsBuysDeaf", providerName())
+                : "";
+            return `<div class="buy${off ? " off" : ""}">
+              <i class="glyph" style="--glyph:url(${iconUrl(b.icon)})" aria-hidden="true"></i>
+              <div class="buy-t"><b>${esc(b.name)}</b><span>${esc(off || b.what)}</span></div>
+              ${b.act ? `<button class="btn-t" type="button" data-buy="${b.id}"${off ? " disabled" : ""}>${esc(b.button)}</button>` : `<span class="buy-w">${esc(b.where)}</span>`}
+            </div>`;
+          }).join("")}
+          <p class="fine" id="buyOut"></p>
         </div>`;
+
+      // The one of the three that is not already where it is used.
+      $('[data-buy="summary"]', m)?.addEventListener("click", async (e) => {
+        const out = $("#buyOut", m);
+        const btn = e.currentTarget;
+        if (!notes.length) {
+          out.className = "fine";
+          out.textContent = t("buySummaryNone");
+          return;
+        }
+        btn.disabled = true;
+        out.className = "fine";
+        out.textContent = t("statusSummarizing");
+        const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
+        const r = await send({ type: "ai-rewrite", kind: "changelog", text });
+        btn.disabled = false;
+        if (!r?.ok) {
+          out.className = "fine bad";
+          out.textContent = r.error;
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(r.text);
+          out.textContent = t("saySummaryCopied");
+        } catch {
+          out.textContent = `${t("panelSummaryReady")} ${r.text}`;
+        }
+      });
 
       wireSwitch(m, "setAiOn", async (on) => {
         $("#keyBox", m).classList.toggle("hide", !on);
@@ -2750,9 +2830,19 @@
       `<div class="box"><button class="x" data-act="close" aria-label="${t("close")}">✕</button><div id="cBody"></div></div>`,
     );
     root.appendChild(m);
+    // Every step of this flow is an answer from a service worker that may be
+    // asleep, so each one lands some time after the press that asked for it —
+    // and a step that lands after the reviewer has closed the flow used to
+    // paint itself anyway, over whatever they had gone back to. Escape said
+    // they were done with it.
+    let shut = false;
     const close = () => {
+      shut = true;
       m.remove();
-      refreshSettings().then(openSettings);
+      // Settings is what this was opened from, and it comes back whatever the
+      // refresh did: `.then` alone meant a refresh that went wrong left the
+      // reviewer looking at the page with nothing of Annot's open on it.
+      refreshSettings().finally(() => openSettings());
     };
     asDialog(m, close);
     $('[data-act="close"]', m).onclick = close;
@@ -2769,7 +2859,9 @@
     };
 
     const paint = async (known) => {
+      if (shut) return;
       state = known || (await send({ type: "settings" }));
+      if (shut || !m.isConnected) return;
       if (!state.kind) return paintPick();
       if (!state.connected) return paintConnect();
       paintPlace();
@@ -2961,7 +3053,12 @@
 
   /** Re-reads what background.js knows and repaints. */
   async function refreshSettings() {
-    takeSettings(await send({ type: "settings" }));
+    const s = await send({ type: "settings" });
+    // A service worker that woke too late, or a message nobody answered,
+    // resolves with nothing at all — and reading a field off that threw,
+    // which rejected this and took down whatever was waiting on it. What is
+    // already known is better than that: this is a refresh, not a first read.
+    if (s && s.ok !== false) takeSettings(s);
     card?.repaintMic?.();
     render();
   }
@@ -6312,7 +6409,6 @@
               : `<button class="btn-p" data-act="report" ${shown.length ? "" : "disabled"}>${esc(reportLabel(shown.length))}</button>`
           }
           <div class="row2">
-            ${!writingWorks() ? "" : `<button class="lnk" data-act="summary" ${notes.length ? "" : "disabled"}>${t("panelSummarize")}</button>`}
             <button class="lnk" data-act="preview" ${shown.length ? "" : "disabled"}>${t("panelReadReview")}</button>
           </div>
         </div>
@@ -6445,7 +6541,6 @@
         }),
     );
     $('[data-act="preview"]', p)?.addEventListener("click", () => openSheet(shown));
-    $('[data-act="summary"]', p)?.addEventListener("click", summarize);
     const report = $('[data-act="report"]', p);
     if (report) report.onclick = () => makeReport(shown);
     const sendBtn = $('[data-act="send"]', p);
@@ -6473,33 +6568,6 @@
     await sendBatch();
     if (!hint?.error)
       say(pending === 1 ? t("reportAndSentOne", dest.name) : t("reportAndSentMany", pending, dest.name));
-  }
-
-  /** One paragraph from every note, on the clipboard. */
-  async function summarize(e) {
-    if (!notes.length) return;
-    // A switch that is on with no key behind it is the one way to press this
-    // and be told off. Say what is missing and where it goes, rather than
-    // four words and a full stop.
-    if (!prefs.writing.hasKey) {
-      sayHtml(
-        `${esc(t("summarizeNeedsKey", providerName()))} <button type="button" class="link" data-act="setkey">${t("settingsAddInSettings")}</button>`,
-      );
-      return;
-    }
-    const button = e.target;
-    button.disabled = true;
-    say(t("statusSummarizing"));
-    const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
-    const r = await send({ type: "ai-rewrite", kind: "changelog", text });
-    button.disabled = false;
-    if (!r?.ok) return say(r.error, true);
-    try {
-      await navigator.clipboard.writeText(r.text);
-      say(t("saySummaryCopied"));
-    } catch {
-      sayHtml(`<span>${t("panelSummaryReady")}</span> ${esc(r.text)}`);
-    }
   }
 
   function say(text, isError) {

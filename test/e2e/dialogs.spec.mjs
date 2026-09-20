@@ -95,13 +95,13 @@ test("the connect modal closes the same ways", async ({ demo, seed }) => {
   await openSettings(page, "connection");
   // Connection is the list itself now: pressing a row is the connect step.
   await host(page).locator('.modal .dest[data-kind="asana"]').click();
-  // Wait for the step to finish painting: it asks background.js what is
-  // connected before it knows which of the three states to show.
-  // Longer than the default: this step asks background.js what is connected,
-  // and a sleeping service worker has to wake up first.
-  await expect(host(page).locator(".modal #cList, .modal .dests, .modal #cToken").first()).toBeVisible({
-    timeout: 20_000,
-  });
+  // Wait for the step this actually lands on, not for whichever of the three
+  // appears first: Asana is connected here, so the flow ends on the container
+  // list — and pressing Escape while it was still on its way there closed one
+  // step and let the next one paint itself over what came back.
+  // Longer than the default: every step asks background.js, and a sleeping
+  // service worker has to wake up first.
+  await expect(host(page).locator(".modal #cList")).toBeVisible({ timeout: 20_000 });
 
   await page.keyboard.press("Escape");
   // Closing Connect goes back to Settings, which it was opened from.

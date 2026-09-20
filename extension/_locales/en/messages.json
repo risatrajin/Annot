@@ -432,7 +432,7 @@
     "message": "Use my own API key"
   },
   "settingsWritingWhat": {
-    "message": "One key, three things: Tidy under a note, Summarize for changelog in the panel, and the mic that turns speech into text. Nothing is sent until you press one of them."
+    "message": "One key, three things: Tidy, a changelog summary, and the mic that turns speech into text. Nothing is sent until you press one of them."
   },
   "settingsTestKey": {
     "message": "Testing…"
@@ -602,9 +602,6 @@
   "panelStaysHere": {
     "message": "Annotations stay in this browser until you make a report."
   },
-  "panelSummarize": {
-    "message": "Summarize for changelog"
-  },
   "panelReadReview": {
     "message": "Read the review"
   },
@@ -730,9 +727,6 @@
   },
   "settingsForgotten": {
     "message": "Annot has forgotten everything on this machine. Press the toolbar icon to start again."
-  },
-  "settingsAddInSettings": {
-    "message": "Add it in Settings"
   },
   "connectWhere": {
     "message": "Where should notes go?"
@@ -1223,9 +1217,6 @@
   "connectOpening": {
     "message": "Opening…"
   },
-  "summarizeNeedsKey": {
-    "message": "Summarize needs your $1 key."
-  },
   "settingsTell": {
     "message": "Report a bug or ask for something"
   },
@@ -1234,5 +1225,47 @@
   },
   "btnLabels": {
     "message": "Labels"
+  },
+  "settingsKeyKept": {
+    "message": "Your key is kept in this browser and sent only to the provider you picked, only when you press one of these. Nothing is sent on its own."
+  },
+  "settingsBuysTitle": {
+    "message": "What the key buys"
+  },
+  "settingsBuysLocked": {
+    "message": "Add a key above to use this"
+  },
+  "settingsBuysDeaf": {
+    "message": "$1 takes no audio — pick a provider that hears"
+  },
+  "buyTidyName": {
+    "message": "Tidy"
+  },
+  "buyTidyWhat": {
+    "message": "Clean up the wording of a note you have written"
+  },
+  "buyTidyWhere": {
+    "message": "Under a note you are editing"
+  },
+  "buySummaryName": {
+    "message": "Summarize for changelog"
+  },
+  "buySummaryWhat": {
+    "message": "One paragraph from every annotation, on the clipboard"
+  },
+  "buySummaryBtn": {
+    "message": "Summarize"
+  },
+  "buySummaryNone": {
+    "message": "Nothing to summarize yet — write an annotation first."
+  },
+  "buyMicName": {
+    "message": "Dictation"
+  },
+  "buyMicWhat": {
+    "message": "Speak a note instead of typing it"
+  },
+  "buyMicWhere": {
+    "message": "The mic on a note"
   }
 }
