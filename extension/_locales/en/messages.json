@@ -1231,5 +1231,8 @@
   },
   "settingsMadeBy": {
     "message": "$1 — made by $2"
+  },
+  "btnLabels": {
+    "message": "Labels"
   }
 }

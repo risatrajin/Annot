@@ -185,6 +185,44 @@ test("the list can be narrowed to a label, and cleared again", async ({ demo, se
   await expect(host(page).locator('.pmenu [data-act="clear-sift"]')).toHaveCount(0);
 });
 
+test("a label ticks off, and Show and Order say one of them is always on", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "A bug", { label: "Bug" });
+  await write(page, "#pricing-copy", "A question", { label: "Question" });
+
+  await openSift(page);
+  const menu = host(page).locator(".pmenu");
+
+  // A label is genuinely one of several, so its box is a box and pressing it
+  // a second time takes it off again.
+  await menu.locator('[data-l="Bug"]').click();
+  await expect(titles(page)).toHaveText(["A bug"]);
+  await menu.locator('[data-l="Bug"]').click();
+  await expect(titles(page)).toHaveText(["A bug", "A question"]);
+  await expect(menu.locator('[data-l="Bug"]')).toHaveAttribute("role", "checkbox");
+
+  // Show and Order are not. Exactly one of each applies, and there is no off
+  // to press a second time — going back is "All" and "As written", which are
+  // in the list. A square with a tick in it said otherwise, so they are
+  // radios: one group each, and a round mark.
+  for (const group of ["show", "order"]) {
+    const g = menu.locator(".pgroup").nth(group === "show" ? 0 : 1);
+    await expect(g).toHaveAttribute("role", "radiogroup");
+    await expect(g.locator('.opt[role="radio"]').first()).toBeVisible();
+    await expect(g.locator('[aria-checked="true"]')).toHaveCount(1);
+    await expect(g.locator(".opt .box.pick").first()).toBeVisible();
+  }
+
+  // And the way back is a press on the one that means no narrowing at all.
+  await menu.locator('[data-o="screen"]').click();
+  await openSift(page);
+  await expect(host(page).locator('.pmenu [data-o="written"]')).toHaveAttribute("aria-checked", "false");
+  await host(page).locator('.pmenu [data-o="written"]').click();
+  await openSift(page);
+  await expect(host(page).locator('.pmenu [data-o="written"]')).toHaveAttribute("aria-checked", "true");
+});
+
 test("Clear takes the search, the filter and the order with it", async ({ demo, seed }) => {
   await seed();
   const page = await demo();

@@ -6000,13 +6000,16 @@
     const m = panelMenu(
       anchor,
       "sift",
-      `<div class="pmenu-t">${t("btnShow")}</div>${filters()
+      `<div class="pmenu-t" id="siftShow">${t("btnShow")}</div>
+      <div class="pgroup" role="radiogroup" aria-labelledby="siftShow">${filters()
         .map(
-          (f) => `<button type="button" class="opt" data-f="${f.id}" role="checkbox" aria-checked="${filter === f.id}">
-        <span class="box" aria-hidden="true">✓</span><span>${esc(f.name)}</span>${f.count === null ? "" : `<span class="n">${f.count}</span>`}</button>`,
+          (
+            f,
+          ) => `<button type="button" class="opt" data-f="${f.id}" role="radio" aria-checked="${filter === f.id}" tabindex="${filter === f.id ? 0 : -1}">
+        <span class="box pick" aria-hidden="true"></span><span>${esc(f.name)}</span>${f.count === null ? "" : `<span class="n">${f.count}</span>`}</button>`,
         )
-        .join("")}
-      <div class="pmenu-t">Labels</div>${labelsInUse()
+        .join("")}</div>
+      <div class="pmenu-t">${t("btnLabels")}</div>${labelsInUse()
         .map(
           (
             l,
@@ -6014,12 +6017,15 @@
         <span class="box" aria-hidden="true">✓</span><span>${esc(l)}</span><span class="n">${notes.filter((it) => (it.labels || []).includes(l)).length}</span></button>`,
         )
         .join("")}
-      <div class="pmenu-t">${t("btnOrder")}</div>${orders()
+      <div class="pmenu-t" id="siftOrder">${t("btnOrder")}</div>
+      <div class="pgroup" role="radiogroup" aria-labelledby="siftOrder">${orders()
         .map(
-          (o) => `<button type="button" class="opt" data-o="${o.id}" role="checkbox" aria-checked="${order === o.id}">
-        <span class="box" aria-hidden="true">✓</span><span>${esc(o.name)}</span></button>`,
+          (
+            o,
+          ) => `<button type="button" class="opt" data-o="${o.id}" role="radio" aria-checked="${order === o.id}" tabindex="${order === o.id ? 0 : -1}">
+        <span class="box pick" aria-hidden="true"></span><span>${esc(o.name)}</span></button>`,
         )
-        .join("")}
+        .join("")}</div>
       ${narrowed() ? `<button type="button" class="opt clear" data-act="clear-sift">${t("btnClear")}</button>` : ""}`,
     );
     if (!m) return;
@@ -6057,6 +6063,31 @@
           renderPanel();
         }),
     );
+    // One of these is always on, which is what a radio says and a tick box
+    // does not: a square with a ✓ in it promises that pressing it again takes
+    // it off, and neither of these groups has an off — "All" and "As written"
+    // are what going back means, and they are in the list. Choosing closes the
+    // menu, so the arrows move the focus and leave the choosing to Enter.
+    $$(".pgroup", m).forEach((g) => {
+      const opts = $$(".opt", g);
+      g.addEventListener("keydown", (e) => {
+        const at = opts.indexOf(document.activeElement);
+        if (at < 0) return;
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        const to = step
+          ? (at + step + opts.length) % opts.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? opts.length - 1
+              : -1;
+        if (to < 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        opts.forEach((o, i) => (o.tabIndex = i === to ? 0 : -1));
+        opts[to].focus();
+      });
+    });
   }
 
   /** One row of the list. `n` is the note's number on the page, not its place here. */

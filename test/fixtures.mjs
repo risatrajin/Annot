@@ -36,7 +36,9 @@ export async function sift(page, id) {
 export async function siftMenu(page) {
   const host = page.locator("#annot-host");
   await host.locator('.panel [data-act="sift"]').click();
-  const out = await host.locator(".pmenu > *").evaluateAll((ns) =>
+  // The headings and the options in the order they are read. Show and Order
+  // are radiogroups, so their options are a level down from the menu.
+  const out = await host.locator(".pmenu .pmenu-t, .pmenu .opt").evaluateAll((ns) =>
     ns.map((n) =>
       n.classList.contains("pmenu-t")
         ? n.textContent.trim()

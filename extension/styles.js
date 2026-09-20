@@ -571,6 +571,15 @@
     .pmenu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1.5px solid #e7e5e4; display: grid; place-items: center;
       font: 700 11px/1 var(--annot-font); color: transparent; }
     .pmenu .opt[aria-checked="true"] .box { background: #292524; border-color: #292524; color: #fff; }
+    /* Show and Order are one-of-many: exactly one is on, and there is no off
+       to press a second time — "All" and "As written" are what going back
+       means, and they are in the list. A square with a tick in it promised
+       otherwise, which is why the first thing anyone did was press the on one
+       again and watch nothing happen. */
+    .pmenu .pgroup { display: contents; }
+    .pmenu .opt .box.pick { border-radius: 50%; }
+    .pmenu .opt[aria-checked="true"] .box.pick { background: transparent; border-color: #292524; }
+    .pmenu .opt[aria-checked="true"] .box.pick::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #292524; }
     .pmenu .opt .n { margin-left: auto; color: #777169; font: 500 13px/20px var(--annot-font); }
     .pmenu .pmenu-t { font: 600 11px/16px var(--annot-font); letter-spacing: .08em; text-transform: uppercase; color: #777169; padding: 8px 8px 4px; }
     /* The way out of all of it: one row under the lot, separated from the
