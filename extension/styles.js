@@ -642,11 +642,15 @@
     /* The report and the summary are of the same notes, so they stand on one
        row: the summary is a square beside it rather than a third word in the
        row of quiet links, where it read as another thing to decide between. */
-    .foot .acts { display: flex; align-items: stretch; gap: 8px; }
+    .foot .acts { width: 100%; display: flex; align-items: center; gap: 8px; }
     .foot .acts .grow { flex: 1 1 auto; min-width: 0; }
-    .foot .sq { flex: none; width: 48px; align-self: stretch; padding: 0; display: grid; place-items: center;
-      background: transparent; color: #0c0a09; border: 1px solid #d6d3d1; border-radius: 9999px; }
-    .foot .sq:hover:not(:disabled) { background: #f0efed; border-color: #292524; }
+    /* A circle, not whatever the row's height makes of it: stretched to match
+       the pill beside it, 48 wide against a 46 tall button is an oval. And it
+       goes to the primary's own black under the pointer — it is an action,
+       not a quieter version of one. */
+    .foot .sq { flex: none; width: 48px; height: 48px; align-self: center; padding: 0; display: grid; place-items: center;
+      background: transparent; color: #0c0a09; border: 1px solid #d6d3d1; border-radius: 50%; }
+    .foot .sq:hover:not(:disabled) { background: #292524; border-color: #292524; color: #fff; }
     .foot .sq:disabled { opacity: .45; }
     .foot .sq .glyph { display: block; width: 20px; height: 20px; background: currentColor;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
@@ -654,6 +658,13 @@
        the reviewer has read and acted on that is a line over the footer for
        the rest of the session, so it carries the way to take it down. */
     .foot .said { position: relative; padding: 0 22px; }
+    /* What Annot did, with the mark of what did it — a paragraph of grey type
+       with nothing in front of it read as an error nobody had caused. */
+    .foot .hint .glyph, .foot .err .glyph { display: inline-block; vertical-align: -3px; width: 15px; height: 15px; margin-right: 6px;
+      background: currentColor; -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    /* A press that has gone somewhere and is waiting to be answered. */
+    .foot .sq.busy { color: #a8a29e; }
+    .foot .sq.busy .glyph { animation: annot-breathe 1.2s var(--annot-ease) infinite alternate; }
     .foot .hint-x { position: absolute; top: -3px; right: 0; width: 20px; height: 20px; padding: 0; border: 0;
       border-radius: 50%; background: transparent; color: #a8a29e; font: 400 12px/1 var(--annot-font); display: grid; place-items: center; }
     .foot .hint-x:hover { background: #f0efed; color: #0c0a09; }

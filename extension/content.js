@@ -6963,9 +6963,15 @@ padding:var(--padY) var(--pad) 0;overflow:hidden}
 .cover .lead{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:40px 0 calc(var(--wave) + 16px)}
 .cover h1{margin:0;font:300 68px/1.05 var(--annot-font);letter-spacing:-2.4px;color:#000}
 .cover .site{margin:14px 0 0;font:400 13px/20px var(--annot-font);color:#000;overflow-wrap:anywhere}
-.cover .about{margin:22px 0 0;font:400 13px/20px var(--annot-font);color:var(--quiet);max-width:60ch;overflow-wrap:anywhere}
-.cover .about b{font-weight:500;color:var(--body)}
-.cover .about a{color:var(--quiet)}
+.cover .about{margin:26px 0 0;font:400 12px/18px var(--annot-font);color:var(--faint);max-width:52ch;overflow-wrap:anywhere}
+/* What the reader is holding, as facts rather than one grey run of words
+   joined with middots. A title page: each thing has a name and a value, and
+   they line up. */
+.cover .facts{margin:30px 0 0;padding:20px 0 0;border-top:1px solid var(--rule);
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 40px;max-width:520px}
+.cover .facts dt{margin:0;font:500 9px/14px var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.cover .facts dd{margin:2px 0 0;font:400 14px/20px var(--annot-font);color:#000;overflow-wrap:anywhere}
+.cover .facts a{color:#000}
 .cover .foot{position:relative;z-index:1;margin:0;padding:0 0 26px;text-align:center;
 font:500 8px/12px var(--annot-font);letter-spacing:.24em;text-transform:uppercase;color:#fff}
 /* Full width whatever the sheet's padding is, and under the type. */
@@ -7231,14 +7237,32 @@ with the rest of the first page empty anyway. */
     // Where they went, when they have gone: the cover is the one place a
     // reader can be handed the link without opening an annotation.
     const parent = rows.map(({ it }) => it.sent).find((sent) => sent?.url);
-    const sub = [
-      `${rows.length === notes.length ? `${notes.length}` : `${rows.length} of ${notes.length}`} annotation${notes.length === 1 ? "" : "s"}`,
-      version ? esc(version) : "",
-      when,
-      fields().author && oneAuthor ? esc(oneAuthor) : "",
-      fields().browser && oneBrowser ? esc(oneBrowser) : "",
-      fields().browser && oneScreen ? esc(oneScreen) : "",
-    ].filter(Boolean);
+    // What the reader is holding, as facts rather than as one grey run of
+    // words joined with middots: a title page, where each thing has a name
+    // and a value and they line up.
+    const fact = (label, value) => (value ? `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>` : "");
+    const facts = [
+      fact(
+        t("coverAnnotations"),
+        rows.length === notes.length ? `${notes.length}` : t("coverOfMany", rows.length, notes.length),
+      ),
+      fact(t("coverWhen"), esc(when)),
+      fields().author && oneAuthor ? fact(t("coverBy"), esc(oneAuthor)) : "",
+      version ? fact(t("coverBuild"), esc(version)) : "",
+      fields().browser && (oneBrowser || oneScreen)
+        ? fact(t("coverOn"), [oneBrowser, oneScreen].filter(Boolean).map(esc).join(" · "))
+        : "",
+      tally.length ? fact(t("coverWanted"), tally.join(" · ")) : "",
+      rows.length !== notes.length && narrowing() ? fact(t("coverNarrowed"), esc(narrowing())) : "",
+      parent
+        ? fact(
+            t("coverLanded"),
+            `<a href="${esc(safeUrl(parent.url))}">${esc(parent.gid ? dest.name : parent.url)}</a>`,
+          )
+        : "",
+    ]
+      .filter(Boolean)
+      .join("");
     // The annotations keep the numbers they have on the prototype, so a
     // grouped report counts 1, 3, 2. That is deliberate and it looks like a
     // mistake, which is a line of type cheaper to write than to explain twice.
@@ -7253,13 +7277,8 @@ with the rest of the first page empty anyway. */
   <div class="lead">
     <h1>${t("reportCoverTitle")}</h1>
     <p class="site">${esc(location.origin)}</p>
-    <p class="about">${sub.join(" · ")}${rows.length !== notes.length && narrowing() ? ` · ${esc(narrowing())}` : ""}${
-      tally.length ? `<br>${tally.join(" &nbsp;·&nbsp; ")}` : ""
-    }${
-      parent
-        ? `<br>Sent to ${esc(dest.name)} — <a href="${esc(safeUrl(parent.url))}">${esc(parent.gid ? `Prototype review: ${SITE}` : parent.url)}</a>`
-        : ""
-    }${numbering ? `<br>${esc(numbering)}` : ""}</p>
+    <dl class="facts">${facts}</dl>
+    ${numbering ? `<p class="about">${esc(numbering)}</p>` : ""}
   </div>
   ${REPORT_WAVE}
   <p class="foot">${t("reportPoweredBy")}</p>
