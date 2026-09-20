@@ -1157,11 +1157,10 @@ test("the crop pictures grow, because what grows is the page around it", async (
   // They used to shrink the element instead, which read as "the whole screen"
   // holding the least of anything.
   const boxes = await modal.locator("#setCrop .choice .art svg").evaluateAll((n) =>
-    n.map((svg) => {
-      const [, kept] = svg.querySelectorAll("rect");
-      const el = svg.querySelectorAll("rect")[2];
-      return { kept: +kept.getAttribute("width"), el: +el.getAttribute("width") };
-    }),
+    n.map((svg) => ({
+      kept: +svg.querySelector("rect.keep").getAttribute("width"),
+      el: +svg.querySelector("rect.el").getAttribute("width"),
+    })),
   );
   expect(boxes.map((b) => b.el)).toEqual([boxes[0].el, boxes[0].el, boxes[0].el]);
   expect(boxes[0].kept).toBeLessThan(boxes[1].kept);

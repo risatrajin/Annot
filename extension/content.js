@@ -1842,9 +1842,9 @@
    * only thing that changes is the border, and the one with the dark border
    * is the one that is on.
    */
-  const choiceRow = (id, label, options, value) =>
+  const choiceRow = (id, label, options, value, { big = false } = {}) =>
     `<span class="lab" id="${id}L">${esc(label)}</span>
-    <div class="choices" id="${id}" role="radiogroup" aria-labelledby="${id}L">${options
+    <div class="choices${big ? " big" : ""}" id="${id}" role="radiogroup" aria-labelledby="${id}L">${options
       .map(
         ([v, name, art]) =>
           `<button class="choice" type="button" role="radio" aria-checked="${String(v) === String(value)}" data-v="${esc(v)}">
@@ -1923,13 +1923,41 @@
      * the least of anything.
      */
     crop: (pad) => {
-      const page = { x: 2.75, y: 4.75, w: 18.5, h: 14.5 };
-      const w = pad === null ? page.w : Math.min(page.w, 6.4 + pad * 2);
-      const h = pad === null ? page.h : Math.min(page.h, 4.9 + pad * 2);
-      return CART(
-        `<rect x="${page.x}" y="${page.y}" width="${page.w}" height="${page.h}" rx="2.5" opacity=".3"/>` +
-          `<rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="2"/>` +
-          `<rect x="9.5" y="10.25" width="5" height="3.5" rx="1" fill="#292524" stroke="none"/>`,
+      // A page with something on it, and the box a picture would keep. Drawn
+      // at 76×52 rather than on the icons' 24 grid: three 24px thumbnails of
+      // a page inside a page inside an element is a diagram nobody can read,
+      // and this is the one choice here that is about *how much of something*
+      // rather than about which of four things.
+      const page = { x: 3, y: 3, w: 70, h: 46 };
+      const el = { x: 30, y: 21, w: 16, h: 10 };
+      const cx = el.x + el.w / 2,
+        cy = el.y + el.h / 2;
+      const w = pad === null ? page.w : Math.min(page.w, el.w + pad * 2);
+      const h = pad === null ? page.h : Math.min(page.h, el.h + pad * 2);
+      const box = {
+        x: Math.max(page.x, Math.min(cx - w / 2, page.x + page.w - w)),
+        y: Math.max(page.y, Math.min(cy - h / 2, page.y + page.h - h)),
+        w,
+        h,
+      };
+      // The page's own furniture, so "the whole screen" has something in it
+      // to be the whole of.
+      const lines = [
+        [9, 9, 24, 3],
+        [9, 15, 40, 2],
+        [9, 38, 30, 2],
+        [53, 9, 14, 12],
+        [53, 38, 14, 4],
+      ]
+        .map(([x, y, w2, h2]) => `<rect x="${x}" y="${y}" width="${w2}" height="${h2}" rx="1" opacity=".28"/>`)
+        .join("");
+      return (
+        `<svg viewBox="0 0 76 52" width="76" height="52" fill="none" stroke="#292524" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+        `<rect class="pg" x="${page.x}" y="${page.y}" width="${page.w}" height="${page.h}" rx="4" opacity=".28"/>` +
+        `<g fill="#292524" stroke="none">${lines}</g>` +
+        `<rect class="el" x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="2" fill="#292524" stroke="none"/>` +
+        `<rect class="keep" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="3"/>` +
+        `</svg>`
       );
     },
     paper: (w, h) => CART(`<rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="1.8"/>`),
@@ -2679,8 +2707,9 @@
       ${choiceRow(
         "setCrop",
         t("settingsCrop"),
-        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 0 : c.id === "context" ? 2.6 : null)]),
+        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 2.5 : c.id === "context" ? 9 : null)]),
         cropNow(),
+        { big: true },
       )}
       <p class="fine left">${t("settingsCropWhy")}</p>
       ${choiceRow(

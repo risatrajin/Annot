@@ -917,6 +917,13 @@
     .modal .choice:active { transform: none; }
     .modal .choice[aria-checked="true"] { border-color: #292524; }
     .modal .choice .art { display: block; height: 24px; }
+    /* One of these is not a choice between four things but a choice about how
+       much of something, which no 24px thumbnail can say: a page inside a
+       page inside an element, three times over, at the size of an icon. */
+    .modal .choices.big { gap: 10px; }
+    .modal .choices.big .choice { padding: 14px 10px 10px; gap: 10px; }
+    .modal .choices.big .art { height: 52px; }
+    .modal .choices.big .art svg { width: 100%; height: 52px; }
     .modal .choice .art svg { display: block; }
     /* An icon on a choice is masked, like every other icon in the overlay, so
        the same file can be tinted where the tint is what tells two apart. */
