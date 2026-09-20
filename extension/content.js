@@ -79,15 +79,15 @@
   // the order it is read in. The title and the description are not on the list
   // because a note without them is not a note.
   const FIELDS = [
-    { id: "screenshot", name: t("fieldScreenshot") },
-    { id: "element", name: t("fieldElement") },
-    { id: "page", name: t("fieldPage") },
-    { id: "device", name: t("fieldDevice") },
-    { id: "version", name: t("fieldVersion") },
-    { id: "priority", name: t("fieldPriority") },
-    { id: "labels", name: t("fieldLabels") },
-    { id: "author", name: t("fieldAuthor") },
-    { id: "browser", name: t("fieldBrowser") },
+    { id: "screenshot", name: t("fieldScreenshot"), what: t("fieldScreenshotWhat") },
+    { id: "element", name: t("fieldElement"), what: t("fieldElementWhat") },
+    { id: "page", name: t("fieldPage"), what: t("fieldPageWhat") },
+    { id: "device", name: t("fieldDevice"), what: t("fieldDeviceWhat") },
+    { id: "version", name: t("fieldVersion"), what: t("fieldVersionWhat") },
+    { id: "priority", name: t("fieldPriority"), what: t("fieldPriorityWhat") },
+    { id: "labels", name: t("fieldLabels"), what: t("fieldLabelsWhat") },
+    { id: "author", name: t("fieldAuthor"), what: t("fieldAuthorWhat") },
+    { id: "browser", name: t("fieldBrowser"), what: t("fieldBrowserWhat") },
   ];
   const DEFAULT_FIELDS = Object.fromEntries(FIELDS.map((f) => [f.id, true]));
   // How badly it is wanted. A note without one is not nagged about: older
@@ -2097,6 +2097,7 @@
   const SETTINGS_TABS = [
     { id: "writing", name: t("tabWriting") },
     { id: "annotations", name: t("tabAnnotations") },
+    { id: "carries", name: t("tabCarries") },
     { id: "reports", name: t("tabReports") },
     { id: "look", name: t("tabLook") },
     { id: "connection", name: t("tabConnection") },
@@ -2598,8 +2599,22 @@
       return;
     }
 
-    if (settingsTab === "annotations") {
+    // What an annotation carries. It was the middle of the Annotations tab,
+    // under what a new one starts as and over the labels — nine switches in a
+    // row with nothing but their names, which is a list to be scrolled past
+    // rather than nine decisions. Each says what it is for, and it is the one
+    // thing on its own tab.
+    if (settingsTab === "carries") {
       const f = fields();
+      body.innerHTML = `
+        <label>${t("settingsFieldsTitle")}</label>
+        ${FIELDS.map((x) => switchRow(`field-${x.id}`, x.name, x.what, f[x.id])).join("")}
+        <p class="fine left">${t("settingsFieldsWhy")}</p>`;
+      FIELDS.forEach((x) => wireSwitch(m, `field-${x.id}`, (on) => savePrefs({ fields: { [x.id]: on } })));
+      return;
+    }
+
+    if (settingsTab === "annotations") {
       const start = prefs.compose || {};
       body.innerHTML = `
         ${choiceRow(
@@ -2617,10 +2632,6 @@
           .join("")}</select>
         <p class="fine left">${t("settingsComposeWhy")}</p>
 
-        <label>${t("settingsFieldsTitle")}</label>
-        ${FIELDS.map((x) => switchRow(`field-${x.id}`, x.name, "", f[x.id])).join("")}
-        <p class="fine left">${t("settingsFieldsWhy")}</p>
-
         <label>${t("settingsLabelsTitle")}</label>
         <div id="setLabels"></div>
         <div class="field add"><input type="text" id="newLabel" maxlength="24" placeholder="${t("panelAddLabel")}">
@@ -2631,7 +2642,6 @@
 
       $("#setStartLabel", m).addEventListener("change", (e) => savePrefs({ compose: { label: e.target.value } }));
       wireChoice(m, "setStartPrio", (v) => savePrefs({ compose: { priority: v } }));
-      FIELDS.forEach((x) => wireSwitch(m, `field-${x.id}`, (on) => savePrefs({ fields: { [x.id]: on } })));
 
       // Labels are a list rather than a row of chips now: a label can be
       // renamed and moved, and a chip has room for neither.
