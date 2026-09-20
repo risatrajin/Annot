@@ -98,6 +98,29 @@ test("a note remembers which build it was written against", async ({ demo, seed,
   await expect(host(page).locator(".panel .note-row .t")).toHaveText(["Found in the first build"]);
 });
 
+test("how badly it is wanted is said in one vocabulary, here and there", async ({ demo, seed, fake }) => {
+  // The words on the subtask used to come from `prefs.priorities` — the
+  // renaming offered for one build and taken out again — while the overlay
+  // read the messages. A reviewer who had renamed them once got their old
+  // words in the tracker, and a review written in Bengali said one thing on
+  // screen and another in the subtask.
+  await seed({ sync: { prefs: { priorities: { must: "BLOCKER" } } } });
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("One");
+  await host(page).locator('.card [data-act="priority"]').click();
+  await host(page).locator('.note-menu [data-p="must"]').click();
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row .pill.must")).toHaveText("Must");
+
+  const panel = host(page).locator(".panel");
+  await sendNow(panel);
+  await expect(panel.locator(".note-row.sent")).toHaveCount(1, { timeout: 20_000 });
+  const said = JSON.stringify([...fake.state.tasks.values()]);
+  expect(said).toContain("Must");
+  expect(said).not.toContain("BLOCKER");
+});
+
 test("Send is of what the list is showing, the way the report is", async ({ demo, seed, fake, worker }) => {
   await seed();
   const page = await demo();

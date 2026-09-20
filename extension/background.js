@@ -264,10 +264,6 @@ const DEFAULT_PREFS = {
   // What a new annotation starts as. Empty means nothing is picked, which is
   // what it was before there was a choice.
   compose: { label: "", priority: "" },
-  // The reviewer's own words for how badly a thing is wanted. The ids are what
-  // a note stores and they never change: renaming is renaming a word on a
-  // screen, not rewriting every note that used it.
-  priorities: { must: "Must", should: "Should", nice: "Nice" },
   // The overlay's own size. Three steps each, because a slider over a number
   // nobody can picture is a way of asking the reviewer to guess.
   look: { markers: "medium", panel: "medium", text: "medium", cursor: "crosshair" },
@@ -753,7 +749,13 @@ async function sendBatch({ notes, host, origin }, report) {
   const adapter = ctx.adapter;
   const prefs = await readPrefs();
   const fields = prefs.fields;
-  const named = (id) => prefs.priorities[id] || id;
+  // The same three words the overlay reads, which are messages like every
+  // other word a reviewer sees. This used to read `prefs.priorities` — the
+  // renaming that was offered for one build and taken out again — so a
+  // reviewer who had renamed them once got their old words in the tracker
+  // while seeing the shipped ones everywhere else, and a review written in
+  // Bengali said "অবশ্যই" on screen and "Must" in the subtask.
+  const named = (id) => ({ must: t("priorityMust"), should: t("priorityShould"), nice: t("priorityNice") })[id] || id;
 
   notes.forEach((n) => report({ id: n.id, status: "queued" }));
   const parent = await adapter.findOrCreateParent(ctx, { host, origin, reporter: ctx.identity?.name || "" });
