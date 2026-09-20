@@ -28,9 +28,12 @@ const CONFIG = {
   // naming its replacement, which is a feature that breaks on a date nobody
   // here chose — so where a provider publishes a name that always points at
   // its current model, that is the name used, and the retirement is theirs to
-  // handle rather than ours to ship a release for. Four of the seven have
-  // one. The three that do not are pinned, and `writing.models` is how a
-  // reviewer moves off a pinned id the day it goes, without waiting for us.
+  // handle rather than ours. Google, Mistral and DeepSeek have one. The rest
+  // are pinned: when one of those goes it is a line changed here, which for
+  // an extension the store updates is a day rather than a release anybody has
+  // to think about. It was briefly a field in Settings — a developer's
+  // control on a designer's screen, insurance against something the floating
+  // names had already stopped happening.
   writing: {
     anthropic: { apiBase: "https://api.anthropic.com/v1", model: "claude-sonnet-5" },
     openai: { apiBase: "https://api.openai.com/v1", model: "gpt-4o-mini", hearModel: "whisper-1" },
@@ -254,8 +257,6 @@ const DEFAULT_PREFS = {
     provider: "anthropic",
     key: "",
     use: { tidy: true, summary: true, mic: true },
-    // Per provider, and empty unless the reviewer has named one: see modelFor.
-    models: {},
     // What the last check said. A key that is stored is not a key that works
     // — it can be mistyped, revoked, or perfectly good and pointed at a model
     // the provider has since retired — and "there is something in the field"
@@ -551,7 +552,7 @@ async function settings() {
     help: adapter?.help || null,
     // Deliberately no API key either: publicPrefs swaps it for hasKey.
     prefs: publicPrefs(await readPrefs()),
-    providers: providerList(CONFIG.writing),
+    providers: providerList(),
   };
 }
 
@@ -883,7 +884,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         // A key, a provider or a model that changed has not been checked, so
         // whatever the last check said is about something else now.
         const w = msg.patch?.writing || {};
-        const stale = "key" in w || "provider" in w || "models" in w;
+        const stale = "key" in w || "provider" in w;
         const patch = stale ? mergePrefs(msg.patch, { writing: { checked: null } }) : msg.patch;
         return sendResponse({ ok: true, prefs: publicPrefs(await writePrefs(patch)) });
       }

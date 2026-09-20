@@ -1250,12 +1250,6 @@
   "buyMicWhat": {
     "message": "টাইপ না করে বলে নোট লিখুন"
   },
-  "settingsModel": {
-    "message": "মডেল"
-  },
-  "settingsModelWhy": {
-    "message": "খালি রাখলে Annot যেটা নিয়ে আসে সেটাই চলবে। প্রোভাইডার ওটা বন্ধ করে দিলে এখানে নতুনটা লিখুন।"
-  },
   "settingsKeyRemove": {
     "message": "কী সরান"
   },

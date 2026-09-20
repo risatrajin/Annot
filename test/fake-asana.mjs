@@ -34,6 +34,9 @@ const binaryish = (head) =>
 
 export const HEARD = "This is what the microphone picked up.";
 export const AI_KEY = "sk-ant-test-key";
+// A key the fake provider quotes back in its refusal, the way some real ones
+// do: the one thing that must never reach the screen or the stored verdict.
+export const ECHO_KEY = "sk-ant-echo-me-back";
 export const OAUTH_CLIENT_ID = "1234567890";
 const OAUTH_CODE = "test-auth-code";
 
@@ -334,7 +337,7 @@ export function createFakeAsana() {
       // Some providers quote the credential they refused. 400, not 401, so
       // the adapter prints the provider's own words rather than its own
       // sentence about the key — which is where a key could get out.
-      if (body.model === "echo-the-key") return json(res, 400, { error: { message: `no such model, key was ${key}` } });
+      if (key === ECHO_KEY) return json(res, 400, { error: { message: `no such model, key was ${key}` } });
       if (key !== AI_KEY) return json(res, 401, { error: { message: "invalid x-api-key" } });
       const said = body.messages?.[0]?.content || "";
       return json(res, 200, { content: [{ type: "text", text: `Tidied: ${said}` }] });

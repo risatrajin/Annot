@@ -7,12 +7,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createFakeAsana, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
+import { createFakeAsana, PAT, SHIM_KEY, AI_KEY, ECHO_KEY, OAUTH_CLIENT_ID } from "./fake-asana.mjs";
 import { buildExtension } from "./build.mjs";
 import { googleState, seedGoogle } from "./fake-google.mjs";
 import { toolsState, seedTools } from "./fake-tools.mjs";
 
-export { expect, PAT, SHIM_KEY, AI_KEY, OAUTH_CLIENT_ID };
+export { expect, PAT, SHIM_KEY, AI_KEY, ECHO_KEY, OAUTH_CLIENT_ID };
 
 /**
  * Narrow or reorder the list. Both used to be controls of their own in the

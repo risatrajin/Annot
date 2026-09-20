@@ -264,8 +264,6 @@
     writingWorks() && !!prefs.writing.hasKey && !keyRefused() && prefs.writing.use?.[what] !== false;
   const micRecords = () => uses("mic") && !!providers.find((p) => p.id === prefs.writing.provider)?.hears;
   const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || "your provider";
-  /** The model Annot ships with for the provider that is picked. */
-  const shippedModel = () => providers.find((p) => p.id === prefs.writing.provider)?.model || "";
 
   let root = null,
     ui = {},
@@ -2470,13 +2468,10 @@
           </div>
           <p class="fine">${t("settingsKeyKept")}</p>
 
-          <label for="setModel">${t("settingsModel")}</label>
-          <input type="text" id="setModel" autocomplete="off" spellcheck="false"
-            placeholder="${esc(shippedModel())}" value="${esc(w.models?.[w.provider] || "")}">
-          <p class="fine left">${t("settingsModelWhy")}</p>
 
           <label>${t("settingsBuysTitle")}</label>
           <div id="buyRows">${buyRows(w)}</div>
+          <p class="fine" id="buyOut"></p>
         </div>`;
 
       // Each of the three is its own switch, and every one of them changes
@@ -2520,13 +2515,6 @@
         rows.innerHTML = buyRows(prefs.writing);
         wireBuys();
       };
-      // A model id is the one thing here with an expiry date on it: a provider
-      // retires one and every press comes back with a paragraph about it. The
-      // shipped name is the placeholder, so emptying this field is how the
-      // reviewer goes back to it.
-      $("#setModel", m)?.addEventListener("change", async (e) => {
-        await savePrefs({ writing: { models: { [prefs.writing.provider]: e.target.value.trim() } } });
-      });
       provider?.addEventListener("change", async () => {
         await savePrefs({ writing: { provider: provider.value } });
         render(); // whether a note has a mic follows the provider

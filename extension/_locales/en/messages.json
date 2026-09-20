@@ -1250,12 +1250,6 @@
   "buyMicWhat": {
     "message": "Speak a note instead of typing it"
   },
-  "settingsModel": {
-    "message": "Model"
-  },
-  "settingsModelWhy": {
-    "message": "Leave this empty for the one Annot ships with. Fill it in if your provider retires that one before we do."
-  },
   "settingsKeyRemove": {
     "message": "Remove key"
   },
