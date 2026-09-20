@@ -138,7 +138,9 @@ test("a repaint behind the sheet leaves what is open over it alone", async ({ de
 
   // Anything that redraws the list redraws the sheet with it. That is a
   // repaint, not an opening: it used to close the card standing over it.
-  await host(page).locator('.panel [data-act="marks"]').click();
+  // Typing in the search box is the repaint here, because the markers' eye —
+  // which this used to press — now takes the card with it on purpose.
+  await host(page).locator(".panel #q").fill("One");
   await expect(entries(page)).toHaveCount(1);
   await expect(host(page).locator(".card.detail")).toHaveCount(1);
 });

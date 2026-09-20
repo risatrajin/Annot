@@ -6367,6 +6367,19 @@
     $('[data-act="close"]', p).onclick = () => togglePanel(false);
     $('[data-act="history"]', p).onclick = () => openHistory();
     $('[data-act="marks"]', p).onclick = () => {
+      // The markers go away so the page underneath can be looked at, and the
+      // largest thing Annot leaves standing over that page is an open card —
+      // with its own marker still under it, because a composer's anchor is
+      // not one of the notes being put away. So the card goes the way Escape
+      // would take it: a detail card closes, an empty composer closes, and a
+      // written one asks first — and until that has been answered nothing is
+      // hidden, because throwing away a note nobody agreed to lose is worse
+      // than a marker in the way.
+      if (card) {
+        if (card.leave) card.leave();
+        else closeCard();
+        if ($(".card")) return;
+      }
       marksOff = !marksOff;
       // Every marker has to be drawn again when they come back, so none of
       // them is treated as one that was already on screen and lands quietly.
