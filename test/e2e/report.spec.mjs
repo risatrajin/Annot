@@ -83,3 +83,98 @@ test("the report is one run of notes, in the order the panel is showing", async 
   await expect(report.locator("h2.done-of")).toHaveCount(0);
   await expect(report.locator(".entry .tick")).toHaveCount(0);
 });
+
+test("a report carries the picture the page needs, not the one the note kept", async ({
+  demo,
+  seed,
+  fake,
+  context,
+  worker,
+}) => {
+  await seed();
+  const page = await demo();
+
+  // What a capture of a wide screen actually comes out as: 2400 across,
+  // JPEG 0.9, with enough going on in it that it does not compress away.
+  const big = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 2400;
+    c.height = 1400;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = `hsl(${(i * 37) % 360} 60% ${40 + (i % 40)}%)`;
+      g.fillRect((i * 97) % 2300, (i * 53) % 1300, 60 + (i % 90), 20 + (i % 60));
+      g.fillStyle = "#111";
+      g.font = "16px sans-serif";
+      g.fillText("A paragraph a reviewer would complain about", (i * 61) % 2000, (i * 71) % 1380);
+    }
+    return c.toDataURL("image/jpeg", 0.9);
+  });
+
+  await worker.evaluate(
+    async ([origin, shot]) => {
+      await chrome.storage.local.set({
+        [`notes:${origin}`]: [
+          {
+            id: "n-1",
+            title: "Headline is too long",
+            desc: "",
+            labels: [],
+            priority: null,
+            element: "Heading",
+            selector: "h1",
+            version: null,
+            rel_x: 0.5,
+            rel_y: 0.5,
+            abs_x: 40,
+            abs_y: 40,
+            abs_w: 100,
+            abs_h: 20,
+            screenshot: shot,
+            meta: { browser: "Chrome", viewport: "1280x720" },
+            page_url: origin,
+            page_title: "x",
+            author_name: "Rajin",
+            created: Date.now(),
+            sent: null,
+          },
+        ],
+      });
+    },
+    [fake.url, big],
+  );
+  await page.reload();
+  await host(page).locator(".panel .note-row").waitFor();
+
+  const tab = context.waitForEvent("page");
+  await host(page).locator('.panel [data-act="report"]').click();
+  const report = await tab;
+  await report.waitForLoadState();
+
+  // The report draws it 145mm wide and at most 80mm tall. Everything past
+  // 1700×960 is pixels no printer will use and no screen will show, carried
+  // in a data URL in every copy of the document.
+  const shot = await report
+    .locator(".entry img")
+    .first()
+    .evaluate(async (n) => {
+      await n.decode();
+      return { w: n.naturalWidth, h: n.naturalHeight, chars: n.src.length };
+    });
+  expect(shot.w).toBeLessThanOrEqual(1700);
+  expect(shot.h).toBeLessThanOrEqual(960);
+  // Drawn at the size the page asks for, so the reader sees the same picture:
+  // the point is the file, not the picture.
+  expect(shot.w / shot.h).toBeCloseTo(2400 / 1400, 1);
+  expect(shot.chars).toBeLessThan(big.length * 0.6);
+
+  // And the annotation keeps its own, untouched: this was a copy for the
+  // document, not a change to the evidence.
+  const kept = await worker.evaluate(() =>
+    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
+  );
+  expect(kept[0].screenshot.length).toBe(big.length);
+  await report.close();
+});

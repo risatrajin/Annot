@@ -6652,12 +6652,58 @@
    * The report. When the reviewer has asked for it, the same press also sends
    * whatever is still pending, and the panel says both things happened.
    */
+  /**
+   * The picture the report needs, which is not always the one the note has.
+   *
+   * A capture is kept at up to 2400 across, because the picture is the
+   * evidence an annotation rests on and being able to read the type in it is
+   * the whole point. The report draws it 145mm wide and at most 80mm tall —
+   * 1700×950 at 300dpi — so everything past that is pixels no printer will
+   * use and no screen will show, carried in a data URL in every copy of the
+   * document. Thirty annotations made a file nobody wanted to send anybody.
+   *
+   * What is dropped is resolution the page cannot render, so the reader sees
+   * the same picture. The note keeps its own, untouched: this is a copy made
+   * for the document.
+   */
+  const PRINT_W = 1700;
+  const PRINT_H = 960;
+  async function forPrint(src) {
+    if (!safeShot(src)) return src;
+    try {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const s = Math.min(1, PRINT_W / img.naturalWidth, PRINT_H / img.naturalHeight);
+      if (s >= 1) return src;
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * s);
+      c.height = Math.round(img.naturalHeight * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const small = c.toDataURL("image/jpeg", 0.92);
+      // Never bigger than what it replaces: a small crop re-encoded can be.
+      return small.length < src.length ? small : src;
+    } catch {
+      return src; // a picture that will not decode is one to leave alone
+    }
+  }
+
+  /** Every picture in this report, sized for the page it is printed on. */
+  async function sizedForPrint(rows) {
+    const out = new Map();
+    for (const { it } of rows)
+      for (const src of [it.screenshot, it.after, it.ref]) if (src && !out.has(src)) out.set(src, await forPrint(src));
+    return out;
+  }
+
   async function makeReport(rows) {
     const auto = prefs.destinations.autoSend && linked;
     // The same set Send would take, so the report and the send that follows it
     // are of the same annotations.
     const pending = pendingNow().length;
+    forReport = await sizedForPrint(rows);
     await send({ type: "report", html: reportHtml(rows) });
+    forReport = null;
     if (!auto || !pending) return;
     await sendBatch();
     if (!hint?.error)
@@ -7045,11 +7091,11 @@ with the rest of the first page empty anyway. */
               ""
             : safeShot(it.screenshot)
               ? safeShot(it.after)
-                ? `<div class="shots"><figure class="shot"><img src="${esc(safeShot(it.screenshot))}" alt=""><figcaption>${t("shotBefore2")}</figcaption></figure><figure class="shot"><img src="${esc(safeShot(it.after))}" alt=""><figcaption>${t("shotAfter2")}</figcaption></figure></div>`
-                : `<figure class="shot"><img src="${esc(safeShot(it.screenshot))}" alt=""></figure>`
+                ? `<div class="shots">${picture(it.screenshot, t("shotBefore2"))}${picture(it.after, t("shotAfter2"))}</div>`
+                : picture(it.screenshot, "")
               : // The sheet says so rather than leaving a gap, and a reader
                 // holding the document cannot ask why the picture is missing.
-                `<p class="where">${t("noShotSheet")}</p>`
+                `<p class="missing">${t("noShotSheet")}</p>`
         }
       </div>
     </li>`;
