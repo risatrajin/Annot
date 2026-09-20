@@ -179,9 +179,6 @@
   "sayRefCopied": {
     "message": "রেফারেন্স কপি হয়েছে — পেস্ট করুন।"
   },
-  "saySummaryCopied": {
-    "message": "কপি হয়েছে। চেঞ্জলগ যেখানে, সেখানে পেস্ট করুন।"
-  },
   "saySaved": {
     "message": "সেভ হয়েছে।"
   },
@@ -607,9 +604,6 @@
   },
   "panelBulkLabel": {
     "message": "লেবেল যোগ করুন"
-  },
-  "panelSummaryReady": {
-    "message": "এই যে — ক্লিপবোর্ড নিতে চাইল না:"
   },
   "noLabel": {
     "message": "লেবেল নেই"
@@ -1348,5 +1342,17 @@
   },
   "micAskedInTab": {
     "message": "মাইক্রোফোন চাইতে Annot একটা ট্যাব খুলেছে। ওখানে অনুমতি দিন — একবারই জিজ্ঞেস করা হয়।"
+  },
+  "summaryWhat": {
+    "message": "লিস্টের প্রতিটা অ্যানোটেশন, এক প্যারায়।"
+  },
+  "summaryCopy": {
+    "message": "কপি করুন"
+  },
+  "summaryCopied": {
+    "message": "কপি হয়েছে"
+  },
+  "summaryCopyNo": {
+    "message": "সিলেক্ট করে কপি করুন"
   }
 }

@@ -2384,7 +2384,7 @@
     },
     {
       id: "summary",
-      icon: "copy-01",
+      icon: "pen-line",
       name: t("buySummaryName"),
       what: t("buySummaryWhat"),
     },
@@ -6559,7 +6559,7 @@
             // it switched on.
             (() => {
               const sum = uses("summary")
-                ? `<button class="sq" data-act="summary" ${notes.length ? "" : "disabled"} aria-label="${t("buySummaryName")}" title="${t("buySummaryName")}"><i class="glyph" style="--glyph:url(${iconUrl("copy-01")})"></i></button>`
+                ? `<button class="sq" data-act="summary" ${notes.length ? "" : "disabled"} aria-label="${t("buySummaryName")}" title="${t("buySummaryName")}"><i class="glyph" style="--glyph:url(${iconUrl("pen-line")})"></i></button>`
                 : "";
               const act = linked
                 ? `<button class="btn-p" data-act="send" ${pending.length && !sending ? "" : "disabled"}>${esc(sendLabel(pending.length, pending.length === notes.filter((i) => !i.sent).length))}</button>
@@ -6778,33 +6778,58 @@
   }
 
   /** One paragraph from every note, on the clipboard. */
+  /**
+   * One paragraph from every note, in a card of its own.
+   *
+   * It used to arrive in the panel's status line, which is one line high: a
+   * summary is a paragraph somebody reads before they paste it, and a
+   * paragraph pushed through a one-line slot is neither readable nor
+   * dismissable. The card opens on the press, says it is thinking while the
+   * provider thinks, and holds the words when they come.
+   */
   async function summarize(e) {
     if (!notes.length) return;
     const button = e.currentTarget;
-    // The press has to answer for itself: this is a round trip to somebody
-    // else's model, and a button that just sits there reads as a dead one.
     button.disabled = true;
-    button.classList.add("busy");
-    sayIcon("stars", t("statusSummarizing"));
+    const m = el(
+      "div",
+      "modal",
+      `<div class="box summary">
+        <button class="x" data-act="close" aria-label="${t("close")}">✕</button>
+        <h2><i class="glyph" style="--glyph:url(${iconUrl("pen-line")})" aria-hidden="true"></i>${t("buySummaryName")}</h2>
+        <p class="lede">${t("summaryWhat")}</p>
+        <div class="sum-body" id="sumBody"><p class="thinking">${t("statusSummarizing")}</p></div>
+        <div class="sum-acts" id="sumActs"></div>
+      </div>`,
+    );
+    root.appendChild(m);
+    const shut = asDialog(m, () => m.remove());
+    $('[data-act="close"]', m).onclick = shut;
+
     const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
     const r = await send({ type: "ai-rewrite", kind: "changelog", text });
     button.disabled = false;
-    button.classList.remove("busy");
-    if (!r?.ok) return say(r.error, true);
-    try {
-      await navigator.clipboard.writeText(r.text);
-      sayIcon("copy-01", t("saySummaryCopied"));
-    } catch {
-      // The clipboard was refused, so the paragraph itself is the only way
-      // the reviewer gets it — and a whole paragraph in the status line is
-      // why this is the branch nobody should meet.
-      sayHtml(`<span>${t("panelSummaryReady")}</span> ${esc(r.text)}`);
+    if (!m.isConnected) return; // closed while the provider was thinking
+    const body = $("#sumBody", m);
+    if (!r?.ok) {
+      body.innerHTML = `<p class="err">${esc(r.error)}</p>`;
+      return;
     }
-  }
-
-  /** Something Annot did, with the mark of what did it. */
-  function sayIcon(icon, text) {
-    sayHtml(`<i class="glyph" style="--glyph:url(${iconUrl(icon)})" aria-hidden="true"></i><span>${esc(text)}</span>`);
+    body.innerHTML = `<p class="said">${esc(r.text)}</p>`;
+    $("#sumActs", m).innerHTML =
+      `<button class="btn-p" type="button" data-act="copy">${t("summaryCopy")}</button>` +
+      `<button class="btn-t" type="button" data-act="close2">${t("btnClose")}</button>`;
+    $('[data-act="close2"]', m).onclick = shut;
+    $('[data-act="copy"]', m).onclick = async (ev) => {
+      try {
+        await navigator.clipboard.writeText(r.text);
+        ev.currentTarget.textContent = t("summaryCopied");
+      } catch {
+        // Refused, so the words are on screen and selectable — which is the
+        // whole reason this is a card rather than a line.
+        ev.currentTarget.textContent = t("summaryCopyNo");
+      }
+    };
   }
 
   function say(text, isError) {

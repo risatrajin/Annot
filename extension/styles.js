@@ -703,6 +703,20 @@
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .modal .field .eye:hover .glyph, .modal .field .eye[aria-pressed="true"] .glyph { background: #0c0a09; }
     .modal .field .eye[hidden] { display: none; }
+    /* The changelog summary, which is a paragraph somebody reads before they
+       paste it — it used to arrive in the panel's one-line status slot. */
+    .modal .box.summary { width: 460px; }
+    .modal .box.summary h2 { display: flex; align-items: center; gap: 9px; }
+    .modal .box.summary h2 .glyph { flex: none; width: 20px; height: 20px; background: #292524;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .modal .sum-body { margin: 18px 0 0; padding: 16px; min-height: 96px; background: #fafafa; border: 1px solid #e7e5e4; border-radius: 12px; }
+    .modal .sum-body p { margin: 0; font: 400 14px/21px var(--annot-font); color: #292524; }
+    .modal .sum-body .said { white-space: pre-wrap; user-select: text; }
+    .modal .sum-body .thinking { color: #a8a29e; animation: annot-breathe-text 1.2s var(--annot-ease) infinite alternate; }
+    @keyframes annot-breathe-text { from { opacity: .55 } to { opacity: 1 } }
+    .modal .sum-acts { display: flex; gap: 8px; margin: 16px 0 0; }
+    .modal .sum-acts:empty { display: none; }
+    .modal .sum-acts .btn-p { flex: 1 1 auto; }
     .modal .keyline { display: flex; align-items: baseline; gap: 12px; }
     .modal .keyline .fine { flex: 1 1 auto; min-width: 0; margin-top: 8px; }
     .modal .keyline .link.del { flex: none; color: #dc2626; text-decoration: underline; }
