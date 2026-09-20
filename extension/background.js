@@ -922,6 +922,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await toggleReview(sender.tab);
         return sendResponse({ ok: true });
       }
+      // Asked for when Dictation is switched on, rather than the first time
+      // the reviewer is mid-note and reaching for the mic: a permission tab
+      // opening over a half-written annotation is a interruption nobody asked
+      // for at a moment they did not choose. Nothing is recorded here — the
+      // document is made, asked whether it has the microphone, and left.
+      case "voice-permission": {
+        const state = await toOffscreen({ type: "voice-state" });
+        if (state?.mic === "prompt") {
+          await askForMic();
+          return sendResponse({ ok: true, asked: true });
+        }
+        return sendResponse({ ok: true, asked: false, mic: state?.mic || "" });
+      }
       // The mic records only where a key can turn the recording into words.
       case "voice-start": {
         const started = await toOffscreen({ type: "voice-start" });
@@ -953,6 +966,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "voice-capped": {
         keepOffscreen();
         if (voiceTab !== null) chrome.tabs.sendMessage(voiceTab, { type: "voice-capped" }).catch(() => {});
+        return sendResponse({ ok: true });
+      }
+      // How loud it is, on its way from the offscreen document to the note
+      // that is recording. Twenty a second, so it does not keep the worker
+      // awake on its own — `keepOffscreen` is deliberately not called here.
+      case "voice-level": {
+        if (voiceTab !== null)
+          chrome.tabs.sendMessage(voiceTab, { type: "voice-level", level: msg.level }).catch(() => {});
         return sendResponse({ ok: true });
       }
       case "capture": {

@@ -2487,6 +2487,14 @@
           wireSwitch(m, `buy-${b.id}`, async (on) => {
             await savePrefs({ writing: { use: { [b.id]: on } } });
             render();
+            // Switching Dictation on is where the microphone is asked for.
+            // It used to be the first press of the mic, which opens a tab
+            // over a half-written annotation at a moment the reviewer did
+            // not choose — and they are here, deciding about the mic, now.
+            if (b.id === "mic" && on && micRecords()) {
+              const r = await send({ type: "voice-permission" });
+              if (r?.asked) $("#buyOut", m) && ($("#buyOut", m).textContent = t("micAskedInTab"));
+            }
           }),
         );
       wireBuys();
@@ -4559,7 +4567,30 @@
     // ours. Settings → Writing help is where the mic comes from.
     if (!micRecords()) return;
 
-    const mic = el("button", "mic tool", `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>`);
+    // The mic, and the five bars that stand in its place while it records.
+    // A recorder that only says "on" is a recorder you cannot tell is hearing
+    // you: the bars answer the voice itself, from the level the offscreen
+    // document measures on the stream it is recording.
+    const BARS = 5;
+    const mic = el(
+      "button",
+      "mic tool",
+      `<i class="glyph" style="--glyph:url(${iconUrl("mic-01")})"></i>` +
+        `<span class="wave" aria-hidden="true">${`<i></i>`.repeat(BARS)}</span>`,
+    );
+    const bars = $$(".wave i", mic);
+    // Held between messages so a quiet moment in a sentence does not drop the
+    // bars flat and snap them back: they fall, and the next word lifts them.
+    let level = 0;
+    mic.hear = (now) => {
+      level = Math.max(now, level * 0.72);
+      const loud = Math.min(1, level * 3.2);
+      bars.forEach((b, i) => {
+        // The middle bars move most, the way a voice does.
+        const share = 0.45 + 0.55 * Math.cos(((i - (BARS - 1) / 2) / BARS) * Math.PI);
+        b.style.transform = `scaleY(${(0.18 + loud * share).toFixed(3)})`;
+      });
+    };
     mic.type = "button";
     mic.setAttribute("data-act", "mic");
     const paintMic = (state) => {
@@ -4685,6 +4716,10 @@
     // looking like the microphone is still open.
     c.voiceCapped = () => {
       if (listening) press();
+    };
+    /** How loud it is, while it is listening and only then. */
+    c.voiceLevel = (now) => {
+      if (listening) mic.hear(now);
     };
     /** Spoken but not yet written into the note. */
     c.voiceBusy = () => listening || writing;
@@ -6916,6 +6951,12 @@
     // leaving a mic pulsing at a microphone nobody is speaking into.
     else if (msg.type === "voice-capped") {
       card?.voiceCapped?.();
+      reply({ ok: true });
+    }
+    // How loud it is right now, on its way to the bars that are standing in
+    // for the mic while it records.
+    else if (msg.type === "voice-level") {
+      card?.voiceLevel?.(msg.level);
       reply({ ok: true });
     }
     return true;

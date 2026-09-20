@@ -55,9 +55,25 @@
         ? Promise.resolve({ state, onchange: null, addEventListener() {}, removeEventListener() {} })
         : Promise.reject(new TypeError("not scripted"));
     navigator.mediaDevices = navigator.mediaDevices || {};
+    // A real MediaStream carrying a real tone, not a stub with getTracks on
+    // it: the recorder now reads the level off this stream to move the bars
+    // that stand in for the mic, and an object that is not a stream cannot be
+    // read at all — which would leave the one thing the reviewer watches
+    // untested.
+    const tone = () => {
+      const ctx = new AudioContext();
+      const out = ctx.createMediaStreamDestination();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = 220;
+      gain.gain.value = 0.5;
+      osc.connect(gain).connect(out);
+      osc.start();
+      return out.stream;
+    };
     navigator.mediaDevices.getUserMedia = () =>
       state === "granted"
-        ? Promise.resolve({ getTracks: () => [{ stop() {} }] })
+        ? Promise.resolve(tone())
         : Promise.reject(Object.assign(new Error("Permission denied"), { name: "NotAllowedError" }));
     self.MediaRecorder = FakeMediaRecorder;
   }

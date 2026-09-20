@@ -502,3 +502,36 @@ test("no mic for a provider that cannot hear", async ({ demo, seed }) => {
   const card = await compose(page);
   await expect(card.locator(".mic")).toHaveCount(0);
 });
+
+test("the mic gives way to bars that answer the voice", async ({ demo, seed }) => {
+  await seed({ sync: { prefs: { writing: { mode: "key", provider: "openai", key: AI_KEY } } } });
+  const page = await demo();
+  const host = page.locator("#annot-host");
+  await page.locator('[data-testid="hero-heading"]').click();
+  const card = host.locator(".card");
+
+  await card.locator('[data-act="mic"]').click();
+  await expect(card.locator(".mic.on")).toHaveCount(1, { timeout: 8000 });
+
+  // A recorder that only says "on" is one you cannot tell is hearing you. The
+  // level is measured on the stream itself, in the offscreen document, and
+  // sent to the note that is recording — so the bars move because somebody is
+  // talking, not because an animation is running.
+  await expect
+    .poll(
+      async () =>
+        card
+          .locator(".mic .wave i")
+          .evaluateAll((n) => n.filter((b) => /scaleY\(([0-9.]+)\)/.exec(b.style.transform)?.[1] > 0.3).length),
+      { timeout: 8000 },
+    )
+    .toBeGreaterThan(0);
+
+  // The middle of a voice is louder than its edges, which is what the bars
+  // are shaped to say.
+  const tall = await card
+    .locator(".mic .wave i")
+    .evaluateAll((n) => n.map((b) => parseFloat(/scaleY\(([0-9.]+)\)/.exec(b.style.transform)?.[1] || 0)));
+  expect(tall[2]).toBeGreaterThan(tall[0]);
+  expect(tall[2]).toBeGreaterThan(tall[4]);
+});

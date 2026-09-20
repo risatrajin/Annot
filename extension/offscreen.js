@@ -24,6 +24,11 @@ let capped = null;
 // The ceiling has to actually stop the microphone: a note nobody comes back
 // for would otherwise hold it open until the document itself is closed.
 let pending = null;
+// The loudness of what is coming in, sent out while it records. A recorder
+// that only says "on" is a recorder you cannot tell is hearing you; the
+// stream is here and nowhere else, so the level has to start here too.
+let meter = null;
+let audio = null;
 
 /**
  * Whether this origin already has the microphone. "prompt" means nobody has
@@ -42,9 +47,40 @@ async function micState() {
 }
 
 /** Everything the recording held, let go of. */
+/**
+ * How loud it is right now, about twenty times a second.
+ *
+ * `getByteTimeDomainData` rather than the frequency bins: what is wanted is
+ * one number for "is this person talking", and the shape of the waveform is
+ * exactly that. Sent as a message rather than drawn here, because the thing
+ * that has to move is in the page's overlay and this document has no window.
+ */
+function listen(src) {
+  try {
+    audio = new AudioContext();
+    const node = audio.createAnalyser();
+    node.fftSize = 512;
+    audio.createMediaStreamSource(src).connect(node);
+    const buf = new Uint8Array(node.fftSize);
+    meter = setInterval(() => {
+      node.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += (v - 128) * (v - 128);
+      const rms = Math.sqrt(sum / buf.length) / 128;
+      chrome.runtime.sendMessage({ from: "offscreen", type: "voice-level", level: rms }).catch(() => {});
+    }, 50);
+  } catch {
+    // No meter is a mic that records without moving, which is the old one.
+  }
+}
+
 function tearDown() {
   clearTimeout(capped);
   capped = null;
+  clearInterval(meter);
+  meter = null;
+  audio?.close().catch(() => {});
+  audio = null;
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   recorder = null;
@@ -110,6 +146,7 @@ async function start() {
     if (e.data?.size) chunks.push(e.data);
   };
   recorder.start();
+  listen(stream);
   capped = setTimeout(async () => {
     const rec = recorder;
     if (!rec) return;
@@ -158,7 +195,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       // What the idle timer asks before it closes this document: a recording
       // sends nothing while it runs, and quiet is not the same as finished.
       case "voice-state":
-        return reply({ ok: true, recording: !!recorder });
+        // `mic` so Settings can ask for the microphone when Dictation is
+        // switched on, rather than leaving it to the first press mid-note.
+        return micState().then((mic) => reply({ ok: true, recording: !!recorder, mic }));
       default:
         return reply({
           ok: false,

@@ -1345,5 +1345,8 @@
   },
   "coverOfMany": {
     "message": "$1 of $2"
+  },
+  "micAskedInTab": {
+    "message": "Annot opened a tab to ask for the microphone. Allow it there — you only get asked once."
   }
 }

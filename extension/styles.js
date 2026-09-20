@@ -247,9 +247,27 @@
     .card.compose .mic.tool { position: relative; border: 0; background: transparent; }
     .card.compose .mic.tool .glyph { width: 20px; height: 20px; }
     .card.compose .mic.tool:hover { background: #fff; }
-    .card.compose .mic.tool.on { background: #292524; border: 0; }
-    .card.compose .mic.tool.on .glyph { background: #292524; }
-    .card.compose .mic.tool.on::after { inset: -4px; }
+    /* Recording: the mic gives way to five bars that answer the voice. The
+       black disc it used to become said "on" and nothing else — you could not
+       tell whether it was hearing you. */
+    .card.compose .mic.tool.on { background: transparent; border: 0; }
+    .card.compose .mic.tool.on .glyph { display: none; }
+    .card.compose .mic.tool.on::after { display: none; }
+    .card.compose .mic .wave { display: none; }
+    .card.compose .mic.tool.on .wave { display: flex; align-items: center; justify-content: center; gap: 2px; width: 22px; height: 20px; }
+    .card.compose .mic .wave i { display: block; width: 2px; height: 100%; border-radius: 2px; background: #292524;
+      transform: scaleY(.18); transform-origin: 50% 50%;
+      /* The level lands twenty times a second, so this is what carries one
+         sample to the next. It is the overlay's own fast, because a duration
+         picked to suit one meter is a third duration in a system with two. */
+      transition: transform var(--annot-fast) linear; }
+    /* A meter that is not moving is a meter, not a decoration: with reduced
+       motion the bars stand still and the mic simply reads as on. */
+    @media (prefers-reduced-motion: reduce) {
+      .card.compose .mic.tool.on .glyph { display: block; background: #fff; }
+      .card.compose .mic.tool.on { background: #292524; }
+      .card.compose .mic.tool.on .wave { display: none; }
+    }
     .card.compose .add { flex: none; width: 102px; height: 29px; border: 0; border-radius: 40px; background: #292524; color: #fff;
       padding: 0 10px; font: 600 13px/1 var(--annot-font); }
     .card.compose .add:hover { background: #0c0a09; }
