@@ -900,7 +900,15 @@
     // The dropdown stays put while devices are switched on and off: picking
     // more than one is the whole point of it.
     const box = picks; // the row's own handler must work even if the menu has gone
+    // What this dropdown is working from, held here rather than read back out
+    // of `prefs` on every press. `savePrefs` is a round trip to the worker and
+    // `prefs` only changes when it answers, so a second press that landed
+    // before the first one came back computed its list from the old one and
+    // put the first device straight back on the wall. The wall answers the
+    // press; the storage write catches up.
+    let chosen = shownDevices().map((d) => d.id);
     const save = async (ids) => {
+      chosen = ids;
       $$("[data-id]", box).forEach((b) => b.setAttribute("aria-checked", String(ids.includes(b.dataset.id))));
       // Picking devices is picking devices: with one singled out it would
       // otherwise look like the press did nothing.
@@ -915,10 +923,9 @@
       (b) =>
         (b.onclick = () => {
           const id = b.dataset.id;
-          const now = shownDevices().map((d) => d.id);
-          const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+          const next = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
           // Never all of them off: an empty wall says nothing.
-          save(next.length ? next : now);
+          save(next.length ? next : chosen);
         }),
     );
     $('[data-act="pick-all"]', picks).onclick = () => save(MOBILE_SIZES.map((d) => d.id));

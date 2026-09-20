@@ -226,9 +226,30 @@ test("the dropdown stays open while devices are switched, and closes when asked"
   }
   await expect(wall.locator('[data-act="picks"]')).toContainText("11 of 14 devices");
 
+  // And as fast as anyone actually presses them. Each press used to read the
+  // list back out of `prefs`, which only changes when the worker answers, so
+  // a press landing before the last answer came back computed from the old
+  // list and put a device straight back on the wall.
+  await page.evaluate(
+    (ids) => {
+      const r = document.getElementById("annot-host").shadowRoot;
+      // Held first, then pressed: the rows are replaced under each press, and
+      // a burst is three of them arriving before any has been answered.
+      ids.map((id) => r.querySelector(`.picks .size[data-id="${id}"]`)).forEach((b) => b.click());
+    },
+    ["pixel9", "ip16pm", "pixel9xl"],
+  );
+  // All three, not two of them and the first one back on the wall. (A press
+  // sent this way carries no coordinates, so the wall reads it as a click
+  // outside and shuts the dropdown — which is why the count is what is asked
+  // here and the ticks are asked above, one unhurried press at a time.)
+  await expect(wall.locator('[data-act="picks"]')).toContainText("8 of 14 devices");
+
   // Its own close button, and a click on the wall behind it.
-  await picks.locator('[data-act="picks-close"]').click();
-  await expect(picks).toHaveCount(0);
+  await wall.locator('[data-act="picks"]').click();
+  await expect(host(page).locator(".picks")).toBeVisible();
+  await host(page).locator('.picks [data-act="picks-close"]').click();
+  await expect(host(page).locator(".picks")).toHaveCount(0);
 
   await wall.locator('[data-act="picks"]').click();
   await expect(host(page).locator(".picks")).toBeVisible();
