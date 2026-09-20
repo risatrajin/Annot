@@ -1267,5 +1267,8 @@
   },
   "buyMicWhere": {
     "message": "নোটের মাইক"
+  },
+  "buySummaryWhere": {
+    "message": "এখানে, পুরো লিস্টের উপর"
   }
 }

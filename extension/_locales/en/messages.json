@@ -1267,5 +1267,8 @@
   },
   "buyMicWhere": {
     "message": "The mic on a note"
+  },
+  "buySummaryWhere": {
+    "message": "Here, on the whole list"
   }
 }

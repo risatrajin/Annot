@@ -657,7 +657,9 @@
     .modal .buy-t { flex: 1; min-width: 0; }
     .modal .buy-t b { display: block; font: 600 14px/20px var(--annot-font); color: #0c0a09; }
     .modal .buy-t span { display: block; font: 400 12px/16px var(--annot-font); color: #777169; }
-    .modal .buy-w { flex: none; font: 400 12px/16px var(--annot-font); color: #a8a29e; text-align: right; }
+    /* Where it lives, under what it does — not in the slot the one button
+       stands in, where a grey word read as a button that failed to render. */
+    .modal .buy-w { display: block; margin-top: 2px; font: 400 12px/16px var(--annot-font); color: #a8a29e; }
     .modal .buy .btn-t { flex: none; padding: 6px 14px; }
     /* Locked is dimmed, not hidden: a feature nobody can find is worse than
        one that says why it is not working yet. */

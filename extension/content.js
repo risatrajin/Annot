@@ -2363,6 +2363,7 @@
       icon: "stars",
       name: t("buySummaryName"),
       what: t("buySummaryWhat"),
+      where: t("buySummaryWhere"),
       act: true,
       button: t("buySummaryBtn"),
     },
@@ -2405,10 +2406,17 @@
               : b.id === "mic" && !hears
                 ? t("settingsBuysDeaf", providerName())
                 : "";
+            // Where it lives goes on its own line rather than in the slot the
+            // one button stands in: a grey word sitting where a button would
+            // be reads as a button that failed to render, and then the row
+            // that has one looks arbitrary. Only Summarize can be run from
+            // here — Tidy needs a written note in front of it and the mic
+            // needs an open one — so only Summarize has anything to press.
             return `<div class="buy${off ? " off" : ""}">
               <i class="glyph" style="--glyph:url(${iconUrl(b.icon)})" aria-hidden="true"></i>
-              <div class="buy-t"><b>${esc(b.name)}</b><span>${esc(off || b.what)}</span></div>
-              ${b.act ? `<button class="btn-t" type="button" data-buy="${b.id}"${off ? " disabled" : ""}>${esc(b.button)}</button>` : `<span class="buy-w">${esc(b.where)}</span>`}
+              <div class="buy-t"><b>${esc(b.name)}</b><span>${esc(b.what)}</span>
+                <span class="buy-w">${esc(off || b.where)}</span></div>
+              ${b.act ? `<button class="btn-t" type="button" data-buy="${b.id}"${off ? " disabled" : ""}>${esc(b.button)}</button>` : ""}
             </div>`;
           }).join("")}
           <p class="fine" id="buyOut"></p>
