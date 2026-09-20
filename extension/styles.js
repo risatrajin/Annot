@@ -863,6 +863,9 @@
     /* Six tabs need more shoulder than four did. */
     .modal .box.settings { padding: 24px; width: 640px; }
     .modal .settings .lrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; background: #fff; }
+    /* The row you type a new one into is one of the list, so it keeps the
+       same gap: flush against the last label it read as part of it. */
+    .modal .settings #setLabels + .field.add { margin-top: 8px; }
     .modal .settings .lrow input[type=text] { flex: 1 1 auto; padding: 8px 12px; font: 400 14px/20px var(--annot-font); border-color: #d6d3d1; }
     /* Six dots, in front: the one control that says "this can be moved"
        without saying which way. Two buttons stood here and could only ever
