@@ -84,7 +84,7 @@ test("a label or a priority counts as work too", async ({ demo, seed }) => {
   await card.locator('.note-menu [data-p="must"]').click();
 
   await page.locator("#pricing-copy").click();
-  await expect(card.locator("#noteTags")).toHaveText("⚑ Must");
+  await expect(card.locator("#noteTags")).toHaveText("Must");
 });
 
 test("Add to list with no title says what is missing", async ({ demo, seed }) => {
@@ -112,7 +112,6 @@ test("Remove offers an undo, and the undo puts the note back", async ({ demo, se
   await host(page).locator('.card [data-act="del"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   await expect(host(page).locator(".panel #hint")).toContainText("Annotation removed.");
-
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
   await expect(host(page).locator(".panel .note-row .t").first()).toHaveText("Headline is too long");

@@ -86,6 +86,40 @@ test("a new note starts where the last one was filed", async ({ demo, seed, work
   expect(saved[1].priority).toBe(null);
 });
 
+test("what has been picked reads label first, and is the way to change it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const card = await compose(page, '[data-testid="hero-heading"]');
+
+  await card.locator('[data-act="labels"]').click();
+  await card.locator('.note-menu [data-l="Bug"]').click();
+  await card.locator('[data-act="priority"]').click();
+  await card.locator('.note-menu [data-p="nice"]').click();
+  // The menu stands over the card while it is open, tags and field and all,
+  // and the toolbar icon that opened it is what shuts it again.
+  await card.locator('[data-act="priority"]').click();
+  await expect(card.locator(".note-menu")).toHaveCount(0);
+
+  // The label is what the annotation is; the priority is a judgment about it,
+  // and it used to be printed first.
+  const tags = card.locator("#noteTags .tag");
+  await expect(tags).toHaveText(["Bug", "Nice"]);
+  // The five Annot ships with carry their own picture.
+  await expect(tags.first().locator("img")).toHaveCount(1);
+
+  // And the word is the control: pressing it opens the menu that set it,
+  // rather than sending the reviewer back to the icon in the toolbar.
+  await tags.first().click();
+  await expect(card.locator('.note-menu [data-l="Bug"]')).toHaveAttribute("aria-checked", "true");
+  await card.locator('.note-menu [data-l="Bug"]').click();
+  await card.locator('[data-act="labels"]').click();
+  await expect(card.locator(".note-menu")).toHaveCount(0);
+  await expect(card.locator("#noteTags .tag")).toHaveText(["Nice"]);
+
+  await card.locator("#noteTags .tag").first().click();
+  await expect(card.locator('.note-menu [data-p="nice"]')).toHaveAttribute("aria-checked", "true");
+});
+
 test("what was carried over can be taken off, and is not treated as unsaved work", async ({ demo, seed }) => {
   await seed();
   const page = await demo();

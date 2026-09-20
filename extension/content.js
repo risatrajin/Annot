@@ -3766,17 +3766,42 @@
   function wireNoteMenus(c) {
     const tags = $("#noteTags", c);
 
+    /**
+     * What has been picked, over the field.
+     *
+     * The label comes first and the priority after it: a label is what the
+     * annotation *is* and the priority is a judgment about it, and the run
+     * used to read "⚑ Nice   # Bug", which puts the judgment before the
+     * thing. The five labels Annot ships with carry their own picture, the
+     * way they do on a row.
+     *
+     * Each one is the control that set it. They were plain text, so the only
+     * way to change a label was to find the small icon in the toolbar that
+     * had opened the menu — the reviewer is looking at the word, and the word
+     * is what they press.
+     */
     const paint = () => {
       const bits = [
-        ...(c.picked.priority ? [`⚑ ${priorityName(c.picked.priority)}`] : []),
-        ...c.picked.labels.map((l) => `# ${l}`),
+        ...c.picked.labels.map((l) => {
+          const pic = labelIcon(l);
+          return `<button type="button" class="tag" data-tag="labels" title="${t("composeLabels")}">${
+            pic ? `<img src="${esc(iconUrl(pic))}" alt="">` : ""
+          }<span>${esc(l)}</span></button>`;
+        }),
+        ...(c.picked.priority
+          ? [
+              `<button type="button" class="tag" data-tag="priority" title="${t("composePriority")}"><i class="glyph" style="--glyph:url(${iconUrl("flag-02")})"></i><span>${esc(priorityName(c.picked.priority))}</span></button>`,
+            ]
+          : []),
       ];
       tags.hidden = !bits.length;
-      tags.textContent = bits.join("   ");
+      tags.innerHTML = bits.join("");
+      $$("[data-tag]", tags).forEach(
+        (b) => (b.onclick = () => open($(`[data-act="${b.dataset.tag}"]`, c), b.dataset.tag)),
+      );
       $('[data-act="labels"]', c).setAttribute("aria-pressed", String(!!c.picked.labels.length));
       $('[data-act="priority"]', c).setAttribute("aria-pressed", String(!!c.picked.priority));
     };
-    paint();
 
     const open = (anchor, kind) => {
       const already = $(".note-menu", c);
@@ -3850,12 +3875,18 @@
       );
     };
 
+    // After `open`, because a tag is a way into it.
+    paint();
+
     $('[data-act="labels"]', c).onclick = (e) => open(e.currentTarget, "labels");
     $('[data-act="priority"]', c).onclick = (e) => open(e.currentTarget, "priority");
     $('[data-act="again"]', c)?.addEventListener("click", (e) => open(e.currentTarget, "again"));
-    // Anywhere else in the card closes whichever is open.
+    // Anywhere else in the card closes whichever is open — and a tag is not
+    // anywhere else: it opens the menu the toolbar icon beside it opens, and
+    // without it here the same click closed it again on the way out.
     c.addEventListener("click", (e) => {
-      if (e.target.closest(".note-menu, [data-act='labels'], [data-act='priority'], [data-act='again']")) return;
+      if (e.target.closest(".note-menu, [data-tag], [data-act='labels'], [data-act='priority'], [data-act='again']"))
+        return;
       closeNoteMenu(c);
     });
   }

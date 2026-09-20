@@ -208,7 +208,17 @@
     .card.compose .note-grip:hover { background: #a8a29e; }
     .card.compose.moving .note-grip { cursor: grabbing; }
     .card.compose.moving { user-select: none; }
-    .card.compose .note-tags { padding: 3px 16px 0; min-height: 22px; font: 500 13px/19px var(--annot-font); color: #292524; white-space: pre-wrap; }
+    /* What has been picked, and the way to change it: each is the control
+       that set it, because the reviewer is looking at the word rather than at
+       the small icon in the toolbar that opened the menu. */
+    .card.compose .note-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 3px 16px 0; min-height: 22px; }
+    .card.compose .note-tags[hidden] { display: none; }
+    .card.compose .tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 4px; margin: 0 -4px;
+      border: 0; border-radius: 6px; background: transparent; font: 500 13px/19px var(--annot-font); color: #292524; }
+    .card.compose .tag:hover { background: #f0efed; }
+    .card.compose .tag img { width: 15px; height: 15px; display: block; }
+    .card.compose .tag .glyph { width: 15px; height: 15px; display: block; background: #292524;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     /* Over the field, which is a positioned layer of its own. */
     .card.compose .note-x { position: absolute; right: 6px; top: 0; z-index: 4; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; }
     .card.compose .note-x .glyph { display: block; width: 20px; height: 20px; background: #292524; opacity: .35;

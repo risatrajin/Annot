@@ -160,7 +160,7 @@ test("only one priority sticks, and pressing it again clears it", async ({ demo,
   await expect(card.locator('.note-menu [data-p="must"]')).toHaveAttribute("aria-checked", "false");
   await expect(card.locator('.note-menu [data-p="should"]')).toHaveAttribute("aria-checked", "true");
   // What is chosen reads back at the top of the note.
-  await expect(card.locator("#noteTags")).toHaveText("⚑ Should");
+  await expect(card.locator("#noteTags")).toHaveText("Should");
 
   await card.locator('.note-menu [data-p="should"]').click();
   await expect(card.locator('.note-menu [data-p="should"]')).toHaveAttribute("aria-checked", "false");

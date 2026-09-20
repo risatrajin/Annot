@@ -229,7 +229,7 @@ test("a new annotation starts on the label and priority the reviewer picked", as
 
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
-  await expect(card.locator("#noteTags")).toContainText("# Design");
+  await expect(card.locator("#noteTags")).toContainText("Design");
   await expect(card.locator("#noteTags")).toContainText("Should");
   await card.locator("#t").fill("Starts filed");
   await card.locator('[data-act="add"]').click();
