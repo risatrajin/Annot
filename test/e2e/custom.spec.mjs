@@ -59,8 +59,7 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
 
   // Nothing is left with no meta line at all — the row is dropped, not emptied.
   const modal2 = await openSettings(page, "carries");
-  for (const id of ["field-element", "field-device", "field-version", "field-browser"])
-    await modal2.locator(`#${id}`).click();
+  for (const id of ["field-element", "field-device", "field-browser"]) await modal2.locator(`#${id}`).click();
   await modal2.locator('[data-act="close"]').click();
   report = await openReport(page);
   await expect(report.locator(".entry .tags")).toHaveCount(0);
@@ -1204,7 +1203,7 @@ test("the cursor and its picture are the same file", async ({ demo, seed }) => {
 test("a picture holds the element and some page around it, until that is changed", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
-  const modal = await openSettings(page, "reports");
+  const modal = await openSettings(page, "look");
 
   // Nothing is stored until the reviewer picks one, and what they get before
   // they do is the middle of the three: a tight crop of a 40px icon is a 40px
@@ -1218,7 +1217,7 @@ test("a picture holds the element and some page around it, until that is changed
 test("the crop pictures grow, because what grows is the page around it", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const modal = await openSettings(page, "reports");
+  const modal = await openSettings(page, "look");
 
   // The element is the same size in all three and the box around it grows.
   // They used to shrink the element instead, which read as "the whole screen"

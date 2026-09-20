@@ -1,7 +1,7 @@
 // Sending — the one thing that leaves the browser — and which build a note
 // was written against.
 
-import { test, expect, sendNow, openSettings, sift, siftMenu, callPaths } from "../fixtures.mjs";
+import { test, expect, sendNow, callPaths } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -61,41 +61,6 @@ test("a batch that half failed offers to try the rest again", async ({ demo, see
   await expect(ask).toContainText("Try 1 again");
   await ask.locator('[data-act="drop"]').click();
   await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(2, { timeout: 25_000 });
-});
-
-test("a note remembers which build it was written against", async ({ demo, seed, worker }) => {
-  await seed();
-  const page = await demo();
-
-  const setVersion = async (v) => {
-    await openSettings(page, "reports");
-    await host(page).locator("#setVersion").fill(v);
-    await host(page).locator("#setVersion").blur();
-    await host(page).locator('.modal [data-act="close"]').click();
-  };
-
-  await setVersion("v1");
-  await write(page, '[data-testid="hero-heading"]', "Found in the first build");
-  await setVersion("v2");
-  await write(page, "#pricing-copy", "Found in the second");
-
-  const saved = await stored(worker);
-  expect(saved.map((n) => n.version)).toEqual(["v1", "v2"]);
-
-  // The row says so when a note is not from the build being looked at.
-  const rows = host(page).locator(".panel .note-row");
-  await expect(rows.nth(0).locator(".st .where")).toHaveText("v1");
-  await expect(rows.nth(1).locator(".st .where")).toHaveCount(0);
-
-  // And the list can be put in build order, which only appears once there is
-  // more than one build to put it in.
-  expect(await siftMenu(page)).toContain("By version");
-  await sift(page, "version");
-  await expect(host(page).locator(".panel .grp")).toHaveText(["v11", "v21"]);
-
-  // A build is searchable like anything else the row shows.
-  await host(page).locator(".panel #q").fill("v1");
-  await expect(host(page).locator(".panel .note-row .t")).toHaveText(["Found in the first build"]);
 });
 
 test("how badly it is wanted is said in one vocabulary, here and there", async ({ demo, seed, fake }) => {

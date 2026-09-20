@@ -181,7 +181,7 @@ test("how much page a picture holds is a setting, and every picture answers it",
   };
 
   const pick = async (crop) => {
-    await openSettings(page, "reports");
+    await openSettings(page, "look");
     await choose(page, "setCrop", crop);
     await host(page).locator('.modal [data-act="close"]').click();
   };

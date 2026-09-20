@@ -335,11 +335,11 @@ test("report preferences change the report", async ({ demo, seed }) => {
   await expect(modal.locator("#setLabels .lrow")).toHaveCount(6);
 
   // What an annotation carries is the same list wherever it is read, so it is
-  // its own tab rather than the middle of this one or a corner of Reports.
+  // its own tab rather than the middle of this one.
   await settingsTab(page, "carries");
   await modal.locator("#field-screenshot").click();
   await modal.locator("#field-author").click();
-  await settingsTab(page, "reports");
+  await settingsTab(page, "look");
   await choose(page, "setPage", "Letter");
   await modal.locator('[data-act="close"]').click();
 
@@ -408,7 +408,7 @@ test("every on/off in Settings is the same switch", async ({ demo, seed, worker 
 
   await settingsTab(page, "carries");
   await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
-  await expect(modal.locator('[role="switch"]')).toHaveCount(9);
+  await expect(modal.locator('[role="switch"]')).toHaveCount(8);
   await modal.locator("#field-screenshot").click();
   await expect(modal.locator("#field-screenshot")).toHaveAttribute("aria-checked", "false");
 
@@ -496,7 +496,6 @@ test("Settings is tabs over one pane, and who is reviewing sits above them", asy
     "Writing help",
     "Annotations",
     "On a note",
-    "Reports",
     "Appearance",
     "Connection",
     "Remove Data",
@@ -518,7 +517,7 @@ test("Settings is tabs over one pane, and who is reviewing sits above them", asy
   // One pane at a time: what another tab holds has not been built.
   await expect(modal.locator("#setAiOn")).toHaveCount(1);
   await expect(modal.locator("#setCrop")).toHaveCount(0);
-  await settingsTab(page, "reports");
+  await settingsTab(page, "look");
   await expect(modal.locator("#setAiOn")).toHaveCount(0);
   await expect(modal.locator("#setCrop")).toHaveCount(1);
   expect(await above()).toBe(true);
@@ -527,10 +526,10 @@ test("Settings is tabs over one pane, and who is reviewing sits above them", asy
   await expect(modal.locator(".about")).toHaveCount(1);
 
   // A tablist is walked with the arrows.
-  await modal.locator('.tab[data-tab="reports"]').focus();
+  await modal.locator('.tab[data-tab="look"]').focus();
   await page.keyboard.press("ArrowRight");
-  await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Appearance");
-  // Appearance → Reports → On a note → Annotations → Writing help.
+  await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Connection");
+  // Connection → Appearance → On a note → Annotations → Writing help.
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
   await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Writing help");
   await expect(modal.locator("#setAiOn")).toHaveCount(1);
@@ -539,20 +538,20 @@ test("Settings is tabs over one pane, and who is reviewing sits above them", asy
 test("the tab that was open is the tab that comes back", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const modal = await open(page, "reports");
+  const modal = await open(page, "look");
 
   // Changing the picture rebuilds the card, and it must not lose its place.
   await modal
     .locator("#setFile")
     .setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
   await expect(page.locator("#annot-host .modal #setAv img")).toBeVisible();
-  await expect(page.locator('#annot-host .modal .tab[aria-selected="true"]')).toHaveText("Reports");
+  await expect(page.locator('#annot-host .modal .tab[aria-selected="true"]')).toHaveText("Appearance");
   await expect(page.locator("#annot-host .modal #setCrop")).toHaveCount(1);
 
   // And it is still where it was the next time Settings is opened.
   await page.locator('#annot-host .modal [data-act="close"]').click();
   const again = await open(page);
-  await expect(again.locator('.tab[aria-selected="true"]')).toHaveText("Reports");
+  await expect(again.locator('.tab[aria-selected="true"]')).toHaveText("Appearance");
 });
 
 test("the camera sits on the picture it changes", async ({ demo, seed }) => {

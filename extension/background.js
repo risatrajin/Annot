@@ -280,7 +280,6 @@ const DEFAULT_PREFS = {
     element: true,
     page: true,
     device: true,
-    version: true,
     priority: true,
     labels: true,
     author: true,
@@ -748,7 +747,6 @@ function bodyFor(n, fields, named) {
   put(fields.element, t("bodyElement", n.selector));
   put(fields.page, t("bodyPage", n.page_url));
   put(fields.device && n.device, t("bodyDevice", n.device));
-  put(fields.version && n.version, t("bodyBuild", n.version));
   put(fields.author, t("bodyReporter", n.author_name));
   put(fields.browser, t("bodyBrowser", n.meta?.browser, n.meta?.viewport));
   lines.push(`${REF} ${n.id}`);

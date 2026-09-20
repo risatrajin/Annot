@@ -1,7 +1,7 @@
 // Review lifecycle: how badly a note is wanted, and what that does to the
 // panel and to the report.
 
-import { test, expect, sendNow, openSettings, sift, siftMenu } from "../fixtures.mjs";
+import { test, expect, sendNow, sift, siftMenu } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -298,30 +298,6 @@ test("Copy the reference puts one quotable line on the clipboard", async ({ demo
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   const { host: h } = new URL(fake.demoUrl);
   expect(copied).toBe(`#2 · Heading “Send money without the drama” · ${h}/demo/index.html`);
-});
-
-test("a version typed once rides on every report from that site", async ({ demo, seed, worker, fake }) => {
-  await seed();
-  const page = await demo();
-  await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
-
-  let report = await openReport(page);
-  await expect(report.locator(".cover .facts")).not.toContainText("Version");
-  await report.close();
-
-  await openSettings(page, "reports");
-  await host(page).locator("#setVersion").fill("v3");
-  await host(page).locator("#setVersion").blur();
-  await host(page).locator('.modal [data-act="close"]').click();
-
-  // Per origin, in sync, so the reviewer's other machine says the same thing.
-  const saved = await worker.evaluate(() => chrome.storage.sync.get("versions"));
-  expect(saved.versions[fake.url]).toBe("v3");
-
-  report = await openReport(page);
-  // The build and who exported it, on the cover's own line.
-  await expect(report.locator(".cover .facts")).toContainText("v3");
-  await expect(report.locator(".cover .facts")).toContainText("Test Reviewer");
 });
 
 test("notes spread over pages come back as one section per page", async ({ demo, seed, fake }) => {

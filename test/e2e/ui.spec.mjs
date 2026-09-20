@@ -215,7 +215,7 @@ test("every icon the overlay asks for is a file that is there", async ({ demo, s
   for (const u of await gather()) urls.add(u);
   // Settings is four tabs over one pane, and a pane that is not showing has
   // not been built — so each of them is asked for its own icons.
-  for (const tab of ["reports", "connection", "forget"]) {
+  for (const tab of ["look", "connection", "forget"]) {
     await host(page).locator(`.modal .tab[data-tab="${tab}"]`).click();
     for (const u of await gather()) urls.add(u);
   }

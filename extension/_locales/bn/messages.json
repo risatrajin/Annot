@@ -56,9 +56,6 @@
   "tabAnnotations": {
     "message": "অ্যানোটেশন"
   },
-  "tabReports": {
-    "message": "রিপোর্ট"
-  },
   "tabLook": {
     "message": "চেহারা"
   },
@@ -88,9 +85,6 @@
   },
   "fieldDevice": {
     "message": "যে ডিভাইসে লেখা"
-  },
-  "fieldVersion": {
-    "message": "যে বিল্ডের বিপরীতে লেখা"
   },
   "fieldPriority": {
     "message": "কতটা জরুরি"
@@ -124,9 +118,6 @@
   },
   "orderScreen": {
     "message": "স্ক্রিন অনুসারে"
-  },
-  "orderVersion": {
-    "message": "বিল্ড অনুসারে"
   },
   "cursorCrosshair": {
     "message": "ক্রসহেয়ার"
@@ -521,9 +512,6 @@
   "historyOpen": {
     "message": "খুলুন"
   },
-  "historyNoVersion": {
-    "message": "বিল্ড নেই"
-  },
   "statusQueued": {
     "message": "সারিতে"
   },
@@ -696,7 +684,7 @@
     "message": "না বদলানো পর্যন্ত প্রতিটা ছবি এভাবেই নেওয়া হয়। নোটের Retake এখানে যা বাছা আছে তা দিয়ে নতুন একটা নেয়।"
   },
   "settingsReportsWhere": {
-    "message": "রিপোর্টে একটা অ্যানোটেশন যা বহন করে — ছবি, কে লিখেছে, বাকিটা — সেটা Settings → Annotations, কারণ অ্যানোটেশন যেখানেই পড়া হোক তালিকাটা একই।"
+    "message": "একটা অ্যানোটেশন যা বহন করে — ছবি, কে লিখেছে, বাকিটা — সেটা On a note ট্যাবে, কারণ অ্যানোটেশন যেখানেই পড়া হোক তালিকাটা একই।"
   },
   "settingsDocName": {
     "message": "ডকুমেন্টের নাম কী"
@@ -706,9 +694,6 @@
   },
   "settingsHeadingWhy": {
     "message": "শিরোনাম যে স্তরে লেখা হয়, যেটাই এটাকে ডকুমেন্টের নিজের আউটলাইনে বসায়।"
-  },
-  "settingsVersionWhy": {
-    "message": "এই সাইটের জন্য একবার লেখা হয় আর এর প্রতিটা রিপোর্টে যায়, যাতে পাঠক জানে নোটগুলো কোন বিল্ড নিয়ে।"
   },
   "settingsForgetTitle": {
     "message": "Annot যা কিছু জমিয়েছে সব মুছে ফেলুন"
@@ -1181,9 +1166,6 @@
   "bodyDevice": {
     "message": "ডিভাইস: $1"
   },
-  "bodyBuild": {
-    "message": "বিল্ড: $1"
-  },
   "bodyReporter": {
     "message": "জানিয়েছেন: $1"
   },
@@ -1292,9 +1274,6 @@
   "fieldDeviceWhat": {
     "message": "কোন ফোন বা ট্যাবলেট, যদি সেখানে লেখা হয়।"
   },
-  "fieldVersionWhat": {
-    "message": "এই প্রোটোটাইপের জন্য যে বিল্ড আপনি লিখেছেন।"
-  },
   "fieldPriorityWhat": {
     "message": "Must, Should না Nice — এক শব্দের রায়।"
   },
@@ -1315,9 +1294,6 @@
   },
   "coverBy": {
     "message": "লিখেছেন"
-  },
-  "coverBuild": {
-    "message": "বিল্ড"
   },
   "coverOn": {
     "message": "যেখানে"

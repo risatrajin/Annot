@@ -83,7 +83,6 @@
     { id: "element", name: t("fieldElement"), what: t("fieldElementWhat") },
     { id: "page", name: t("fieldPage"), what: t("fieldPageWhat") },
     { id: "device", name: t("fieldDevice"), what: t("fieldDeviceWhat") },
-    { id: "version", name: t("fieldVersion"), what: t("fieldVersionWhat") },
     { id: "priority", name: t("fieldPriority"), what: t("fieldPriorityWhat") },
     { id: "labels", name: t("fieldLabels"), what: t("fieldLabelsWhat") },
     { id: "author", name: t("fieldAuthor"), what: t("fieldAuthorWhat") },
@@ -294,9 +293,6 @@
   // overlay — but it does survive a repaint, which is why it is ids and not
   // note objects.
   const picked = new Set();
-  // What the reviewer is looking at, in their own words ("v3", "sprint 12").
-  // Kept per origin in sync, so their other machine says the same thing.
-  let version = "";
   // Where notes go. Filled from background.js so the copy names the reviewer's
   // actual destination instead of hard-coding one.
   const NO_DEST = { name: "your tool", words: { container: "project", item: "note" } };
@@ -448,25 +444,6 @@
     render();
   });
 
-  async function readVersion() {
-    const { versions = {} } = await chrome.storage.sync.get("versions");
-    version = versions[location.origin] || "";
-  }
-  async function saveVersion(value) {
-    try {
-      const { versions = {} } = await chrome.storage.sync.get("versions");
-      const next = { ...versions };
-      if (value) next[location.origin] = value;
-      else delete next[location.origin];
-      await chrome.storage.sync.set({ versions: next });
-      version = value;
-      return true;
-    } catch (err) {
-      warn(`Chrome would not save the version: ${err.message}`);
-      return false;
-    }
-  }
-
   // ---------- mount ----------
   // Mounting reads storage and asks background.js three questions before the
   // overlay exists, and `root` is only set at the end of that. Two calls that
@@ -486,7 +463,6 @@
 
   async function build() {
     await claim();
-    await readVersion();
     takeSettings(await send({ type: "settings" }), { first: true });
     // `all: initial` is what keeps the page's styling out of the overlay — but
     // the two properties it is specified *not* to reset are direction and
@@ -2029,7 +2005,6 @@
           site,
           notes: theirs.length,
           sent: theirs.filter((n) => n.sent).length,
-          versions: [...new Set(theirs.map((n) => n.version).filter(Boolean))],
           last: Math.max(...theirs.map(touchedAt)),
           // Where to pick it up again: the page the newest note was written on.
           href: theirs.reduce((a, b) => (touchedAt(b) > touchedAt(a) ? b : a)).page_url || origin,
@@ -2059,7 +2034,6 @@
         <div class="grow">
           <div class="rev-t">${esc(r.site)}${r.origin === location.origin ? `<span class="pill">${t("wallThisOne")}</span>` : ""}</div>
           <div class="rev-m">${r.notes} note${r.notes === 1 ? "" : "s"}${r.sent ? ` · ${r.sent} sent` : ""} · ${esc(when(r.last))}</div>
-          ${r.versions.length ? `<div class="rev-m">${r.versions.map((v) => `<span class="pill">${esc(v)}</span>`).join("")}</div>` : ""}
         </div>
         ${r.origin === location.origin ? "" : `<button class="btn-t" type="button" data-open="${esc(safeUrl(r.href) || "")}">${t("btnOpen")}</button>`}
       </div>`,
@@ -2096,7 +2070,6 @@
     { id: "writing", name: t("tabWriting") },
     { id: "annotations", name: t("tabAnnotations") },
     { id: "carries", name: t("tabCarries") },
-    { id: "reports", name: t("tabReports") },
     { id: "look", name: t("tabLook") },
     { id: "connection", name: t("tabConnection") },
     { id: "forget", name: t("tabForget"), end: true },
@@ -2782,7 +2755,25 @@
           ],
           step("text"),
         )}
-        <p class="fine left">${t("settingsTextWhy")}</p>`;
+        <p class="fine left">${t("settingsTextWhy")}</p>
+        ${choiceRow(
+          "setCrop",
+          t("settingsCrop"),
+          CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 2.5 : c.id === "context" ? 9 : null)]),
+          cropNow(),
+          { big: true },
+        )}
+        <p class="fine left">${t("settingsCropWhy")}</p>
+        ${choiceRow(
+          "setPage",
+          t("settingsPageSize"),
+          [
+            ["A4", "A4", ART.paper(9, 16)],
+            ["Letter", "Letter", ART.paper(12.5, 14)],
+          ],
+          rp.pageSize === "Letter" ? "Letter" : "A4",
+        )}
+        <p class="fine left">${t("settingsReportsWhere")}</p>`;
       // Applied before it is saved, not after: a size that only arrives once
       // Chrome has written it to sync is a control that feels broken. A save
       // that then fails puts `prefs` back and `savePrefs` paints that.
@@ -2800,6 +2791,8 @@
       });
       wireChoice(m, "setText", (v) => setLook({ text: v }));
       wireChoice(m, "setCursor", (v) => setLook({ cursor: v }));
+      wireChoice(m, "setCrop", (v) => savePrefs({ reports: { crop: v } }));
+      wireChoice(m, "setPage", (v) => savePrefs({ reports: { pageSize: v } }));
       return;
     }
 
@@ -2890,34 +2883,6 @@
         });
       return;
     }
-
-    // ---- reports ----
-    body.innerHTML = `
-      ${choiceRow(
-        "setCrop",
-        t("settingsCrop"),
-        CROPS.map((c) => [c.id, c.name, ART.crop(c.id === "tight" ? 2.5 : c.id === "context" ? 9 : null)]),
-        cropNow(),
-        { big: true },
-      )}
-      <p class="fine left">${t("settingsCropWhy")}</p>
-      ${choiceRow(
-        "setPage",
-        t("settingsPageSize"),
-        [
-          ["A4", "A4", ART.paper(9, 16)],
-          ["Letter", "Letter", ART.paper(12.5, 14)],
-        ],
-        rp.pageSize === "Letter" ? "Letter" : "A4",
-      )}
-      <p class="fine left">${t("settingsReportsWhere")}</p>
-      <label for="setVersion">Version of ${esc(SITE)}</label>
-      <input type="text" id="setVersion" maxlength="40" placeholder="e.g. v3, sprint 12" value="${esc(version)}">
-      <p class="fine">${t("settingsVersionWhy")}</p>`;
-
-    wireChoice(m, "setCrop", (v) => savePrefs({ reports: { crop: v } }));
-    wireChoice(m, "setPage", (v) => savePrefs({ reports: { pageSize: v } }));
-    $("#setVersion", m).addEventListener("change", (e) => saveVersion(e.target.value.trim()));
   }
 
   /**
@@ -4431,7 +4396,6 @@
         selector: d.selector,
         tag: d.tag || null,
         anchorText: d.anchorText || "",
-        version: version || null,
         rel_x: d.rel_x,
         rel_y: d.rel_y,
         abs_x: d.abs_x,
@@ -4979,7 +4943,7 @@
               : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">${t("cardPointAt")}</button>` : ""}</span>`
         }
         ${it.screenshot ? "" : `<span class="fine">${t("noShotCard")}</span>`}
-        <span class="fine">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""}</span>
+        <span class="fine">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}</span>
       </div>
       ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? t("shotBefore") : "")}${after ? shot(after, t("shotAfter")) : ""}</div></div>` : ""}
       ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>${t("pastedWithNote")}</figcaption></figure>` : ""}
@@ -5115,7 +5079,7 @@
         </div>
         <h4>${esc(it.title)}</h4>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
-        <p class="where">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""} · ${esc(routeOf(it.page_url))}</p>
+        <p class="where">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""} · ${esc(routeOf(it.page_url))}</p>
         ${
           shot
             ? `<button class="shot" type="button" data-act="open-shot" aria-label="${t("cardOpenFullSize")}"><img src="${esc(shot)}" alt=""></button>`
@@ -5146,7 +5110,7 @@
         <header>
           <h2>${t("panelTitle")}</h2>
           <p class="url">${esc(location.href)}</p>
-          <p class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`}${version ? ` · ${esc(version)}` : ""}</p>
+          <p class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`}</p>
         </header>
         <ol class="run">${list.map(({ it, n }) => sheetEntry(it, n)).join("")}</ol>
       </article></div>`,
@@ -6086,7 +6050,6 @@
       it.author_name,
       routeOf(it.page_url),
       priorityName(it.priority),
-      it.version,
       ...(it.labels || []),
     ]
       .join(" ")
@@ -6101,19 +6064,9 @@
     { id: "written", name: t("orderWritten") },
     { id: "priority", name: t("orderPriority") },
     { id: "screen", name: t("orderScreen") },
-    { id: "version", name: t("orderVersion") },
   ];
-  // Only worth offering once the notes have seen more than one build.
-  const orders = () => ORDERS.filter((o) => o.id !== "version" || versionsHere().length > 1);
+  const orders = () => ORDERS;
   const PRIORITY_RANK = { must: 0, should: 1, nice: 2 };
-
-  /**
-   * The builds this prototype's notes were written against. The version is
-   * typed once per site and overwritten when it changes, so the history is not
-   * stored anywhere — it is what the notes remember, which is the only record
-   * that cannot drift from them.
-   */
-  const versionsHere = () => [...new Set(notes.map((it) => it.version || ""))];
 
   /**
    * What the chosen order sorted by, for this row. A list in an order nobody
@@ -6125,9 +6078,7 @@
       ? priorityName(it.priority) || t("priorityNone")
       : order === "screen"
         ? routeOf(it.page_url)
-        : order === "version"
-          ? it.version || t("historyNoVersion")
-          : "";
+        : "";
 
   /**
    * The rows in the chosen order. Sorting is stable, so notes that rank the
@@ -6136,12 +6087,10 @@
    */
   function ordered(rows) {
     if (order === "written") return rows;
-    if (order === "screen" || order === "version") {
+    if (order === "screen") {
       // Screens in the order they were first written on, not alphabetically:
       // a prototype is walked through, and that walk is the useful order.
-      // Builds likewise — a build is a point in time, and "v10" does not sort
-      // after "v9".
-      const key = order === "screen" ? ({ it }) => routeOf(it.page_url) : ({ it }) => it.version || "";
+      const key = ({ it }) => routeOf(it.page_url);
       const seen = new Map();
       for (const row of rows) if (!seen.has(key(row))) seen.set(key(row), seen.size);
       return [...rows].sort((a, b) => seen.get(key(a)) - seen.get(key(b)));
@@ -6391,12 +6340,10 @@
     const state = [
       statusPill(it),
       it.priority ? `<span class="pill ${priorityClass(it.priority)}">${esc(priorityName(it.priority))}</span>` : "",
-      // The screen and the build are not state: they are where this was
-      // written. A pill around a route made an object out of an address, and
-      // its border pushed the word off the left edge every other line of the
-      // row starts at.
+      // The screen is not state: it is where this was written. A pill around
+      // a route made an object out of an address, and its border pushed the
+      // word off the left edge every other line of the row starts at.
       onThisRoute(it) ? "" : `<span class="where">${esc(screenName(it))}</span>`,
-      it.version && it.version !== version ? `<span class="where">${esc(it.version)}</span>` : "",
     ]
       .filter(Boolean)
       .join("");
@@ -6461,10 +6408,6 @@
     // be pointing at a node that is no longer on the page.
     $(".pmenu")?.remove();
     ui.panel?.remove();
-    // An order that has stopped being offered — "by version", once every note
-    // is from one build again — must not leave the list in an order the menu
-    // cannot show.
-    if (!orders().some((o) => o.id === order)) order = "written";
     // A note removed here or in another tab takes its tick with it.
     for (const id of picked) if (!notes.some((n) => n.id === id)) picked.delete(id);
     // Numbered by the whole list, so a note keeps its number under a filter,
@@ -7163,7 +7106,6 @@ with the rest of the first page empty anyway. */
       const size = it.device ? esc(it.device) : justScreen(it) ? `Desktop (${esc(justScreen(it))})` : "";
       if (size && !(it.device ? false : justScreen(it) === oneScreen)) tags.push(`<span class="tag"># ${size}</span>`);
     }
-    if (f.version && it.version) tags.push(`<span class="tag"># ${esc(it.version)}</span>`);
     // The browser, and who wrote it, only when the cover cannot already
     // answer it: thirty identical grey lines are how the one that differs
     // goes unread.
@@ -7314,7 +7256,6 @@ with the rest of the first page empty anyway. */
       ),
       fact(t("coverWhen"), esc(when)),
       fields().author && oneAuthor ? fact(t("coverBy"), esc(oneAuthor)) : "",
-      version ? fact(t("coverBuild"), esc(version)) : "",
       fields().browser && (oneBrowser || oneScreen)
         ? fact(t("coverOn"), [oneBrowser, oneScreen].filter(Boolean).map(esc).join(" · "))
         : "",

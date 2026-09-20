@@ -134,9 +134,9 @@ test("the orders on offer are the ones a note can actually be sorted into", asyn
   await write(page, '[data-testid="hero-heading"]', "One");
   await write(page, "#pricing-copy", "Two");
 
-  // By version arrives only once the notes have seen more than one build, and
   // "Open first" is gone with resolving — an order over a state notes no
-  // longer have would be an order that never changes anything.
+  // longer have would be an order that never changes anything — and so is
+  // "By version", with the build a note was written against.
   expect(await siftMenu(page)).toEqual([
     "Show",
     "All",

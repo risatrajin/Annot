@@ -75,8 +75,6 @@ test("every prototype with notes is listed, most recently worked on first", asyn
   // Counts are read off the notes: nothing is kept beside them to drift.
   await expect(m.locator(".rev").nth(1)).toContainText("2 notes · 1 sent");
   await expect(m.locator(".rev").nth(0)).toContainText("1 note");
-  // Which builds it has been reviewed at, when the notes remember any.
-  await expect(m.locator(".rev").nth(1).locator(".pill")).toHaveText(["v2", "v3"]);
   await expect(m.locator(".rev").nth(0).locator(".pill")).toHaveCount(0);
 });
 

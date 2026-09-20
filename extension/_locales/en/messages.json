@@ -56,9 +56,6 @@
   "tabAnnotations": {
     "message": "Annotations"
   },
-  "tabReports": {
-    "message": "Reports"
-  },
   "tabLook": {
     "message": "Appearance"
   },
@@ -88,9 +85,6 @@
   },
   "fieldDevice": {
     "message": "The device it was written on"
-  },
-  "fieldVersion": {
-    "message": "The build it was written against"
   },
   "fieldPriority": {
     "message": "How badly it is wanted"
@@ -124,9 +118,6 @@
   },
   "orderScreen": {
     "message": "By screen"
-  },
-  "orderVersion": {
-    "message": "By version"
   },
   "cursorCrosshair": {
     "message": "Crosshair"
@@ -521,9 +512,6 @@
   "historyOpen": {
     "message": "Open it"
   },
-  "historyNoVersion": {
-    "message": "No build"
-  },
   "statusQueued": {
     "message": "Queued"
   },
@@ -696,7 +684,7 @@
     "message": "Every picture is taken this way until you change it. Retake on a note gets a new one with whatever is set here."
   },
   "settingsReportsWhere": {
-    "message": "What an annotation carries in the report — the picture, who wrote it, the rest — is Settings → Annotations, because it is the same list wherever the annotation is read."
+    "message": "What an annotation carries — the picture, who wrote it, the rest — is on the On a note tab, because it is the same list wherever the annotation is read."
   },
   "settingsDocName": {
     "message": "What the document is called"
@@ -706,9 +694,6 @@
   },
   "settingsHeadingWhy": {
     "message": "The level its title is written at, which is what puts it in the document's own outline."
-  },
-  "settingsVersionWhy": {
-    "message": "Typed once for this site and carried on every report from it, so a reader knows which build the notes are about."
   },
   "settingsForgetTitle": {
     "message": "Remove everything Annot has stored"
@@ -1181,9 +1166,6 @@
   "bodyDevice": {
     "message": "Device: $1"
   },
-  "bodyBuild": {
-    "message": "Build: $1"
-  },
   "bodyReporter": {
     "message": "Reported by: $1"
   },
@@ -1292,9 +1274,6 @@
   "fieldDeviceWhat": {
     "message": "Which phone or tablet, when it was written on one."
   },
-  "fieldVersionWhat": {
-    "message": "The build you typed for this prototype."
-  },
   "fieldPriorityWhat": {
     "message": "Must, Should or Nice — the one-word verdict."
   },
@@ -1315,9 +1294,6 @@
   },
   "coverBy": {
     "message": "By"
-  },
-  "coverBuild": {
-    "message": "Build"
   },
   "coverOn": {
     "message": "On"

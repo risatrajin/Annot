@@ -169,15 +169,14 @@ test("what ships is reports-first: no Connection tab, and no Send", async ({ dem
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.bar [data-act="settings"]').click();
 
-  // Writing help, Annotations, On a note, Reports, Appearance, Remove Data.
-  await expect(host(page).locator(".modal .tab")).toHaveCount(6);
+  // Writing help, Annotations, On a note, Appearance, Remove Data.
+  await expect(host(page).locator(".modal .tab")).toHaveCount(5);
   await expect(host(page).locator('.modal .tab[data-tab="connection"]')).toHaveCount(0);
-  // The six that are left are the six, in order.
+  // The five that are left are the five, in order.
   await expect(host(page).locator(".modal .tab")).toHaveText([
     "Writing help",
     "Annotations",
     "On a note",
-    "Reports",
     "Appearance",
     "Remove Data",
   ]);
