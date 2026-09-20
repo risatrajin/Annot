@@ -22,10 +22,10 @@ test("the report is of what the panel is showing", async ({ demo, seed, context 
   await write(page, "#hero-copy", "The intro repeats it");
 
   const button = host(page).locator('.panel [data-act="report"]');
-  await expect(button).toHaveText("Report with screenshots (PDF)");
+  await expect(button).toHaveText("Make the PDF");
 
   await host(page).locator(".panel #q").fill("tier");
-  await expect(button).toHaveText("Report these 1 (PDF)");
+  await expect(button).toHaveText("PDF these 1");
 
   const tab = context.waitForEvent("page");
   await button.click();
@@ -35,8 +35,8 @@ test("the report is of what the panel is showing", async ({ demo, seed, context 
   await expect(report.locator("li.entry")).toHaveCount(1);
   await expect(report.locator(".entry h3")).toContainText("Middle tier is wrong");
   // The cover says it is a part of the list, and what was asked for.
-  await expect(report.locator(".cover .about")).toContainText("1 of 3 annotations");
-  await expect(report.locator(".cover .about")).toContainText("“tier”");
+  await expect(report.locator(".cover .facts")).toContainText("1 of 3");
+  await expect(report.locator(".cover .facts")).toContainText("“tier”");
 });
 
 test("a report can be saved as one file that opens anywhere", async ({ demo, seed, context }) => {

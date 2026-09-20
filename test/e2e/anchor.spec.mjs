@@ -113,7 +113,7 @@ test("pointing again can be called off, and the note is left alone", async ({ de
   await expect(host(page).locator(".toast")).toContainText("Escape to stop");
 
   await page.keyboard.press("Escape");
-  await expect(host(page).locator(".toast").last()).toContainText("Left the note where it was");
+  await expect(host(page).locator(".toast").last()).toContainText("Left it exactly where it was");
 
   // And the next click on the page is a new note again, not an answer to a
   // question nobody is asking any more.

@@ -188,7 +188,7 @@ test("the doc's shape is set where the connection is, and only when it is Google
   // not a change of tool.
   await modal.locator('[data-act="disconnect"]').click();
   await modal.locator('.discard [data-act="drop"]').click();
-  await expect(host(page).locator("#destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await expect(host(page).locator("#destWhere")).toHaveText("Reports only — nothing is connected yet.");
   await host(page).locator('.modal [data-act="close"]').click();
   await connectDocs(page);
 

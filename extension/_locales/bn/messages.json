@@ -18,22 +18,22 @@
     "message": "পেজের উপর কার্সর নিন। কার্সরের নিচে যা আছে সেটা জ্বলে উঠবে — ক্লিক করে বলুন কী বদলানো দরকার।"
   },
   "tourListTitle": {
-    "message": "ঐ যে"
+    "message": "এই তো"
   },
   "tourListText": {
     "message": "এটা ডানের তালিকায় গেছে, বাকিগুলোও যাবে। তালিকা বন্ধ করলে Feedback আবার খুলে দেয়, আর পেজে ক্লিক করতে চাইলে Browse পেজটা ফিরিয়ে দেয়।"
   },
   "tourSizesTitle": {
-    "message": "আর প্রতিটা স্ক্রিন"
+    "message": "একসাথে সব স্ক্রিন"
   },
   "tourSizesText": {
     "message": "ফোনের আইকন পেজটাকে একসাথে অনেকগুলো ডিভাইসে দেখায়, লাইভ। কোনো ডিভাইসে লেখা নোট মনে রাখে সেটা কোন ডিভাইস ছিল।"
   },
   "tourDoneTitle": {
-    "message": "তালিকা শেষ হলে"
+    "message": "শেষ হলে"
   },
   "tourDoneText": {
-    "message": "স্ক্রিনশটসহ রিপোর্ট বানান, বা পুরোটা আপনার টুলে পাঠান। একটা না চাপা পর্যন্ত কিছুই এই ব্রাউজার ছাড়ে না।"
+    "message": "PDF বানান, বা সবটা নিজের টুলে পাঠান। আপনি না চাপা পর্যন্ত কিছুই এই ব্রাউজার ছাড়ে না।"
   },
   "keyWrite": {
     "message": "হাইলাইট যেটার চারপাশে, সেটার উপর নোট লিখুন"
@@ -48,7 +48,7 @@
     "message": "একসাথে প্রতিটা স্ক্রিন"
   },
   "keyReview": {
-    "message": "রিভিউ পড়ুন"
+    "message": "আবার পড়ুন"
   },
   "tabWriting": {
     "message": "লেখায় সাহায্য"
@@ -150,94 +150,94 @@
     "message": "বাড়তি"
   },
   "sayAdded": {
-    "message": "যোগ হয়েছে।"
+    "message": "হয়ে গেছে।"
   },
   "sayAddedSend": {
-    "message": "যোগ হয়েছে। তালিকা শেষ হলে পাঠান।"
+    "message": "হয়ে গেছে। লিস্ট শেষ হলে সবটা পাঠিয়ে দিন।"
   },
   "sayAddedReport": {
-    "message": "যোগ হয়েছে। তালিকা শেষ হলে রিপোর্ট বানান।"
+    "message": "হয়ে গেছে। লিস্ট শেষ হলে PDF বানিয়ে নিন।"
   },
   "sayKeepSend": {
-    "message": "যোগ করতে থাকুন। তালিকা শেষ হলে পাঠান।"
+    "message": "আরও লিখতে থাকুন। শেষ হলে সবটা পাঠান।"
   },
   "sayKeepReport": {
-    "message": "যোগ করতে থাকুন। তালিকা শেষ হলে রিপোর্ট বানান।"
+    "message": "আরও লিখতে থাকুন। শেষ হলে PDF বানান।"
   },
   "sayNoteUpdated": {
-    "message": "নোট আপডেট হয়েছে।"
+    "message": "বদলে গেছে।"
   },
   "sayRemoved": {
-    "message": "অ্যানোটেশন মুছে গেছে।"
+    "message": "গেল।"
   },
   "sayPutBack": {
-    "message": "ফিরিয়ে আনা হয়েছে।"
+    "message": "যেখানে ছিল, সেখানেই।"
   },
   "sayCopied": {
     "message": "কপি হয়েছে।"
   },
   "sayRefCopied": {
-    "message": "রেফারেন্স কপি হয়েছে।"
+    "message": "রেফারেন্স কপি হয়েছে — পেস্ট করুন।"
   },
   "saySummaryCopied": {
-    "message": "সারাংশ ক্লিপবোর্ডে কপি হয়েছে।"
+    "message": "কপি হয়েছে। চেঞ্জলগ যেখানে, সেখানে পেস্ট করুন।"
   },
   "saySaved": {
     "message": "সেভ হয়েছে।"
   },
   "sayLeftWhereItWas": {
-    "message": "নোটটা যেখানে ছিল সেখানেই রাখা হয়েছে।"
+    "message": "নোটটা ঠিক যেখানে ছিল সেখানেই রইল।"
   },
   "sayMarkersHidden": {
-    "message": "মার্কার লুকানো হয়েছে। নোটগুলো এখনো আছে।"
+    "message": "মার্কার সরানো হলো। নোটগুলো আছেই।"
   },
   "sayMarkersBack": {
-    "message": "মার্কার ফিরে এসেছে।"
+    "message": "মার্কার ফিরেছে।"
   },
   "sayPictureAdded": {
-    "message": "এই অ্যানোটেশনে ছবি যোগ হয়েছে।"
+    "message": "ছবি জুড়ে দেওয়া হলো।"
   },
   "sayKeyWorks": {
-    "message": "কী-টা কাজ করছে।"
+    "message": "কী-টা কাজ করছে। বেশ।"
   },
   "sayNoProblem": {
-    "message": "সমস্যা নেই, যখন প্রস্তুত তখন কানেক্ট করুন।"
+    "message": "তাড়া নেই — যখন খুশি কানেক্ট করবেন।"
   },
   "errShot": {
-    "message": "Chrome এই ট্যাবের ছবি দিতে চায়নি। আবার চেষ্টা করুন।"
+    "message": "Chrome এই ট্যাবের ছবি দিতে চাইল না। আবার চেষ্টা করুন।"
   },
   "errAddedNoShot": {
-    "message": "যোগ হয়েছে, কিন্তু Chrome এই ট্যাবের ছবি দেয়নি। অ্যানোটেশনটা খুলে Retake screenshot চাপুন।"
+    "message": "সেভ হয়েছে, কিন্তু Chrome ছবি দেয়নি। নোটটা খুলে Retake চাপুন।"
   },
   "errGone": {
-    "message": "এই এলিমেন্ট আর এই পেজে নেই। যে পেজে নোটটা লেখা হয়েছিল সেটা খুলে ওখানে আবার নিন।"
+    "message": "ওই এলিমেন্ট আর পেজে নেই। যে স্ক্রিনে লেখা হয়েছিল সেটা খুলে সেখানে Retake করুন।"
   },
   "errNotImage": {
-    "message": "ফাইলটা ছবি নয়।"
+    "message": "এটা ছবি নয়।"
   },
   "errNotPicture": {
     "message": "এটা ছবি নয়।"
   },
   "errFileRead": {
-    "message": "ফাইলটা পড়া যায়নি। একটা JPEG বা PNG বাছুন।"
+    "message": "ফাইলটা পড়া গেল না। JPEG বা PNG দিন।"
   },
   "errPasteRead": {
-    "message": "ছবিটা পড়া যায়নি। আবার কপি করুন, বা একটা JPEG বা PNG পেস্ট করুন।"
+    "message": "ছবিটা পড়া গেল না। আবার কপি করুন — JPEG বা PNG।"
   },
   "errReloaded": {
-    "message": "Annot আবার লোড হয়েছে। চালিয়ে যেতে পেজটা রিফ্রেশ করুন।"
+    "message": "Annot আবার লোড হয়েছে। পেজ রিফ্রেশ করে চালিয়ে যান।"
   },
   "errFinishFirst": {
-    "message": "আগে এই অ্যানোটেশনটা যোগ করুন বা বাতিল করুন।"
+    "message": "আগে এই নোটটা শেষ করুন, নয়তো বাতিল করুন।"
   },
   "errNowhereToSend": {
-    "message": "পাঠানোর মতো কিছু এখনো নেই।"
+    "message": "পাঠানোর মতো জায়গা এখনো নেই।"
   },
   "errPointFirst": {
     "message": "আগে কিছুর দিকে তাক করুন, তারপর n চাপুন।"
   },
   "errChromeSilent": {
-    "message": "Chrome কারণ বলেনি।"
+    "message": "Chrome কারণ বলল না।"
   },
   "micNoPermission": {
     "message": "Annot-এর মাইক্রোফোনের অনুমতি নেই। brave://extensions বা chrome://extensions → Annot → Details → Site settings → Microphone খুলে Allow করুন, তারপর আবার মাইক চাপুন।"
@@ -246,13 +246,13 @@
     "message": "Annot মাইক্রোফোন চাইতে একটা ট্যাব খুলেছে। ওখানে অনুমতি দিন, তারপর আবার মাইক চাপুন — একবারই চাওয়া হয়, কোনো সাইটে আর না।"
   },
   "micBusy": {
-    "message": "আরেকটা অ্যানোটেশন ইতিমধ্যে রেকর্ড করছে। আগে সেটা শেষ করুন।"
+    "message": "আরেকটা নোট এখন রেকর্ড করছে। আগে সেটা শেষ করুন।"
   },
   "micNothing": {
-    "message": "কিছুই রেকর্ড হয়নি। মাইক চেপে আবার বলুন।"
+    "message": "কিছুই এল না। মাইক চেপে আবার বলুন।"
   },
   "micLost": {
-    "message": "সেই রেকর্ডিং আর নেই। মাইক চেপে আবার বলুন।"
+    "message": "ওই রেকর্ডিংটা আর নেই। মাইক চেপে আবার বলুন।"
   },
   "micListening": {
     "message": "শুনছি… থামাতে আবার মাইক চাপুন।"
@@ -261,34 +261,34 @@
     "message": "আপনি যা বললেন লিখছি…"
   },
   "micCapped": {
-    "message": "অ্যানোটেশনে যতটুকু জায়গা আছে ততটুকু লেখা হয়েছে।"
+    "message": "নোটে যতটুকু জায়গা, ততটুকু লেখা হয়েছে।"
   },
   "barBrowse": {
-    "message": "পেজ ব্রাউজ করুন"
+    "message": "শুধু পেজ দেখুন"
   },
   "barAnnotate": {
-    "message": "অ্যানোটেশন মোড"
+    "message": "অ্যানোটেট মোড"
   },
   "barOff": {
-    "message": "এই সাইটে রিভিউ বন্ধ করুন"
+    "message": "এই সাইটে Annot বন্ধ করুন"
   },
   "barDesktop": {
-    "message": "ডেস্কটপ প্রস্থ"
+    "message": "ডেস্কটপে ফিরুন"
   },
   "barMobile": {
-    "message": "মোবাইল প্রস্থ"
+    "message": "সব ফোনে দেখুন"
   },
   "barReviewOn": {
     "message": "রিভিউ চালু আছে"
   },
   "barHoverHint": {
-    "message": "যেকোনো কিছুর উপর কার্সর নিন, নোট যোগ করতে ক্লিক করুন।"
+    "message": "যেকোনো কিছুর উপর আনুন, চেপে নোট লিখুন।"
   },
   "barGotIt": {
     "message": "বুঝেছি"
   },
   "panelHistory": {
-    "message": "এখানে যা কিছু রিভিউ হয়েছে"
+    "message": "যেখানে যেখানে রিভিউ করেছেন"
   },
   "panelSettings": {
     "message": "সেটিংস"
@@ -300,19 +300,19 @@
     "message": "অ্যানোটেশন খুঁজুন"
   },
   "panelSift": {
-    "message": "তালিকা সরু করুন ও সাজান"
+    "message": "ছেঁকে নিন, বা সাজান"
   },
   "panelMarksHide": {
-    "message": "পেজের মার্কার লুকান"
+    "message": "মার্কারগুলো সরিয়ে রাখুন"
   },
   "panelMarksShow": {
-    "message": "পেজের মার্কার দেখান"
+    "message": "মার্কার ফিরিয়ে আনুন"
   },
   "panelMarksHideShort": {
-    "message": "মার্কার লুকান"
+    "message": "মার্কার সরান"
   },
   "panelMarksShowShort": {
-    "message": "মার্কার দেখান"
+    "message": "মার্কার ফেরান"
   },
   "panelTickAll": {
     "message": "সবগুলো টিক দিন"
@@ -330,16 +330,16 @@
     "message": "বাছাই করা নোটগুলোতে একটা লেবেল যোগ করুন"
   },
   "panelNoFilterMatch": {
-    "message": "ঐ ফিল্টারে কিছু মেলে না। অন্য একটা বাছুন, বা All।"
+    "message": "এতে কিছু মিলছে না। অন্য ফিল্টার দেখুন, বা All।"
   },
   "panelReport": {
-    "message": "স্ক্রিনশটসহ রিপোর্ট (PDF)"
+    "message": "PDF বানান"
   },
   "panelUnlinkedHint": {
-    "message": "শুধু রিপোর্ট। কিছু কানেক্ট করা নেই।"
+    "message": "শুধু রিপোর্ট — এখনো কিছু কানেক্ট করা নেই।"
   },
   "panelReportTakesUnsent": {
-    "message": "রিপোর্ট বানালে যা এখনো পাঠানো হয়নি সেটাও যায়।"
+    "message": "PDF বানালে যা এখনো পাঠানো হয়নি সেগুলোও সাথে যায়।"
   },
   "composePlaceholder": {
     "message": "কী বদলানো দরকার"
@@ -363,25 +363,25 @@
     "message": "এই অ্যানোটেশনটা সরান"
   },
   "composeDiscard": {
-    "message": "এই অ্যানোটেশনটা বাতিল করবেন?"
+    "message": "এটা ফেলে দেবেন?"
   },
   "composeDiscardYes": {
-    "message": "বাতিল করুন"
+    "message": "ফেলে দিন"
   },
   "composeKeepWriting": {
     "message": "লিখতে থাকুন"
   },
   "composeThrowAway": {
-    "message": "এই পরিবর্তনগুলো ফেলে দেবেন?"
+    "message": "এই বদলগুলো বাদ দেবেন?"
   },
   "composeThrowAwayYes": {
-    "message": "ফেলে দিন"
+    "message": "বাদ দিন"
   },
   "composeKeepEditing": {
     "message": "সম্পাদনা চালিয়ে যান"
   },
   "cardEdit": {
-    "message": "এই অ্যানোটেশনটা সম্পাদনা করুন"
+    "message": "এটা এডিট করুন"
   },
   "cardCopyRef": {
     "message": "রেফারেন্স কপি করুন"
@@ -396,13 +396,13 @@
     "message": "এই ছবিটা সরান"
   },
   "cardUploadPicture": {
-    "message": "একটা ছবি আপলোড করুন"
+    "message": "ছবি যোগ করুন"
   },
   "cardOpenFullSize": {
-    "message": "ছবিটা পূর্ণ আকারে খুলুন"
+    "message": "পুরো সাইজে দেখুন"
   },
   "cardOpenFullSizeShort": {
-    "message": "পূর্ণ আকারে খুলুন"
+    "message": "পুরো সাইজ"
   },
   "cardPastedRef": {
     "message": "পেস্ট করা রেফারেন্স"
@@ -429,7 +429,7 @@
     "message": "রিভিউয়ার"
   },
   "settingsOwnKey": {
-    "message": "আমার নিজের API কী ব্যবহার করুন"
+    "message": "নিজের API কী দিন"
   },
   "settingsWritingWhat": {
     "message": "একটা কী, তিনটা কাজ: Tidy, চেঞ্জলগের সারাংশ, আর কথা লেখায় বদলানোর মাইক। আপনি না চাপা পর্যন্ত কিছুই পাঠানো হয় না।"
@@ -444,13 +444,13 @@
     "message": "প্যানেলের প্রস্থ"
   },
   "settingsPointer": {
-    "message": "অ্যানোটেট করার সময়ের পয়েন্টার"
+    "message": "অ্যানোটেট করার সময় কার্সর"
   },
   "settingsTextSize": {
     "message": "তালিকার লেখার আকার"
   },
   "settingsCrop": {
-    "message": "একটা ছবি কতটুকু পেজ ধরে"
+    "message": "ছবির সাথে কতটা পেজ আসবে"
   },
   "settingsPageSize": {
     "message": "পেজের আকার"
@@ -459,10 +459,10 @@
     "message": "প্রতিটা অ্যানোটেশনের শিরোনাম"
   },
   "settingsComposeStart": {
-    "message": "নতুন অ্যানোটেশন যা দিয়ে শুরু হয়"
+    "message": "নতুন নোট যেভাবে শুরু হয়"
   },
   "settingsForget": {
-    "message": "সবকিছু মুছে ফেলুন"
+    "message": "সব মুছে ফেলুন"
   },
   "settingsForgetAsk": {
     "message": "এই ব্রাউজার থেকে প্রতিটা নোট, সেটিং আর কানেকশন মুছে ফেলবেন? যা ইতিমধ্যে পাঠানো হয়েছে সেটা যেখানে গেছে সেখানেই থাকবে।"
@@ -477,7 +477,7 @@
     "message": "ডিসকানেক্ট করুন"
   },
   "settingsUseToken": {
-    "message": "বদলে একটা টোকেন ব্যবহার করুন"
+    "message": "বদলে টোকেন দিন"
   },
   "settingsDocTitle": {
     "message": "Prototype review: {site}"
@@ -504,10 +504,10 @@
     "message": "পোর্ট্রেট"
   },
   "wallTogether": {
-    "message": "এক ফ্রেম স্ক্রল করলে বাকিগুলোও স্ক্রল হয়"
+    "message": "একটা স্ক্রল করলে সবগুলো"
   },
   "wallAlone": {
-    "message": "শুধু এটাই দেখান"
+    "message": "শুধু এটা"
   },
   "wallEmbedded": {
     "message": "এম্বেড করা পেজ"
@@ -516,10 +516,10 @@
     "message": "Annot এম্বেড করা পেজের ভিতরে দেখতে পায় না। ফ্রেমটার উপরেই অ্যানোটেট করতে ক্লিক করুন।"
   },
   "historyTitle": {
-    "message": "সব এখানে জমা হয়েছে"
+    "message": "যেখানে যেখানে রিভিউ করেছেন"
   },
   "historyEmpty": {
-    "message": "এখনো কিছু নেই। আপনার লেখা নোট এখানে দেখাবে, প্রতি প্রোটোটাইপে।"
+    "message": "এখনো কিছু নেই। যা লিখবেন, প্রোটোটাইপ ধরে ধরে এখানে দেখা যাবে।"
   },
   "historyOpen": {
     "message": "খুলুন"
@@ -555,10 +555,10 @@
     "message": "অপেক্ষা…"
   },
   "statusTidying": {
-    "message": "গোছাচ্ছি…"
+    "message": "গুছিয়ে দিচ্ছি…"
   },
   "statusSummarizing": {
-    "message": "সারাংশ লিখছি…"
+    "message": "সবটা পড়ে নিচ্ছি…"
   },
   "keysThisCard": {
     "message": "এই কার্ডটা"
@@ -576,13 +576,13 @@
     "message": "যেভাবে লেখা হয়েছে সেভাবে নম্বর দেওয়া, তাই নম্বরগুলো এই পেজ নয়, রিভিউ অনুসরণ করে।"
   },
   "firstWho": {
-    "message": "কে রিভিউ করছে?"
+    "message": "কে রিভিউ করছেন?"
   },
   "firstNameLabel": {
     "message": "আপনার নাম"
   },
   "firstNameWhy": {
-    "message": "আপনার নাম প্রতিটা অ্যানোটেশনে যায়, যাতে টিম জানে কে তুলেছে।"
+    "message": "প্রতিটা নোটে আপনার নাম যায়, যাতে টিম জানে কে বলেছে।"
   },
   "firstStart": {
     "message": "রিভিউ শুরু করুন"
@@ -591,25 +591,25 @@
     "message": "অ্যানোটেশন"
   },
   "panelEmptyTitle": {
-    "message": "এখনো কোনো অ্যানোটেশন নেই"
+    "message": "এখনো কিছু নেই"
   },
   "panelEmptyWhat": {
-    "message": "পেজের উপর কার্সর নিন, যেকোনো কিছুতে ক্লিক করুন, কী বদলানো দরকার লিখুন।"
+    "message": "পেজের উপর আনুন, যেকোনো কিছুতে চাপুন, বলুন কী বদলানো উচিত।"
   },
   "panelNothingHere": {
     "message": "এখানে কিছু নেই"
   },
   "panelStaysHere": {
-    "message": "রিপোর্ট না বানানো পর্যন্ত অ্যানোটেশন এই ব্রাউজারেই থাকে।"
+    "message": "PDF না বানানো পর্যন্ত অ্যানোটেশন এই ব্রাউজারেই থাকে।"
   },
   "panelReadReview": {
-    "message": "রিভিউ পড়ুন"
+    "message": "আবার পড়ুন"
   },
   "panelBulkLabel": {
     "message": "লেবেল যোগ করুন"
   },
   "panelSummaryReady": {
-    "message": "সারাংশ প্রস্তুত:"
+    "message": "এই যে — ক্লিপবোর্ড নিতে চাইল না:"
   },
   "noLabel": {
     "message": "লেবেল নেই"
@@ -675,10 +675,10 @@
     "message": "API কী"
   },
   "settingsFieldsTitle": {
-    "message": "প্রতিটা অ্যানোটেশন যা বহন করে"
+    "message": "নোটের সাথে যা যায়"
   },
   "settingsFieldsWhy": {
-    "message": "শিরোনাম আর যা লেখা হয়েছে সবসময় থাকে; সেগুলো ছাড়া নোট নোটই নয়। বাকি সব এমন লাইন যা আপনি তুলে দিতে পারেন — রিপোর্ট থেকে, আর নোট যেখানে যায় সেখানে যা তৈরি হয় তা থেকেও।"
+    "message": "শিরোনাম আর যা লিখেছেন সেটা সবসময়ই থাকে — ওগুলো ছাড়া নোটই হয় না। বাকি প্রতিটা লাইন বন্ধ করা যায়, রিপোর্টেও, আর নোট যেখানে যায় সেখানেও।"
   },
   "settingsLabelsTitle": {
     "message": "নোটে যে লেবেলগুলো দেওয়া হয়"
@@ -729,16 +729,16 @@
     "message": "Annot এই মেশিনের সবকিছু ভুলে গেছে। আবার শুরু করতে টুলবারের আইকন চাপুন।"
   },
   "connectWhere": {
-    "message": "নোটগুলো কোথায় যাবে?"
+    "message": "এগুলো কোথায় যাবে?"
   },
   "connectWhy": {
-    "message": "আপনার নিজের অ্যাকাউন্ট কানেক্ট করুন। নোট আপনার নামে পৌঁছাবে, আপনার বাছাই করা জায়গায়।"
+    "message": "নিজের অ্যাকাউন্ট কানেক্ট করুন। নোট আপনার নামে, আপনার বেছে নেওয়া জায়গায় যাবে।"
   },
   "connectLoading": {
     "message": "লোড হচ্ছে…"
   },
   "historyInBrowser": {
-    "message": "সবটাই এই ব্রাউজারে, আর কোথাও না। Settings → Remove Data এটা মুছে দেয়।"
+    "message": "সবটাই এই ব্রাউজারে, আর কোথাও নয়। Settings → সব মুছে ফেলুন দিয়ে মোছা যায়।"
   },
   "keepMine": {
     "message": "আমারটা রাখুন"
@@ -756,7 +756,7 @@
     "message": "$2-এ $1টা পাঠান"
   },
   "reportThese": {
-    "message": "এই $1টার রিপোর্ট (PDF)"
+    "message": "এই $1টার PDF"
   },
   "panelNoMatch": {
     "message": "কোনো অ্যানোটেশনে “$1” নেই।"
@@ -774,7 +774,7 @@
     "message": "#$1 নোটটা যেটা নিয়ে, সেটায় ক্লিক করুন। থামাতে Escape।"
   },
   "repointDone": {
-    "message": "#$1 অ্যানোটেশন এখন $2-এর দিকে দেখাচ্ছে।"
+    "message": "নোট #$1 এখন $2-এর দিকে দেখাচ্ছে।"
   },
   "cardGoneOnDevice": {
     "message": "ঐ এলিমেন্ট আর $1-এ নেই।"
@@ -1203,7 +1203,7 @@
     "message": "Annot — কোনো রিপোর্ট অপেক্ষা করছে না"
   },
   "reportNoneWhat": {
-    "message": "রিপোর্ট বানানো হয় একটা প্রোটোটাইপের অ্যানোটেশন থেকে। প্রোটোটাইপটা খুলুন, টুলবার থেকে Annot চালু করুন, তারপর তালিকায় <b>স্ক্রিনশটসহ রিপোর্ট (PDF)</b> চাপুন।"
+    "message": "রিপোর্ট বানানো হয় প্রোটোটাইপের অ্যানোটেশন থেকে। প্রোটোটাইপ খুলুন, টুলবার থেকে Annot চালু করুন, তারপর লিস্টে <b>PDF বানান</b> চাপুন।"
   },
   "connectUnderYourName": {
     "message": "আপনার পাঠানো নোট আপনার নামে পৌঁছায়।"
@@ -1244,9 +1244,6 @@
   "buyTidyWhat": {
     "message": "লেখা নোটের ভাষা পরিষ্কার করে"
   },
-  "buyTidyWhere": {
-    "message": "নোট এডিট করার সময় নিচে"
-  },
   "buySummaryName": {
     "message": "চেঞ্জলগের জন্য সারাংশ"
   },
@@ -1258,12 +1255,6 @@
   },
   "buyMicWhat": {
     "message": "টাইপ না করে বলে নোট লিখুন"
-  },
-  "buyMicWhere": {
-    "message": "নোটের মাইক"
-  },
-  "buySummaryWhere": {
-    "message": "এখানে, পুরো লিস্টের উপর"
   },
   "settingsModel": {
     "message": "মডেল"
@@ -1291,5 +1282,68 @@
   },
   "reportPoweredBy": {
     "message": "Powered by Annot"
+  },
+  "settingsKeyShow": {
+    "message": "কী দেখান"
+  },
+  "settingsKeyHide": {
+    "message": "আবার লুকান"
+  },
+  "tabCarries": {
+    "message": "নোটে যা থাকে"
+  },
+  "fieldScreenshotWhat": {
+    "message": "স্ক্রিনের ওই টুকরো — কাউকে শুধু কথায় বিশ্বাস করতে হবে না।"
+  },
+  "fieldElementWhat": {
+    "message": "কোন বোতাম, শিরোনাম বা কার্ডের উপর পড়েছে।"
+  },
+  "fieldPageWhat": {
+    "message": "লেখার সময় আপনি কোন স্ক্রিনে ছিলেন।"
+  },
+  "fieldDeviceWhat": {
+    "message": "কোন ফোন বা ট্যাবলেট, যদি সেখানে লেখা হয়।"
+  },
+  "fieldVersionWhat": {
+    "message": "এই প্রোটোটাইপের জন্য যে বিল্ড আপনি লিখেছেন।"
+  },
+  "fieldPriorityWhat": {
+    "message": "Must, Should না Nice — এক শব্দের রায়।"
+  },
+  "fieldLabelsWhat": {
+    "message": "Bug, Design, Copy — যেটার নিচে ফেলেছেন।"
+  },
+  "fieldAuthorWhat": {
+    "message": "আপনার নাম। একাধিক জন রিভিউ করলে কাজে লাগে।"
+  },
+  "fieldBrowserWhat": {
+    "message": "কোন ব্রাউজার, আর উইন্ডো কত চওড়া ছিল।"
+  },
+  "coverAnnotations": {
+    "message": "অ্যানোটেশন"
+  },
+  "coverWhen": {
+    "message": "লেখা হয়েছে"
+  },
+  "coverBy": {
+    "message": "লিখেছেন"
+  },
+  "coverBuild": {
+    "message": "বিল্ড"
+  },
+  "coverOn": {
+    "message": "যেখানে"
+  },
+  "coverWanted": {
+    "message": "চাওয়া"
+  },
+  "coverNarrowed": {
+    "message": "ছেঁকে"
+  },
+  "coverLanded": {
+    "message": "গেছে"
+  },
+  "coverOfMany": {
+    "message": "$2-এর $1টি"
   }
 }

@@ -38,27 +38,27 @@ test("an annotation carries the lines the reviewer left on, in the report", asyn
   let report = await openReport(page);
   const meta = report.locator(".entry .tags");
   await expect(meta).toContainText("# ");
-  await expect(report.locator(".cover .about")).toContainText("Test Reviewer");
+  await expect(report.locator(".cover .facts")).toContainText("Test Reviewer");
   await expect(meta).not.toContainText("Test Reviewer");
   await expect(meta).toContainText(new URL(page.url()).pathname.split("/").pop() || "demo");
   await expect(report.locator(".entry img")).toHaveCount(1);
   await report.close();
 
   // Three of them off, and the report says three fewer things.
-  const modal = await openSettings(page, "annotations");
+  const modal = await openSettings(page, "carries");
   for (const id of ["field-author", "field-page", "field-screenshot"]) await modal.locator(`#${id}`).click();
   await modal.locator('[data-act="close"]').click();
 
   report = await openReport(page);
   await expect(report.locator(".entry img")).toHaveCount(0);
   // The cover line drops the reporter with it: it is the same preference.
-  await expect(report.locator(".cover .about")).not.toContainText("Test Reviewer");
+  await expect(report.locator(".cover .facts")).not.toContainText("Test Reviewer");
   // And what the note actually says is never a preference.
   await expect(report.locator(".entry h3")).toContainText("Headline is too long");
   await report.close();
 
   // Nothing is left with no meta line at all — the row is dropped, not emptied.
-  const modal2 = await openSettings(page, "annotations");
+  const modal2 = await openSettings(page, "carries");
   for (const id of ["field-element", "field-device", "field-version", "field-browser"])
     await modal2.locator(`#${id}`).click();
   await modal2.locator('[data-act="close"]').click();
@@ -89,7 +89,7 @@ test("what every annotation shares goes on the cover; what they disagree on stay
 
   const report = await openReport(page);
   // They disagree, so each carries its own and the cover carries neither.
-  await expect(report.locator(".cover .about")).not.toContainText("Test Reviewer");
+  await expect(report.locator(".cover .facts")).not.toContainText("Test Reviewer");
   await expect(report.locator("li.entry").first().locator(".tags")).toContainText("Test Reviewer");
   await expect(report.locator("li.entry").nth(1).locator(".tags")).toContainText("Someone Else");
   await report.close();
@@ -199,7 +199,7 @@ test("a line switched off is a line the destination never sees", async ({ demo, 
   await seed();
   const page = await demo();
 
-  const modal = await openSettings(page, "annotations");
+  const modal = await openSettings(page, "carries");
   await modal.locator("#field-author").click();
   await modal.locator("#field-browser").click();
   await modal.locator("#field-screenshot").click();
@@ -1046,9 +1046,12 @@ test("the report reads as a document, not as a page that was printed", async ({ 
   await expect(cover.locator(".logo")).toBeVisible();
   await expect(cover.locator(".wave")).toBeVisible();
   await expect(cover.locator(".foot")).toContainText("Powered by Annot");
-  // What the reader is holding, before they read any of it.
-  await expect(cover.locator(".about")).toContainText("2 annotations");
-  await expect(cover.locator(".about")).toContainText("unprioritised");
+  // What the reader is holding, before they read any of it — as facts with a
+  // name each rather than one grey run of words joined with middots.
+  const facts = cover.locator(".facts");
+  await expect(facts.locator("dt").first()).toHaveText("Annotations");
+  await expect(facts.locator("dd").first()).toHaveText("2");
+  await expect(facts).toContainText("unprioritised");
   // And the pages after it carry the address and the day, once.
   await expect(report.locator(".runhead")).toContainText(new URL(page.url()).origin);
 

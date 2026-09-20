@@ -84,7 +84,7 @@ test("a page that refuses to be framed says so in every cell", async ({ context,
 
   const wall = await openWall(page);
   const blocked = wall.locator(".blocked:visible");
-  await expect(blocked.first()).toContainText("will not be shown inside a frame", { timeout: 15_000 });
+  await expect(blocked.first()).toContainText("will not load inside a frame", { timeout: 15_000 });
   await expect(blocked.first()).toContainText("Use the phone widths on the bar instead");
 });
 

@@ -1,4 +1,4 @@
-// Read the review: the whole review as one sheet (Mavcil 100-1822) — the
+// Read it back: the whole review as one sheet (Mavcil 100-1822) — the
 // prototype's address at the top, then every annotation down the page with the
 // picture it was written against. It is what the report will say.
 
@@ -101,7 +101,7 @@ test("an annotation can be removed from the sheet, and the rest stay up", async 
 
   await expect(entries(page)).toHaveCount(1);
   await expect(host(page).locator(".sheet .entry h4")).toHaveText(["Two"]);
-  await expect(host(page).locator(".panel #hint")).toContainText("Annotation removed.");
+  await expect(host(page).locator(".panel #hint")).toContainText("Gone.");
 
   // The last one taken away leaves nothing to read, so the sheet goes.
   await entries(page).nth(0).locator('[data-act="entry-menu"]').click();

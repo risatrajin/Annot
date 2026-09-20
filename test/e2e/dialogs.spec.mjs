@@ -114,7 +114,7 @@ test("the report tab explains itself when there is no report", async ({ context,
   await page.goto(`chrome-extension://${extensionId}/report.html`);
 
   await expect(page.locator("h1")).toHaveText("No report waiting");
-  await expect(page.locator("main")).toContainText("Report with screenshots (PDF)");
+  await expect(page.locator("main")).toContainText("Make the PDF");
   // The same room a report stands in — the dark ground with a white page on
   // it — rather than a default browser page, or a second design for one thing.
   const room = await page.evaluate(() => ({

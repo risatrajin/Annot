@@ -4,7 +4,7 @@
     "description": "The extension's name, in the browser and on the store listing."
   },
   "extDescription": {
-    "message": "Annotate live prototypes: click anything, write what should change, send the list to Asana with screenshots.",
+    "message": "Annotate live prototypes: click anything, say what should change, send the whole list to your tracker with screenshots.",
     "description": "The one-line description on the store listing. 132 characters is the store's limit."
   },
   "cmdToggle": {
@@ -18,22 +18,22 @@
     "message": "Hover the page. Whatever is under the cursor lights up — click it and say what should change."
   },
   "tourListTitle": {
-    "message": "There it is"
+    "message": "And there it is"
   },
   "tourListText": {
-    "message": "It has landed in the list on the right, and so will the rest. Feedback opens the list again after you close it, and Browse hands the page back when you want to click through it."
+    "message": "It has landed in the list on the right, and so will the rest. Feedback brings the list back after you close it, and Browse hands the page over when you want to click through it."
   },
   "tourSizesTitle": {
-    "message": "And every screen"
+    "message": "Every screen at once"
   },
   "tourSizesText": {
-    "message": "The phone puts the page in ten devices at once, live. A note written in one remembers which device it was."
+    "message": "The phone puts the page on ten devices at once, live. A note written on one remembers which device it was."
   },
   "tourDoneTitle": {
-    "message": "When the list is done"
+    "message": "When you're done"
   },
   "tourDoneText": {
-    "message": "Make a report with screenshots, or send the batch to your tool. Nothing leaves this browser until you press one."
+    "message": "Make the PDF, or send the lot to your tool. Nothing leaves this browser until you press one."
   },
   "keyWrite": {
     "message": "Write a note on whatever the highlight is around"
@@ -48,7 +48,7 @@
     "message": "Every screen at once"
   },
   "keyReview": {
-    "message": "Read the review"
+    "message": "Read it back"
   },
   "tabWriting": {
     "message": "Writing help"
@@ -150,94 +150,94 @@
     "message": "Nice"
   },
   "sayAdded": {
-    "message": "Added."
+    "message": "Got it."
   },
   "sayAddedSend": {
-    "message": "Added. Send when the list is done."
+    "message": "Got it. Send the lot when you're done."
   },
   "sayAddedReport": {
-    "message": "Added. Make the report when the list is done."
+    "message": "Got it. Make the PDF when you're done."
   },
   "sayKeepSend": {
-    "message": "Keep adding. Send when the list is done."
+    "message": "Keep them coming. Send the lot when you're done."
   },
   "sayKeepReport": {
-    "message": "Keep adding. Make the report when the list is done."
+    "message": "Keep them coming. Make the PDF when you're done."
   },
   "sayNoteUpdated": {
-    "message": "Note updated."
+    "message": "Updated."
   },
   "sayRemoved": {
-    "message": "Annotation removed."
+    "message": "Gone."
   },
   "sayPutBack": {
-    "message": "Put back."
+    "message": "Back where it was."
   },
   "sayCopied": {
     "message": "Copied."
   },
   "sayRefCopied": {
-    "message": "Reference copied."
+    "message": "Reference copied — go paste it."
   },
   "saySummaryCopied": {
-    "message": "Summary copied to your clipboard."
+    "message": "Copied. Paste it wherever the changelog lives."
   },
   "saySaved": {
     "message": "Saved."
   },
   "sayLeftWhereItWas": {
-    "message": "Left the note where it was."
+    "message": "Left it exactly where it was."
   },
   "sayMarkersHidden": {
-    "message": "Markers hidden. The notes are still here."
+    "message": "Markers out of the way. The notes are still here."
   },
   "sayMarkersBack": {
-    "message": "Markers back."
+    "message": "Markers are back."
   },
   "sayPictureAdded": {
-    "message": "Picture added to this annotation."
+    "message": "Picture attached."
   },
   "sayKeyWorks": {
-    "message": "That key works."
+    "message": "That key works. Nice."
   },
   "sayNoProblem": {
-    "message": "No problem, connect whenever you're ready."
+    "message": "No rush — connect whenever."
   },
   "errShot": {
-    "message": "Chrome would not give a picture of this tab. Try again."
+    "message": "Chrome would not hand over a picture of this tab. Give it another go."
   },
   "errAddedNoShot": {
-    "message": "Added, but Chrome would not give a picture of this tab. Open the annotation and press Retake screenshot."
+    "message": "Saved, but Chrome would not hand over a picture. Open the note and press Retake."
   },
   "errGone": {
-    "message": "That element is not on this page any more. Open the page the note was written on and retake it there."
+    "message": "That element has left the page. Open the screen it was written on and retake it there."
   },
   "errNotImage": {
-    "message": "That file is not an image."
+    "message": "That is not an image."
   },
   "errNotPicture": {
     "message": "That is not a picture."
   },
   "errFileRead": {
-    "message": "That file could not be read. Pick a JPEG or a PNG."
+    "message": "Could not read that file. A JPEG or a PNG, please."
   },
   "errPasteRead": {
-    "message": "That picture could not be read. Copy it again, or paste a JPEG or a PNG."
+    "message": "Could not read that picture. Copy it again — JPEG or PNG."
   },
   "errReloaded": {
-    "message": "Annot was reloaded. Refresh this page to carry on."
+    "message": "Annot was reloaded. Refresh the page and carry on."
   },
   "errFinishFirst": {
-    "message": "Add this annotation or cancel it first."
+    "message": "Finish this note first, or cancel it."
   },
   "errNowhereToSend": {
-    "message": "There is nothing to send to yet."
+    "message": "Nowhere to send these yet."
   },
   "errPointFirst": {
     "message": "Point at something first, then press n."
   },
   "errChromeSilent": {
-    "message": "Chrome did not say why."
+    "message": "Chrome would not say why."
   },
   "micNoPermission": {
     "message": "Annot does not have the microphone. Open brave://extensions or chrome://extensions → Annot → Details → Site settings → Microphone, set it to Allow, then press the mic again."
@@ -246,13 +246,13 @@
     "message": "Annot opened a tab to ask for the microphone. Allow it there, then press the mic again — it is asked once, and never again on any site."
   },
   "micBusy": {
-    "message": "Another annotation is already recording. Finish that one first."
+    "message": "Another note is already recording. Finish that one first."
   },
   "micNothing": {
-    "message": "Nothing was recorded. Press the mic and speak again."
+    "message": "Nothing came through. Press the mic and try again."
   },
   "micLost": {
-    "message": "That recording is no longer there. Press the mic and speak again."
+    "message": "That recording has gone. Press the mic and say it again."
   },
   "micListening": {
     "message": "Listening… press the mic again to stop."
@@ -261,34 +261,34 @@
     "message": "Writing down what you said…"
   },
   "micCapped": {
-    "message": "Written down as far as the annotation has room for."
+    "message": "Got as much of that as the note has room for."
   },
   "barBrowse": {
-    "message": "Browse the page"
+    "message": "Just browse the page"
   },
   "barAnnotate": {
-    "message": "Annotation mode"
+    "message": "Annotate mode"
   },
   "barOff": {
-    "message": "Switch review off for this site"
+    "message": "Switch Annot off for this site"
   },
   "barDesktop": {
-    "message": "Desktop width"
+    "message": "Back to desktop"
   },
   "barMobile": {
-    "message": "Mobile width"
+    "message": "See it on every phone"
   },
   "barReviewOn": {
     "message": "Review is on"
   },
   "barHoverHint": {
-    "message": "Hover anything, click to add a note."
+    "message": "Hover anything, click to leave a note."
   },
   "barGotIt": {
     "message": "Got it"
   },
   "panelHistory": {
-    "message": "Everything reviewed here"
+    "message": "Everywhere you've reviewed"
   },
   "panelSettings": {
     "message": "Settings"
@@ -300,19 +300,19 @@
     "message": "Search annotations"
   },
   "panelSift": {
-    "message": "Narrow and order the list"
+    "message": "Narrow it down, or reorder"
   },
   "panelMarksHide": {
-    "message": "Hide the markers on the page"
+    "message": "Get the markers out of the way"
   },
   "panelMarksShow": {
-    "message": "Show the markers on the page"
+    "message": "Bring the markers back"
   },
   "panelMarksHideShort": {
-    "message": "Hide the markers"
+    "message": "Markers out of the way"
   },
   "panelMarksShowShort": {
-    "message": "Show the markers"
+    "message": "Markers back"
   },
   "panelTickAll": {
     "message": "Tick them all"
@@ -330,16 +330,16 @@
     "message": "Add a label to the selected notes"
   },
   "panelNoFilterMatch": {
-    "message": "Nothing matches that filter. Pick another one, or All."
+    "message": "Nothing matches that. Try another filter, or All."
   },
   "panelReport": {
-    "message": "Report with screenshots (PDF)"
+    "message": "Make the PDF"
   },
   "panelUnlinkedHint": {
-    "message": "Reports only. Nothing is connected."
+    "message": "Reports only — nothing is connected yet."
   },
   "panelReportTakesUnsent": {
-    "message": "When you make a report, anything not sent yet goes too."
+    "message": "Making a PDF takes anything not sent yet along with it."
   },
   "composePlaceholder": {
     "message": "What should change"
@@ -363,28 +363,28 @@
     "message": "Move this annotation"
   },
   "composeDiscard": {
-    "message": "Discard this annotation?"
+    "message": "Throw this one away?"
   },
   "composeDiscardYes": {
-    "message": "Discard"
+    "message": "Throw it away"
   },
   "composeKeepWriting": {
     "message": "Keep writing"
   },
   "composeThrowAway": {
-    "message": "Throw away these changes?"
+    "message": "Drop these changes?"
   },
   "composeThrowAwayYes": {
-    "message": "Throw away"
+    "message": "Drop them"
   },
   "composeKeepEditing": {
     "message": "Keep editing"
   },
   "cardEdit": {
-    "message": "Edit this annotation"
+    "message": "Edit this one"
   },
   "cardCopyRef": {
-    "message": "Copy reference"
+    "message": "Copy the reference"
   },
   "cardRetake": {
     "message": "Retake"
@@ -393,16 +393,16 @@
     "message": "Retake again"
   },
   "cardRemovePicture": {
-    "message": "Remove this picture"
+    "message": "Get rid of this picture"
   },
   "cardUploadPicture": {
-    "message": "Upload a picture"
+    "message": "Add a picture"
   },
   "cardOpenFullSize": {
-    "message": "Open this picture full size"
+    "message": "See it full size"
   },
   "cardOpenFullSizeShort": {
-    "message": "Open full size"
+    "message": "Full size"
   },
   "cardPastedRef": {
     "message": "Pasted reference"
@@ -429,10 +429,10 @@
     "message": "Reviewer"
   },
   "settingsOwnKey": {
-    "message": "Use my own API key"
+    "message": "Bring your own API key"
   },
   "settingsWritingWhat": {
-    "message": "One key, three things: Tidy, a changelog summary, and the mic that turns speech into text. Nothing is sent until you press one of them."
+    "message": "One key, three things: Tidy, a changelog summary, and the mic that turns talking into typing. Nothing is sent until you press one."
   },
   "settingsTestKey": {
     "message": "Testing…"
@@ -444,13 +444,13 @@
     "message": "Panel width"
   },
   "settingsPointer": {
-    "message": "Pointer while annotating"
+    "message": "Your cursor while annotating"
   },
   "settingsTextSize": {
     "message": "List text size"
   },
   "settingsCrop": {
-    "message": "How much page a picture holds"
+    "message": "How much page comes with a picture"
   },
   "settingsPageSize": {
     "message": "Page size"
@@ -459,13 +459,13 @@
     "message": "Each annotation's heading"
   },
   "settingsComposeStart": {
-    "message": "What a new annotation starts as"
+    "message": "What a new note starts as"
   },
   "settingsForget": {
-    "message": "Remove everything"
+    "message": "Wipe it all"
   },
   "settingsForgetAsk": {
-    "message": "Remove every note, setting and connection from this browser? Anything already sent stays where it was sent."
+    "message": "Wipe every note, setting and connection from this browser? Anything already sent stays where it went."
   },
   "settingsConnect": {
     "message": "Connect"
@@ -477,7 +477,7 @@
     "message": "Disconnect"
   },
   "settingsUseToken": {
-    "message": "Use a token instead"
+    "message": "Paste a token instead"
   },
   "settingsDocTitle": {
     "message": "Prototype review: {site}"
@@ -504,28 +504,28 @@
     "message": "Portrait"
   },
   "wallTogether": {
-    "message": "Scrolling one frame scrolls the rest"
+    "message": "Scroll one, scroll them all"
   },
   "wallAlone": {
-    "message": "Show this one on its own"
+    "message": "Just this one"
   },
   "wallEmbedded": {
     "message": "Embedded page"
   },
   "wallEmbeddedWhy": {
-    "message": "Annot cannot see inside an embedded page. Click to annotate the frame itself."
+    "message": "Annot cannot see inside an embedded page. Click to leave a note on the frame itself."
   },
   "historyTitle": {
-    "message": "Everything landed here"
+    "message": "Everywhere you've reviewed"
   },
   "historyEmpty": {
-    "message": "Nothing yet. Notes you write show up here, per prototype."
+    "message": "Nothing yet. Notes you write turn up here, one row per prototype."
   },
   "historyOpen": {
     "message": "Open it"
   },
   "historyNoVersion": {
-    "message": "No version"
+    "message": "No build"
   },
   "statusQueued": {
     "message": "Queued"
@@ -555,10 +555,10 @@
     "message": "Waiting…"
   },
   "statusTidying": {
-    "message": "Tidying…"
+    "message": "Tidying up…"
   },
   "statusSummarizing": {
-    "message": "Writing the summary…"
+    "message": "Reading it all back…"
   },
   "keysThisCard": {
     "message": "This card"
@@ -573,16 +573,16 @@
     "message": "Finish"
   },
   "reportNumbering": {
-    "message": "Numbered as they were written, so the numbers follow the review rather than this page."
+    "message": "Numbered as they were written, so the numbers follow the review and not this page."
   },
   "firstWho": {
-    "message": "Who is reviewing?"
+    "message": "Who's reviewing?"
   },
   "firstNameLabel": {
     "message": "Your name"
   },
   "firstNameWhy": {
-    "message": "Your name goes on every annotation, so the team knows who raised it."
+    "message": "Your name goes on every note, so the team knows who raised it."
   },
   "firstStart": {
     "message": "Start reviewing"
@@ -591,34 +591,34 @@
     "message": "Annotations"
   },
   "panelEmptyTitle": {
-    "message": "No annotations yet"
+    "message": "Nothing here yet"
   },
   "panelEmptyWhat": {
-    "message": "Hover the page, click anything, write what should change."
+    "message": "Hover the page, click anything, say what should change."
   },
   "panelNothingHere": {
     "message": "Nothing here"
   },
   "panelStaysHere": {
-    "message": "Annotations stay in this browser until you make a report."
+    "message": "Annotations stay in this browser until you make a PDF."
   },
   "panelReadReview": {
-    "message": "Read the review"
+    "message": "Read it back"
   },
   "panelBulkLabel": {
     "message": "Add Label"
   },
   "panelSummaryReady": {
-    "message": "Summary ready:"
+    "message": "Here it is — the clipboard said no:"
   },
   "noLabel": {
     "message": "No label"
   },
   "noShotSheet": {
-    "message": "No screenshot — the capture was refused when this annotation was written."
+    "message": "No screenshot — Chrome would not hand one over when this was written."
   },
   "noShotCard": {
-    "message": "No screenshot — the capture was refused when this note was written. Retake takes one now."
+    "message": "No screenshot — Chrome would not hand one over when this was written. Retake gets one now."
   },
   "pastedWithAnnotation": {
     "message": "Pasted with this annotation"
@@ -648,13 +648,13 @@
     "message": "This one"
   },
   "wallNoFrame": {
-    "message": "This page will not be shown inside a frame, so it cannot be previewed here. Use the phone widths on the bar instead."
+    "message": "This page will not load inside a frame, so it cannot be previewed here. Use the phone widths on the bar instead."
   },
   "embedOwnTab": {
     "message": "Open it in its own tab"
   },
   "keysHow": {
-    "message": "One key each, no modifier — while you are annotating and not typing."
+    "message": "One key each, no modifier — while you're annotating and not typing."
   },
   "keysEscape": {
     "message": "Close whatever is on top"
@@ -675,31 +675,31 @@
     "message": "API key"
   },
   "settingsFieldsTitle": {
-    "message": "What every annotation carries"
+    "message": "What rides along on a note"
   },
   "settingsFieldsWhy": {
-    "message": "The title and what was written are always there; a note without them is not a note. Everything else is a line you can take off — of the report, and of what is created where the notes are sent."
+    "message": "The title and what you wrote are always there — a note without them is not a note. Everything else is a line you can switch off, in the report and in whatever gets made where the notes land."
   },
   "settingsLabelsTitle": {
     "message": "Labels offered on a note"
   },
   "settingsLabelsWhy": {
-    "message": "The five Annot ships with have a picture of their own; one of yours carries its first letter. The order here is the order they are offered in."
+    "message": "The five Annot ships with have a picture of their own; one of yours carries its first letter. The order here is the order they're offered in."
   },
   "settingsComposeWhy": {
-    "message": "A note written after another one keeps that one's labels — a run of notes about one thing is filed the same way. This is what the first one starts with."
+    "message": "A note written after another one keeps that one's labels — a run of notes about one thing gets filed the same way. This is what the first one starts with."
   },
   "settingsMarkerWhy": {
-    "message": "The numbered discs on the page. Small keeps them out of the way of what they are about; large is for a prototype being shown on a screen across the room."
+    "message": "The numbered discs on the page. Small keeps them out of the way of what they're about; large is for a prototype being shown across a room."
   },
   "settingsPanelWhy": {
     "message": "The page makes room for it, so a wider list is a narrower prototype. On a window with under 400px left beside it the panel goes back to standing over the page whatever is chosen here."
   },
   "settingsTextWhy": {
-    "message": "How big the annotations read in the list — the one part of Annot measured in dozens of lines."
+    "message": "How big the annotations read in the list — the one part of Annot you meet by the dozen."
   },
   "settingsCropWhy": {
-    "message": "Every picture is taken this way until you change it. Retake on a note takes a new one with whatever is chosen here."
+    "message": "Every picture is taken this way until you change it. Retake on a note gets a new one with whatever is set here."
   },
   "settingsReportsWhere": {
     "message": "What an annotation carries in the report — the picture, who wrote it, the rest — is Settings → Annotations, because it is the same list wherever the annotation is read."
@@ -729,16 +729,16 @@
     "message": "Annot has forgotten everything on this machine. Press the toolbar icon to start again."
   },
   "connectWhere": {
-    "message": "Where should notes go?"
+    "message": "Where should these go?"
   },
   "connectWhy": {
-    "message": "Connect your own account. Notes arrive under your name, in a place you choose."
+    "message": "Connect your own account. Notes arrive under your name, somewhere you pick."
   },
   "connectLoading": {
     "message": "Loading…"
   },
   "historyInBrowser": {
-    "message": "All of it is in this browser and nowhere else. Settings → Remove Data removes it."
+    "message": "All of it lives in this browser and nowhere else. Settings → Wipe it all clears it."
   },
   "keepMine": {
     "message": "Keep mine"
@@ -756,7 +756,7 @@
     "message": "Send $1 to $2"
   },
   "reportThese": {
-    "message": "Report these $1 (PDF)"
+    "message": "PDF these $1"
   },
   "panelNoMatch": {
     "message": "No annotation says “$1”."
@@ -774,7 +774,7 @@
     "message": "Click the thing note #$1 is about. Escape to stop."
   },
   "repointDone": {
-    "message": "Annotation #$1 now points at $2."
+    "message": "Note #$1 points at $2 now."
   },
   "cardGoneOnDevice": {
     "message": "That element is not on $1 any more."
@@ -1077,7 +1077,7 @@
     "message": "No microphone found. Connect one, then press the button again."
   },
   "permInUse": {
-    "message": "Something else is using the microphone. Close it, then press the button again."
+    "message": "Something else has the microphone. Close it and press the button again."
   },
   "permFailed": {
     "message": "Chrome would not open the microphone. Check that a microphone is plugged in and that this browser is allowed to use it, then press the button again."
@@ -1089,7 +1089,7 @@
     "message": "Pick a provider first."
   },
   "aiNoKey": {
-    "message": "Writing help has no API key yet. Settings → Writing help is where it goes."
+    "message": "Writing help has no key yet. Settings → Writing help is where it goes."
   },
   "aiUnreachable": {
     "message": "Could not reach $1. Check your connection."
@@ -1104,7 +1104,7 @@
     "message": "Nothing was heard. Press the mic and speak again."
   },
   "aiUnknownKind": {
-    "message": "Annot asked its writing helper for something it does not do. This is a bug."
+    "message": "Annot asked its writing helper for something it cannot do. That's a bug, not you."
   },
   "aiNothingToRewrite": {
     "message": "Nothing to rewrite."
@@ -1203,7 +1203,7 @@
     "message": "Annot — no report waiting"
   },
   "reportNoneWhat": {
-    "message": "A report is made from the annotations on a prototype. Open the prototype, switch Annot on from the toolbar, then press <b>Report with screenshots (PDF)</b> in the list."
+    "message": "A report is made from the annotations on a prototype. Open the prototype, switch Annot on from the toolbar, then press <b>Make the PDF</b> in the list."
   },
   "connectUnderYourName": {
     "message": "Notes you send arrive under your name."
@@ -1244,9 +1244,6 @@
   "buyTidyWhat": {
     "message": "Clean up the wording of a note you have written"
   },
-  "buyTidyWhere": {
-    "message": "Under a note you are editing"
-  },
   "buySummaryName": {
     "message": "Summarize for changelog"
   },
@@ -1258,12 +1255,6 @@
   },
   "buyMicWhat": {
     "message": "Speak a note instead of typing it"
-  },
-  "buyMicWhere": {
-    "message": "The mic on a note"
-  },
-  "buySummaryWhere": {
-    "message": "Here, on the whole list"
   },
   "settingsModel": {
     "message": "Model"
@@ -1291,5 +1282,68 @@
   },
   "reportPoweredBy": {
     "message": "Powered by Annot"
+  },
+  "settingsKeyShow": {
+    "message": "Show the key"
+  },
+  "settingsKeyHide": {
+    "message": "Hide it again"
+  },
+  "tabCarries": {
+    "message": "On a note"
+  },
+  "fieldScreenshotWhat": {
+    "message": "The crop of the screen, so nobody has to take your word for it."
+  },
+  "fieldElementWhat": {
+    "message": "Which button, heading or card it landed on."
+  },
+  "fieldPageWhat": {
+    "message": "The screen you were on when you wrote it."
+  },
+  "fieldDeviceWhat": {
+    "message": "Which phone or tablet, when it was written on one."
+  },
+  "fieldVersionWhat": {
+    "message": "The build you typed for this prototype."
+  },
+  "fieldPriorityWhat": {
+    "message": "Must, Should or Nice — the one-word verdict."
+  },
+  "fieldLabelsWhat": {
+    "message": "Bug, Design, Copy — whatever you filed it under."
+  },
+  "fieldAuthorWhat": {
+    "message": "Your name. Worth keeping when more than one of you is reviewing."
+  },
+  "fieldBrowserWhat": {
+    "message": "Which browser, and how wide the window was."
+  },
+  "coverAnnotations": {
+    "message": "Annotations"
+  },
+  "coverWhen": {
+    "message": "Written"
+  },
+  "coverBy": {
+    "message": "By"
+  },
+  "coverBuild": {
+    "message": "Build"
+  },
+  "coverOn": {
+    "message": "On"
+  },
+  "coverWanted": {
+    "message": "Wanted"
+  },
+  "coverNarrowed": {
+    "message": "Narrowed to"
+  },
+  "coverLanded": {
+    "message": "Landed in"
+  },
+  "coverOfMany": {
+    "message": "$1 of $2"
   }
 }

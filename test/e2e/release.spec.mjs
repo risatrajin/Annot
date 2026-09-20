@@ -139,13 +139,13 @@ test("a fresh profile walks the whole flow without a word in the console", async
   await host(page).locator('.modal [data-act="disconnect"]').click();
   // It asks first: a credential is not thrown away on one press.
   await host(page).locator('.modal .discard [data-act="drop"]').click();
-  await expect(host(page).locator("#destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await expect(host(page).locator("#destWhere")).toHaveText("Reports only — nothing is connected yet.");
   await host(page).locator('.modal [data-act="close"]').click();
   await expect(host(page).locator('.panel [data-act="send"]')).toHaveCount(0);
   // The report is the primary again. The status line still carries the link to
   // what was sent a moment ago, which is a record of what happened rather than
   // copy assuming a connection, so it is left alone.
-  await expect(host(page).locator(".panel .foot .btn-p")).toContainText("Report");
+  await expect(host(page).locator(".panel .foot .btn-p")).toContainText("PDF");
 
   // The extension's own pages, opened the way a reviewer would.
   const options = await context.newPage();
@@ -169,12 +169,14 @@ test("what ships is reports-first: no Connection tab, and no Send", async ({ dem
   await host(page).locator('.bar [data-act="feedback"]').click();
   await host(page).locator('.bar [data-act="settings"]').click();
 
-  await expect(host(page).locator(".modal .tab")).toHaveCount(5);
+  // Writing help, Annotations, On a note, Reports, Appearance, Remove Data.
+  await expect(host(page).locator(".modal .tab")).toHaveCount(6);
   await expect(host(page).locator('.modal .tab[data-tab="connection"]')).toHaveCount(0);
-  // The five that are left are the five, in order.
+  // The six that are left are the six, in order.
   await expect(host(page).locator(".modal .tab")).toHaveText([
     "Writing help",
     "Annotations",
+    "On a note",
     "Reports",
     "Appearance",
     "Remove Data",
@@ -187,7 +189,7 @@ test("what ships is reports-first: no Connection tab, and no Send", async ({ dem
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   await expect(host(page).locator('.panel [data-act="send"]')).toHaveCount(0);
-  await expect(host(page).locator(".panel .foot .btn-p")).toContainText("Report");
+  await expect(host(page).locator(".panel .foot .btn-p")).toContainText("PDF");
 });
 
 test("a reviewer who is already connected keeps the tab", async ({ demo, seed }) => {

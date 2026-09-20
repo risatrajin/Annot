@@ -19,7 +19,7 @@ test("a refused screenshot is said out loud, and the note says it too", async ({
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  await expect(host(page).locator(".panel #hint")).toContainText("Chrome would not give a picture of this tab");
+  await expect(host(page).locator(".panel #hint")).toContainText("Chrome would not hand over a picture");
 
   // The note is kept — it just says what is missing, and offers the retake.
   await host(page).locator(".panel .note-row").first().click();
@@ -54,7 +54,7 @@ test("a setting that will not save says so", async ({ demo, seed, worker }) => {
     chrome.storage.sync.set = () => Promise.reject(new Error("MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded"));
   });
 
-  await openSettings(page, "annotations");
+  await openSettings(page, "carries");
   await host(page).locator("#field-screenshot").click();
   // Settings is reached through the panel, so the panel's status line is where
   // a refusal belongs — a toast over an open panel is the quieter of the two.

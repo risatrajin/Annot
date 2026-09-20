@@ -142,7 +142,7 @@ test("priority is one of three or none, and the panel filters by it", async ({ d
 
   await sift(page, "should");
   await expect(rows).toHaveCount(0);
-  await expect(host(page).locator(".panel .empty")).toContainText("Nothing matches that filter");
+  await expect(host(page).locator(".panel .empty")).toContainText("Nothing matches that");
 
   await sift(page, "all");
   await expect(rows).toHaveCount(3);
@@ -260,7 +260,7 @@ test("an element that is gone says so, and keeps the first picture", async ({ de
   await card.locator('[data-act="retake"]').click();
 
   await expect(card.locator('[data-line="retake"]')).toHaveText(
-    "That element is not on this page any more. Open the page the note was written on and retake it there.",
+    "That element has left the page. Open the screen it was written on and retake it there.",
   );
   await expect(card.locator(".shots img")).toHaveCount(1);
 });
@@ -283,7 +283,7 @@ test("the report shows before and after side by side", async ({ demo, seed }) =>
   await expect(report.locator(".said > figure.shot img")).toHaveCount(1);
 });
 
-test("Copy reference puts one quotable line on the clipboard", async ({ demo, seed, context, fake }) => {
+test("Copy the reference puts one quotable line on the clipboard", async ({ demo, seed, context, fake }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: fake.url });
   await seed();
   const page = await demo();
@@ -306,7 +306,7 @@ test("a version typed once rides on every report from that site", async ({ demo,
   await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
 
   let report = await openReport(page);
-  await expect(report.locator(".cover .about")).not.toContainText("Version");
+  await expect(report.locator(".cover .facts")).not.toContainText("Version");
   await report.close();
 
   await openSettings(page, "reports");
@@ -320,8 +320,8 @@ test("a version typed once rides on every report from that site", async ({ demo,
 
   report = await openReport(page);
   // The build and who exported it, on the cover's own line.
-  await expect(report.locator(".cover .about")).toContainText("v3");
-  await expect(report.locator(".cover .about")).toContainText("Test Reviewer");
+  await expect(report.locator(".cover .facts")).toContainText("v3");
+  await expect(report.locator(".cover .facts")).toContainText("Test Reviewer");
 });
 
 test("notes spread over pages come back as one section per page", async ({ demo, seed, fake }) => {
@@ -444,5 +444,5 @@ test("nothing to search and nothing to narrow without notes", async ({ demo, see
   await host(page).locator('[data-act="feedback"]').click();
   // The search box and the sift button both belong to a list there is none of.
   await expect(host(page).locator(".panel .find")).toHaveCount(0);
-  await expect(host(page).locator(".panel .empty")).toContainText("No annotations yet");
+  await expect(host(page).locator(".panel .empty")).toContainText("Nothing here yet");
 });

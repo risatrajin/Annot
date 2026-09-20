@@ -142,7 +142,7 @@ test("what was carried over can be taken off, and is not treated as unsaved work
   await again.locator("#t").press("Escape");
   await expect(again.locator(".note-menu")).toHaveCount(0);
   await again.locator("#t").press("Escape");
-  await expect(again.locator(".discard")).toContainText("Discard this annotation?");
+  await expect(again.locator(".discard")).toContainText("Throw this one away?");
 });
 
 test("the first note of a cleared list starts on nothing", async ({ demo, seed }) => {
@@ -165,7 +165,7 @@ test("a picture on the clipboard can be pasted into the note it is about", async
 
   await pasteImage(page, card);
   await expect(card.locator("#refShelf img")).toBeVisible();
-  await expect(card.locator("#micNote")).toHaveText("Picture added to this annotation.");
+  await expect(card.locator("#micNote")).toHaveText("Picture attached.");
   // The field is left alone: a pasted picture is not text in the note.
   await expect(card.locator("#t")).toHaveValue("");
 
@@ -194,7 +194,7 @@ test("a pasted picture counts as work, and can be taken off again", async ({ dem
   await pasteImage(page, card);
   // Nothing typed, but there is something to lose.
   await card.locator("#t").press("Escape");
-  await expect(card.locator(".discard")).toContainText("Discard this annotation?");
+  await expect(card.locator(".discard")).toContainText("Throw this one away?");
   await card.locator('[data-act="stay"]').click();
 
   await card.locator('[data-act="drop-ref"]').click();

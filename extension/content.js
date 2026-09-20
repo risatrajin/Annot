@@ -1391,7 +1391,7 @@
         <div class="mode">
           <button class="lab off" data-act="browse" id="browseLabel">${t("barBrowseLabel")}</button>
           <button class="sw" data-act="mode" role="switch" aria-checked="true" aria-label="${t("barAnnotate")}"><span class="track"></span><span class="well"></span><span class="knob"><span class="ind"></span></span></button>
-          <button class="lab on" data-act="feedback" id="feedbackLabel">Annotate</button>
+          <button class="lab on" data-act="feedback" id="feedbackLabel">${t("barAnnotate2")}</button>
         </div>
         <div class="tools">
           <button class="ico" data-act="desktop" title="${t("barDesktop")}" aria-label="${t("barDesktop")}" aria-pressed="true">${icon("modern-tv")}</button>
@@ -2053,7 +2053,7 @@
       "modal",
       `<div class="box wide">
       <button class="x" data-act="close" aria-label="${t("close")}">✕</button>
-      <h2>Everything reviewed here</h2>
+      <h2>${t("historyTitle")}</h2>
       <p class="lede">${rows.length ? `${rows.length} prototype${rows.length === 1 ? "" : "s"}, most recently worked on first.` : t("historyEmpty")}</p>
       <div class="reviews">${rows
         .map(
@@ -2139,7 +2139,7 @@
       "modal",
       `<div class="box wide settings">
       <button class="x" data-act="close" aria-label="${t("close")}">✕</button>
-      <h2 class="vh">Settings</h2>
+      <h2 class="vh">${t("panelSettings")}</h2>
 
       <div class="who">
         <span class="face">
@@ -2823,7 +2823,7 @@
           )
           .join("")}</div>
         ${dest.kind ? "" : `<p class="fine left" id="destWhere"></p>`}
-        ${connected ? `<div class="row2"><button class="btn-t del" type="button" data-act="disconnect">Disconnect</button></div>` : ""}
+        ${connected ? `<div class="row2"><button class="btn-t del" type="button" data-act="disconnect">${t("settingsDisconnect")}</button></div>` : ""}
         ${linked ? switchRow("setAuto", t("settingsAutoSend", dest.name), t("panelReportTakesUnsent"), prefs.destinations.autoSend) : ""}
         ${docShapeHtml()}`;
 
@@ -4953,7 +4953,7 @@
             ? `<span class="fine">${t("cardWrittenOn")}<b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
             : where.exact
               ? ""
-              : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">Point at it</button>` : ""}</span>`
+              : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">${t("cardPointAt")}</button>` : ""}</span>`
         }
         ${it.screenshot ? "" : `<span class="fine">${t("noShotCard")}</span>`}
         <span class="fine">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}${it.version ? ` · <b>${esc(it.version)}</b>` : ""}</span>
@@ -5165,7 +5165,7 @@
       anchor,
       `entry:${it.id}`,
       `<button type="button" class="opt" data-act="edit">${t("btnEdit")}</button>
-      <button type="button" class="opt" data-act="copyref">Copy reference</button>
+      <button type="button" class="opt" data-act="copyref">${t("cardCopyRef")}</button>
       <button type="button" class="opt clear del" data-act="del">${t("panelRemove")}</button>`,
     );
     if (!m) return;
@@ -6514,7 +6514,7 @@
                   // full by the question Send asks before it sends anything,
                   // which is where the reviewer is actually deciding.
                   t("panelGoesTo", esc(dest.name), esc((dest.words.item || "note") + "s"))
-                : `Annotations stay in this browser until you make a report.`
+                : t("panelStaysHere")
           }</p>
           ${
             // The summary is of the same notes the report is of, so it stands
@@ -6746,18 +6746,30 @@
   async function summarize(e) {
     if (!notes.length) return;
     const button = e.currentTarget;
+    // The press has to answer for itself: this is a round trip to somebody
+    // else's model, and a button that just sits there reads as a dead one.
     button.disabled = true;
-    say(t("statusSummarizing"));
+    button.classList.add("busy");
+    sayIcon("stars", t("statusSummarizing"));
     const text = notes.map((it, i) => `${i + 1}. ${it.title}${it.desc ? ` — ${it.desc}` : ""}`).join("\n");
     const r = await send({ type: "ai-rewrite", kind: "changelog", text });
     button.disabled = false;
+    button.classList.remove("busy");
     if (!r?.ok) return say(r.error, true);
     try {
       await navigator.clipboard.writeText(r.text);
-      say(t("saySummaryCopied"));
+      sayIcon("copy-01", t("saySummaryCopied"));
     } catch {
+      // The clipboard was refused, so the paragraph itself is the only way
+      // the reviewer gets it — and a whole paragraph in the status line is
+      // why this is the branch nobody should meet.
       sayHtml(`<span>${t("panelSummaryReady")}</span> ${esc(r.text)}`);
     }
+  }
+
+  /** Something Annot did, with the mark of what did it. */
+  function sayIcon(icon, text) {
+    sayHtml(`<i class="glyph" style="--glyph:url(${iconUrl(icon)})" aria-hidden="true"></i><span>${esc(text)}</span>`);
   }
 
   function say(text, isError) {

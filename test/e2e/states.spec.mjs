@@ -14,7 +14,7 @@ test("the panel: empty, narrowed to nothing, and done", async ({ demo, seed }) =
 
   // Empty says what to do, not that something is missing — a picture, one
   // line, and what to do under it, in the middle of the space it has.
-  await expect(host(page).locator(".panel .empty")).toContainText("No annotations yet");
+  await expect(host(page).locator(".panel .empty")).toContainText("Nothing here yet");
   await expect(host(page).locator(".panel .empty")).toContainText("Hover the page");
   await expect(host(page).locator(".panel .empty .art")).toBeVisible();
 
@@ -108,7 +108,7 @@ test("connect: loading on both paths, and an answer when it is called off", asyn
   // Closing the sign-in window is an answer, said as one.
   fake.state.oauthOutcome = "denied";
   await host(page).locator('.modal [data-act="oauth"]').click();
-  await expect(host(page).locator(".modal #cNote")).toContainText(/No problem|whenever you're ready/i, {
+  await expect(host(page).locator(".modal #cNote")).toContainText(/No rush|connect whenever/i, {
     timeout: 20_000,
   });
   fake.state.oauthOutcome = "code";

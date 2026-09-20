@@ -84,7 +84,7 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
 
   let card = await open(page);
 
-  // Copy reference.
+  // Copy the reference.
   await card.locator('[data-act="copyref"]').click();
   await expect(card.locator('[data-line="ref"]')).toHaveText("Copied.");
   // The reference is the note's number, what it is on, and where — not its title.
@@ -112,7 +112,7 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   card = await open(page);
   await card.locator('[data-act="del"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
-  await expect(host(page).locator(".panel #hint")).toContainText("Annotation removed.");
+  await expect(host(page).locator(".panel #hint")).toContainText("Gone.");
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   const saved = await worker.evaluate(() =>
@@ -132,10 +132,10 @@ test("what Annot said can be taken back down", async ({ demo, seed }) => {
   await host(page).locator(".marker").first().click();
   await host(page).locator('.card [data-act="del"]').click();
   const hint = host(page).locator(".panel #hint");
-  await expect(hint).toContainText("Annotation removed.");
+  await expect(hint).toContainText("Gone.");
 
   await hint.locator('[data-act="hint-off"]').click();
-  await expect(hint).not.toContainText("Annotation removed.");
+  await expect(hint).not.toContainText("Gone.");
   await expect(hint.locator('[data-act="hint-off"]')).toHaveCount(0);
   // And the line it falls back to is the one the footer always carries.
   await expect(hint).toHaveClass(/hint/);

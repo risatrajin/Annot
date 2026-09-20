@@ -23,7 +23,7 @@ export async function connectWithToken(page, kind, token) {
   // reading the DOM on the next line is reading the step before this one.
   await expect(host(page).locator(".modal #cToken")).toHaveCount(1);
   // Asana offers OAuth as well once a client id is configured, and the token
-  // path is folded away behind "Use a token instead" when it does.
+  // path is folded away behind "Paste a token instead" when it does.
   const instead = host(page).locator('.modal [data-act="showPat"]');
   if (await instead.count()) await instead.click();
   await expect(host(page).locator(".modal #cToken")).toBeVisible();

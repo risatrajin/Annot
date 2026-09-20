@@ -112,7 +112,7 @@ test("settings says Reports only when no tool is connected, and Esc closes it", 
   const page = await demo();
 
   await openSettings(page, "connection");
-  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only — nothing is connected yet.");
   // Nothing to disconnect from.
   await expect(page.locator('#annot-host .modal [data-act="disconnect"]')).toHaveCount(0);
 
@@ -134,7 +134,7 @@ test("disconnecting from settings keeps the reviewer", async ({ demo, seed, work
 
   await page.locator('#annot-host .modal [data-act="disconnect"]').click();
   await page.locator('#annot-host .modal .discard [data-act="drop"]').click();
-  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only — nothing is connected yet.");
 
   const sync = await worker.evaluate(() => chrome.storage.sync.get(null));
   expect(sync.destination).toBeUndefined();
@@ -316,7 +316,7 @@ test("the ✕ keeps a written note rather than taking it down with the bar", asy
 
   await page.locator('#annot-host .bar [data-act="off"]').click();
   await expect(page.locator("#annot-host .card #t")).toHaveValue("Half written");
-  await expect(page.locator("#annot-host .toast")).toContainText("Add this annotation or cancel it first.");
+  await expect(page.locator("#annot-host .toast")).toContainText("Finish this note first, or cancel it.");
 });
 
 test("the bar says which mode it is in, and how many notes there are", async ({ demo, seed }) => {

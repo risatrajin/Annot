@@ -34,7 +34,7 @@ test("a click on the page keeps a written note, and says so", async ({ demo, see
   await page.locator("#pricing-copy").click();
   await expect(card).toHaveCount(1);
   await expect(card.locator("#t")).toHaveValue("A long note I would hate to lose\nWith a description under it.");
-  await expect(host(page).locator(".toast")).toContainText("Add this annotation or cancel it first.");
+  await expect(host(page).locator(".toast")).toContainText("Finish this note first, or cancel it.");
 
   // An empty one is not work, so it steps aside as it always did.
   await card.locator("#t").fill("");
@@ -51,7 +51,7 @@ test("Escape on a written note asks before throwing it away", async ({ demo, see
   await card.locator("#t").fill("Worth keeping");
 
   await card.locator("#t").press("Escape");
-  await expect(card.locator(".discard")).toContainText("Discard this annotation?");
+  await expect(card.locator(".discard")).toContainText("Throw this one away?");
   await expect(card.locator("#t")).toHaveValue("Worth keeping");
 
   await card.locator('[data-act="stay"]').click();
@@ -111,7 +111,7 @@ test("Remove offers an undo, and the undo puts the note back", async ({ demo, se
   await host(page).locator(".marker").first().click();
   await host(page).locator('.card [data-act="del"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  await expect(host(page).locator(".panel #hint")).toContainText("Annotation removed.");
+  await expect(host(page).locator(".panel #hint")).toContainText("Gone.");
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
   await expect(host(page).locator(".panel .note-row .t").first()).toHaveText("Headline is too long");
@@ -208,7 +208,7 @@ test("an edit in progress is not thrown away by a stray click", async ({ demo, s
   await expect(card.locator("#t")).toHaveValue("Half an edit");
 
   await card.locator('[data-act="cancel"]').first().click();
-  await expect(card.locator(".discard")).toContainText("Throw away these changes?");
+  await expect(card.locator(".discard")).toContainText("Drop these changes?");
   await card.locator('[data-act="drop"]').click();
 
   // Back to the note as it was.
@@ -248,7 +248,7 @@ test("everything Annot stored can be removed from this browser", async ({ demo, 
 
   await openSettings(page, "forget");
   await host(page).locator('.modal [data-act="forget"]').click();
-  await expect(host(page).locator(".modal .discard")).toContainText("Remove every note, setting and connection");
+  await expect(host(page).locator(".modal .discard")).toContainText("Wipe every note, setting and connection");
 
   // Cancel means cancel.
   await host(page).locator('.modal .discard [data-act="stay"]').click();

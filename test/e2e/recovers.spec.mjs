@@ -22,7 +22,7 @@ test("notes that cannot be read still give a working overlay, and say why", asyn
   // And it is usable: an empty list is a list.
   await host(page).locator('.bar [data-act="feedback"]').click();
   await expect(host(page).locator(".panel")).toBeVisible();
-  await expect(host(page).locator(".panel .empty")).toContainText("No annotations yet");
+  await expect(host(page).locator(".panel .empty")).toContainText("Nothing here yet");
 });
 
 test("a hint that cannot be written down is shown again rather than swallowing the run", async ({ demo, seed }) => {

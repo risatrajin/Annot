@@ -139,7 +139,7 @@ test("Send is of what the list is showing, the way the report is", async ({ demo
   await panel.locator("#q").fill("Middle tier");
   await expect(panel.locator(".note-row")).toHaveCount(1);
   await expect(send).toHaveText("Send these 1 to Asana");
-  await expect(panel.locator('[data-act="report"]')).toHaveText("Report these 1 (PDF)");
+  await expect(panel.locator('[data-act="report"]')).toHaveText("PDF these 1");
 
   // Nothing showing is nothing to send.
   await panel.locator("#q").fill("zzzzz");

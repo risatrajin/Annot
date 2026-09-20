@@ -11,8 +11,8 @@ test("the first review asks who is reviewing, and saves it", async ({ context, f
   await page.locator("#annot-host .modal").waitFor();
 
   const modal = host(page).locator(".modal");
-  await expect(modal.locator("h2")).toHaveText("Who is reviewing?");
-  await expect(modal.locator(".fine")).toHaveText("Annotations stay in this browser until you make a report.");
+  await expect(modal.locator("h2")).toHaveText("Who's reviewing?");
+  await expect(modal.locator(".fine")).toHaveText("Annotations stay in this browser until you make a PDF.");
 
   // Nothing to press until there is a name to save.
   const start = modal.locator('[data-act="start"]');
@@ -150,7 +150,7 @@ test("the first run is one column down the middle", async ({ context, fake, seed
   // what Settings already does for exactly this.
   await expect(modal.locator('[data-act="pick"].shoot')).toBeVisible();
   await expect(modal.locator(".preview")).toHaveCount(0);
-  await expect(modal.locator(".box")).not.toContainText("Upload a picture");
+  await expect(modal.locator(".box")).not.toContainText("Add a picture");
 
   const laid = await page.evaluate(() => {
     const r = document.getElementById("annot-host").shadowRoot;

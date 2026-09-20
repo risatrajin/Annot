@@ -47,7 +47,7 @@ test("what the machine's own dictation types reaches the draft", async ({ demo, 
   // "Work worth keeping" is not a flag a test can read from out here; it is
   // the composer refusing to close on it without asking.
   await card.locator('[data-act="cancel"]').first().click();
-  await expect(card).toContainText("Discard this annotation?");
+  await expect(card).toContainText("Throw this one away?");
   await card.locator('[data-act="stay"]').click();
 
   // And it saves as the note, first line and all.
@@ -161,7 +161,7 @@ test("what is recorded is added after what was already written", async ({ demo, 
 
   // And it counts as work worth keeping, like anything typed.
   await card.locator('[data-act="cancel"]').first().click();
-  await expect(card).toContainText("Discard this annotation?");
+  await expect(card).toContainText("Throw this one away?");
 });
 
 test("a recording nobody spoke into says so, and loses nothing", async ({ demo, seed }) => {
@@ -172,7 +172,7 @@ test("a recording nobody spoke into says so, and loses nothing", async ({ demo, 
   await card.locator("#t").fill("Typed by hand.");
   await card.locator(".mic").click();
   await card.locator(".mic").click();
-  await expect(card.locator("#micNote")).toContainText("Nothing was recorded");
+  await expect(card.locator("#micNote")).toContainText("Nothing came through");
   await expect(card.locator("#t")).toHaveValue("Typed by hand.");
 });
 
@@ -311,7 +311,7 @@ test("a recording counts as unsaved work, so nothing closes over it", async ({ d
 
   // Nothing is typed, but something is being said: closing has to ask.
   await card.locator('[data-act="cancel"]').first().click();
-  await expect(card).toContainText("Discard this annotation?");
+  await expect(card).toContainText("Throw this one away?");
   await card.locator('[data-act="stay"]').click();
 
   // And a route change leaves it standing rather than taking it away.
@@ -354,7 +354,7 @@ test("a second note cannot take the first one's microphone", async ({ demo, seed
   await other.locator('[data-testid="hero-cta"]').click();
   const second = other.locator("#annot-host .card");
   await second.locator(".mic").click();
-  await expect(second.locator("#micNote")).toContainText("Another annotation is already recording");
+  await expect(second.locator("#micNote")).toContainText("Another note is already recording");
   await expect(second.locator(".mic")).not.toHaveClass(/on/);
   await other.close();
 });
@@ -387,7 +387,7 @@ test("dictation stops at the same limit typing does", async ({ demo, seed }) => 
 
   // The words arrive from the provider, so this waits for them rather than
   // reading the field the instant the press returns.
-  await expect(card.locator("#micNote")).toContainText("as far as the annotation has room for");
+  await expect(card.locator("#micNote")).toContainText("as much of that as the note has room for");
   const max = await card.locator("#t").evaluate((el) => el.maxLength);
   expect(await card.locator("#t").inputValue()).toHaveLength(max);
 });

@@ -93,7 +93,7 @@ test("Test makes one call with the key, and says when it is wrong", async ({ dem
   fake.state.calls.length = 0;
   await modal.locator("#setKey").fill(AI_KEY);
   await modal.locator('[data-act="test"]').click();
-  await expect(modal.locator("#testOut")).toHaveText("That key works.");
+  await expect(modal.locator("#testOut")).toHaveText("That key works. Nice.");
 
   // And the verdict is kept, so the three things this key buys follow what
   // the provider said rather than the field having something in it. Closing
@@ -335,7 +335,8 @@ test("report preferences change the report", async ({ demo, seed }) => {
   await expect(modal.locator("#setLabels .lrow")).toHaveCount(6);
 
   // What an annotation carries is the same list wherever it is read, so it is
-  // here rather than under Reports.
+  // its own tab rather than the middle of this one or a corner of Reports.
+  await settingsTab(page, "carries");
   await modal.locator("#field-screenshot").click();
   await modal.locator("#field-author").click();
   await settingsTab(page, "reports");
@@ -356,7 +357,7 @@ test("report preferences change the report", async ({ demo, seed }) => {
   ]);
   await report.waitForLoadState();
   await expect(report.locator(".entry img")).toHaveCount(0);
-  await expect(report.locator(".cover .about")).not.toContainText("exported by");
+  await expect(report.locator(".cover .facts")).not.toContainText("exported by");
   expect(await report.evaluate(() => document.head.innerHTML)).toContain("size:Letter");
 });
 
@@ -405,7 +406,7 @@ test("every on/off in Settings is the same switch", async ({ demo, seed, worker 
   await modal.locator("#setAuto").click();
   await expect(modal.locator("#setAuto")).toHaveAttribute("aria-checked", "true");
 
-  await settingsTab(page, "annotations");
+  await settingsTab(page, "carries");
   await expect(modal.locator('input[type="checkbox"]')).toHaveCount(0);
   await expect(modal.locator('[role="switch"]')).toHaveCount(9);
   await modal.locator("#field-screenshot").click();
@@ -423,7 +424,7 @@ test("nothing is offered to send to until something is connected", async ({ cont
   await page.locator("#annot-host .bar").waitFor();
 
   await openSettings(page, "connection");
-  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only — nothing is connected yet.");
   // No switch for sending automatically when there is nowhere to send.
   await expect(page.locator("#annot-host #setAuto")).toHaveCount(0);
 });
@@ -437,7 +438,7 @@ test("disconnecting stops the copy naming the tool that has gone", async ({ demo
 
   await modal.locator('[data-act="disconnect"]').click();
   await modal.locator('.discard [data-act="drop"]').click();
-  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only. Nothing is connected.");
+  await expect(page.locator("#annot-host #destWhere")).toHaveText("Reports only — nothing is connected yet.");
 
   // Annot works with more than one tool: with none connected, none is named.
   // Asana is still in the list of destinations, as something that *could* be
@@ -456,7 +457,7 @@ test("disconnecting stops the copy naming the tool that has gone", async ({ demo
   const foot = page.locator("#annot-host .panel .foot");
   await expect(foot).toBeVisible();
   await expect(foot).not.toContainText("Asana");
-  await expect(foot.locator(".btn-p")).toHaveText("Report with screenshots (PDF)");
+  await expect(foot.locator(".btn-p")).toHaveText("Make the PDF");
 });
 
 test("one line at the end says whose this is, and links out to them", async ({ demo, seed }) => {
@@ -494,6 +495,7 @@ test("Settings is tabs over one pane, and who is reviewing sits above them", asy
   await expect(modal.locator(".tab")).toHaveText([
     "Writing help",
     "Annotations",
+    "On a note",
     "Reports",
     "Appearance",
     "Connection",
@@ -528,9 +530,8 @@ test("Settings is tabs over one pane, and who is reviewing sits above them", asy
   await modal.locator('.tab[data-tab="reports"]').focus();
   await page.keyboard.press("ArrowRight");
   await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Appearance");
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
+  // Appearance → Reports → On a note → Annotations → Writing help.
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
   await expect(modal.locator('.tab[aria-selected="true"]')).toHaveText("Writing help");
   await expect(modal.locator("#setAiOn")).toHaveCount(1);
 });
@@ -581,7 +582,7 @@ test("the camera sits on the picture it changes", async ({ demo, seed }) => {
 test("a switch that is on still has a knob to see", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
-  const modal = await open(page, "annotations");
+  const modal = await open(page, "carries");
 
   // On is a black track, so a black knob on it is a plain black pill — which
   // is what it was, and it said nothing about which way it was thrown.

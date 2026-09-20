@@ -56,7 +56,7 @@ test("l, b, d and r reach the list, the mode, the devices and the review", async
   await press(page, "l");
   await expect(host(page).locator(".panel")).toHaveCount(1);
 
-  // Read the review, and again to put it away
+  // Read it back, and again to put it away
   await press(page, "r");
   await expect(host(page).locator(".preview-all")).toHaveCount(1);
   await press(page, "r");
@@ -121,7 +121,7 @@ test("? says what the keys are, and Browse has none of them", async ({ demo, see
   const keys = host(page).locator(".modal");
   await expect(keys.locator("h2")).toHaveText("Keys");
   await expect(keys.locator(".keys kbd")).not.toHaveCount(0);
-  await expect(keys.locator(".keys")).toContainText("Read the review");
+  await expect(keys.locator(".keys")).toContainText("Read it back");
   // The browser's own is set where the browser sets it.
   await expect(keys.locator(".fine")).toContainText("Keyboard shortcuts");
   await page.keyboard.press("Escape");
