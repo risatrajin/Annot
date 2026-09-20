@@ -2380,21 +2380,18 @@
       icon: "cursor-magic-selection-02",
       name: t("buyTidyName"),
       what: t("buyTidyWhat"),
-      where: t("buyTidyWhere"),
     },
     {
       id: "summary",
       icon: "copy-01",
       name: t("buySummaryName"),
       what: t("buySummaryWhat"),
-      where: t("buySummaryWhere"),
     },
     {
       id: "mic",
       icon: "mic-01",
       name: t("buyMicName"),
       what: t("buyMicWhat"),
-      where: t("buyMicWhere"),
     },
   ];
 
@@ -2441,7 +2438,10 @@
       return switchRow(`buy-${b.id}`, b.name, b.what, !off && w.use?.[b.id] !== false, {
         icon: b.icon,
         off: !!off,
-        also: off || b.where,
+        // Only the reason it cannot be thrown. Where each one lives was a
+        // third line under every row saying what the row's own name and the
+        // line under it had already said.
+        also: off,
       });
     }).join("");
   }
@@ -2460,6 +2460,7 @@
           <label for="setKey">${t("settingsApiKey")}</label>
           <div class="field">
             <input type="password" id="setKey" autocomplete="off" placeholder="${esc(providers.find((p) => p.id === w.provider)?.placeholder || "")}" value="${w.hasKey ? "                " : ""}">
+            <button class="eye" type="button" data-act="peek" ${w.hasKey ? "" : "hidden"} aria-pressed="false" aria-label="${t("settingsKeyShow")}" title="${t("settingsKeyShow")}"><i class="glyph" style="--glyph:url(${iconUrl("view")})"></i></button>
             <button class="btn-t inset" type="button" data-act="test" ${w.hasKey ? "" : "hidden"}>${t("btnTest")}</button>
           </div>
           <div class="keyline">
@@ -2530,6 +2531,27 @@
         again();
         $("#testOut", m).textContent = t("saySaved");
       });
+      // A stored key is shown as a run of spaces, which says a key is there
+      // and nothing about which one — and there was no way at all to check
+      // what had been pasted. `settings()` still never carries it; this asks
+      // for it once, when the eye is pressed, and forgets it on the way back.
+      const eye = $('[data-act="peek"]', m);
+      eye?.addEventListener("click", async () => {
+        const showing = eye.getAttribute("aria-pressed") === "true";
+        if (showing) {
+          key.type = "password";
+          key.value = prefs.writing.hasKey ? "                " : "";
+        } else {
+          const r = await send({ type: "key-peek" });
+          if (!r?.ok) return;
+          key.type = "text";
+          key.value = r.key;
+        }
+        eye.setAttribute("aria-pressed", String(!showing));
+        eye.title = eye.ariaLabel = showing ? t("settingsKeyShow") : t("settingsKeyHide");
+        $(".glyph", eye).style.setProperty("--glyph", `url(${iconUrl(showing ? "view" : "eye-closed")})`);
+      });
+
       const testBtn = $('[data-act="test"]', m);
       // Nothing to test until there is something to test with, so the button
       // is not there until then — an empty field beside a live Test is an

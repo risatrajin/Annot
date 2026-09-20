@@ -664,6 +664,16 @@
     /* What the last check said, and the way to take the key out: a key that
        is stored and refused is one the reviewer wants gone, and pasting
        something else over it was the only way there was. */
+    /* Inside the field, before Test: a stored key shows as a run of spaces,
+       which says a key is there and nothing about which one. */
+    .modal .field .eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px;
+      padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; }
+    .modal .field .eye + .inset { right: 45px; }
+    .modal .field:has(.eye:not([hidden])) input { padding-right: 124px; }
+    .modal .field .eye .glyph { display: block; width: 18px; height: 18px; background: #777169;
+      -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+    .modal .field .eye:hover .glyph, .modal .field .eye[aria-pressed="true"] .glyph { background: #0c0a09; }
+    .modal .field .eye[hidden] { display: none; }
     .modal .keyline { display: flex; align-items: baseline; gap: 12px; }
     .modal .keyline .fine { flex: 1 1 auto; min-width: 0; margin-top: 8px; }
     .modal .keyline .link.del { flex: none; color: #dc2626; text-decoration: underline; }

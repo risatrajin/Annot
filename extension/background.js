@@ -869,6 +869,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await pickContainer(msg.container);
         return sendResponse({ ok: true });
       }
+      // The one way the key comes back out, and only to Annot's own overlay:
+      // `settings()` swaps it for `hasKey` and never returns it, which is
+      // right for something asked for on every repaint — and left the
+      // reviewer with no way to check what they had pasted. A page cannot
+      // reach this: every message here is refused unless it is ours, and the
+      // overlay lives in an isolated world the page cannot read.
+      case "key-peek": {
+        const prefs = await readPrefs();
+        return sendResponse({ ok: true, key: prefs.writing.key || "" });
+      }
       case "prefs-set": {
         // A key, a provider or a model that changed has not been checked, so
         // whatever the last check said is about something else now.
