@@ -6846,90 +6846,139 @@
   // said about. Measured in px, the same as the sheet, so the preview and the
   // PDF cannot drift apart; only the page itself is in paper units, because
   // only the page is paper.
-  const CSS_REPORT = `@page{size:PAGESIZE;margin:16mm 14mm}
+  /**
+   * The cover's two drawings, from the report's own Figma. Inline rather
+   * than files, because "Save as HTML" writes one self-contained page and a
+   * `chrome-extension://` URL in it is a picture that only works here.
+   */
+  const REPORT_MARK = `<svg class="logo" viewBox="63 53 88 24" aria-hidden="true"><path d="M 72.72 55.12 C 73.62 53.62 75.79 53.62 76.68 55.12 C 77.25 56.06 78.39 56.48 79.42 56.12 C 81.07 55.55 82.73 56.95 82.46 58.67 C 82.29 59.75 82.89 60.8 83.92 61.19 C 85.55 61.82 85.93 63.95 84.61 65.1 C 83.78 65.81 83.57 67.01 84.1 67.97 C 84.95 69.49 83.86 71.37 82.12 71.4 C 81.02 71.42 80.09 72.2 79.89 73.27 C 79.55 74.99 77.52 75.73 76.16 74.63 C 75.31 73.94 74.09 73.94 73.25 74.63 C 71.89 75.73 69.85 74.99 69.52 73.27 C 69.31 72.2 68.38 71.42 67.29 71.4 C 65.54 71.37 64.46 69.49 65.3 67.97 C 65.84 67.01 65.62 65.81 64.8 65.1 C 63.48 63.95 63.86 61.82 65.48 61.19 C 66.51 60.8 67.12 59.75 66.94 58.67 C 66.67 56.95 68.33 55.55 69.98 56.12 C 71.02 56.48 72.16 56.06 72.72 55.12 Z M 94.38 58.16 C 96.2 58.16 97.61 58.79 98.62 60.05 L 98.62 58.52 L 101.98 58.52 L 101.98 71.54 L 98.62 71.54 L 98.62 70 C 97.61 71.27 96.2 71.9 94.38 71.9 C 92.64 71.9 91.15 71.24 89.9 69.92 C 88.67 68.59 88.05 66.95 88.05 65.03 C 88.05 63.1 88.67 61.48 89.9 60.16 C 91.15 58.82 92.64 58.16 94.38 58.16 Z M 147.46 58.52 L 150.41 58.52 L 150.41 61.75 L 147.46 61.75 L 147.46 67.16 C 147.46 67.61 147.58 67.94 147.8 68.15 C 148.03 68.36 148.36 68.48 148.79 68.52 C 149.23 68.54 149.77 68.52 150.41 68.49 L 150.41 71.54 C 148.1 71.8 146.47 71.58 145.51 70.89 C 144.58 70.19 144.11 68.95 144.11 67.16 L 144.11 61.75 L 141.91 61.75 C 142.44 62.72 142.7 63.81 142.7 65.03 C 142.7 66.95 142.03 68.59 140.7 69.92 C 139.36 71.24 137.73 71.9 135.8 71.9 C 133.88 71.9 132.25 71.24 130.91 69.92 C 129.59 68.59 128.93 66.95 128.93 65.03 C 128.93 63.1 129.59 61.48 130.91 60.16 C 132.25 58.82 133.88 58.16 135.8 58.16 C 137.73 58.16 139.36 58.82 140.7 60.16 C 141.16 60.62 141.54 61.11 141.84 61.64 L 141.84 58.52 L 144.11 58.52 L 144.11 55.89 L 147.46 54.88 Z M 110.44 58.16 C 111.86 58.16 113.03 58.63 113.95 59.59 C 114.89 60.54 115.36 61.86 115.36 63.54 L 115.36 71.54 L 112 71.54 L 112 63.96 C 112 63.09 111.77 62.43 111.3 61.98 C 110.83 61.51 110.2 61.28 109.42 61.28 C 108.55 61.28 107.86 61.55 107.34 62.09 C 106.82 62.62 106.56 63.43 106.56 64.51 L 106.56 71.54 L 103.2 71.54 L 103.2 58.52 L 106.56 58.52 L 106.56 59.98 C 107.38 58.76 108.67 58.16 110.44 58.16 Z M 123.64 58.16 C 125.06 58.16 126.23 58.63 127.16 59.59 C 128.09 60.54 128.56 61.86 128.56 63.54 L 128.56 71.54 L 125.2 71.54 L 125.2 63.96 C 125.2 63.09 124.97 62.43 124.5 61.98 C 124.03 61.51 123.41 61.28 122.62 61.28 C 121.76 61.28 121.06 61.55 120.54 62.09 C 120.02 62.62 119.76 63.43 119.76 64.51 L 119.76 71.54 L 116.4 71.54 L 116.4 58.52 L 119.76 58.52 L 119.76 59.98 C 120.58 58.76 121.87 58.16 123.64 58.16 Z M 95 61.36 C 93.96 61.36 93.1 61.7 92.43 62.4 C 91.75 63.07 91.41 63.95 91.41 65.03 C 91.41 66.11 91.75 66.99 92.43 67.68 C 93.1 68.36 93.96 68.7 95 68.7 C 96.04 68.7 96.9 68.36 97.58 67.68 C 98.27 66.99 98.62 66.11 98.62 65.03 C 98.62 63.95 98.27 63.07 97.58 62.4 C 96.9 61.7 96.04 61.36 95 61.36 Z M 135.8 61.43 C 134.8 61.43 133.95 61.77 133.28 62.45 C 132.62 63.13 132.29 63.99 132.29 65.03 C 132.29 66.07 132.62 66.93 133.28 67.61 C 133.95 68.28 134.8 68.62 135.8 68.62 C 136.81 68.62 137.65 68.28 138.33 67.61 C 139 66.93 139.34 66.07 139.34 65.03 C 139.34 63.99 139 63.13 138.33 62.45 C 137.65 61.77 136.81 61.43 135.8 61.43 Z M 135.8 61.43"/></svg>`;
+  const REPORT_WAVE = `<svg class="wave" viewBox="0 498 595 344" preserveAspectRatio="none" aria-hidden="true"><path d="M 375.97 527.23 L 0 498 L 0 842 L 595 842 L 595 525.39 L 492.29 525.39 C 489.88 525.39 487.7 526.84 486.76 529.06 L 458.93 594.89 C 457.28 598.79 452.23 599.8 449.21 596.85 L 379.7 528.92 C 378.7 527.93 377.38 527.34 375.97 527.23 Z M 375.97 527.23"/><path class="crease" d="M 502.83 573.58 L 502.38 573.36 Z M 457 646.08 L 456.66 646.45 Z M 469.67 643.64 L 469.21 643.43 Z M 371.05 566.4 L 371.39 566.03 Z M 0.5 536.5 L 0.46 537 L 366.18 564.79 L 366.21 564.29 L 366.25 563.79 L 0.54 536 Z M 371.05 566.4 L 370.71 566.77 L 456.66 646.45 L 457.34 645.71 L 371.39 566.03 Z M 469.67 643.64 L 470.12 643.85 L 503.29 573.79 L 502.83 573.58 L 502.38 573.36 L 469.21 643.43 Z M 510.06 569 L 510.06 569.5 L 610.5 569.5 L 610.5 568.5 L 510.06 568.5 Z M 502.83 573.58 L 503.29 573.79 C 504.53 571.17 507.16 569.5 510.06 569.5 L 510.06 568.5 C 506.78 568.5 503.79 570.39 502.38 573.36 Z M 457 646.08 L 456.66 646.45 C 460.87 650.36 467.66 649.04 470.12 643.85 L 469.67 643.64 L 469.21 643.43 C 467.05 648 461.05 649.16 457.34 645.71 Z M 366.21 564.29 L 366.18 564.79 C 367.87 564.91 369.46 565.61 370.71 566.77 L 371.39 566.03 C 369.98 564.73 368.17 563.93 366.25 563.79 Z M 366.21 564.29"/><path class="crease" d="M 510.83 612.08 L 510.38 611.86 Z M 465.05 685.2 L 464.72 685.57 Z M 477.48 682.54 L 477.03 682.32 Z M 366.39 602.8 L 366.36 603.3 Z M 370.99 604.7 L 371.31 604.32 Z M 0.5 575 L 0.46 575.5 L 366.36 603.3 L 366.39 602.8 L 366.43 602.3 L 0.54 574.5 Z M 370.99 604.7 L 370.66 605.08 L 464.72 685.57 L 465.05 685.2 L 465.37 684.81 L 371.31 604.32 Z M 477.48 682.54 L 477.93 682.75 L 511.29 612.29 L 510.83 612.08 L 510.38 611.86 L 477.03 682.32 Z M 518.06 607.5 L 518.06 608 L 610.5 608 L 610.5 607 L 518.06 607 Z M 510.83 612.08 L 511.29 612.29 C 512.53 609.67 515.16 608 518.06 608 L 518.06 607 C 514.78 607 511.79 608.89 510.38 611.86 Z M 465.05 685.2 L 464.72 685.57 C 468.98 689.21 475.54 687.82 477.93 682.75 L 477.48 682.54 L 477.03 682.32 C 474.91 686.79 469.13 688.03 465.37 684.81 Z M 366.39 602.8 L 366.36 603.3 C 367.94 603.42 369.45 604.04 370.66 605.08 L 370.99 604.7 L 371.31 604.32 C 369.94 603.15 368.23 602.44 366.43 602.3 Z M 366.39 602.8"/><path class="crease" d="M 517.94 648.86 L 518.39 649.07 Z M 472.06 722.35 L 472.38 721.96 Z M 484.43 719.64 L 484.88 719.86 Z M 370.97 637.65 L 370.65 638.04 Z M 0.5 608 L 0.46 608.5 L 366.4 636.3 L 366.44 635.8 L 366.48 635.31 L 0.54 607.5 Z M 370.97 637.65 L 370.65 638.04 L 471.74 722.73 L 472.06 722.35 L 472.38 721.96 L 371.29 637.27 Z M 484.43 719.64 L 484.88 719.86 L 518.39 649.07 L 517.94 648.86 L 517.48 648.64 L 483.98 719.43 Z M 524.82 644.29 L 524.84 644.79 L 610.52 641 L 610.48 640 L 524.79 643.79 Z M 517.94 648.86 L 518.39 649.07 C 519.58 646.56 522.06 644.91 524.84 644.79 L 524.82 644.29 L 524.79 643.79 C 521.64 643.93 518.83 645.8 517.48 648.64 Z M 472.06 722.35 L 471.74 722.73 C 476.01 726.31 482.5 724.89 484.88 719.86 L 484.43 719.64 L 483.98 719.43 C 481.88 723.86 476.15 725.12 472.38 721.96 Z M 366.44 635.8 L 366.4 636.3 C 367.96 636.42 369.45 637.03 370.65 638.04 L 370.97 637.65 L 371.29 637.27 C 369.93 636.12 368.25 635.44 366.48 635.31 Z M 366.44 635.8"/></svg>`;
+
+  const CSS_REPORT = `@page{size:PAGESIZE;margin:18mm 16mm}
+/* The cover is a page of its own and bleeds to the paper's edge, which is
+   outside the box every other page's margin leaves — a negative margin will
+   not reach there, because Chrome clips print content to that box. A page of
+   its own, with no margin at all, is the one thing that will. */
+@page cover{margin:0}
 @font-face{font-family:"Annot Inter";src:url("fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Annot Inter";src:url("fonts/inter-latin-ext.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif;--ink:#0c0a09;--body:#292524;--quiet:#777169;--faint:#a8a29e;--rule:#e7e5e4}
+:root{--annot-font:"Annot Inter",Inter,system-ui,sans-serif;--ink:#0c0a09;--body:#292524;--quiet:#6b6b6b;--faint:#a8a29e;--rule:#e7e5e4;--pad:16mm;--padY:18mm;--wave:112mm}
 *{box-sizing:border-box}
 /* The dark ground the sheet stands on, so the preview and this tab are the
    same room. */
 body{margin:0;background:#1c1917;color:var(--ink);font:400 15px/22px var(--annot-font);-webkit-font-smoothing:antialiased}
-.bar{position:sticky;top:0;z-index:2;max-width:720px;margin:0 auto;padding:24px 0 12px;display:flex;gap:8px;
+.bar{position:sticky;top:0;z-index:4;max-width:760px;margin:0 auto;padding:24px 0 12px;display:flex;gap:8px;
 background:linear-gradient(#1c1917 72%,rgba(28,25,23,0))}
 .bar button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:500 14px/20px var(--annot-font);cursor:pointer}
 .bar button:hover{background:rgba(255,255,255,.24)}
-main{max-width:720px;margin:0 auto 64px;background:#fff;border-radius:10px;padding:46px 60px 56px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
-/* ---- the cover, in the sheet header's language */
-header.cover{padding-bottom:18px;border-bottom:1px solid var(--rule);margin-bottom:26px}
-.kicker{margin:0 0 6px;font:500 11px/16px var(--annot-font);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
-h1{margin:0;font:500 24px/1.2 var(--annot-font);letter-spacing:-.72px;color:var(--ink);overflow-wrap:anywhere}
-.sub{margin:6px 0 0;font:400 12px/16px var(--annot-font);letter-spacing:-.36px;color:var(--quiet);overflow-wrap:anywhere}
-.sub a{color:var(--quiet);text-decoration:none;border-bottom:1px solid var(--rule)}
-.tally{margin:8px 0 0;font:400 13px/18px var(--annot-font);color:var(--body)}
-.tally b{font-weight:600}
-.landed{margin:4px 0 0;font:400 12px/16px var(--annot-font);color:var(--body)}
-.landed a{color:var(--body)}
-.numbering{margin:4px 0 0;font:400 12px/16px var(--annot-font);color:var(--faint)}
+main{max-width:760px;margin:0 auto 64px;background:#fff;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden}
+
+/* ---- the cover: its own sheet, to its own Figma.
+   It was the top of the first page, on the grounds that five annotations do
+   not earn a sheet of paper with a title on it. They do when the thing is
+   handed to somebody: a report with a cover is a document, and one without is
+   a printout. */
+.cover{position:relative;z-index:2;background:#fff;min-height:1000px;display:flex;flex-direction:column;
+padding:var(--padY) var(--pad) 0;overflow:hidden}
+.cover .logo{display:block;width:88px;height:24px;flex:none;fill:#000}
+/* The type stops where the drawing starts: it used to be centred in the
+   whole sheet and the last line of it ran under the black. */
+.cover .lead{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:40px 0 calc(var(--wave) + 16px)}
+.cover h1{margin:0;font:300 68px/1.05 var(--annot-font);letter-spacing:-2.4px;color:#000}
+.cover .site{margin:14px 0 0;font:400 13px/20px var(--annot-font);color:#000;overflow-wrap:anywhere}
+.cover .about{margin:22px 0 0;font:400 13px/20px var(--annot-font);color:var(--quiet);max-width:60ch;overflow-wrap:anywhere}
+.cover .about b{font-weight:500;color:var(--body)}
+.cover .about a{color:var(--quiet)}
+.cover .foot{position:relative;z-index:1;margin:0;padding:0 0 26px;text-align:center;
+font:500 8px/12px var(--annot-font);letter-spacing:.24em;text-transform:uppercase;color:#fff}
+/* Full width whatever the sheet's padding is, and under the type. */
+.cover .wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:var(--wave);display:block}
+.cover .wave path{fill:#000}
+.cover .wave .crease{fill:#fff}
+
+/* ---- every page but the cover */
+.pages{padding:0 var(--pad) var(--padY)}
+.runhead{display:flex;align-items:baseline;justify-content:space-between;gap:20px;
+padding:var(--padY) 0 10px;border-bottom:1px solid var(--rule);
+font:400 13px/20px var(--annot-font);color:#000}
+.runhead .when{flex:none;color:var(--body)}
+.runhead a{color:inherit;text-decoration:none}
+.runfoot{padding:22px 0 0;text-align:center;font:500 8px/12px var(--annot-font);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
+
 /* ---- a screen, and a group inside it */
-.path{margin:26px 0 14px;padding-top:18px;border-top:1px solid var(--rule);font:500 15px/22px var(--annot-font);color:var(--ink);break-after:avoid;page-break-after:avoid}
-.path:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.path{margin:30px 0 14px;font:500 15px/22px var(--annot-font);color:var(--ink);break-after:avoid;page-break-after:avoid}
 .path span{margin-left:8px;font:400 12px/16px var(--annot-font);color:var(--faint)}
-.grp{margin:22px 0 12px;font:500 11px/16px var(--annot-font);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);break-after:avoid;page-break-after:avoid}
-.grp:first-of-type{margin-top:0}
+.grp{margin:24px 0 12px;font:500 11px/16px var(--annot-font);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);break-after:avoid;page-break-after:avoid}
 .grp span{margin-left:6px;letter-spacing:0}
+
 /* ---- the run, and one annotation in it */
 .run{list-style:none;margin:0;padding:0}
-.entry{display:grid;grid-template-columns:32px 1fr;gap:11px;padding-bottom:34px}
-.entry:last-child{padding-bottom:0}
-.mark{display:flex;flex-direction:column;align-items:center;gap:8px}
-.n{width:32px;height:32px;flex:none;border-radius:50px;background:#292524;color:#fff;display:flex;align-items:center;justify-content:center;
-font:500 13px/1 var(--annot-font);font-variant-numeric:tabular-nums}
-/* The thread belongs inside a run and never crosses a heading. */
-.thread{flex:1 1 auto;width:2px;border-radius:2px;background:var(--rule)}
-.entry:last-child .thread{display:none}
-.top{display:flex;align-items:center;gap:12px;min-height:32px}
-.tags{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:10px;font:500 13px/normal var(--annot-font);color:rgba(0,0,0,.6)}
+.entry{display:grid;grid-template-columns:24px 1fr;gap:14px;padding:22px 0;border-bottom:1px solid var(--rule)}
+.entry:last-child{border-bottom:0}
+.n{width:24px;height:24px;margin-top:1px;flex:none;border-radius:50px;background:#000;color:#fff;
+display:flex;align-items:center;justify-content:center;font:500 11px/1 var(--annot-font);font-variant-numeric:tabular-nums}
+.said>h3{margin:0;font:500 15px/22px var(--annot-font);color:#000;break-after:avoid;page-break-after:avoid}
+.said>p{margin:0;font:400 15px/22px var(--annot-font);color:#000;white-space:pre-wrap}
+/* The fields an annotation carries, each as its own tag: they were a run of
+   grey words joined with middots, which is one sentence to read rather than
+   four things to glance at. */
+.said>p.tags{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 18px;
+font:400 13px/20px var(--annot-font);color:var(--quiet);white-space:normal;overflow-wrap:anywhere}
 .tag.must{color:#dc2626}
-.tag.should{color:#4e4e4e}
 .tag.nice{color:#16a34a}
-.tag.none{color:var(--faint)}
-/* What has already landed is a fact about the annotation rather than a thing
-   to act on, so it is a quiet word where the sheet puts how long ago — which
-   is the wrong question in a document read a week later. */
-.state{flex:none;font:500 12px/normal var(--annot-font);color:var(--faint)}
-.said>h3{margin:2px 0 0;font:600 15px/22px var(--annot-font);color:var(--ink);break-after:avoid;page-break-after:avoid}
-.said>p{margin:4px 0 0;font:400 15px/22px var(--annot-font);color:var(--body);white-space:pre-wrap}
-.said>p.where{margin:8px 0 0;font:400 12px/16px var(--annot-font);color:var(--quiet);white-space:normal;overflow-wrap:anywhere}
-.where b{font-weight:500;color:var(--body)}
+.tag.state{color:var(--body);font-weight:500}
+/* The route is what the reader looks for last and is the longest of them, so
+   it has the line to itself. */
+.tags .route{flex:1 0 100%}
 /* A picture is evidence, not a poster: it never owns a page on its own. */
-.shot{margin:16px 0 0}
-.shot img{display:block;width:auto;height:auto;max-width:100%;max-height:440px;border-radius:6px;border:1px solid var(--rule)}
-figcaption{margin:6px 0 0;font:400 12px/16px var(--annot-font);color:var(--faint)}
-.shots{display:flex;gap:16px;align-items:flex-start}
+.shot{margin:14px 0 0;padding:0;background:#ececec;border-radius:12px;overflow:hidden;width:fit-content;max-width:100%}
+.shot img{display:block;width:auto;height:auto;max-width:100%;max-height:420px}
+figcaption{padding:0 14px 10px;font:400 12px/16px var(--annot-font);color:var(--faint)}
+.shots{display:flex;gap:14px;align-items:flex-start}
 .shots .shot{flex:1 1 0;min-width:0}
 .shots img{max-height:280px}
-.end{margin:34px 0 0;padding-top:18px;border-top:1px solid var(--rule);font:400 12px/16px var(--annot-font);color:var(--faint)}
-@media (max-width:760px){main{border-radius:0;padding:28px 20px 32px}.bar{padding-left:20px;padding-right:20px}}
+.said>p.missing{margin:10px 0 0;font:400 13px/20px var(--annot-font);color:var(--faint)}
+@media (max-width:820px){main{border-radius:0}:root{--pad:20px;--padY:28px}.cover h1{font-size:48px;letter-spacing:-1.6px}.bar{padding-left:20px;padding-right:20px}}
 @media print{
 body{background:#fff}
-main{max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none}
+main{max-width:none;margin:0;border-radius:0;box-shadow:none;overflow:visible}
 .bar{display:none}
 a{color:inherit}
+/* The head and the foot are printed once, where they fall, rather than fixed
+   to every page: a fixed element reserves no space when Chrome prints, so the
+   first annotation was laid out under the head and lost its first line — and
+   the date, pinned to a page box the content no longer filled, ran off the
+   right edge. */
+.pages{padding:0}
+.runhead{padding-top:0}
+.run,.path,.grp{padding-top:0}
+.runfoot{margin-top:6mm}
+/* The cover bleeds to the paper's edge, which means out of the page box the
+   margin leaves — so it takes that margin back and adds it to its own size. */
+.cover{page:cover;break-after:page;page-break-after:always;min-height:0;height:100vh;margin:0;padding:var(--padY) var(--pad) 0}
 /* An annotation goes on one page. It used to be allowed to break so a tall
 one did not leave half a sheet blank, and what that actually did was put the
 words at the top of one page and the picture they are about alone on the next,
-with the rest of the first page empty anyway. A picture is capped at 105mm and
-the words above it are a line or three, so one of these fits on a page almost
-always; the rare one that does not is the only one that breaks. */
+with the rest of the first page empty anyway. */
 .entry{break-inside:avoid;page-break-inside:avoid}
-.top,.said>h3{break-after:avoid;page-break-after:avoid}
+.said>h3{break-after:avoid;page-break-after:avoid}
 .shot{break-inside:avoid;page-break-inside:avoid}
-.shot img{max-height:105mm}
-.shots img{max-height:75mm}
+/* Two annotations to a page when both carry a picture, which is what the
+   design shows: at 105mm one of them filled the sheet on its own. */
+.shot img{max-height:80mm}
+.shots img{max-height:62mm}
 }`;
 
   // What every annotation in this report has in common. Set by `reportHtml`
   // before it builds any of them, and empty when they disagree — in which case
   // each one prints its own.
+  /**
+   * The pictures this report is carrying, each already sized for the page.
+   * Set while one is being built and null the rest of the time, because
+   * `reportNote` is also what the preview and the tests read.
+   */
+  let forReport = null;
+  const printed = (src) => forReport?.get(src) ?? src;
+
   let oneAuthor = "";
   let oneBrowser = "";
   let oneScreen = "";
@@ -6950,53 +6999,45 @@ always; the rare one that does not is the only one that breaks. */
 
   function reportNote(it, n) {
     const f = fields();
-    const meta = [];
-    if (f.element) meta.push(`On <b>${esc(it.element)}</b>`);
-    if (f.device && it.device) meta.push(`<b>${esc(it.device)}</b>`);
-    if (f.version && it.version) meta.push(`<b>${esc(it.version)}</b>`);
+    // Everything an annotation carries, each as its own tag rather than a run
+    // of grey words joined with middots: four things to glance at instead of
+    // one sentence to read.
+    const tags = [];
+    if (f.priority && it.priority)
+      tags.push(`<span class="tag ${priorityClass(it.priority)}"># ${esc(priorityName(it.priority))}</span>`);
+    if (f.labels) for (const l of it.labels) tags.push(`<span class="tag"># ${esc(l)}</span>`);
+    if (f.element) tags.push(`<span class="tag"># ${esc(it.element)}</span>`);
+    // Which screen it was written on, and how big it was: a device when there
+    // was one, and the desktop's own size when there was not.
+    if (f.device || f.browser) {
+      const size = it.device ? esc(it.device) : justScreen(it) ? `Desktop (${esc(justScreen(it))})` : "";
+      if (size && !(it.device ? false : justScreen(it) === oneScreen)) tags.push(`<span class="tag"># ${size}</span>`);
+    }
+    if (f.version && it.version) tags.push(`<span class="tag"># ${esc(it.version)}</span>`);
+    // The browser, and who wrote it, only when the cover cannot already
+    // answer it: thirty identical grey lines are how the one that differs
+    // goes unread.
+    if (f.browser && justBrowser(it) && justBrowser(it) !== oneBrowser)
+      tags.push(`<span class="tag"># ${esc(justBrowser(it).split("/")[0])}</span>`);
+    if (f.author && it.author_name && it.author_name !== oneAuthor)
+      tags.push(`<span class="tag"># ${esc(it.author_name)}</span>`);
+    if (it.sent) tags.push(`<span class="tag state"># In ${esc(dest.name)}</span>`);
     // Not under a heading that is the same address. A review of five screens
     // printed the route once as the section and again under every annotation
-    // inside it.
-    if (f.page && routeOf(it.page_url) !== underPath) meta.push(esc(routeOf(it.page_url)));
-    // Who wrote it, only when the cover cannot already answer it. A report by
-    // one reviewer used to print their name under every single annotation.
-    if (f.author && it.author_name && it.author_name !== oneAuthor) meta.push(esc(it.author_name));
-    // Same for the browser and the screen it was written on: what the reader
-    // needs is the one that is *different*, and thirty identical grey lines
-    // are how the one that differs goes unread.
-    if (f.browser) {
-      const said = [
-        justBrowser(it) === oneBrowser ? "" : justBrowser(it),
-        justScreen(it) === oneScreen ? "" : justScreen(it),
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      if (said) meta.push(esc(said));
-    }
-    const tags = [
-      ...(f.priority && it.priority
-        ? [`<span class="tag ${priorityClass(it.priority)}"># ${esc(priorityName(it.priority))}</span>`]
-        : []),
-      ...(f.labels ? it.labels.map((l) => `<span class="tag"># ${esc(l)}</span>`) : []),
-    ].join("");
-    // The sheet's shape, because the sheet is what the reviewer read before
-    // pressing the button and a report that looked like something else was a
-    // second design for one thing: the number on a disc down the margin, a
-    // thread running to the next one, the labels across the top, what was said
-    // under them, and the picture it was said about. What the sheet's top-right
-    // carries is state — there it is how long ago, which is the wrong question
-    // in a document read a week later, so here it is whether it has landed.
+    // inside it. It is last and on its own line: the longest of them, and the
+    // one a reader looks for last.
+    if (f.page && routeOf(it.page_url) !== underPath)
+      tags.push(`<span class="tag route"># ${esc(routeOf(it.page_url))}</span>`);
+
+    const picture = (src, caption) =>
+      `<figure class="shot"><img src="${esc(safeShot(printed(src)))}" alt="">${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
     return `<li class="entry">
-      <div class="mark"><span class="n">${n}</span><span class="thread" aria-hidden="true"></span></div>
+      <span class="n">${n}</span>
       <div class="said">
-        <div class="top">
-          <div class="tags">${tags || `<span class="tag none">${t("noLabel")}</span>`}</div>
-          ${it.sent ? `<span class="state">In ${esc(dest.name)}</span>` : ""}
-        </div>
         <h3>${esc(it.title)}</h3>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
-        ${meta.length ? `<p class="where">${meta.join(" · ")}</p>` : ""}
-        ${f.screenshot && safeShot(it.ref) ? `<figure class="shot"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>${t("pastedWithAnnotation")}</figcaption></figure>` : ""}
+        ${tags.length ? `<p class="tags">${tags.join("")}</p>` : ""}
+        ${f.screenshot && safeShot(it.ref) ? picture(it.ref, t("pastedWithAnnotation")) : ""}
         ${
           !f.screenshot
             ? // Pictures are switched off for every annotation: nothing is
@@ -7129,16 +7170,27 @@ always; the rare one that does not is the only one that breaks. */
 <style>${CSS_REPORT.replace("PAGESIZE", prefs.reports.pageSize === "Letter" ? "Letter" : "A4")}</style></head><body>
 <div class="bar"><button id="printBtn">${t("reportSavePdf")}</button><button id="saveBtn">${t("reportSaveHtml")}</button></div>
 <main>
-<header class="cover">
-  <p class="kicker">${t("reportKicker")}</p>
-  <h1>${esc(SITE)}</h1>
-  <p class="sub"><a href="${esc(location.origin)}">${esc(location.origin)}</a> · ${sub.join(" · ")}${rows.length !== notes.length && narrowing() ? ` · ${esc(narrowing())}` : ""}</p>
-  ${tally.length ? `<p class="tally">${tally.join(" &nbsp;·&nbsp; ")}</p>` : ""}
-  ${parent ? `<p class="landed">Sent to ${esc(dest.name)} — <a href="${esc(safeUrl(parent.url))}">${esc(parent.gid ? `Prototype review: ${SITE}` : parent.url)}</a></p>` : ""}
-  ${numbering ? `<p class="numbering">${esc(numbering)}</p>` : ""}
-</header>
-${reportBody(rows)}
-<p class="end">Written in the browser with Annot.${parent ? "" : " Nothing left it but this."}</p>
+<section class="cover">
+  ${REPORT_MARK}
+  <div class="lead">
+    <h1>${t("reportCoverTitle")}</h1>
+    <p class="site">${esc(location.origin)}</p>
+    <p class="about">${sub.join(" · ")}${rows.length !== notes.length && narrowing() ? ` · ${esc(narrowing())}` : ""}${
+      tally.length ? `<br>${tally.join(" &nbsp;·&nbsp; ")}` : ""
+    }${
+      parent
+        ? `<br>Sent to ${esc(dest.name)} — <a href="${esc(safeUrl(parent.url))}">${esc(parent.gid ? `Prototype review: ${SITE}` : parent.url)}</a>`
+        : ""
+    }${numbering ? `<br>${esc(numbering)}` : ""}</p>
+  </div>
+  ${REPORT_WAVE}
+  <p class="foot">${t("reportPoweredBy")}</p>
+</section>
+<div class="pages">
+  <div class="runhead"><a href="${esc(location.origin)}">${esc(location.origin)}</a><span class="when">${esc(when)}</span></div>
+  ${reportBody(rows)}
+  <p class="runfoot">${t("reportPoweredBy")}</p>
+</div>
 </main></body></html>`;
   }
 

@@ -306,7 +306,7 @@ test("a version typed once rides on every report from that site", async ({ demo,
   await addNote(page, { target: '[data-testid="hero-heading"]', title: "Headline is too long" });
 
   let report = await openReport(page);
-  await expect(report.locator(".sub")).not.toContainText("Version");
+  await expect(report.locator(".cover .about")).not.toContainText("Version");
   await report.close();
 
   await openSettings(page, "reports");
@@ -320,8 +320,8 @@ test("a version typed once rides on every report from that site", async ({ demo,
 
   report = await openReport(page);
   // The build and who exported it, on the cover's own line.
-  await expect(report.locator(".sub")).toContainText("v3");
-  await expect(report.locator(".sub")).toContainText("Test Reviewer");
+  await expect(report.locator(".cover .about")).toContainText("v3");
+  await expect(report.locator(".cover .about")).toContainText("Test Reviewer");
 });
 
 test("notes spread over pages come back as one section per page", async ({ demo, seed, fake }) => {

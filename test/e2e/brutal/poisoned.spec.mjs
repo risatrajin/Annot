@@ -43,7 +43,7 @@ test("a page cannot get its own markup into the report", async ({ open, worker, 
   await expect(report.locator("script")).toHaveCount(0);
   // The element's own words are printed, and they are the payload: this is the
   // line that would have been the hole.
-  const meta = await report.locator(".entry .where").first().innerText();
+  const meta = await report.locator(".entry .tags").first().innerText();
   expect(meta, "the page's markup was rendered rather than printed").toContain("<img");
 
   // And the report's own title is the site, not the page's <title>.

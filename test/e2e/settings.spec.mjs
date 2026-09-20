@@ -356,7 +356,7 @@ test("report preferences change the report", async ({ demo, seed }) => {
   ]);
   await report.waitForLoadState();
   await expect(report.locator(".entry img")).toHaveCount(0);
-  await expect(report.locator(".sub")).not.toContainText("exported by");
+  await expect(report.locator(".cover .about")).not.toContainText("exported by");
   expect(await report.evaluate(() => document.head.innerHTML)).toContain("size:Letter");
 });
 

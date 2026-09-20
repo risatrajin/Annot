@@ -1285,5 +1285,11 @@
   },
   "settingsBuysRefused": {
     "message": "The last check was refused — see above"
+  },
+  "reportCoverTitle": {
+    "message": "Review"
+  },
+  "reportPoweredBy": {
+    "message": "Powered by Annot"
   }
 }

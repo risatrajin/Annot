@@ -35,8 +35,8 @@ test("the report is of what the panel is showing", async ({ demo, seed, context 
   await expect(report.locator("li.entry")).toHaveCount(1);
   await expect(report.locator(".entry h3")).toContainText("Middle tier is wrong");
   // The cover says it is a part of the list, and what was asked for.
-  await expect(report.locator(".sub")).toContainText("1 of 3 annotations");
-  await expect(report.locator(".sub")).toContainText("“tier”");
+  await expect(report.locator(".cover .about")).toContainText("1 of 3 annotations");
+  await expect(report.locator(".cover .about")).toContainText("“tier”");
 });
 
 test("a report can be saved as one file that opens anywhere", async ({ demo, seed, context }) => {

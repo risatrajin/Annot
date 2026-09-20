@@ -1285,5 +1285,11 @@
   },
   "settingsBuysRefused": {
     "message": "শেষ যাচাই ফিরিয়ে দেওয়া হয়েছে — উপরে দেখুন"
+  },
+  "reportCoverTitle": {
+    "message": "রিভিউ"
+  },
+  "reportPoweredBy": {
+    "message": "Powered by Annot"
   }
 }

@@ -70,10 +70,9 @@ test("add two notes, send them to Asana, then export the report", async ({ demo,
   await report.waitForLoadState();
   await expect(report).toHaveURL(/report\.html$/);
   await expect(report.locator("li.entry")).toHaveCount(2);
-  // The prototype's address is the title; what kind of document it is, is
-  // the line above it.
-  await expect(report.locator(".kicker")).toHaveText("Prototype review");
-  await expect(report.locator("h1")).toContainText("127.0.0.1");
+  // A cover of its own: the word Review, and the prototype's address under it.
+  await expect(report.locator(".cover h1")).toHaveText("Review");
+  await expect(report.locator(".cover .site")).toContainText("127.0.0.1");
 });
 
 test("notes stay in the browser until Send is pressed", async ({ demo, seed, fake }) => {
