@@ -1153,6 +1153,20 @@ test("the cursor and its picture are the same file", async ({ demo, seed }) => {
   }
 });
 
+test("a picture holds the element and some page around it, until that is changed", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const modal = await openSettings(page, "reports");
+
+  // Nothing is stored until the reviewer picks one, and what they get before
+  // they do is the middle of the three: a tight crop of a 40px icon is a 40px
+  // icon with nothing around it to say where on the screen it was, and the
+  // whole viewport is a screenshot of a page rather than of an annotation.
+  expect((await worker.evaluate(() => chrome.storage.sync.get("prefs"))).prefs?.reports?.crop).toBeUndefined();
+  await expect(modal.locator('#setCrop .choice[data-v="context"]')).toHaveAttribute("aria-checked", "true");
+  await expect(modal.locator('#setCrop .choice[aria-checked="true"]')).toHaveCount(1);
+});
+
 test("the crop pictures grow, because what grows is the page around it", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
