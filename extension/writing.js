@@ -184,11 +184,11 @@ async function runProvider(provider, config, key, kind, text) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = hideKey(spec.error(json), key);
-    if (res.status === 401 || res.status === 403) throw new Error(`${spec.name} did not accept that key.`);
-    throw new Error(detail ? `${spec.name} said: ${detail}` : `${spec.name} returned ${res.status}.`);
+    if (res.status === 401 || res.status === 403) throw new Error(t("aiKeyRefused", spec.name));
+    throw new Error(detail ? t("aiProviderSaid", spec.name, detail) : t("aiProviderStatus", spec.name, res.status));
   }
   const out = spec.read(json);
-  if (!out) throw new Error(`${spec.name} sent nothing back.`);
+  if (!out) throw new Error(t("aiEmptyReply", spec.name));
   return out;
 }
 
@@ -201,7 +201,7 @@ export async function transcribe(writing, config, audio) {
   if (writing.mode !== "key") throw new Error(t("aiNoKeyDictate"));
   const spec = PROVIDERS[writing.provider];
   if (!spec) throw new Error(t("aiPickProvider"));
-  if (!spec.hears) throw new Error(`${spec.name} cannot listen. Pick a provider that does in Settings → Writing help.`);
+  if (!spec.hears) throw new Error(t("aiCannotListen", spec.name));
   if (!writing.key) throw new Error(t("aiNoKey"));
   if (!audio?.base64) throw new Error(t("aiNothingRecorded"));
 
@@ -215,8 +215,8 @@ export async function transcribe(writing, config, audio) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = hideKey(spec.error(json), writing.key);
-    if (res.status === 401 || res.status === 403) throw new Error(`${spec.name} did not accept that key.`);
-    throw new Error(detail ? `${spec.name} said: ${detail}` : `${spec.name} returned ${res.status}.`);
+    if (res.status === 401 || res.status === 403) throw new Error(t("aiKeyRefused", spec.name));
+    throw new Error(detail ? t("aiProviderSaid", spec.name, detail) : t("aiProviderStatus", spec.name, res.status));
   }
   const out = spec.heard(json);
   if (!out) throw new Error(t("aiNothingHeard"));
@@ -247,6 +247,6 @@ const hideKey = (said, key) => {
 export async function rewrite(writing, config, kind, text) {
   if (!PROMPTS[kind]) throw new Error(t("aiUnknownKind"));
   if (!text?.trim()) throw new Error(t("aiNothingToRewrite"));
-  if (writing.mode !== "key") throw new Error("Writing help is off. Turn it on in Settings.");
+  if (writing.mode !== "key") throw new Error(t("aiWritingOff"));
   return runProvider(writing.provider, config[writing.provider] || {}, writing.key, kind, text);
 }

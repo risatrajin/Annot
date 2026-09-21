@@ -14,6 +14,9 @@
 
 // A note is a sentence or two. The cap is what stops a mic left running by a
 // closed laptop from turning into a ten-minute upload.
+/** Every word a reviewer reads out of this file. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
 const MAX_MS = 120000;
 
 let recorder = null;
@@ -81,7 +84,7 @@ function tearDown() {
   meter = null;
   audio?.close().catch(() => {});
   audio = null;
-  stream?.getTracks().forEach((t) => t.stop());
+  stream?.getTracks().forEach((track) => track.stop());
   stream = null;
   recorder = null;
 }
@@ -201,7 +204,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       default:
         return reply({
           ok: false,
-          error: `The recorder does not know how to handle "${msg.type}". This is a bug — reloading the extension is the fix.`,
+          error: t("micUnknownMessage", msg.type),
         });
     }
   })().catch((err) => {

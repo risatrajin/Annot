@@ -4,6 +4,9 @@
 // resumability, no panel state. Those live in background.js and work the same
 // whatever the destination is. See "Adding a destination" in CLAUDE.md.
 
+/** Every word a reviewer reads out of this file. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
 const b64url = (bytes) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replace(/\+/g, "-")
@@ -49,8 +52,7 @@ const fromTokens = (tokens, previous) => ({
 
 async function oauthConnect(ctx) {
   const config = ctx.config;
-  if (!config.oauthClientId)
-    throw new Error("This build has no Asana app configured. Use a personal access token instead.");
+  if (!config.oauthClientId) throw new Error(t("asanaNoApp"));
   const redirect_uri = chrome.identity.getRedirectURL();
   const { verifier, challenge } = await pkcePair();
   const state = randomString();
@@ -82,11 +84,11 @@ async function oauthConnect(ctx) {
     // Asana signals that through the OAuth error rather than a status code.
     if (/approv|admin|not_authorized/i.test(`${error} ${detail}`)) throw coded(detail, "app_approval");
     if (/denied|cancel/i.test(error)) throw cancelled();
-    throw new Error(`Asana said: ${detail}`);
+    throw new Error(t("destSaid", "Asana", detail));
   }
-  if (params.get("state") !== state) throw new Error("That sign-in did not come back the way it went out. Try again.");
+  if (params.get("state") !== state) throw new Error(t("oauthCameBackWrong"));
   const code = params.get("code");
-  if (!code) throw new Error("Asana did not return an authorization code. Try again.");
+  if (!code) throw new Error(t("asanaNoCode"));
 
   return fromTokens(
     await exchange(config, { grant_type: "authorization_code", code, redirect_uri, code_verifier: verifier }),
@@ -112,7 +114,7 @@ async function tagGid(ctx, workspace, label) {
   const key = `${workspace}/${label.toLowerCase()}`;
   if (tagCache.has(key)) return tagCache.get(key);
   const r = await ctx.http({ method: "GET", path: `/workspaces/${workspace}/tags?opt_fields=name&limit=100` });
-  let tag = r.data.find((t) => t.name.toLowerCase() === label.toLowerCase());
+  let tag = r.data.find((row) => row.name.toLowerCase() === label.toLowerCase());
   if (!tag) tag = (await ctx.http({ method: "POST", path: "/tags", body: { data: { name: label, workspace } } })).data;
   tagCache.set(key, tag.gid);
   return tag.gid;
@@ -230,7 +232,7 @@ export const asana = {
       ctx,
       `/tasks?project=${ctx.container.id}&opt_fields=name,completed,permalink_url&limit=100`,
     );
-    const found = tasks.find((t) => t.name === name && !t.completed);
+    const found = tasks.find((task) => task.name === name && !task.completed);
     if (found) return { id: found.gid, url: found.permalink_url, name: found.name };
 
     const { data } = await ctx.http({
@@ -239,7 +241,7 @@ export const asana = {
       body: {
         data: {
           name,
-          notes: `Live prototype: ${origin}\nOpened by ${reporter} via Annot.\n\nEvery note from the team lands here as a subtask with a screenshot.`,
+          notes: `${t("parentLive", origin)}\n${t("parentOpenedBy", reporter)}\n\n${t("parentWhat", asana.words.item)}`,
           projects: [ctx.container.id],
         },
       },

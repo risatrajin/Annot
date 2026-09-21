@@ -1324,5 +1324,242 @@
   },
   "summaryCopyNo": {
     "message": "সিলেক্ট করে কপি করুন"
+  },
+  "timeJustNow": {
+    "message": "এইমাত্র"
+  },
+  "timeMinutes": {
+    "message": "$1 মিনিট আগে"
+  },
+  "timeHours": {
+    "message": "$1 ঘণ্টা আগে"
+  },
+  "aiYourProvider": {
+    "message": "তোমার প্রোভাইডার"
+  },
+  "destYourTool": {
+    "message": "তোমার টুল"
+  },
+  "destWordPlace": {
+    "message": "জায়গা"
+  },
+  "destWordProject": {
+    "message": "প্রজেক্ট"
+  },
+  "destWordNote": {
+    "message": "নোট"
+  },
+  "destWordTask": {
+    "message": "টাস্ক"
+  },
+  "sayNotesUnread": {
+    "message": "এই সাইটের অ্যানোটেশনগুলো ব্রাউজার পড়তে দিল না: $1"
+  },
+  "sayNoteUnsaved": {
+    "message": "ব্রাউজার অ্যানোটেশনটা সেভ করতে দিল না: $1"
+  },
+  "sayDidNotOpen": {
+    "message": "ওটা খুলল না: $1"
+  },
+  "sayPrefNotSaved": {
+    "message": "সেটিংসটা সেভ হয়নি: $1। আরেকবার চেষ্টা করো।"
+  },
+  "sayPrefNotSavedWhy": {
+    "message": "সেটিংসটা সেভ হয়নি, আর Chrome কারণ বলেনি। আরেকবার চেষ্টা করো।"
+  },
+  "sayNameNotSaved": {
+    "message": "নামটা সেভ হয়নি: $1। আরেকবার চেষ্টা করো।"
+  },
+  "sayNameNotSavedWhy": {
+    "message": "নামটা সেভ হয়নি, আর Chrome কারণ বলেনি। আরেকবার চেষ্টা করো।"
+  },
+  "sayNothingRemoved": {
+    "message": "কিছুই মোছা হয়নি: $1। সব এখনো আছে — আরেকবার চেষ্টা করো।"
+  },
+  "sayNothingRemovedWhy": {
+    "message": "কিছুই মোছা হয়নি, আর Chrome কারণ বলেনি। সব এখনো আছে — আরেকবার চেষ্টা করো।"
+  },
+  "wallEveryWhat": {
+    "message": "$1 · প্রত্যেকটা আলাদা ফ্রেমে, লাইভ। যে ডিভাইসে নোট লিখবে তার ভিতরে হোভার করে ক্লিক করো।"
+  },
+  "metaDeviceFrame": {
+    "message": "$1 (ডিভাইস ফ্রেম)"
+  },
+  "devAlsoS24": {
+    "message": "আর S23, S25"
+  },
+  "devAlsoSe": {
+    "message": "আর iPhone 8"
+  },
+  "devAlsoS24u": {
+    "message": "আর S25 Ultra"
+  },
+  "devAlsoIp15": {
+    "message": "আর 14, 16"
+  },
+  "devAlsoPixel9": {
+    "message": "আর Pixel 8"
+  },
+  "devA55": {
+    "message": "চেনা মাঝারি দামের Android"
+  },
+  "devIp16pm": {
+    "message": "সবচেয়ে চওড়া ফোন"
+  },
+  "devFoldShut": {
+    "message": "সবচেয়ে সরু স্ক্রিন"
+  },
+  "devFoldOpen": {
+    "message": "পকেটে ঢোকা ট্যাবলেট"
+  },
+  "devIpadAir": {
+    "message": "পোর্ট্রেট ট্যাবলেট"
+  },
+  "devIpadPro": {
+    "message": "যেখান থেকে ডেস্কটপ লেআউট শুরু"
+  },
+  "historyLedeOne": {
+    "message": "একটাই প্রোটোটাইপ, আর সেটা এটাই।"
+  },
+  "historyLedeMany": {
+    "message": "$1টা প্রোটোটাইপ, সবচেয়ে সাম্প্রতিকটা আগে।"
+  },
+  "historyNotesOne": {
+    "message": "১টা নোট"
+  },
+  "historyNotesMany": {
+    "message": "$1টা নোট"
+  },
+  "historySentN": {
+    "message": "$1টা পাঠানো"
+  },
+  "stepWide": {
+    "message": "চওড়া"
+  },
+  "settingsPointerWhy": {
+    "message": "পেজের নিজের কার্সার লিঙ্কের উপর বলে “আমাকে অনুসরণ করো” আর প্যারাগ্রাফের উপর বলে “এখানে লেখো” — অ্যানোটেট করার সময় ক্লিক এর কোনোটাই করে না। যেটার উপর পয়েন্টার আছে সেই অংশটা নিঃশ্বাস নেয়, তাই ক্লিক কোনটা নেবে তা নিয়ে সন্দেহ থাকে না।"
+  },
+  "connectNeedsAdmin": {
+    "message": "আগে তোমার অ্যাডমিনকে Annot অনুমোদন করতে হবে। $1 তাঁদের অনুরোধ পাঠিয়ে দিয়েছে।"
+  },
+  "connectWhich": {
+    "message": "কোন $1?"
+  },
+  "connectAs": {
+    "message": "$1 হিসেবে যুক্ত। সবচেয়ে সাম্প্রতিক ব্যবহৃতটা আগে।"
+  },
+  "connectNoMatch": {
+    "message": "“$1” এর সাথে কিছু মিলল না।"
+  },
+  "hoverClickToAdd": {
+    "message": "$1 · নোট লিখতে ক্লিক করো"
+  },
+  "micNoOpen": {
+    "message": "মাইক্রোফোন খোলা গেল না।"
+  },
+  "micNoOpenWhy": {
+    "message": "মাইক্রোফোন খোলা গেল না ($1)।"
+  },
+  "micNoWords": {
+    "message": "$1 ওটা লিখে নিতে পারল না। আবার বলো, বা টাইপ করো।"
+  },
+  "sheetCount": {
+    "message": "এই ব্রাউজারে $1টা"
+  },
+  "sheetCountOf": {
+    "message": "$2টার মধ্যে $1টা"
+  },
+  "markApproxOn": {
+    "message": "$1 — আন্দাজ: এলিমেন্টটা আর $2 এ নেই"
+  },
+  "markApprox": {
+    "message": "$1 — আন্দাজ: এলিমেন্টটা আর স্ক্রিনে নেই"
+  },
+  "markByText": {
+    "message": "$1 — লেখা দেখে পাওয়া গেছে, যে সিলেক্টরে লেখা হয়েছিল সেটা দিয়ে নয়"
+  },
+  "markMany": {
+    "message": "এখানে $1টা অ্যানোটেশন: $2"
+  },
+  "panelTickEveryN": {
+    "message": "দেখানো সব অ্যানোটেশন টিক করো ($1)"
+  },
+  "panelSelected": {
+    "message": "$1টা বাছা"
+  },
+  "saySentWaiting": {
+    "message": "$1টা গেছে, $2টা এখনো বাকি। $3"
+  },
+  "sayNextTimeSame": {
+    "message": "পরেরবারও একই $1 এ যাবে।"
+  },
+  "reportDocTitle": {
+    "message": "প্রোটোটাইপ রিভিউ: $1"
+  },
+  "aiKeyRefused": {
+    "message": "$1 ওই কি-টা নেয়নি।"
+  },
+  "aiEmptyReply": {
+    "message": "$1 কিছুই ফেরত পাঠায়নি।"
+  },
+  "aiCannotListen": {
+    "message": "$1 শুনতে পারে না। Settings → Writing help এ এমন একটা প্রোভাইডার বাছো যেটা পারে।"
+  },
+  "aiWritingOff": {
+    "message": "Writing help বন্ধ। Settings এ গিয়ে চালু করো।"
+  },
+  "sendRateLimited": {
+    "message": "$1 এই অ্যাকাউন্টে রেট লিমিট দিচ্ছে। এক মিনিট পরে আবার Send চাপো।"
+  },
+  "sendServerError": {
+    "message": "$1 এ সার্ভার এরর ($2)। কিছু হারায়নি — আবার Send চাপো।"
+  },
+  "asanaNoApp": {
+    "message": "এই বিল্ডে কোনো Asana অ্যাপ কনফিগার করা নেই। বদলে personal access token ব্যবহার করো।"
+  },
+  "asanaNoCode": {
+    "message": "Asana কোনো authorization code ফেরত দেয়নি। আবার চেষ্টা করো।"
+  },
+  "googleNoApp": {
+    "message": "এই বিল্ডে এখনো কোনো Google অ্যাপ কনফিগার করা নেই।"
+  },
+  "googleNoCode": {
+    "message": "Google কোনো authorization code ফেরত দেয়নি। আবার চেষ্টা করো।"
+  },
+  "micUnknownMessage": {
+    "message": "রেকর্ডার “$1” নিয়ে কী করবে জানে না। এটা একটা বাগ — এক্সটেনশন রিলোড করলেই ঠিক হবে।"
+  },
+  "settingsStartLabel": {
+    "message": "…আর কোন লেবেলে"
+  },
+  "connectAnotherTool": {
+    "message": "← অন্য টুল বাছো"
+  },
+  "oauthCameBackWrong": {
+    "message": "সাইন-ইনটা যেভাবে গিয়েছিল সেভাবে ফেরেনি। আবার চেষ্টা করো।"
+  },
+  "destSaid": {
+    "message": "$1 বলল: $2"
+  },
+  "aiProviderSaid": {
+    "message": "$1 বলল: $2"
+  },
+  "aiProviderStatus": {
+    "message": "$1 ফেরত দিল $2।"
+  },
+  "sendNotAccepted": {
+    "message": "$1 ওটা নেয়নি। ক্রেডেনশিয়ালটা দেখে আবার চেষ্টা করো।"
+  },
+  "parentLive": {
+    "message": "লাইভ প্রোটোটাইপ: $1"
+  },
+  "parentOpenedBy": {
+    "message": "$1 Annot দিয়ে খুলেছে।"
+  },
+  "parentWhat": {
+    "message": "টিমের প্রত্যেকটা অ্যানোটেশন এখানে একটা $1 হয়ে স্ক্রিনশটসহ জমা হয়।"
+  },
+  "notionUntitled": {
+    "message": "শিরোনামহীন"
   }
 }

@@ -15,7 +15,22 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-const SRC = ["content.js", "background.js", "report.js", "writing.js", "avatar.js", "offscreen.js", "permission.js"];
+// Every file that can put a word in front of a reviewer, adapters included:
+// an adapter's error is read in the overlay like any other.
+const SRC = [
+  "content.js",
+  "background.js",
+  "report.js",
+  "writing.js",
+  "avatar.js",
+  "offscreen.js",
+  "permission.js",
+  "destinations/index.js",
+  "destinations/asana.js",
+  "destinations/gdocs.js",
+  "destinations/notion.js",
+  "destinations/clickup.js",
+];
 const LOCALES = "extension/_locales";
 
 // What the manifest asks for, which is not a `t()` call: `__MSG_name__`.
@@ -144,6 +159,46 @@ for (const file of SRC) {
       problems.push(`${file}:${line}: \`${m[0].trim()}\` shadows t(), the one way a word reaches a reviewer`);
     }
   }
+}
+
+// The mistake none of the checks above can see: a sentence written straight
+// into the source. It asks for no key, so nothing is missing and nothing is
+// unused — it simply renders in English whatever language the reviewer is
+// reading. Two shapes are worth catching precisely, and neither has a false
+// positive in this repo: a literal handed to something that shows it, and the
+// text between two tags in a template literal.
+const SHOWS = /\b(?:warn|trouble|toast|say|sayHtml|Error)\s*\(|\.(?:textContent|title)\s*=|\berror:/;
+const LITERAL = /(["`])((?:[^"`\\]|\\.)*?)\1/g;
+const TEXTNODE = /<(?:p|span|b|h[1-6]|li|em|strong|button|figcaption|label|small)\b[^>]*>([^<>${}`"]{12,})</g;
+// `Annot ref:` is read back out of what a destination stored, so translating
+// it would orphan every entry written before the translation.
+const NOT_COPY = new Set(["Annot ref:"]);
+const reads = (raw) => {
+  const text = raw.replace(/\$\{[^}]*\}/g, " ").trim();
+  if (NOT_COPY.has(raw.trim())) return false;
+  // Two words a person would read, rather than one identifier.
+  if (!/[a-z]{3,}[ ,:][a-z]{3,}|[A-Z][a-z]{2,} [a-z]{3,}/.test(text)) return false;
+  if (/[{;]\s*[-a-z]+\s*:/.test(text)) return false; //              a stylesheet
+  if (/^[a-z][a-z- ]*$/.test(text) && text.split(/\s+/).length <= 4) return false; // a class list
+  return true;
+};
+for (const file of SRC) {
+  let src;
+  try {
+    src = await readFile(join("extension", file), "utf8");
+  } catch {
+    continue;
+  }
+  src.split("\n").forEach((line, i) => {
+    const start = line.trim();
+    if (start.startsWith("//") || start.startsWith("*") || start.startsWith("/*")) return;
+    const found = [];
+    if (SHOWS.test(line)) for (const m of line.matchAll(LITERAL)) if (reads(m[2])) found.push(m[2]);
+    for (const m of line.matchAll(TEXTNODE)) if (reads(m[1])) found.push(m[1]);
+    for (const said of found) {
+      problems.push(`${file}:${i + 1}: "${said.trim().slice(0, 60)}" is written here, not in _locales`);
+    }
+  });
 }
 
 console.log(`${asked.size} keys asked for · ${langs.join(", ")}`);

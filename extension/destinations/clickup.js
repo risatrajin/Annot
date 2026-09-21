@@ -10,7 +10,10 @@
 // reviewer pastes from their own settings costs them one visit and keeps a
 // credential out of this repo.
 
-const nameOf = (t) => t?.name || "";
+/** Every word a reviewer reads out of this file. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
+const nameOf = (row) => row?.name || "";
 
 /** Every list under a team, with the space it lives in as its group. */
 /**
@@ -102,7 +105,7 @@ export const clickup = {
         id: String(user.id),
         name: user.username || user.email || "You",
         email: user.email || "",
-        groups: teams.map((t) => ({ id: String(t.id), name: t.name })),
+        groups: teams.map((team) => ({ id: String(team.id), name: team.name })),
       },
     };
   },
@@ -121,7 +124,7 @@ export const clickup = {
   async findOrCreateParent(ctx, { host, origin, reporter }) {
     const name = `Prototype review: ${host}`;
     const tasks = await everyTask(ctx, ctx.container.id, "subtasks=false&include_closed=false");
-    const found = tasks.find((t) => nameOf(t) === name && !t.parent);
+    const found = tasks.find((task) => nameOf(task) === name && !task.parent);
     if (found) return { id: found.id, url: found.url, name: nameOf(found) };
 
     const task = await ctx.http({
@@ -129,7 +132,7 @@ export const clickup = {
       path: `/list/${ctx.container.id}/task`,
       body: {
         name,
-        description: `Live prototype: ${origin}\nOpened by ${reporter} via Annot.\n\nEvery annotation from the team lands here as a subtask with a screenshot.`,
+        description: `${t("parentLive", origin)}\n${t("parentOpenedBy", reporter)}\n\n${t("parentWhat", clickup.words.item)}`,
       },
     });
     return { id: task.id, url: task.url, name };
@@ -139,8 +142,8 @@ export const clickup = {
   async listItems(ctx, parentId) {
     const tasks = await everyTask(ctx, ctx.container.id, "subtasks=true&include_closed=true");
     return tasks
-      .filter((t) => t.parent === parentId)
-      .map((t) => ({ id: t.id, url: t.url, body: t.description || t.text_content || "" }));
+      .filter((task) => task.parent === parentId)
+      .map((task) => ({ id: task.id, url: task.url, body: task.description || task.text_content || "" }));
   },
 
   async createItem(ctx, { parent, title, body }) {

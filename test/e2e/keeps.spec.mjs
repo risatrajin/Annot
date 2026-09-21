@@ -279,13 +279,17 @@ test("the grip moves the card, and what is written comes with it", async ({ demo
 
   const where = () => card.evaluate((c) => ({ left: parseFloat(c.style.left), top: parseFloat(c.style.top) }));
   const grip = card.locator(".note-grip");
-  // hover() lands on the handle exactly: it is three pixels tall.
+  // The handle is three pixels tall, so where the press lands and where the
+  // drag is measured from have to be the same box: hovering and then reading
+  // the box again is two reads, and under load the card is still arriving
+  // between them — which pressed next to the grip and moved nothing at all.
   await grip.hover();
-  const before = await where();
   const start = await grip.boundingBox();
+  const before = await where();
 
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
-  await page.mouse.move(start.x + 140, start.y + 60, { steps: 8 });
+  await page.mouse.move(start.x + start.width / 2 + 140, start.y + start.height / 2 + 60, { steps: 8 });
   await page.mouse.up();
 
   const after = await where();

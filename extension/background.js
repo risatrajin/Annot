@@ -391,10 +391,8 @@ const backoff = (attempt) =>
   Math.min(CONFIG.maxBackoffMs, CONFIG.backoffMs * 2 ** attempt) * (0.75 + Math.random() / 2);
 
 function httpError(adapter, status, json) {
-  if (status === 429)
-    return new Error(`${adapter.name} is rate limiting this account. Wait a minute and press Send again.`);
-  if (status >= 500)
-    return new Error(`${adapter.name} had a server error (${status}). Nothing was lost — press Send again.`);
+  if (status === 429) return new Error(t("sendRateLimited", adapter.name));
+  if (status >= 500) return new Error(t("sendServerError", adapter.name, status));
   return new Error(adapter.errorText?.(status, json) || `${status}`);
 }
 
@@ -576,9 +574,7 @@ async function connect({ method, token }) {
     await forgetDestination(adapter.id);
     // t("bgConnectAgain") is useless advice while connecting.
     const rejected = e.message === REJECTED(adapter.name) || e.message === SIGN_IN_AGAIN(adapter.name);
-    const wrapped = new Error(
-      rejected ? `${adapter.name} did not accept that. Check the credential and try again.` : e.message,
-    );
+    const wrapped = new Error(rejected ? t("sendNotAccepted", adapter.name) : e.message);
     wrapped.code = e.code || null; // the connect modal branches on this, not on prose
     throw wrapped;
   }

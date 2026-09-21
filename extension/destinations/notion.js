@@ -21,6 +21,9 @@
 // with that integration, which is Notion's own permission model and is what
 // the connect step says.
 
+/** Every word a reviewer reads out of this file. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
 const VERSION = "2022-06-28";
 const text = (content) => [{ type: "text", text: { content: String(content).slice(0, 2000) } }];
 const paragraph = (content) => ({ object: "block", type: "paragraph", paragraph: { rich_text: text(content) } });
@@ -36,8 +39,8 @@ function wordsOf(block) {
 /** A page's own title, out of whichever property holds it. */
 function titleOf(page) {
   const props = Object.values(page?.properties || {});
-  const t = props.find((p) => p?.type === "title");
-  return (t?.title || []).map((r) => r.plain_text ?? r.text?.content ?? "").join("") || "Untitled";
+  const titleProp = props.find((p) => p?.type === "title");
+  return (titleProp?.title || []).map((r) => r.plain_text ?? r.text?.content ?? "").join("") || t("notionUntitled");
 }
 
 const HEADINGS = ["heading_1", "heading_2", "heading_3"];
@@ -180,7 +183,7 @@ export const notion = {
       body: {
         parent: { type: "page_id", page_id: ctx.container.id },
         properties: { title: { title: text(name) } },
-        children: [paragraph(`Live prototype: ${origin}`), paragraph(`Opened by ${reporter} via Annot.`)],
+        children: [paragraph(t("parentLive", origin)), paragraph(t("parentOpenedBy", reporter))],
       },
     });
     return { id: page.id, url: page.url || `https://www.notion.so/${page.id.replace(/-/g, "")}`, name };

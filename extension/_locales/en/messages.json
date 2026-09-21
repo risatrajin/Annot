@@ -1324,5 +1324,242 @@
   },
   "summaryCopyNo": {
     "message": "Select it and copy"
+  },
+  "timeJustNow": {
+    "message": "just now"
+  },
+  "timeMinutes": {
+    "message": "$1m ago"
+  },
+  "timeHours": {
+    "message": "$1h ago"
+  },
+  "aiYourProvider": {
+    "message": "your provider"
+  },
+  "destYourTool": {
+    "message": "your tool"
+  },
+  "destWordPlace": {
+    "message": "place"
+  },
+  "destWordProject": {
+    "message": "project"
+  },
+  "destWordNote": {
+    "message": "note"
+  },
+  "destWordTask": {
+    "message": "task"
+  },
+  "sayNotesUnread": {
+    "message": "This browser would not read the annotations for this site: $1"
+  },
+  "sayNoteUnsaved": {
+    "message": "This browser would not save the annotation: $1"
+  },
+  "sayDidNotOpen": {
+    "message": "That did not open: $1"
+  },
+  "sayPrefNotSaved": {
+    "message": "That setting did not save: $1. Try it again."
+  },
+  "sayPrefNotSavedWhy": {
+    "message": "That setting did not save, and Chrome did not say why. Try it again."
+  },
+  "sayNameNotSaved": {
+    "message": "That name did not save: $1. Try it again."
+  },
+  "sayNameNotSavedWhy": {
+    "message": "That name did not save, and Chrome did not say why. Try it again."
+  },
+  "sayNothingRemoved": {
+    "message": "Nothing was removed: $1. Everything is still here — try again."
+  },
+  "sayNothingRemovedWhy": {
+    "message": "Nothing was removed, and Chrome did not say why. Everything is still here — try again."
+  },
+  "wallEveryWhat": {
+    "message": "$1 · live, in a frame each. Hover and click inside one to write a note against that device."
+  },
+  "metaDeviceFrame": {
+    "message": "$1 (device frame)"
+  },
+  "devAlsoS24": {
+    "message": "and S23, S25"
+  },
+  "devAlsoSe": {
+    "message": "and iPhone 8"
+  },
+  "devAlsoS24u": {
+    "message": "and S25 Ultra"
+  },
+  "devAlsoIp15": {
+    "message": "and 14, 16"
+  },
+  "devAlsoPixel9": {
+    "message": "and Pixel 8"
+  },
+  "devA55": {
+    "message": "the common mid-range Android"
+  },
+  "devIp16pm": {
+    "message": "the widest phone"
+  },
+  "devFoldShut": {
+    "message": "the narrowest screen there is"
+  },
+  "devFoldOpen": {
+    "message": "a tablet in a pocket"
+  },
+  "devIpadAir": {
+    "message": "portrait tablet"
+  },
+  "devIpadPro": {
+    "message": "where a desktop layout starts"
+  },
+  "historyLedeOne": {
+    "message": "One prototype, and it is this one."
+  },
+  "historyLedeMany": {
+    "message": "$1 prototypes, most recently worked on first."
+  },
+  "historyNotesOne": {
+    "message": "1 note"
+  },
+  "historyNotesMany": {
+    "message": "$1 notes"
+  },
+  "historySentN": {
+    "message": "$1 sent"
+  },
+  "stepWide": {
+    "message": "Wide"
+  },
+  "settingsPointerWhy": {
+    "message": "The page’s own cursors say \"follow me\" over a link and \"type here\" over a paragraph, neither of which is what a press does while you are annotating. The section under the pointer breathes while it is being pointed at, so what a click is about to take is never in doubt."
+  },
+  "connectNeedsAdmin": {
+    "message": "Your admin needs to approve Annot first. $1 has sent them the request."
+  },
+  "connectWhich": {
+    "message": "Which $1?"
+  },
+  "connectAs": {
+    "message": "Connected as $1. Most recently used first."
+  },
+  "connectNoMatch": {
+    "message": "Nothing matches “$1”."
+  },
+  "hoverClickToAdd": {
+    "message": "$1 · click to add a note"
+  },
+  "micNoOpen": {
+    "message": "Could not open the microphone."
+  },
+  "micNoOpenWhy": {
+    "message": "Could not open the microphone ($1)."
+  },
+  "micNoWords": {
+    "message": "$1 could not write that down. Say it again, or type it."
+  },
+  "sheetCount": {
+    "message": "$1 in this browser"
+  },
+  "sheetCountOf": {
+    "message": "$1 of $2"
+  },
+  "markApproxOn": {
+    "message": "$1 — approximate: this element is not on $2 any more"
+  },
+  "markApprox": {
+    "message": "$1 — approximate: this element is not on the screen any more"
+  },
+  "markByText": {
+    "message": "$1 — found by its wording, not by the selector it was written with"
+  },
+  "markMany": {
+    "message": "$1 annotations here: $2"
+  },
+  "panelTickEveryN": {
+    "message": "Tick every annotation shown ($1)"
+  },
+  "panelSelected": {
+    "message": "$1 selected"
+  },
+  "saySentWaiting": {
+    "message": "$1 sent, $2 still waiting. $3"
+  },
+  "sayNextTimeSame": {
+    "message": "Next time it goes to the same $1."
+  },
+  "reportDocTitle": {
+    "message": "Prototype review: $1"
+  },
+  "aiKeyRefused": {
+    "message": "$1 did not accept that key."
+  },
+  "aiEmptyReply": {
+    "message": "$1 sent nothing back."
+  },
+  "aiCannotListen": {
+    "message": "$1 cannot listen. Pick a provider that does in Settings → Writing help."
+  },
+  "aiWritingOff": {
+    "message": "Writing help is off. Turn it on in Settings."
+  },
+  "sendRateLimited": {
+    "message": "$1 is rate limiting this account. Wait a minute and press Send again."
+  },
+  "sendServerError": {
+    "message": "$1 had a server error ($2). Nothing was lost — press Send again."
+  },
+  "asanaNoApp": {
+    "message": "This build has no Asana app configured. Use a personal access token instead."
+  },
+  "asanaNoCode": {
+    "message": "Asana did not return an authorization code. Try again."
+  },
+  "googleNoApp": {
+    "message": "This build has no Google app configured yet."
+  },
+  "googleNoCode": {
+    "message": "Google did not return an authorization code. Try again."
+  },
+  "micUnknownMessage": {
+    "message": "The recorder does not know how to handle “$1”. This is a bug — reloading the extension is the fix."
+  },
+  "settingsStartLabel": {
+    "message": "…and under which label"
+  },
+  "connectAnotherTool": {
+    "message": "← Choose another tool"
+  },
+  "oauthCameBackWrong": {
+    "message": "That sign-in did not come back the way it went out. Try again."
+  },
+  "destSaid": {
+    "message": "$1 said: $2"
+  },
+  "aiProviderSaid": {
+    "message": "$1 said: $2"
+  },
+  "aiProviderStatus": {
+    "message": "$1 returned $2."
+  },
+  "sendNotAccepted": {
+    "message": "$1 did not accept that. Check the credential and try again."
+  },
+  "parentLive": {
+    "message": "Live prototype: $1"
+  },
+  "parentOpenedBy": {
+    "message": "Opened by $1 via Annot."
+  },
+  "parentWhat": {
+    "message": "Every annotation from the team lands here as a $1 with a screenshot."
+  },
+  "notionUntitled": {
+    "message": "Untitled"
   }
 }

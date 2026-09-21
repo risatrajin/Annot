@@ -22,6 +22,9 @@
 // public. It goes to the reviewer's own Drive instead, in the same folder as
 // the doc, and the doc links to it.
 
+/** Every word a reviewer reads out of this file. See `t` in content.js. */
+const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+
 const b64url = (bytes) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replace(/\+/g, "-")
@@ -72,7 +75,7 @@ const fromTokens = (tokens, previous) => ({
 
 async function oauthConnect(ctx) {
   const config = ctx.config;
-  if (!config.oauthClientId) throw new Error("This build has no Google app configured yet.");
+  if (!config.oauthClientId) throw new Error(t("googleNoApp"));
   const redirect_uri = chrome.identity.getRedirectURL();
   const { verifier, challenge } = await pkcePair();
   const state = randomString();
@@ -106,11 +109,11 @@ async function oauthConnect(ctx) {
   if (error) {
     const detail = params.get("error_description") || error;
     if (/denied|cancel/i.test(error)) throw cancelled();
-    throw new Error(`Google said: ${detail}`);
+    throw new Error(t("destSaid", "Google", detail));
   }
-  if (params.get("state") !== state) throw new Error("That sign-in did not come back the way it went out. Try again.");
+  if (params.get("state") !== state) throw new Error(t("oauthCameBackWrong"));
   const code = params.get("code");
-  if (!code) throw new Error("Google did not return an authorization code. Try again.");
+  if (!code) throw new Error(t("googleNoCode"));
 
   return fromTokens(
     await exchange(config, { grant_type: "authorization_code", code, redirect_uri, code_verifier: verifier }),

@@ -179,11 +179,11 @@
   const when = (ts) => {
     const m = (Date.now() - ts) / 6e4;
     return m < 1
-      ? "just now"
+      ? t("timeJustNow")
       : m < 60
-        ? `${Math.round(m)}m ago`
+        ? t("timeMinutes", Math.round(m))
         : m < 1440
-          ? `${Math.round(m / 60)}h ago`
+          ? t("timeHours", Math.round(m / 60))
           : new Date(ts).toLocaleDateString();
   };
 
@@ -262,7 +262,7 @@
   const uses = (what) =>
     writingWorks() && !!prefs.writing.hasKey && !keyRefused() && prefs.writing.use?.[what] !== false;
   const micRecords = () => uses("mic") && !!providers.find((p) => p.id === prefs.writing.provider)?.hears;
-  const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || "your provider";
+  const providerName = () => providers.find((p) => p.id === prefs.writing.provider)?.name || t("aiYourProvider");
 
   let root = null,
     ui = {},
@@ -295,7 +295,7 @@
   const picked = new Set();
   // Where notes go. Filled from background.js so the copy names the reviewer's
   // actual destination instead of hard-coding one.
-  const NO_DEST = { name: "your tool", words: { container: "project", item: "note" } };
+  const NO_DEST = { name: t("destYourTool"), words: { container: t("destWordProject"), item: t("destWordNote") } };
   let dest = { ...NO_DEST };
   // Per-note send state that only matters while a batch is in flight.
   // Anything worth keeping (sent, lastError) lives on the note itself.
@@ -354,7 +354,7 @@
       // a toolbar press that did nothing and said nothing, because the failure
       // rejected the whole mount.
       notes = [];
-      warn(`This browser would not read the annotations for this site: ${err.message}`);
+      warn(t("sayNotesUnread", err.message));
     }
   }
   /** Says something went wrong, wherever the reviewer is looking. */
@@ -402,7 +402,7 @@
         return true;
       })
       .catch((err) => {
-        warn(`This browser would not save the annotation: ${err.message}`);
+        warn(t("sayNoteUnsaved", err.message));
         return false;
       });
     writing = done.then(
@@ -758,20 +758,20 @@
   // phones people actually carry, the fold in both of its shapes, and the two
   // tablets a layout usually breaks on.
   const MOBILE_SIZES = [
-    { id: "s24", w: 360, h: 780, name: "Galaxy S24", note: "and S23, S25" },
-    { id: "se", w: 375, h: 667, name: "iPhone SE", note: "and iPhone 8" },
-    { id: "s24u", w: 384, h: 832, name: "Galaxy S24 Ultra", note: "and S25 Ultra" },
-    { id: "ip15", w: 393, h: 852, name: "iPhone 15", note: "and 14, 16" },
+    { id: "s24", w: 360, h: 780, name: "Galaxy S24", note: t("devAlsoS24") },
+    { id: "se", w: 375, h: 667, name: "iPhone SE", note: t("devAlsoSe") },
+    { id: "s24u", w: 384, h: 832, name: "Galaxy S24 Ultra", note: t("devAlsoS24u") },
+    { id: "ip15", w: 393, h: 852, name: "iPhone 15", note: t("devAlsoIp15") },
     { id: "ip16p", w: 402, h: 874, name: "iPhone 16 Pro", note: "" },
-    { id: "a55", w: 412, h: 915, name: "Galaxy A55", note: "the common mid-range Android" },
-    { id: "pixel9", w: 412, h: 923, name: "Pixel 9", note: "and Pixel 8" },
-    { id: "ip16pm", w: 440, h: 956, name: "iPhone 16 Pro Max", note: "the widest phone" },
+    { id: "a55", w: 412, h: 915, name: "Galaxy A55", note: t("devA55") },
+    { id: "pixel9", w: 412, h: 923, name: "Pixel 9", note: t("devAlsoPixel9") },
+    { id: "ip16pm", w: 440, h: 956, name: "iPhone 16 Pro Max", note: t("devIp16pm") },
     { id: "pixel9xl", w: 448, h: 992, name: "Pixel 9 Pro XL", note: "" },
-    { id: "fold-shut", w: 344, h: 882, name: "Galaxy Z Fold, closed", note: "the narrowest screen there is" },
-    { id: "fold-open", w: 673, h: 841, name: "Galaxy Z Fold, open", note: "a tablet in a pocket" },
+    { id: "fold-shut", w: 344, h: 882, name: "Galaxy Z Fold, closed", note: t("devFoldShut") },
+    { id: "fold-open", w: 673, h: 841, name: "Galaxy Z Fold, open", note: t("devFoldOpen") },
     { id: "ipadmini", w: 744, h: 1133, name: "iPad mini", note: "" },
-    { id: "ipadair", w: 820, h: 1180, name: "iPad Air", note: "portrait tablet" },
-    { id: "ipadpro", w: 1024, h: 1366, name: 'iPad Pro 13"', note: "where a desktop layout starts" },
+    { id: "ipadair", w: 820, h: 1180, name: "iPad Air", note: t("devIpadAir") },
+    { id: "ipadpro", w: 1024, h: 1366, name: 'iPad Pro 13"', note: t("devIpadPro") },
   ];
   let viewport = "desktop";
 
@@ -989,7 +989,7 @@
       `
       <div class="wall-top">
         <b>${t("wallEvery")}</b>
-        <span class="fine">${esc(routeOf(url))} · live, in a frame each. Hover and click inside one to write a note against that device.</span>
+        <span class="fine">${esc(t("wallEveryWhat", routeOf(url)))}</span>
         <button class="btn-t" type="button" data-act="picks" aria-expanded="false"><span id="pickCount"></span> ▾</button>
         <button class="btn-t ico-t" type="button" data-act="turn" aria-pressed="false" title="${t("wallLandscape")}" aria-label="${t("wallLandscape")}">${ART.turn(true)}</button>
         <button class="btn-t" type="button" data-act="together" aria-pressed="false" title="${t("wallTogether")}">${t("wallScrollTogether")}</button>
@@ -1272,7 +1272,7 @@
           device: labelOf(device),
           meta: {
             browser: navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/)?.[0] || "browser",
-            viewport: `${dimOf(device).w}x${dimOf(device).h} ${device.name} (device frame)`,
+            viewport: t("metaDeviceFrame", `${dimOf(device).w}x${dimOf(device).h} ${device.name}`),
           },
           fixed: true,
         });
@@ -1401,7 +1401,7 @@
         if (act === "settings") openSettings();
       } catch (err) {
         // A button that does nothing tells nobody why. This one does.
-        warn(`That did not open: ${err?.message || err}`);
+        warn(t("sayDidNotOpen", err?.message || err));
       }
     });
     return bar;
@@ -1799,7 +1799,7 @@
     const r = await send({ type: "prefs-set", patch }).catch((err) => ({ ok: false, error: err.message }));
     // A setting that silently does not stick is worse than one that refuses.
     if (!r?.ok) {
-      warn(`That setting did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`);
+      warn(r?.error ? t("sayPrefNotSaved", r.error) : t("sayPrefNotSavedWhy"));
       return prefs;
     }
     prefs = r.prefs;
@@ -2027,13 +2027,13 @@
       `<div class="box wide">
       <button class="x" data-act="close" aria-label="${t("close")}">✕</button>
       <h2>${t("historyTitle")}</h2>
-      <p class="lede">${rows.length ? `${rows.length} prototype${rows.length === 1 ? "" : "s"}, most recently worked on first.` : t("historyEmpty")}</p>
+      <p class="lede">${rows.length ? esc(rows.length === 1 ? t("historyLedeOne") : t("historyLedeMany", rows.length)) : t("historyEmpty")}</p>
       <div class="reviews">${rows
         .map(
           (r) => `<div class="rev${r.origin === location.origin ? " here" : ""}">
         <div class="grow">
           <div class="rev-t">${esc(r.site)}${r.origin === location.origin ? `<span class="pill">${t("wallThisOne")}</span>` : ""}</div>
-          <div class="rev-m">${r.notes} note${r.notes === 1 ? "" : "s"}${r.sent ? ` · ${r.sent} sent` : ""} · ${esc(when(r.last))}</div>
+          <div class="rev-m">${esc(r.notes === 1 ? t("historyNotesOne") : t("historyNotesMany", r.notes))}${r.sent ? ` · ${esc(t("historySentN", r.sent))}` : ""} · ${esc(when(r.last))}</div>
         </div>
         ${r.origin === location.origin ? "" : `<button class="btn-t" type="button" data-open="${esc(safeUrl(r.href) || "")}">${t("btnOpen")}</button>`}
       </div>`,
@@ -2164,8 +2164,7 @@
       if (r?.ok) {
         me = r.me;
         render();
-      } else
-        fail.textContent = `That name did not save${r?.error ? `: ${r.error}` : ", and Chrome did not say why"}. Try it again.`;
+      } else fail.textContent = r?.error ? t("sayNameNotSaved", r.error) : t("sayNameNotSavedWhy");
     });
 
     $('[data-act="pick"]', m).onclick = () => $("#setFile", m).click();
@@ -2595,7 +2594,7 @@
           ],
           start.priority || "",
         )}
-        <label for="setStartLabel">…and under which label</label>
+        <label for="setStartLabel">${t("settingsStartLabel")}</label>
         <select id="setStartLabel"><option value="">${t("noLabel")}</option>${labels()
           .map((l) => `<option value="${esc(l)}"${start.label === l ? " selected" : ""}>${esc(l)}</option>`)
           .join("")}</select>
@@ -2733,7 +2732,7 @@
           [
             ["narrow", t("stepNarrow"), ART.panel(4.5)],
             ["medium", t("stepMedium"), ART.panel(7)],
-            ["wide", "Wide", ART.panel(10)],
+            ["wide", t("stepWide"), ART.panel(10)],
           ],
           step("panel"),
         )}
@@ -2744,7 +2743,7 @@
           Object.entries(CURSORS).map(([id, c]) => [id, c.name, POINTERS[id]]),
           step("cursor"),
         )}
-        <p class="fine left">The page's own cursors say "follow me" over a link and "type here" over a paragraph, neither of which is what a press does while you are annotating. The section under the pointer breathes while it is being pointed at, so what a click is about to take is never in doubt.</p>
+        <p class="fine left">${t("settingsPointerWhy")}</p>
         ${choiceRow(
           "setText",
           t("settingsTextSize"),
@@ -2871,7 +2870,7 @@
           onYes: async (row) => {
             const r = await send({ type: "forget-everything" });
             if (!r?.ok) {
-              row.innerHTML = `<span class="grow">Nothing was removed${r?.error ? `: ${esc(r.error)}` : ", and Chrome did not say why"}. Everything is still here — try again.</span>`;
+              row.innerHTML = `<span class="grow">${esc(r?.error ? t("sayNothingRemoved", r.error) : t("sayNothingRemovedWhy"))}</span>`;
               return;
             }
             // Nothing is left to show, so the overlay goes with it.
@@ -3000,7 +2999,7 @@
           }
         </div>
         <p class="fine" id="cNote"></p>
-        <button class="link" type="button" data-act="back">← Choose another tool</button>`;
+        <button class="link" type="button" data-act="back">${t("connectAnotherTool")}</button>`;
 
       const note = $("#cNote", body);
       $('[data-act="showPat"]', body)?.addEventListener("click", (e) => {
@@ -3028,7 +3027,7 @@
           r.code === "cancelled"
             ? t("sayNoProblem")
             : r.code === "app_approval"
-              ? `Your admin needs to approve Annot first. ${state.name} has sent them the request.`
+              ? t("connectNeedsAdmin", state.name)
               : r.error;
       };
       $('[data-act="oauth"]', body)?.addEventListener("click", (e) =>
@@ -3043,9 +3042,9 @@
 
     // 3. where in it
     async function paintPlace() {
-      const word = state.words?.container || "place";
-      body.innerHTML = `<h2>Which ${esc(word)}?</h2>
-        <p class="lede">Connected as ${esc(state.me?.email || state.me?.name || "")}. Most recently used first.</p>
+      const word = state.words?.container || t("destWordPlace");
+      body.innerHTML = `<h2>${esc(t("connectWhich", word))}</h2>
+        <p class="lede">${esc(t("connectAs", state.me?.email || state.me?.name || ""))}</p>
         <input type="text" id="cSearch" placeholder="${t("connectSearch", esc(word))}" autocomplete="off">
         <div class="list" id="cList"><p class="fine">${t("connectLoading")}</p></div>
         <p class="outcome hide" id="cOut"></p>
@@ -3088,7 +3087,7 @@
                   `<button class="opt" type="button" data-id="${esc(c.id)}" aria-pressed="${chosen?.id === c.id}">${esc(c.name)}</button>`,
               )
               .join("")
-          : `<p class="fine">Nothing matches “${esc(q)}”.</p>`;
+          : `<p class="fine">${esc(t("connectNoMatch", q))}</p>`;
         $$("[data-id]", list).forEach(
           (b) =>
             (b.onclick = async () => {
@@ -3493,7 +3492,7 @@
     ui.hover.style.height = r.height + 4 + "px";
     if (wasHidden) ui.hover.hidden = false;
     ui.hover.classList.toggle("low", r.top < 30);
-    $(".tag", ui.hover).textContent = describe(n) + " · click to add a note";
+    $(".tag", ui.hover).textContent = t("hoverClickToAdd", describe(n));
   }
   /**
    * Some pages stop every event at the document, in the capture phase, to
@@ -4631,7 +4630,7 @@
       if (r?.code === "busy") return trouble(t("micBusy"));
       if (r?.code === "need-permission") return trouble(t("micAsking"));
       if (r?.code === "denied") return trouble(t("micNoPermission"));
-      trouble(r?.error || `Could not open the microphone${r?.name ? ` (${r.name})` : ""}.`);
+      trouble(r?.error || (r?.name ? t("micNoOpenWhy", r.name) : t("micNoOpen")));
     }
 
     async function transcribeIt() {
@@ -4656,7 +4655,7 @@
         }
         if (r?.code === "silence") return trouble(t("micNothing"));
         if (r?.code === "idle") return trouble(t("micLost"));
-        trouble(r?.error || `${providerName()} could not write that down. Say it again, or type it.`);
+        trouble(r?.error || t("micNoWords", providerName()));
       } finally {
         writing = false;
       }
@@ -5110,7 +5109,7 @@
         <header>
           <h2>${t("panelTitle")}</h2>
           <p class="url">${esc(location.href)}</p>
-          <p class="fine">${list.length === notes.length ? `${list.length} in this browser` : `${list.length} of ${notes.length}`}</p>
+          <p class="fine">${esc(list.length === notes.length ? t("sheetCount", list.length) : t("sheetCountOf", list.length, notes.length))}</p>
         </header>
         <ol class="run">${list.map(({ it, n }) => sheetEntry(it, n)).join("")}</ol>
       </article></div>`,
@@ -5798,7 +5797,7 @@
         const { node, sure } = nodeFor(it, doc);
         const r = node && sure ? node.getBoundingClientRect() : null;
         const m = el("button", "marker" + (it.sent ? " sent" : "") + (r ? "" : " approx"), String(i + 1));
-        m.title = r ? it.title : `${it.title} — approximate: this element is not on ${label} any more`;
+        m.title = r ? it.title : t("markApproxOn", it.title, label);
         m.style.left = (r ? r.left + r.width * it.rel_x : it.abs_x - sx) + "px";
         m.style.top = (r ? r.top + r.height * it.rel_y : it.abs_y - sy) + "px";
         m.onclick = (e) => {
@@ -5880,11 +5879,7 @@
 
   /** Why a marker is where it is, for its tooltip. */
   const markTitle = (it, exact, how) =>
-    exact
-      ? it.title
-      : how === "text"
-        ? `${it.title} — found by its wording, not by the selector it was written with`
-        : `${it.title} — approximate: this element is not on the screen any more`;
+    exact ? it.title : how === "text" ? t("markByText", it.title) : t("markApprox", it.title);
 
   function renderMarkers() {
     if (!root) return;
@@ -5942,7 +5937,7 @@
       m.dataset.key = key;
       drawn.add(key);
       m.title = many
-        ? `${sp.notes.length} annotations here: ${sp.notes.map((n) => `#${n.i + 1} ${n.it.title}`).join(" · ")}`
+        ? t("markMany", sp.notes.length, sp.notes.map((n) => `#${n.i + 1} ${n.it.title}`).join(" · "))
         : markTitle(first.it, first.exact, first.how);
       m.style.left = sp.x + "px";
       m.style.top = sp.y + "px";
@@ -6446,8 +6441,8 @@
         ${
           picked.size
             ? `<div class="bulk">
-          <button type="button" class="pick all" role="checkbox" aria-checked="${allShown ? "true" : someShown ? "mixed" : "false"}" data-act="pick-all" aria-label="${allShown ? t("panelUntickEvery") : `Tick every annotation shown (${shown.length})`}" title="${allShown ? t("panelUntickAll") : t("panelTickAll")}">${allShown ? "✓" : "–"}</button>
-          <span class="n">${picked.size} selected</span>
+          <button type="button" class="pick all" role="checkbox" aria-checked="${allShown ? "true" : someShown ? "mixed" : "false"}" data-act="pick-all" aria-label="${allShown ? t("panelUntickEvery") : esc(t("panelTickEveryN", shown.length))}" title="${allShown ? t("panelUntickAll") : t("panelTickAll")}">${allShown ? "✓" : "–"}</button>
+          <span class="n">${esc(t("panelSelected", picked.size))}</span>
           <select id="bulkLabel" aria-label="${t("panelAddLabelTo")}"><option value="">${t("panelBulkLabel")}</option>${labels()
             .map((l) => `<option value="${esc(l)}">${esc(l)}</option>`)
             .join("")}</select>
@@ -6877,7 +6872,7 @@
     // afternoon. When that is the whole reason nothing landed, the summary
     // says what actually has to happen instead.
     if (failed && stuck.every((i) => i.lastError.code === "auth")) {
-      say(`${r.sent} sent, ${failed} still waiting. ${stuck[0].lastError.message}`, true);
+      say(t("saySentWaiting", r.sent, failed, stuck[0].lastError.message), true);
     } else if (failed) {
       sayHtml(
         `${r.sent} sent, ${failed} still waiting. <button type="button" class="link" data-act="retry">Try ${failed === 1 ? "it" : `all ${failed}`} again</button>`,
@@ -6889,7 +6884,7 @@
       );
       hintOnce("firstSend", {
         title: t("historyTitle"),
-        html: `<a href="${esc(r.parent.url)}" target="_blank" style="color:#292524">${esc(r.parent.name)} ↗</a><br>Next time it goes to the same ${esc(dest.words.parent || "task")}.`,
+        html: `<a href="${esc(r.parent.url)}" target="_blank" style="color:#292524">${esc(r.parent.name)} ↗</a><br>${esc(t("sayNextTimeSame", dest.words.parent || t("destWordTask")))}`,
       });
     }
     if (r.sent) toast(`${r.sent} note${r.sent > 1 ? "s" : ""} sent to ${r.destination || dest.name}`);
@@ -7275,7 +7270,7 @@ with the rest of the first page empty anyway. */
     // mistake, which is a line of type cheaper to write than to explain twice.
     const numbering = rows.length > 1 ? t("reportNumbering") : "";
 
-    return `<!doctype html><html><head><meta charset="utf-8"><title>Prototype review: ${esc(SITE)}</title>
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t("reportDocTitle", SITE))}</title>
 <style>${CSS_REPORT.replace("PAGESIZE", prefs.reports.pageSize === "Letter" ? "Letter" : "A4")}</style></head><body>
 <div class="bar"><button id="printBtn">${t("reportSavePdf")}</button><button id="saveBtn">${t("reportSaveHtml")}</button></div>
 <main>
