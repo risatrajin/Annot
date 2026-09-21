@@ -1086,6 +1086,24 @@ test("the report reads as a document, not as a page that was printed", async ({ 
   expect(drawn.fill).toBe("rgba(0, 0, 0, 0)");
   await expect(report.locator(".runfoot")).toContainText("Powered by Annot");
 
+  // The number's disc is drawn, not filled in. Chrome's print dialog has
+  // "Background graphics" off by default, so a `background` is taken away at
+  // exactly the moment the document matters — the disc vanished and the white
+  // numeral printed as a pale grey figure. An SVG is foreground, the way the
+  // cover's drawing is, and it survives that checkbox either way.
+  const disc = await report
+    .locator(".entry .n")
+    .first()
+    .evaluate((n) => ({
+      fill: getComputedStyle(n).backgroundColor,
+      drawn: getComputedStyle(n.querySelector("svg circle")).fill,
+      over: !!n.querySelector("i"),
+    }));
+  expect(disc.fill).toBe("rgba(0, 0, 0, 0)");
+  expect(disc.drawn).toBe("rgb(0, 0, 0)");
+  // ...and the numeral is positioned over it, not painted under it.
+  expect(disc.over).toBe(true);
+
   // And a picture is evidence rather than a poster: it never owns a page.
   const capped = await report
     .locator(".entry img")

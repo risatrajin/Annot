@@ -7002,8 +7002,18 @@ font:400 13px/20px var(--annot-font);color:#000}
 .run{list-style:none;margin:0;padding:0}
 .entry{display:grid;grid-template-columns:24px 1fr;gap:14px;padding:22px 0;border-bottom:1px solid var(--rule)}
 .entry:last-child{border-bottom:0}
-.n{width:24px;height:24px;margin-top:1px;flex:none;border-radius:50px;background:#000;color:#fff;
+/* The disc is drawn rather than filled in: Chrome’s print dialog has
+   "Background graphics" off by default, and a background is exactly what
+   that takes away — so the number lost its disc and printed as a pale grey
+   figure against the page, which is the one thing on an annotation a reader
+   counts by. An SVG is foreground, the way the cover’s drawing is, and it
+   survives the checkbox either way. */
+.n{position:relative;width:24px;height:24px;margin-top:1px;flex:none;color:#fff;
 display:flex;align-items:center;justify-content:center;font:500 11px/1 var(--annot-font);font-variant-numeric:tabular-nums}
+.n svg{position:absolute;inset:0;width:100%;height:100%;fill:#000}
+/* Both are positioned, so the later one in the markup is the one on top: a
+   plain text node would be in flow, which paints under the disc. */
+.n i{position:relative;font-style:normal}
 .said>h3{margin:0;font:500 15px/22px var(--annot-font);color:#000;break-after:avoid;page-break-after:avoid}
 .said>p{margin:0;font:400 15px/22px var(--annot-font);color:#000;white-space:pre-wrap}
 /* The fields an annotation carries, each as its own tag: they were a run of
@@ -7019,7 +7029,7 @@ font:400 13px/20px var(--annot-font);color:var(--quiet);white-space:normal;overf
 .tags .route{flex:1 0 100%}
 /* A picture is evidence, not a poster: it never owns a page on its own. */
 .shot{margin:14px 0 0;padding:0;background:#ececec;border-radius:12px;overflow:hidden;width:fit-content;max-width:100%}
-.shot img{display:block;width:auto;height:auto;max-width:100%;max-height:420px}
+.shot img{display:block;width:auto;height:auto;max-width:100%;max-height:720px}
 figcaption{padding:0 14px 10px;font:400 12px/16px var(--annot-font);color:var(--faint)}
 .shots{display:flex;gap:14px;align-items:flex-start}
 .shots .shot{flex:1 1 0;min-width:0}
@@ -7052,7 +7062,7 @@ with the rest of the first page empty anyway. */
 .shot{break-inside:avoid;page-break-inside:avoid}
 /* Two annotations to a page when both carry a picture, which is what the
    design shows: at 105mm one of them filled the sheet on its own. */
-.shot img{max-height:80mm}
+.shot img{max-height:170mm}
 .shots img{max-height:62mm}
 }`;
 
@@ -7119,7 +7129,7 @@ with the rest of the first page empty anyway. */
     const picture = (src, caption) =>
       `<figure class="shot"><img src="${esc(safeShot(printed(src)))}" alt="">${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
     return `<li class="entry">
-      <span class="n">${n}</span>
+      <span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/></svg><i>${n}</i></span>
       <div class="said">
         <h3>${esc(it.title)}</h3>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
