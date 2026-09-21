@@ -3,7 +3,7 @@
 // the picture it was written with, and one row — remove, edit, copy and
 // Retake as the black pill.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -123,9 +123,7 @@ test("every control on it does its job", async ({ demo, seed, worker, context, f
   await expect(host(page).locator(".panel #hint")).toContainText("Gone.");
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].title).toBe("Headline is too long");
 });
 
@@ -158,10 +156,12 @@ test("a note sent onward links to it, and a note with nothing to show has no pic
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "Headline is too long");
 
-  // As if it had been sent, and its picture had been refused.
+  // As if it had been sent, and its picture had been refused. The pictures
+  // live beside the list, so taking one away means taking away its own key.
   await worker.evaluate(async () => {
     const key = Object.keys(await chrome.storage.local.get(null)).find((k) => k.startsWith("notes:"));
     const notes = (await chrome.storage.local.get(key))[key];
+    await chrome.storage.local.remove(notes.map((n) => `shot:${n.id}`));
     await chrome.storage.local.set({
       [key]: notes.map((n) => ({
         ...n,
@@ -203,9 +203,7 @@ test("the picture opens full window, at its own pixels", async ({ demo, seed, wo
   const shown = await box.locator("img").evaluate((n) => ({ w: n.naturalWidth, h: n.naturalHeight, src: n.src }));
   expect(shown.w).toBeGreaterThan(700);
   expect(shown.w).toBeGreaterThan((await card.locator(".d-shot").boundingBox()).width * 2);
-  const it = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))][0]),
-  );
+  const it = (await storedNotes(worker))[0];
   expect(shown.src).toBe(it.screenshot);
 
   // It opens magnified — a picture is opened to be looked at — and the − and

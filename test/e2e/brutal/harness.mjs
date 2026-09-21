@@ -109,9 +109,12 @@ export async function write(page, target, title, { force = false } = {}) {
 
 /** The notes as storage holds them, which is the only copy that matters. */
 export const stored = (worker) =>
-  worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []),
-  );
+  worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const list = all[Object.keys(all).find((k) => k.startsWith("notes:"))] || [];
+    // The pictures live in `shot:<id>`; a test about a picture wants them back.
+    return list.map((n) => ({ ...(all[`shot:${n.id}`] || {}), ...n }));
+  });
 
 /** The notes, once there are `n` of them. */
 export async function settled(worker, n) {

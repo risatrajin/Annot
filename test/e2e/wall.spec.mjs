@@ -1,7 +1,7 @@
 // The device wall: turning it on its side, scrolling the frames together,
 // and looking at one device on its own.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 const wall = (p) => host(p).locator(".wall");
@@ -12,10 +12,7 @@ async function openWall(page) {
   return wall(page);
 }
 
-const stored = (worker) =>
-  worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+const stored = storedNotes;
 
 test("the whole wall can be turned on its side", async ({ demo, seed }) => {
   await seed();

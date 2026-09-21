@@ -2,7 +2,7 @@
 // notes across five screens, and a filter alone does not get to the one being
 // looked for.
 
-import { test, expect, sift, siftMenu } from "../fixtures.mjs";
+import { test, expect, sift, siftMenu, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 const rows = (p) => host(p).locator(".panel .note-row");
@@ -293,9 +293,7 @@ test("notes can be ticked and handled together", async ({ demo, seed, worker }) 
   await host(page).locator(".panel #bulkLabel").selectOption("Bug");
   await expect(host(page).locator(".toast").last()).toContainText("2 notes labelled “Bug”");
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved.map((n) => n.labels)).toEqual([["Bug"], ["Bug"], []]);
 });
 

@@ -3,7 +3,7 @@
 // clicked on, so this is about the reviewer coming back: a reload, another
 // tab, the next build of the prototype.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -94,9 +94,7 @@ test("a note whose element is gone can be pointed at one again", async ({ demo, 
   await expect(host(page).locator(".card .fine").first()).not.toContainText("Approximate");
   await expect(host(page).locator(".marker").first()).not.toHaveClass(/approx/);
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].selector).toBe("#closing-copy");
   expect(saved[0].anchorText).toContain("last thing on the page");
   // What the note says is a record of the moment, and moving its anchor does
@@ -121,9 +119,7 @@ test("pointing again can be called off, and the note is left alone", async ({ de
   await expect(host(page).locator(".card #t")).toBeVisible();
   await host(page).locator('.card [data-act="cancel"]').first().click();
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved).toHaveLength(1);
   expect(saved[0].selector).toBe("#gone-in-the-rebuild");
   expect(saved[0].edited).toBeUndefined();

@@ -3,7 +3,7 @@
 // it actually is when the shutter goes, not where it was when the reviewer
 // first clicked.
 
-import { test, expect, choose, openSettings } from "../fixtures.mjs";
+import { test, expect, choose, openSettings, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -43,10 +43,7 @@ async function brightness(page, dataUrl) {
   }, dataUrl);
 }
 
-const noteOf = (worker) =>
-  worker.evaluate(() =>
-    chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))][0]),
-  );
+const noteOf = async (worker) => (await storedNotes(worker))[0];
 
 async function write(page, target, title) {
   await page.locator(target).click();
@@ -115,9 +112,7 @@ test("the element sits on white, so it is found at a glance", async ({ demo, see
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
 
   // Read the row through the middle of the picture. The button is the dark run
   // in it; what this is about is what sits on either side of that run.
@@ -166,9 +161,7 @@ test("how much page a picture holds is a setting, and every picture answers it",
     await host(page).locator(".card #t").fill(`Note ${n}`);
     await host(page).locator('.card [data-act="add"]').click();
     await expect(host(page).locator(".panel .note-row")).toHaveCount(n);
-    const saved = await worker.evaluate(() =>
-      chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-    );
+    const saved = await storedNotes(worker);
     return page.evaluate(
       (url) =>
         new Promise((r) => {

@@ -3,7 +3,7 @@
 // written in August is opened in September by whatever ships that month, so
 // each shape this project has ever written is seeded here and walked.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -141,9 +141,7 @@ test("a note an older build labelled is still labelled, and can be relabelled", 
   await expect(host(page).locator('.pmenu [data-l="Bug"]')).toHaveAttribute("aria-checked", "true");
   await host(page).locator('.pmenu [data-l="Idea"]').click();
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].labels).toEqual(["Bug", "Idea"]);
   // Writing to it does not invent the fields that build never had.
   expect("priority" in saved[0]).toBe(false);

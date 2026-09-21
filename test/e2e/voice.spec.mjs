@@ -4,7 +4,7 @@
 // still types into the field, which needs no button of Annot's, and the last
 // two tests here are that contract.
 
-import { test, expect, AI_KEY, ECHO_KEY, openSettings } from "../fixtures.mjs";
+import { test, expect, AI_KEY, ECHO_KEY, openSettings, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -53,9 +53,7 @@ test("what the machine's own dictation types reaches the draft", async ({ demo, 
   // And it saves as the note, first line and all.
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].title).toBe("The header is too big. And the button is hidden.");
 });
 
@@ -295,9 +293,7 @@ test("Add to list while still speaking writes down what was said first", async (
   await card.locator('[data-act="add"]').click();
 
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].title).toBe("The header is too big.");
 });
 

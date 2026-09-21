@@ -1,7 +1,7 @@
 // Single-page prototypes: the screen changes without a page load, and the
 // markers have to change with it.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -77,9 +77,7 @@ test("a note keeps the screen it was written on, even if the app routes away", a
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].page_url).toContain("/demo/index.html");
   expect(saved[0].page_url).not.toContain("somewhere-else");
 });

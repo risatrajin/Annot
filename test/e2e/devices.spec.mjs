@@ -2,7 +2,7 @@
 // A narrowed column can only change the width; a frame is a viewport, so the
 // height applies and the page's own breakpoints answer it.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -140,9 +140,7 @@ test("a note can be written inside a device frame", async ({ demo, seed, worker 
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
   // The note remembers the screen it was written on.
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].device).toBe("Galaxy S24 360×780");
   expect(saved[0].meta.viewport).toBe("360x780 Galaxy S24 (device frame)");
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);

@@ -501,7 +501,7 @@ test("nothing of Annot's ends up in the picture of the page", async ({ demo, see
   const shot = await worker.evaluate(async () => {
     const all = await chrome.storage.local.get(null);
     const key = Object.keys(all).find((k) => k.startsWith("notes:"));
-    return all[key][1].screenshot;
+    return { ...(all[`shot:${all[key][1].id}`] || {}), ...all[key][1] }.screenshot;
   });
   expect(shot).toBeTruthy();
 
@@ -597,7 +597,7 @@ test("a note written on a phone is photographed at the phone's own size", async 
     const all = await chrome.storage.local.get(null);
     const key = Object.keys(all).find((k) => k.startsWith("notes:"));
     const n = all[key][0];
-    return { w: n.abs_w, shot: n.screenshot };
+    return { w: n.abs_w, shot: { ...(all[`shot:${n.id}`] || {}), ...n }.screenshot };
   });
 
   // The element is spotlit: everything else in the crop is dimmed, and a ring

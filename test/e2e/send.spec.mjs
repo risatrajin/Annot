@@ -1,7 +1,7 @@
 // Sending — the one thing that leaves the browser — and which build a note
 // was written against.
 
-import { test, expect, sendNow, callPaths } from "../fixtures.mjs";
+import { test, expect, sendNow, callPaths, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -14,10 +14,7 @@ async function write(page, target, title) {
   await expect(rows).toHaveCount(before + 1);
 }
 
-const stored = (worker) =>
-  worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+const stored = storedNotes;
 
 test("Send says what it is about to do, and can be called off", async ({ demo, seed, fake }) => {
   await seed();

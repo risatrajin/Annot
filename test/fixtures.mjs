@@ -15,6 +15,21 @@ import { toolsState, seedTools } from "./fake-tools.mjs";
 export { expect, PAT, SHIM_KEY, AI_KEY, ECHO_KEY, OAUTH_CLIENT_ID };
 
 /**
+ * The annotations as the overlay holds them.
+ *
+ * `notes:<origin>` stores the list without its pictures — they live in
+ * `shot:<id>`, so that ticking a label does not rewrite forty megabytes — and
+ * a test that is about a picture wants the two put back together.
+ */
+export const storedNotes = (worker) =>
+  worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const list = all[key] || [];
+    return list.map((n) => ({ ...(all[`shot:${n.id}`] || {}), ...n }));
+  });
+
+/**
  * Narrow or reorder the list. Both used to be controls of their own in the
  * panel — a row of chips and a select — and both are behind the sift button
  * beside the search now, so a test says which one it wants rather than where

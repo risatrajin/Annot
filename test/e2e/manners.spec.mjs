@@ -2,7 +2,7 @@
 // the overlay answers, whether it says the same thing twice, and whether a
 // keyboard can get anywhere a mouse can.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -68,9 +68,7 @@ test("the marker is there before the picture is", async ({ demo, seed, worker })
   await expect
     .poll(
       async () => {
-        const notes = await worker.evaluate(() =>
-          chrome.storage.local.get(null).then((a) => a[Object.keys(a).find((k) => k.startsWith("notes:"))] || []),
-        );
+        const notes = await storedNotes(worker);
         return notes[0]?.screenshot?.startsWith("data:image/jpeg") || false;
       },
       { timeout: 10_000 },

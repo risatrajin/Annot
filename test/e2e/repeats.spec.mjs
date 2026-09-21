@@ -71,9 +71,12 @@ async function cropColour(page, dataUrl) {
 }
 
 const notes = (worker) =>
-  worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))] || []),
-  );
+  worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const list = all[Object.keys(all).find((k) => k.startsWith("notes:"))] || [];
+    // The pictures live in `shot:<id>`; a test about a picture wants them back.
+    return list.map((n) => ({ ...(all[`shot:${n.id}`] || {}), ...n }));
+  });
 
 test("a note written on the fourth copy stays on the fourth copy", async ({ demo, seed, fake, worker }) => {
   await seed();

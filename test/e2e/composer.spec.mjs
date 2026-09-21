@@ -1,7 +1,7 @@
 // Writing the tenth note of a review. What the ninth was filed under, and the
 // design on the clipboard that says what the thing should have looked like.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -79,9 +79,7 @@ test("a new note starts where the last one was filed", async ({ demo, seed, work
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[1].labels).toEqual(["Design"]);
   expect(saved[1].priority).toBe(null);
 });
@@ -173,9 +171,7 @@ test("a picture on the clipboard can be pasted into the note it is about", async
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].ref.startsWith("data:image/jpeg")).toBe(true);
   // Re-encoded rather than stored as it arrived.
   expect(saved[0].ref).not.toContain("image/png");
@@ -217,9 +213,7 @@ test("a picture can be pasted into a note that is already written", async ({ dem
   await card.locator('[data-act="save"]').click();
 
   await expect(host(page).locator(".card .ref img")).toBeVisible();
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].ref.startsWith("data:image/jpeg")).toBe(true);
   expect(saved[0].title).toBe("Headline is too long");
 });
@@ -261,9 +255,7 @@ test("a line written before can be put in again", async ({ demo, seed, worker })
 
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[1].title).toBe("Spacing is off here too");
 });
 

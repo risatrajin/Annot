@@ -1,7 +1,7 @@
 // Review lifecycle: how badly a note is wanted, and what that does to the
 // panel and to the report.
 
-import { test, expect, sendNow, sift, siftMenu } from "../fixtures.mjs";
+import { test, expect, sendNow, sift, siftMenu, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -209,9 +209,7 @@ test("retaking a screenshot keeps the first one, and shows both", async ({ demo,
   await expect(card.locator(".shots figcaption")).toHaveText([/^Before/, /^After/]);
   await expect(card.locator('[data-act="retake"]')).toHaveText("Retake again");
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
   expect(saved[0].after.startsWith("data:image/jpeg")).toBe(true);
   // Two pictures of the same element, not the same picture twice.

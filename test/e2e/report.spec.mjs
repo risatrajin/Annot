@@ -1,7 +1,7 @@
 // The report: which notes go in it, what it leads with, and the one file it
 // can be saved as.
 
-import { test, expect } from "../fixtures.mjs";
+import { test, expect, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -172,9 +172,7 @@ test("a report carries the picture the page needs, not the one the note kept", a
 
   // And the annotation keeps its own, untouched: this was a copy for the
   // document, not a change to the evidence.
-  const kept = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const kept = await storedNotes(worker);
   expect(kept[0].screenshot.length).toBe(big.length);
   await report.close();
 });

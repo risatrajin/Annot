@@ -1,7 +1,7 @@
 // What is written stays written: a stray click, an Escape, a Remove and an
 // emptied list must all be survivable.
 
-import { test, expect, openSettings } from "../fixtures.mjs";
+import { test, expect, openSettings, storedNotes } from "../fixtures.mjs";
 
 const host = (p) => p.locator("#annot-host");
 
@@ -117,9 +117,7 @@ test("Remove offers an undo, and the undo puts the note back", async ({ demo, se
   await expect(host(page).locator(".panel .note-row .t").first()).toHaveText("Headline is too long");
 
   // And the storage agrees, so a reload does not bring the deletion back.
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved).toHaveLength(2);
 });
 
@@ -136,6 +134,94 @@ test("emptying the list is undoable, and asks nothing", async ({ demo, seed }) =
 
   await host(page).locator('.panel #hint [data-act="undo"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
+});
+
+test("the pictures are stored beside the list, not in it", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  await addNote(page, "#pricing-copy", "Two");
+
+  // `notes:<origin>` is re-read and rewritten whole for every change there
+  // is — a label ticked, a priority picked, a note marked sent. With the
+  // screenshots in it that is tens of megabytes to change one word, and a
+  // hundred times over during a send.
+  const split = await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const list = all[key];
+    return {
+      inTheList: JSON.stringify(list).length,
+      hasPictures: list.some((n) => n.screenshot || n.after || n.ref),
+      shots: list.map((n) => (all[`shot:${n.id}`]?.screenshot || "").slice(0, 15)),
+    };
+  });
+  expect(split.hasPictures).toBe(false);
+  expect(split.shots).toEqual(["data:image/jpeg", "data:image/jpeg"]);
+  // Two annotations of text, not two screenshots.
+  expect(split.inTheList).toBeLessThan(4000);
+
+  // And the overlay still holds whole notes: what it shows and what it sends
+  // are unchanged.
+  const saved = await storedNotes(worker);
+  expect(saved[0].screenshot.startsWith("data:image/jpeg")).toBe(true);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
+
+  // A note that goes takes its picture with it rather than leaving it behind.
+  await host(page).locator(".panel .note-row .open").first().click();
+  await host(page)
+    .locator(String.raw`.card [data-act="del"]`)
+    .click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  const left = await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    return Object.keys(all).filter((k) => k.startsWith("shot:")).length;
+  });
+  expect(left).toBe(1);
+});
+
+test("a note written by an older build keeps its picture", async ({ demo, seed, worker, fake }) => {
+  // Everything anyone has already written carries its pictures inside the
+  // list. They are taken out once, on the first read, and nothing is lost.
+  const shot = `data:image/jpeg;base64,${"A".repeat(64)}`;
+  await seed({
+    local: {
+      [`notes:${fake.url}`]: [
+        {
+          id: "old-1",
+          title: "From before the split",
+          desc: "",
+          labels: [],
+          priority: null,
+          element: "Heading",
+          selector: "h1",
+          rel_x: 0.5,
+          rel_y: 0.5,
+          abs_x: 10,
+          abs_y: 10,
+          screenshot: shot,
+          meta: { browser: "Chrome/1", viewport: "800x600" },
+          page_url: `${fake.url}/demo/index.html`,
+          page_title: "Acme",
+          author_name: "Rajin",
+          created: Date.now(),
+          sent: null,
+        },
+      ],
+    },
+  });
+  const page = await demo();
+  await expect(host(page).locator(".panel .note-row .t")).toHaveText("From before the split");
+
+  const moved = await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    return { inList: !!all[key][0].screenshot, beside: all["shot:old-1"]?.screenshot || null };
+  });
+  expect(moved.inList).toBe(false);
+  expect(moved.beside).toBe(shot);
+  // And the overlay is still holding the whole note.
+  expect((await storedNotes(worker))[0].screenshot).toBe(shot);
 });
 
 test("a note can be edited after it is written", async ({ demo, seed, worker }) => {
@@ -166,9 +252,7 @@ test("a note can be edited after it is written", async ({ demo, seed, worker }) 
   await expect(card.locator(".d-who")).toContainText("edited");
   await expect(host(page).locator(".panel .note-row .t")).toHaveText("Headline is three words too long");
 
-  const saved = await worker.evaluate(() =>
-    chrome.storage.local.get(null).then((all) => all[Object.keys(all).find((k) => k.startsWith("notes:"))]),
-  );
+  const saved = await storedNotes(worker);
   expect(saved[0].title).toBe("Headline is three words too long");
   expect(saved[0].desc).toBe("Cut it to six.");
   expect(saved[0].labels).toEqual(["Copy"]);
