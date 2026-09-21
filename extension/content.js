@@ -6802,44 +6802,12 @@
    * the same picture. The note keeps its own, untouched: this is a copy made
    * for the document.
    */
-  const PRINT_W = 1700;
-  const PRINT_H = 960;
-  async function forPrint(src) {
-    if (!safeShot(src)) return src;
-    try {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      const s = Math.min(1, PRINT_W / img.naturalWidth, PRINT_H / img.naturalHeight);
-      if (s >= 1) return src;
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * s);
-      c.height = Math.round(img.naturalHeight * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      const small = c.toDataURL("image/jpeg", 0.92);
-      // Never bigger than what it replaces: a small crop re-encoded can be.
-      return small.length < src.length ? small : src;
-    } catch {
-      return src; // a picture that will not decode is one to leave alone
-    }
-  }
-
-  /** Every picture in this report, sized for the page it is printed on. */
-  async function sizedForPrint(rows) {
-    const out = new Map();
-    for (const { it } of rows)
-      for (const src of [it.screenshot, it.after, it.ref]) if (src && !out.has(src)) out.set(src, await forPrint(src));
-    return out;
-  }
-
   async function makeReport(rows) {
     const auto = prefs.destinations.autoSend && linked;
     // The same set Send would take, so the report and the send that follows it
     // are of the same annotations.
     const pending = pendingNow().length;
-    forReport = await sizedForPrint(rows);
     await send({ type: "report", html: reportHtml(rows) });
-    forReport = null;
     if (!auto || !pending) return;
     await sendBatch();
     if (!hint?.error)
@@ -7215,9 +7183,6 @@ with the rest of the first page empty anyway. */
    * Set while one is being built and null the rest of the time, because
    * `reportNote` is also what the preview and the tests read.
    */
-  let forReport = null;
-  const printed = (src) => forReport?.get(src) ?? src;
-
   let oneAuthor = "";
   let oneBrowser = "";
   let oneScreen = "";
@@ -7264,20 +7229,25 @@ with the rest of the first page empty anyway. */
     // looks for last.
     if (f.page) tags.push(`<span class="tag route"># ${esc(routeOf(it.page_url))}</span>`);
 
-    const picture = (src, caption) =>
-      // `decoding="async"` keeps the decode off the parse; `loading="lazy"`
-      // was tried with it and taken out again — it bought four per cent of
-      // the open and left every picture past the fold unloaded, which is a
-      // document that cannot be saved as one file or printed whole without
-      // first being scrolled through.
-      `<figure class="shot"><img src="${esc(safeShot(printed(src)))}" alt="" decoding="async">${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
+    // The picture is named rather than carried. A hundred annotations inlined
+    // is a twenty-eight megabyte string built here, written to storage, read
+    // back and parsed — three copies of every screenshot to show one. The
+    // report page reads `shot:<id>` itself, so there is one, and it sizes
+    // them for the page there rather than holding a second set here.
+    // `decoding="async"` keeps the decode off the parse; `loading="lazy"`
+    // was tried with it and taken out again — it bought four per cent of
+    // the open and left every picture past the fold unloaded, which is a
+    // document that cannot be saved as one file or printed whole without
+    // first being scrolled through.
+    const picture = (which, caption) =>
+      `<figure class="shot"><img data-pic="${esc(it.id)}" data-of="${which}" alt="" decoding="async">${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
     return `<li class="entry">
       <span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/></svg><i>${n}</i></span>
       <div class="said">
         <h3>${esc(it.title)}</h3>
         ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}
         ${tags.length ? `<p class="tags">${tags.join("")}</p>` : ""}
-        ${f.screenshot && safeShot(it.ref) ? picture(it.ref, t("pastedWithAnnotation")) : ""}
+        ${f.screenshot && safeShot(it.ref) ? picture("ref", t("pastedWithAnnotation")) : ""}
         ${
           !f.screenshot
             ? // Pictures are switched off for every annotation: nothing is
@@ -7285,8 +7255,8 @@ with the rest of the first page empty anyway. */
               ""
             : safeShot(it.screenshot)
               ? safeShot(it.after)
-                ? `<div class="shots">${picture(it.screenshot, t("shotBefore2"))}${picture(it.after, t("shotAfter2"))}</div>`
-                : picture(it.screenshot, "")
+                ? `<div class="shots">${picture("screenshot", t("shotBefore2"))}${picture("after", t("shotAfter2"))}</div>`
+                : picture("screenshot", "")
               : // The sheet says so rather than leaving a gap, and a reader
                 // holding the document cannot ask why the picture is missing.
                 `<p class="missing">${t("noShotSheet")}</p>`

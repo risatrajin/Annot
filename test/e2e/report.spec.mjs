@@ -153,9 +153,14 @@ test("a report carries the picture the page needs, not the one the note kept", a
   const report = await tab;
   await report.waitForLoadState();
 
+  // The markup names its pictures rather than carrying them, so the page
+  // fetches and sizes them itself. Wait for that rather than racing it.
+  await report.waitForFunction(() => [...document.querySelectorAll("img[data-pic]")].every((i) => i.src && i.complete));
+
   // The report draws it 145mm wide and at most 80mm tall. Everything past
-  // 1700×960 is pixels no printer will use and no screen will show, carried
-  // in a data URL in every copy of the document.
+  // 1700×960 is pixels no printer will use and no screen will show — and
+  // sizing it here rather than in the overlay is what keeps the document
+  // that goes through storage to its markup.
   const shot = await report
     .locator(".entry img")
     .first()
