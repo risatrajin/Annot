@@ -84,7 +84,7 @@ test("a note keeps the screen it was written on, even if the app routes away", a
   expect(saved[0].page_url).not.toContain("somewhere-else");
 });
 
-test("the report sections follow the screens, not just the paths", async ({ demo, seed }) => {
+test("an annotation says which screen it was written on, hash routes included", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await write(page, '[data-testid="hero-heading"]', "Front screen note");
@@ -98,7 +98,12 @@ test("the report sections follow the screens, not just the paths", async ({ demo
     host(page).locator('.panel [data-act="report"]').click(),
   ]);
   await report.waitForLoadState();
-  await expect(report.locator(".path")).toHaveText(["/demo/index.html1 note", "/demo/index.html#/pricing1 note"]);
+  // A hash route is a screen of its own, and each annotation says which one
+  // it was written on — the route rides in its own tags rather than over a
+  // section of them.
+  await expect(report.locator(".path")).toHaveCount(0);
+  await expect(report.locator(".entry .tags").first()).toContainText("/demo/index.html");
+  await expect(report.locator(".entry .tags").nth(1)).toContainText("/demo/index.html#/pricing");
 });
 
 test("an embedded prototype says what can and cannot be done with it", async ({ demo, seed }) => {

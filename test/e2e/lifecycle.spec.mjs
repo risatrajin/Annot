@@ -300,7 +300,7 @@ test("Copy the reference puts one quotable line on the clipboard", async ({ demo
   expect(copied).toBe(`#2 · Heading “Send money without the drama” · ${h}/demo/index.html`);
 });
 
-test("notes spread over pages come back as one section per page", async ({ demo, seed, fake }) => {
+test("notes spread over pages each say which page they are from", async ({ demo, seed, fake }) => {
   const note = (id, title, path, priority = null) => ({
     id,
     title,
@@ -338,13 +338,19 @@ test("notes spread over pages come back as one section per page", async ({ demo,
   await expect(host(page).locator(".panel .note-row")).toHaveCount(3);
 
   const report = await openReport(page);
-  // One section per page, in the order the pages were first written about.
-  await expect(report.locator(".path")).toHaveText(["/demo/pricing2 notes", "/demo/index.html1 note"]);
-  // No priority headings inside them: one annotation under each is a heading
-  // saying what the pill beside it already says.
+  // The route is on the annotation, not over a section of them: a heading per
+  // page meant a reader had to look up the page to know which one they were
+  // in, and the line of tags under what was written says it where it is read.
+  await expect(report.locator(".path")).toHaveCount(0);
+  await expect(report.locator(".entry .tags").first()).toContainText("/demo/pricing");
+  await expect(report.locator(".entry .tags").nth(1)).toContainText("/demo/index.html");
+  // One annotation in each of three priorities is no grouping: three headings
+  // saying what the tag beside each of them already says.
   await expect(report.locator(".grp")).toHaveCount(0);
-  await expect(report.locator(".entry h3")).toHaveText(["Pricing is wrong", "Pricing again", "Hero is loud"]);
-  await expect(report.locator(".entry .n")).toHaveText(["1", "3", "2"]);
+  // In the order the panel is showing, which with no grouping is the order
+  // they were written in.
+  await expect(report.locator(".entry h3")).toHaveText(["Pricing is wrong", "Hero is loud", "Pricing again"]);
+  await expect(report.locator(".entry .n")).toHaveText(["1", "2", "3"]);
 });
 
 test("a review of one page has no page headings", async ({ demo, seed }) => {
@@ -356,6 +362,8 @@ test("a review of one page has no page headings", async ({ demo, seed }) => {
   const report = await openReport(page);
   await expect(report.locator(".path")).toHaveCount(0);
   await expect(report.locator("li.entry")).toHaveCount(2);
+  // The route is still said, on each of them.
+  await expect(report.locator(".entry .tags").first()).toContainText("/demo/index.html");
 });
 
 test("the panel filters by sent and not sent once there is somewhere to send", async ({ demo, seed, fake }) => {

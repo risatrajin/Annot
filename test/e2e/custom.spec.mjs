@@ -91,6 +91,15 @@ test("what every annotation shares goes on the cover; what they disagree on stay
   await expect(report.locator(".cover .facts")).not.toContainText("Test Reviewer");
   await expect(report.locator("li.entry").first().locator(".tags")).toContainText("Test Reviewer");
   await expect(report.locator("li.entry").nth(1).locator(".tags")).toContainText("Someone Else");
+  // The browser and the screen are not held back that way. They are what was
+  // being looked at, which is the first thing a reader checks an annotation
+  // against, and in a review done on one machine holding them back meant
+  // every annotation went without them. The cover says it once as well.
+  await expect(report.locator(".cover .facts")).toContainText("Chrome");
+  for (const i of [0, 1]) {
+    await expect(report.locator("li.entry").nth(i).locator(".tags")).toContainText("Chrome");
+    await expect(report.locator("li.entry").nth(i).locator(".tags")).toContainText("Desktop (");
+  }
   await report.close();
 });
 

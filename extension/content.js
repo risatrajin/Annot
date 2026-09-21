@@ -6993,8 +6993,6 @@ font:400 13px/20px var(--annot-font);color:#000}
 .runfoot{padding:22px 0 0;text-align:center;font:500 8px/12px var(--annot-font);letter-spacing:.24em;text-transform:uppercase;color:#d6d3d1}
 
 /* ---- a screen, and a group inside it */
-.path{margin:30px 0 14px;font:500 15px/22px var(--annot-font);color:var(--ink);break-after:avoid;page-break-after:avoid}
-.path span{margin-left:8px;font:400 12px/16px var(--annot-font);color:var(--faint)}
 .grp{margin:24px 0 12px;font:500 11px/16px var(--annot-font);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);break-after:avoid;page-break-after:avoid}
 .grp span{margin-left:6px;letter-spacing:0}
 
@@ -7009,7 +7007,7 @@ font:400 13px/20px var(--annot-font);color:#000}
    counts by. An SVG is foreground, the way the cover’s drawing is, and it
    survives the checkbox either way. */
 .n{position:relative;width:24px;height:24px;margin-top:1px;flex:none;color:#fff;
-display:flex;align-items:center;justify-content:center;font:500 11px/1 var(--annot-font);font-variant-numeric:tabular-nums}
+display:flex;align-items:center;justify-content:center;font:700 11px/1 var(--annot-font);font-variant-numeric:tabular-nums}
 .n svg{position:absolute;inset:0;width:100%;height:100%;fill:#000}
 /* Both are positioned, so the later one in the markup is the one on top: a
    plain text node would be in flow, which paints under the disc. */
@@ -7048,7 +7046,7 @@ a{color:inherit}
    right edge. */
 .pages{padding:0}
 .runhead{padding-top:0}
-.run,.path,.grp{padding-top:0}
+.run,.grp{padding-top:0}
 .runfoot{margin-top:6mm}
 /* The cover bleeds to the paper's edge, which means out of the page box the
    margin leaves — so it takes that margin back and adds it to its own size. */
@@ -7092,9 +7090,6 @@ with the rest of the first page empty anyway. */
    */
   const justScreen = (it) => (it.device ? "" : screenSize(it.meta?.viewport));
 
-  /** The route this entry is printed under, when a heading already says it. */
-  let underPath = null;
-
   function reportNote(it, n) {
     const f = fields();
     // Everything an annotation carries, each as its own tag rather than a run
@@ -7106,25 +7101,25 @@ with the rest of the first page empty anyway. */
     if (f.labels) for (const l of it.labels) tags.push(`<span class="tag"># ${esc(l)}</span>`);
     if (f.element) tags.push(`<span class="tag"># ${esc(it.element)}</span>`);
     // Which screen it was written on, and how big it was: a device when there
-    // was one, and the desktop's own size when there was not.
-    if (f.device || f.browser) {
+    // was one, and the desktop's own size when there was not. Both of these
+    // and the browser were held back whenever every annotation agreed, on the
+    // reading that the cover had already said it — which left the only two
+    // facts that say *what was being looked at* off every annotation in a
+    // review done on one machine, which is most of them. The cover still says
+    // it once; an annotation is also read on its own.
+    if (f.device) {
       const size = it.device ? esc(it.device) : justScreen(it) ? `Desktop (${esc(justScreen(it))})` : "";
-      if (size && !(it.device ? false : justScreen(it) === oneScreen)) tags.push(`<span class="tag"># ${size}</span>`);
+      if (size) tags.push(`<span class="tag"># ${size}</span>`);
     }
-    // The browser, and who wrote it, only when the cover cannot already
-    // answer it: thirty identical grey lines are how the one that differs
-    // goes unread.
-    if (f.browser && justBrowser(it) && justBrowser(it) !== oneBrowser)
-      tags.push(`<span class="tag"># ${esc(justBrowser(it).split("/")[0])}</span>`);
+    if (f.browser && justBrowser(it)) tags.push(`<span class="tag"># ${esc(justBrowser(it).split("/")[0])}</span>`);
+    // Who wrote it is still the cover's, because a name is not what a reader
+    // is checking an annotation against.
     if (f.author && it.author_name && it.author_name !== oneAuthor)
       tags.push(`<span class="tag"># ${esc(it.author_name)}</span>`);
     if (it.sent) tags.push(`<span class="tag state"># In ${esc(dest.name)}</span>`);
-    // Not under a heading that is the same address. A review of five screens
-    // printed the route once as the section and again under every annotation
-    // inside it. It is last and on its own line: the longest of them, and the
-    // one a reader looks for last.
-    if (f.page && routeOf(it.page_url) !== underPath)
-      tags.push(`<span class="tag route"># ${esc(routeOf(it.page_url))}</span>`);
+    // Last and on its own line: the longest of them, and the one a reader
+    // looks for last.
+    if (f.page) tags.push(`<span class="tag route"># ${esc(routeOf(it.page_url))}</span>`);
 
     const picture = (src, caption) =>
       `<figure class="shot"><img src="${esc(safeShot(printed(src)))}" alt="">${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
@@ -7180,22 +7175,17 @@ with the rest of the first page empty anyway. */
   }
 
   /**
-   * A review that wandered across pages reads as one section per page, in the
-   * order the pages were first written about. A review of a single page has
-   * no headings for it, because there is nothing to tell apart.
+   * One run of annotations, in the order the panel is showing.
+   *
+   * A review that wandered across pages used to read as one section per page,
+   * with the route as a heading over each. The route is on the annotation
+   * itself now, in the line of tags under what was written — which is where
+   * the design puts it, and where it is read without having to look up the
+   * page for the section you are in. Priority is still a heading, because
+   * that is the one grouping a reader acts on.
    */
   function reportBody(rows) {
-    const paths = [...new Set(rows.map(({ it }) => routeOf(it.page_url)))];
-    if (paths.length < 2) return reportGroups(rows);
-    return paths
-      .map((path) => {
-        const here = rows.filter(({ it }) => routeOf(it.page_url) === path);
-        underPath = path;
-        const out = `<h2 class="path">${esc(path)}<span>${here.length} note${here.length === 1 ? "" : "s"}</span></h2>${reportGroups(here, "h3")}`;
-        underPath = null;
-        return out;
-      })
-      .join("");
+    return reportGroups(rows);
   }
 
   /** What the list has been narrowed to, said in the report's own words. */
