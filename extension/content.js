@@ -729,9 +729,12 @@
     // rather than written down again in each of them.
     root.host.style.setProperty("--annot-panel", `${wide}px`);
     const free = innerWidth - wide;
-    // 120 still holds the switch and an icon; below that there is nothing
-    // useful to draw, and being on screen beats being complete.
-    const ceiling = Math.max(120, free - EDGE * 2);
+    // A floor, because being on screen beats being complete — but a floor
+    // under what the pill actually needs is not a floor, it is a clip: at 120
+    // the switch itself was cut off at the pill's edge on a phone-width window
+    // with the list open. 150 holds the way out of review, the switch and the
+    // ✕, which is the least the bar can be and still be the bar.
+    const ceiling = Math.max(150, free - EDGE * 2);
     ui.bar.classList.toggle("snug", ceiling < BAR_BOTH);
     ui.bar.classList.toggle("tight", ceiling < BAR_FITS);
     ui.bar.style.maxWidth = `${ceiling}px`;
@@ -2126,6 +2129,7 @@
       <input type="file" id="setFile" accept="image/*" hidden>
       <p class="err" id="profileErr"></p>
 
+      <div class="tabrow">
       <div class="tabs" role="tablist" aria-label="${t("panelSettings")}">
         ${settingsTabs()
           .map(
@@ -2134,6 +2138,7 @@
           )
           .join("")}
         <span class="ink" hidden></span>
+      </div>
       </div>
       <section class="sec pane" role="tabpanel" id="setBody"></section>
 
@@ -2197,6 +2202,7 @@
     const body = $("#setBody", m);
     const tabs = $$(".tab", m);
     const ink = $(".ink", m);
+    const strip = $(".tabs", m);
     // Where the mark stands. Measured rather than declared, because the tabs
     // are as wide as their words and the row can be scrolled sideways.
     const placeInk = () => {
@@ -2205,6 +2211,14 @@
       ink.hidden = false;
       ink.style.width = `${on.offsetWidth}px`;
       ink.style.transform = `translateX(${on.offsetLeft}px)`;
+      // A tab that does not fit is a tab nobody can see is there. The row
+      // scrolls, and on a Mac the scrollbar that would have said so is not
+      // drawn — so it says so itself, and the tab being shown is brought
+      // into view rather than left off the end.
+      const row = $(".tabrow", m);
+      const over = strip.scrollWidth > strip.clientWidth + 1;
+      row.classList.toggle("more", over && strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
+      if (over) on.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
     const show = (id) => {
       settingsTab = id;
@@ -2215,7 +2229,10 @@
       });
       placeInk();
       paintTab(m, body);
+      paneEnd(body);
     };
+    strip.addEventListener("scroll", placeInk, { passive: true });
+    body.addEventListener("scroll", () => paneEnd(body), { passive: true });
     tabs.forEach((tab) => (tab.onclick = () => show(tab.dataset.tab)));
     // A tablist is walked with the arrows, and the tab that is reached is the
     // tab that is shown — there is nothing here to confirm.
@@ -2229,6 +2246,7 @@
       next.focus();
     });
     paintTab(m, body);
+    paneEnd(body);
     // After the card has been laid out, and again once the face is in: a tab
     // measured before Inter arrives is measured in the fallback's widths.
     requestAnimationFrame(placeInk);
@@ -2418,6 +2436,15 @@
   }
 
   /** One tab of Settings: its markup, and the wiring that belongs to it. */
+  /**
+   * Whether the pane has more below it, said with a fade rather than left to
+   * a scrollbar the platform may not draw. Called after a pane is painted and
+   * whenever it moves, because the answer changes with both.
+   */
+  function paneEnd(body) {
+    body.classList.toggle("ended", body.scrollTop + body.clientHeight >= body.scrollHeight - 1);
+  }
+
   function paintTab(m, body) {
     const w = prefs.writing;
     const rp = prefs.reports;
@@ -2563,6 +2590,7 @@
         await savePrefs({ writing: { key: "" } });
         render();
         paintTab(m, body);
+        paneEnd(body);
       });
       return;
     }

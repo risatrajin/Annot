@@ -573,6 +573,80 @@ test("narrow, the label that survives is the one naming the way out", async ({ d
   await expect(host(page).locator(".panel")).toHaveCount(0);
 });
 
+test("a label may be truncated but is never nought pixels wide", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+  const bar = host(page).locator(".bar");
+
+  // `snug` is reached by the panel taking the width, so the list the lit label
+  // opens is the one already standing there. What must survive is Browse: it
+  // is the only way out of review, and on a phone-width window with the list
+  // open it reached nought pixels — a button that is there, named, and
+  // impossible to press.
+  for (const width of [560, 420, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(400);
+    const m = await page.evaluate(() => {
+      const r = document.getElementById("annot-host").shadowRoot;
+      const bar = r.querySelector(".bar").getBoundingClientRect();
+      const box = (sel) => r.querySelector(sel).getBoundingClientRect();
+      const fits = (sel) => box(sel).left >= bar.left - 1 && box(sel).right <= bar.right + 1;
+      return {
+        browse: Math.round(box("#browseLabel").width),
+        switchFits: fits('[data-act="mode"]'),
+        browseFits: fits("#browseLabel"),
+        offFits: fits('[data-act="off"]'),
+        onScreen: bar.left >= 0 && bar.right <= innerWidth,
+      };
+    });
+    expect(m.browse, `${width}px`).toBeGreaterThan(12);
+    // ...and nothing is cut off at the pill's edge to make room for it.
+    expect(m.browseFits, `${width}px`).toBe(true);
+    expect(m.switchFits, `${width}px`).toBe(true);
+    expect(m.offFits, `${width}px`).toBe(true);
+    expect(m.onScreen, `${width}px`).toBe(true);
+  }
+
+  // With the list closed the bar has the whole window, so nothing is given up.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.waitForTimeout(300);
+  await host(page).locator('.panel [data-act="close"]').click();
+  await page.waitForTimeout(400);
+  await expect(bar.locator("#feedbackLabel")).toBeVisible();
+  await expect(bar.locator("#feedbackLabel")).toHaveText("Annotate (1)");
+});
+
+test("the panel's own tools stay on the screen on a phone-width window", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "One");
+
+  // `flex: 1` does not shrink a heading below its own word, so "Annotations"
+  // held the header open and carried the three tools past the right edge —
+  // the ✕ with them, which is the only way to put the list away.
+  for (const width of [420, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(400);
+    const m = await page.evaluate(() => {
+      const r = document.getElementById("annot-host").shadowRoot;
+      const on = (sel) => {
+        const b = r.querySelector(sel).getBoundingClientRect();
+        return b.left >= 0 && b.right <= innerWidth;
+      };
+      return {
+        x: on('.panel [data-act="close"]'),
+        eye: on('.panel [data-act="marks"]'),
+        clock: on('.panel [data-act="history"]'),
+      };
+    });
+    expect(m, `${width}px`).toEqual({ x: true, eye: true, clock: true });
+  }
+  // And it can actually be closed from there.
+  await host(page).locator('.panel [data-act="close"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+});
+
 test("what has to keep clear of the panel reads its real width", async ({ demo, seed }) => {
   await seed();
   const page = await demo();

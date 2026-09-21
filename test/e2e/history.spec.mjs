@@ -127,7 +127,7 @@ test("it says where all of it lives, and Escape closes it", async ({ demo, seed 
   const m = await openHistory(page);
 
   await expect(m.locator(".fine")).toContainText("in this browser and nowhere else");
-  await expect(m.locator(".fine")).toContainText("Settings → Wipe it all");
+  await expect(m.locator(".fine")).toContainText("Settings → Remove Data");
 
   await page.keyboard.press("Escape");
   await expect(host(page).locator(".modal")).toHaveCount(0);

@@ -717,7 +717,7 @@
     "message": "Loading…"
   },
   "historyInBrowser": {
-    "message": "All of it lives in this browser and nowhere else. Settings → Wipe it all clears it."
+    "message": "All of it lives in this browser and nowhere else. Settings → Remove Data clears it."
   },
   "keepMine": {
     "message": "Keep mine"

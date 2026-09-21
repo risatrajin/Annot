@@ -136,16 +136,22 @@
     .card.detail .fine { display: block; margin: 8px 0 0; font: 400 12px/16px var(--annot-font); color: #777169; }
     .card.detail .fine.warn { color: #dc2626; }
     .card.detail .fine.ok { color: #16a34a; }
-    .card.detail .d-shot { margin: 10px 24px 0; height: 202px; border-radius: 8px; overflow: hidden; background: #f5f5f5; }
-    .card.detail .d-shot .shots { display: grid; grid-template-columns: 1fr; height: 100%; gap: 2px; }
+    /* 202px is the most it may be, not what it is. It was a fixed height, so
+       a landscape crop sat in eighty pixels of grey with the picture floating
+       in the middle of it — the sheet was fixed for this and the card was
+       not. */
+    .card.detail .d-shot { margin: 10px 24px 0; max-height: 202px; border-radius: 8px; overflow: hidden; background: #f5f5f5; }
+    /* margin-top comes from the general .shots, which is the sheet's; the
+       space above the window belongs to the window. A fixed height hid it. */
+    .card.detail .d-shot .shots { display: grid; grid-template-columns: 1fr; max-height: 202px; gap: 2px; margin: 0; }
     .card.detail .d-shot .shots.two { grid-template-columns: 1fr 1fr; }
-    .card.detail .d-shot figure { position: relative; margin: 0; height: 100%; overflow: hidden; display: flex; }
+    .card.detail .d-shot figure { position: relative; margin: 0; max-height: 202px; overflow: hidden; display: flex; }
     /* The crop is already framed around the element, so show all of it rather
        than filling the window with the middle of it. The window is the
        design's 202px and the picture is never blown up to fill it: contain
        scales a small crop up as readily as it shrinks a big one, and a tight
        crop of a 40px icon came out 202px tall and soft. */
-    .card.detail .d-shot img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%;
+    .card.detail .d-shot img { display: block; width: auto; height: auto; max-width: 100%; max-height: 202px;
       margin: auto; object-fit: contain; object-position: center; }
     .card.detail .d-shot figcaption { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px;
       background: rgba(41,37,36,.72); color: #fff; font: 600 11px/15px var(--annot-font); }
@@ -359,9 +365,18 @@
        be told which mode they are in; the switch is showing them. The label
        worth the last of the room is the one naming where the switch goes. */
     .bar .lab { overflow: hidden; text-overflow: ellipsis; }
-    .bar .lab { flex: none; }
+    /* A label may shrink to an ellipsis but never to nothing. A floor of zero
+       let "Browse" reach nought pixels on a phone-width window with the list
+       open — a button that is there, named, and impossible to press, and the
+       only way out of review at that. */
+    .bar .lab { flex: 0 1 auto; min-width: 4.5ch; }
+    .bar.tight .lab { min-width: 2.5ch; }
     /* The one that is off is the last to give, and only ever by truncating. */
-    .bar.tight .lab.off { flex: 0 1 auto; min-width: 0; }
+    /* The lit label goes: the switch beside it already says which mode you
+       are in. It is also the button that opens the list — but snug is
+       reached by the panel taking the width, so the list it opens is the one
+       already standing there. With the panel closed the bar has the whole
+       window and the label is never dropped. */
     .bar.snug .lab.on { display: none; }
     /* Too narrow for everything: the device wall needs a window it can put ten
        frames in, so its pair is what goes — the switch and the ✕ are what the
@@ -453,7 +468,14 @@
     .panel { position: fixed; top: 0; right: 0; width: min(var(--annot-wide), 62vw); height: 100vh; z-index: 2147483002; background: #f5f5f5; color: #292524;
       display: flex; flex-direction: column; gap: 14px; padding: 20px 8px 8px; box-shadow: -8px 0 32px rgba(41,37,36,.15); }
     .ph { padding: 0 12px; display: flex; align-items: center; gap: 14px; }
-    .ph h3 { margin: 0; font: 500 24px/normal var(--annot-font); letter-spacing: -1.2px; color: #0c0a09; flex: 1; }
+    /* flex: 1 does not shrink a heading below the width of its own word:
+       min-width is auto until it is said otherwise, so on a phone-width
+       window "Annotations" held the row open and pushed the three tools past
+       the right edge of the screen — the ✕ among them, which is how the list
+       is closed. It truncates now, and the tools keep their place. */
+    .ph h3 { margin: 0; font: 500 24px/normal var(--annot-font); letter-spacing: -1.2px; color: #0c0a09;
+      flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ph .ico, .ph .x { flex: none; }
     .ph .x { position: static; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
     .ph .x .glyph { display: block; width: 24px; height: 24px; background: #777169;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; transition: background var(--annot-fast) var(--annot-ease); }
@@ -961,7 +983,17 @@
        what is on it. */
     .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
     /* Six tabs need more shoulder than four did. */
-    .modal .box.settings { padding: 24px; width: 640px; }
+    /* The card no longer scrolls as a whole: who is reviewing, the tabs and
+       the line at the end stay put and the pane between them is what moves.
+       Appearance is six choices deep and the card gave no sign of it — "List
+       text size" was cut at the edge and two more sections were below the
+       fold with nothing to say so. */
+    .modal .box.settings { padding: 24px; width: 640px; display: flex; flex-direction: column; overflow: hidden; }
+    .modal .settings .pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+    .modal .settings .pane::after { content: ""; display: block; position: sticky; bottom: 0; height: 44px;
+      margin: -44px 0 0; pointer-events: none;
+      background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 78%); }
+    .modal .settings .pane.ended::after { display: none; }
     .modal .settings .lrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; background: #fff; }
     /* The row you type a new one into is one of the list, so it keeps the
        same gap: flush against the last label it read as part of it. */
@@ -1068,6 +1100,14 @@
     .modal .settings .tabs { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 0 14px; border-bottom: 1px solid #e7e5e4;
       overflow-x: auto; scrollbar-width: none; }
     .modal .settings .tabs::-webkit-scrollbar { display: none; }
+    /* Six tabs overflow a 640px card by thirteen pixels, and on a Mac the
+       scrollbar that would have said so is not drawn — so "Remove Data" was
+       cut mid-word with nothing to suggest it could be reached. A translation
+       can overflow by much more, so the fade is on whenever it scrolls
+       rather than tuned to one language's widths. */
+    .modal .settings .tabrow { position: relative; }
+    .modal .settings .tabrow.more::after { content: ""; position: absolute; right: 0; top: 0; bottom: 1px;
+      width: 40px; pointer-events: none; background: linear-gradient(to right, rgba(255,255,255,0), #fff 72%); }
     .modal .settings .tab { position: relative; flex: none; white-space: nowrap; border: 0; background: transparent; padding: 0 6px; font: 500 14px/20px var(--annot-font); color: #777169; cursor: pointer;
       transition: color var(--annot-fast) var(--annot-ease); }
     .modal .settings .tab:hover { color: #292524; }

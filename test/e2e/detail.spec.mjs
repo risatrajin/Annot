@@ -59,7 +59,9 @@ test("the note opens on a second press, and reads as the design does", async ({ 
     return {
       width: px(c, "width"),
       radius: px(c, "borderTopLeftRadius"),
-      shot: px(c.querySelector(".d-shot"), "height"),
+      shot: px(c.querySelector(".d-shot"), "maxHeight"),
+      shotH: px(c.querySelector(".d-shot"), "height"),
+      imgH: px(c.querySelector(".d-shot img"), "height"),
       ico: [px(ico, "width"), px(ico, "height")],
       pill: [px(pill, "minWidth"), px(pill, "height")],
       pillBg: getComputedStyle(pill).backgroundColor,
@@ -68,7 +70,13 @@ test("the note opens on a second press, and reads as the design does", async ({ 
   });
   expect(look.width).toBe(372);
   expect(look.radius).toBe(10);
+  // 202 is the most the window may be, not what it is: as a fixed height it
+  // sat a landscape crop in eighty pixels of grey with the picture floating in
+  // the middle of it.
   expect(look.shot).toBe(202);
+  expect(look.shotH).toBeLessThanOrEqual(202);
+  // No letterbox: the window is as tall as the picture in it.
+  expect(Math.round(look.shotH - look.imgH)).toBeLessThanOrEqual(1);
   expect(look.ico).toEqual([32, 32]);
   expect(look.pill).toEqual([102, 29]);
   // Retake is a filled primary, and the primary is near-black.
