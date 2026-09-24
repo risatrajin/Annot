@@ -633,9 +633,13 @@
        otherwise, which is why the first thing anyone did was press the on one
        again and watch nothing happen. */
     .pmenu .pgroup { display: contents; }
+    /* Round rather than square, and otherwise the same mark as the rest of
+       the overlay: filled ink with a white dot in it. It used to invert — an
+       ink ring around a transparent middle with an ink dot inside — which is
+       half the disc filled and two weights of the same colour a pixel and a
+       half apart, and it read as heavy beside the checkboxes under it. */
     .pmenu .opt .box.pick { border-radius: 50%; }
-    .pmenu .opt[aria-checked="true"] .box.pick { background: transparent; border-color: #292524; }
-    .pmenu .opt[aria-checked="true"] .box.pick::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #292524; }
+    .pmenu .opt[aria-checked="true"] .box.pick::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
     .pmenu .opt .n { margin-left: auto; color: #777169; font: 500 13px/20px var(--annot-font); }
     .pmenu .pmenu-t { font: 600 11px/16px var(--annot-font); letter-spacing: .08em; text-transform: uppercase; color: #777169; padding: 8px 8px 4px; }
     /* The way out of all of it: one row under the lot, separated from the

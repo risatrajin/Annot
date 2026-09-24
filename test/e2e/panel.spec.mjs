@@ -212,6 +212,20 @@ test("a label ticks off, and Show and Order say one of them is always on", async
     await expect(g.locator('.opt[role="radio"]').first()).toBeVisible();
     await expect(g.locator('[aria-checked="true"]')).toHaveCount(1);
     await expect(g.locator(".opt .box.pick").first()).toBeVisible();
+    // Round, and marked the way everything else in the overlay is marked:
+    // filled ink with a white dot in it. It used to invert — an ink ring
+    // around a transparent middle with an ink dot inside, half the disc
+    // filled — which read as heavy beside the checkboxes under it.
+    const mark = await g.locator('.opt[aria-checked="true"] .box.pick').evaluate((b) => ({
+      round: getComputedStyle(b).borderRadius,
+      fill: getComputedStyle(b).backgroundColor,
+      dot: getComputedStyle(b, "::after").backgroundColor,
+      across: Math.round(parseFloat(getComputedStyle(b, "::after").width)),
+    }));
+    expect(mark.round).toBe("50%");
+    expect(mark.fill).toBe("rgb(41, 37, 36)");
+    expect(mark.dot).toBe("rgb(255, 255, 255)");
+    expect(mark.across).toBe(6);
   }
 
   // And the way back is a press on the one that means no narrowing at all.
