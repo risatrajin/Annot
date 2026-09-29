@@ -113,3 +113,4 @@ manifest এ version বাড়াও → নতুন zip → Dashboard এ �
 - টোকেন কোথাও লগ হচ্ছে না (`grep -rn "console.log" extension/`)
 - `npm test` পুরোটা সবুজ
 - `manifest.json` এ `version` বেড়েছে
+- **`docs/PRIVACY.md` এ version লেখা আছে** ("In this version (0.2.0)…") আর সেটা বলে destination যুক্ত করা যায় না। version বাড়ালে ওই লাইন দুটো মিলিয়ে নাও, আর Notion এ পাবলিশ করা কপিটাও — পুরনো হয়ে যাওয়া প্রাইভেসি পলিসি কম বলার চেয়ে খারাপ

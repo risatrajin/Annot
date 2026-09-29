@@ -117,10 +117,13 @@ keys, because they never reach us.
 
 **Removing your data.** Remove on an annotation deletes that one; ticking
 annotations in the panel and pressing Remove deletes those, and both can be
-undone for fifteen seconds. "Disconnect" in Settings → Connection removes
-your Asana credential. "Remove everything Annot has stored" under Settings →
-Remove Data clears the lot at once. Uninstalling Annot also removes
-everything.
+undone for fifteen seconds. "Remove everything Annot has stored" under
+Settings → Remove Data clears the lot at once, credentials included.
+Uninstalling Annot also removes everything. (Once connecting a destination is
+offered again, "Disconnect" in Settings → Connection removes that credential
+on its own.)
 
-**Contact.** <!-- TODO before publishing: an address you are happy to make
-public. The Chrome Web Store listing needs one, and it has to match this. -->
+**Contact.** Anything about this — a bug, a question, or a request to remove
+something — goes through the form at
+https://share.deftform.com/Qh67F5, which is the same one the extension links to
+in Settings.
