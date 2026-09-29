@@ -1,10 +1,16 @@
 # Annot Privacy Policy
 
-Last updated: September 13, 2026
+Last updated: September 29, 2026
 
 Annot is a browser extension for reviewing live web pages: you click something,
-write what should change, and send the list to Asana. There is no Annot server.
-Nothing you write leaves your browser until you press Send.
+write what should change, and hand the list over — as a PDF, or into a tracker
+you have connected. There is no Annot server. Nothing you write leaves your
+browser until you press Send.
+
+In this version (0.2.0) there is no way to connect a tracker, so nothing leaves
+your browser at all unless you switch Writing help on and press one of its
+buttons. The rest of this page describes both, so it stays true when
+connecting comes back.
 
 **What Annot stores, and where.** Everything below is in your own browser, in
 Chrome's extension storage, until you delete it or uninstall Annot.
@@ -12,8 +18,7 @@ Chrome's extension storage, until you delete it or uninstall Annot.
 - **Your annotations**, per site: what you wrote (the first line is the title, the
   rest the description), the labels and priority you picked, the element you
   clicked and the words it said at the time, where it sat on the page, the page
-  URL and title, the build name you typed for that site, the device frame it
-  was written in if you used one, your browser name and viewport size, your
+  URL and title, the device frame it was written in if you used one, your browser name and viewport size, your
   name, your profile picture if you set one, and when it was written, changed
   and sent.
 - **Pictures**: the cropped screenshot Annot takes of what you clicked, a second
@@ -88,7 +93,8 @@ Mistral can; Anthropic, Kimi and DeepSeek cannot. Without one there is no mic
 and Annot never opens your microphone at all.
 
 With one, pressing the mic records you. Chrome asks for microphone permission
-the first time, in a tab of its own. The recording is sent once to the provider
+once, in a tab of its own, when you switch Dictation on in Settings — not in
+the middle of writing something. The recording is sent once to the provider
 you already chose, which sends back the words. Annot does not keep the audio —
 not on your machine, not anywhere — and nothing is recorded or sent until you
 press the mic.

@@ -1,5 +1,15 @@
 # Annot: Chrome Web Store এ পাবলিশ
 
+## ০.০. ০.২.০ কী পাঠাচ্ছে — লিস্টিং এটার সাথে মিলতে হবে
+
+**এই বিল্ডে কোনো destination যুক্ত করা যায় না।** Connection ট্যাব ০.২.০ এ নেই (CLAUDE.md দেখো: Asana আর Google এর OAuth অ্যাপ এই রেপো থেকে রেজিস্টার করা যায় না, তাই অর্ধেক সারি শুধু নিজেকে ব্যাখ্যা করত)। `release.spec.mjs` এটা যাচাই করে: পাঁচটা ট্যাব, Connection নেই, প্যানেলের প্রাইমারি Send না — **Make the PDF**।
+
+তাই লিস্টিংয়ে "sends to Asana" লেখা যাবে না। রিভিউয়ার ইনস্টল করে খুঁজবে, পাবে না, আর ওটাই রিজেক্ট।
+
+০.২.০ এ যা আছে: পেজে অ্যানোটেট, প্যানেলে তালিকা, PDF/HTML রিপোর্ট, ডিভাইস ওয়াল, আর ঐচ্ছিক Writing help (রিভিউয়ারের নিজের API কী)। destination adapter গুলো কোডে আছে আর সুইটে চলে, কিন্তু UI থেকে পৌঁছানো যায় না।
+
+`npm run smoke` তাই ০.২.০ এর ব্লকার নয় — ওটা যা প্রমাণ করে (Asana/Notion/ClickUp/Google সত্যিই adapter যা ভাবে তাই করে কিনা) এই বিল্ডে কেউ ছুঁতে পারে না। Connection ফেরার আগে ওটা চালাতেই হবে।
+
 ## ০.৫. Extension ID — বসানো আছে, বদলাবে না
 
 `manifest.json` এ একটা `key` আছে (RSA পাবলিক কী)। এটার মানে extension ID সব জায়গায় এক:
@@ -8,7 +18,9 @@
 
 "Load unpacked" করলেও এই ID, Store এ পাবলিশ করলেও এই ID। তাই Asana Redirect URL একবার বসালেই চলে, আর টিমের কারো ইনস্টল ভাঙে না।
 
-**প্রাইভেট কী (`.pem`) git এ নেই এবং কখনো যাবে না** (`.gitignore` এ `*.pem`)। Store এ zip আপলোড করতে ওটা লাগে না — `key` manifest এ থাকায় ID এমনিতেই ঠিক থাকে। ওটা শুধু নিজে `.crx` বানাতে লাগে। কী-টা পাসওয়ার্ড ম্যানেজারে রাখো; হারালে `.crx` বানানো যাবে না, কিন্তু Store এর আপডেট আটকাবে না।
+**প্রাইভেট কী (`.pem`) git এ নেই এবং কখনো যাবে না** (`.gitignore` এ `*.pem`)। Store এ zip আপলোড করতে ওটা লাগে না।
+
+> **যাচাই করা হয়নি:** Store আইটেম তৈরি করলে ওরা নিজের ID দেয় কিনা, নাকি manifest এর `key` থেকে আসে — এটা লিখে রাখা আছে কিন্তু কেউ পরীক্ষা করেনি। আইটেম তৈরির পর Dashboard এ যে ID দেখাবে **সেটাই** আসল, আর যেকোনো redirect URL ওটার উপর বসাতে হবে। ০.২.০ এ কোনো OAuth নেই, তাই এখন কিছুই এর উপর নির্ভর করে না — Connection ফেরানোর আগে মিলিয়ে নিও। ওটা শুধু নিজে `.crx` বানাতে লাগে। কী-টা পাসওয়ার্ড ম্যানেজারে রাখো; হারালে `.crx` বানানো যাবে না, কিন্তু Store এর আপডেট আটকাবে না।
 
 Redirect URL যেটা Asana তে বসাতে হবে:
 ```
@@ -27,9 +39,9 @@ https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/
 2. এককালীন $5 রেজিস্ট্রেশন ফি।
 3. Account ট্যাবে ইমেইল ভেরিফাই, আর "Publisher" নাম দাও (যেমন BlueMind)। এটাই স্টোরে দেখাবে।
 
-## ১.৫. Asana OAuth অ্যাপ (Public লিস্টিং হলে বাধ্যতামূলক)
+## ১.৫. Asana OAuth অ্যাপ — ০.২.০ এ লাগবে না
 
-Unlisted + PAT দিয়ে চালালে এই ধাপ বাদ দেওয়া যায়। Public এ OAuth লাগবেই।
+**এই ধাপটা ০.২.০ এর জন্য নয়।** Connection ট্যাব নেই, তাই কেউ Asana যুক্ত করতে পারে না। Connection ফেরানোর দিন এটা করো।
 
 1. https://app.asana.com/0/my-apps → **Create new app**। নাম Annot, ধরন "Chrome extension"/OAuth।
 2. **Redirect URL** এ দাও: `https://mjgclalbennkjlhhcdnjpgaiodepapag.chromiumapp.org/`
@@ -59,8 +71,8 @@ Developer Dashboard → **New item** → zip আপলোড। তারপর 
 
 **Store listing**
 - Title: Annot
-- Summary (132 অক্ষর): Review live prototypes. Click anything, write what should change, send the list to Asana with screenshots.
-- Description: কী করে, কার জন্য, কীভাবে (৩-৪ প্যারা)। কোনো "best", "#1" জাতীয় দাবি না।
+- Summary (132 অক্ষর, ০.২.০ এর জন্য): `Review live prototypes. Click anything, write what should change, and hand the whole list over as one PDF.`
+- Description: কী করে, কার জন্য, কীভাবে (৩-৪ প্যারা)। কোনো "best", "#1" জাতীয় দাবি না। **কোনো tracker এর নাম নেই** — এই বিল্ডে যুক্ত করা যায় না (০.০ দেখো)।
 - Category: Developer Tools (বা Productivity)
 - Language: English
 - Icon: 128×128 PNG (`icons/128.png`)
@@ -68,15 +80,16 @@ Developer Dashboard → **New item** → zip আপলোড। তারপর 
 - Promo tile (ঐচ্ছিক): 440×280
 
 **Privacy**
-- Single purpose: "Collect design feedback on live web pages and send it to Asana." এক লাইনে, এটা রিভিউয়ার পড়ে।
-- Permission justification, প্রতিটার জন্য এক লাইন:
-  - `identity`: Asana OAuth সাইন-ইন উইন্ডো খোলার জন্য (`launchWebAuthFlow`)
-  - `activeTab`, `tabs`: reviewer যে ট্যাবে আছে সেটার স্ক্রিনশট আর URL নেওয়ার জন্য
-  - `scripting`: ইউজার "Review this page" চাপলে ওভারলে বসানোর জন্য
-  - `storage`, `unlimitedStorage`: নোট আর স্ক্রিনশট পাঠানোর আগে পর্যন্ত লোকালি রাখার জন্য
-  - Host permission `<all_urls>`: প্রোটোটাইপ যেকোনো ডোমেইনে থাকতে পারে (staging, Vercel, Webflow); `https://app.asana.com/*`: নোট পাঠানোর জন্য
+- Single purpose: `Collect design feedback on live web pages and turn it into a report.` এক লাইনে, এটা রিভিউয়ার পড়ে।
+- Permission justification — **manifest এ যা আছে ঠিক তাই, বেশি নয়** (`identity`, `storage`, `unlimitedStorage`, `scripting`, `offscreen`, host `<all_urls>`)। যে permission চাওয়া হয়নি তার ব্যাখ্যা দেওয়া নিজেই একটা লাল পতাকা:
+  - `identity`: destination এ সাইন-ইন উইন্ডো খোলার জন্য (`launchWebAuthFlow`)। ০.২.০ এ কোনো পথ এটায় পৌঁছায় না, কিন্তু manifest এ আছে — সৎভাবে সেটাই লেখো, নয়তো manifest থেকে বাদ দাও।
+  - `scripting`: reviewer টুলবার আইকন চাপলে ওভারলে বসানোর জন্য
+  - `storage`, `unlimitedStorage`: অ্যানোটেশন আর স্ক্রিনশট ব্রাউজারে রাখার জন্য
+  - `offscreen`: মাইক্রোফোন খোলার জন্য — একটা http প্রোটোটাইপের secure context নেই, তাই রেকর্ডিং extension এর নিজের origin এ হয়। শুধু Writing help চালু থাকলে, এবং প্রতিবার চাপলে।
+  - Host `<all_urls>`: প্রোটোটাইপ যেকোনো ডোমেইনে থাকতে পারে (staging, Vercel, Webflow), আর `captureVisibleTab` এর জন্য দরকার
+  - `activeTab` আর `tabs` **চাওয়া হয় না** — দুটোই শুধু ওটাই দিত যা `<all_urls>` এমনিতেই দেয়।
 - Remote code: **No** (MV3 তে বাইরের স্ক্রিপ্ট লোড করা যায় না; আমরা করি না)
-- Data usage: "Website content" (স্ক্রিনশট, পেজ URL), "Authentication information" (Asana টোকেন)। প্রতিটার পাশে টিক: not sold, not used for unrelated purposes, not for creditworthiness। Certify করো।
+- Data usage: "Website content" (স্ক্রিনশট, পেজ URL, এলিমেন্টের লেখা), "Personal communications" (অ্যানোটেশনের লেখা), "Authentication information" (Writing help এর API কী, যদি চালু করা হয়)। Writing help চালু থাকলে লেখা — আর মাইক চাপলে অডিও — reviewer এর বাছা provider এ যায়; ওটাও বলো। প্রতিটার পাশে টিক: not sold, not used for unrelated purposes, not for creditworthiness। Certify করো।
 - Privacy policy URL: `docs/PRIVACY.md` কোথাও পাবলিক হোস্ট করো (GitHub Pages, Notion public page, তোমার সাইট)।
 
 **Distribution**
@@ -95,7 +108,7 @@ manifest এ version বাড়াও → নতুন zip → Dashboard এ �
 
 ## ৬. রিভিউয়ের আগে নিজে চেক করো
 
-- fresh Chrome profile এ zip থেকে ইনস্টল করে পুরো ফ্লো (connect → project → note → send → report)
+- fresh Chrome profile এ zip থেকে ইনস্টল করে পুরো ফ্লো: টুলবার আইকন → নাম দাও → নোট লেখো → প্যানেল → **Make the PDF**। (connect/send ০.২.০ এ নেই।)
 - console এ কোনো error নেই
 - extension এর নাম, আইকন, description সব জায়গায় Annot
 - টোকেন কোথাও লগ হচ্ছে না (`grep -rn "console.log" extension/`)
