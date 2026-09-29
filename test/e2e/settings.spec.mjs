@@ -470,12 +470,18 @@ test("one line at the end says whose this is, and links out to them", async ({ d
   await expect(about).toContainText("made by Rajin");
   // The build, so a bug report can say which one.
   await expect(about).toContainText(/Annot \d+\.\d+\.\d+/);
-  // And the offer to report one, at the other end of the same line.
-  await expect(about.locator(".tell")).toContainText(/bug/i);
+  // And the offer to say so, at the other end of the same line. It was a
+  // sentence until there was a form to send anyone to; it is the link to that
+  // form now, and short enough to sit beside the build.
+  const tell = about.locator(".tell a");
+  await expect(tell).toHaveText("Feedback or Report");
+  await expect(tell).toHaveAttribute("href", "https://share.deftform.com/Qh67F5");
+  await expect(tell).toHaveAttribute("target", "_blank");
+  await expect(tell).toHaveAttribute("rel", "noopener noreferrer");
 
   // The name is the link: "About Me" beside it was a second thing to press
   // for the one place it goes.
-  const link = about.locator("a");
+  const link = about.locator(".by a");
   await expect(link).toHaveText("Rajin");
   await expect(link).toHaveAttribute("href", "https://risatrajin.com");
   // It opens away from the prototype, and carries nothing with it.

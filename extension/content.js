@@ -133,11 +133,12 @@
   // Which build of Annot this is, for the one line that says so. Read once and
   // guarded: an overlay left behind by a reload has no runtime to ask.
   /**
-   * Where a reviewer says what is broken or missing. Empty until there is a
-   * form to send them to — the line is there either way, because the offer is
-   * what is being made, and a link to nowhere is worse than a sentence.
+   * Where a reviewer says what is broken or missing. It was empty until there
+   * was a form to send them to — the line was there either way, because the
+   * offer is what is being made, and a link to nowhere is worse than a
+   * sentence. There is a form now.
    */
-  const FEEDBACK_URL = "";
+  const FEEDBACK_URL = "https://share.deftform.com/Qh67F5";
   const VERSION = (() => {
     try {
       return chrome.runtime.getManifest().version;
