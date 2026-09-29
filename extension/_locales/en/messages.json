@@ -1197,7 +1197,7 @@
     "message": "Feedback or Report"
   },
   "settingsMadeBy": {
-    "message": "$1 — made by $2"
+    "message": "$1 — by $2"
   },
   "btnLabels": {
     "message": "Labels"

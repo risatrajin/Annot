@@ -467,7 +467,7 @@ test("one line at the end says whose this is, and links out to them", async ({ d
 
   const about = modal.locator(".about");
   await expect(about).toHaveCount(1);
-  await expect(about).toContainText("made by Rajin");
+  await expect(about).toContainText("— by Rajin");
   // The build, so a bug report can say which one.
   await expect(about).toContainText(/Annot \d+\.\d+\.\d+/);
   // And the offer to say so, at the other end of the same line. It was a

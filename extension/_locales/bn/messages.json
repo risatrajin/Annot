@@ -1197,7 +1197,7 @@
     "message": "মতামত বা রিপোর্ট"
   },
   "settingsMadeBy": {
-    "message": "$1 — বানিয়েছেন $2"
+    "message": "$1 — $2"
   },
   "btnLabels": {
     "message": "লেবেল"
