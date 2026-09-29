@@ -10,7 +10,7 @@
     "48": "icons/48.png",
     "128": "icons/128.png"
   },
-  "permissions": ["identity", "storage", "unlimitedStorage", "scripting", "offscreen"],
+  "permissions": ["storage", "unlimitedStorage", "scripting", "offscreen"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js",

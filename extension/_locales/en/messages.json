@@ -4,7 +4,7 @@
     "description": "The extension's name, in the browser and on the store listing."
   },
   "extDescription": {
-    "message": "Annotate live prototypes: click anything, say what should change, send the whole list to your tracker with screenshots.",
+    "message": "Annotate live prototypes: click anything, say what should change, and hand the whole list over as one PDF.",
     "description": "The one-line description on the store listing. 132 characters is the store's limit."
   },
   "cmdToggle": {

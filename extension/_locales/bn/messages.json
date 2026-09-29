@@ -4,7 +4,7 @@
     "description": "The extension's name, in the browser and on the store listing."
   },
   "extDescription": {
-    "message": "লাইভ প্রোটোটাইপে অ্যানোটেট করুন: যেকোনো কিছুতে ক্লিক করুন, কী বদলানো দরকার লিখুন, স্ক্রিনশটসহ তালিকাটি Asana-য় পাঠান।",
+    "message": "লাইভ প্রোটোটাইপে অ্যানোটেট করুন: যেকোনো কিছুতে ক্লিক করুন, কী বদলানো দরকার লিখুন, পুরো তালিকা এক PDF-এ দিন।",
     "description": "The one-line description on the store listing. 132 characters is the store's limit."
   },
   "cmdToggle": {

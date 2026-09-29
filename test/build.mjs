@@ -60,6 +60,19 @@ function deepMerge(target, patch) {
 `;
   await writeFile(file, src.slice(0, start) + original + override + src.slice(end), "utf8");
 
+  // `identity` is asked for exactly when there is an OAuth app to sign in to.
+  // The shipped build has no client id and no Connection tab, so it does not
+  // ask — a permission nothing can exercise is one of the store's own reasons
+  // for sending an item back, and `release.spec.mjs` holds that. A test build
+  // that fills a client id in is the other side of the same rule, so it puts
+  // the permission back rather than calling `launchWebAuthFlow` without it.
+  if (Object.values(config?.destinations ?? {}).some((d) => d?.oauthClientId)) {
+    const manifestPath = join(dir, "manifest.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    if (!manifest.permissions.includes("identity")) manifest.permissions.unshift("identity");
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+  }
+
   if (shims.length) {
     const names = [];
     for (const shim of shims) {

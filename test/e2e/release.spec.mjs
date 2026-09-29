@@ -3,9 +3,13 @@
 // the run a Chrome Web Store reviewer makes, and the one nobody is standing
 // beside to explain away a red line.
 
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { test, expect, PAT, sendNow } from "../fixtures.mjs";
 import { asana } from "../../extension/destinations/asana.js";
 import { gdocs } from "../../extension/destinations/gdocs.js";
+
+const inExtension = (name) => fileURLToPath(new URL(`../../extension/${name}`, import.meta.url));
 
 const host = (p) => p.locator("#annot-host");
 
@@ -228,4 +232,63 @@ test("with no Asana app registered, Connect says so instead of failing", () => {
   const set = asana.authMethods({ oauthClientId: "1234567890" });
   expect(set.map((m) => m.id)).toEqual(["oauth", "pat"]);
   expect(set.find((m) => m.id === "pat").note).toBe("");
+});
+
+test("the manifest asks for what the code uses and nothing else", async () => {
+  // "Requesting but not using a permission" is one of the store's own reasons
+  // for sending an item back, and the justification a reviewer is handed has
+  // to match the manifest line for line — `activeTab` and `tabs` were still
+  // being explained in the publishing notes long after both were dropped.
+  const manifest = JSON.parse(await readFile(inExtension("manifest.json"), "utf8"));
+  const source = (
+    await Promise.all(
+      ["background.js", "content.js", "offscreen.js", "permission.js", "report.js", "writing.js"].map((f) =>
+        readFile(inExtension(f), "utf8"),
+      ),
+    )
+  ).join("\n");
+  const adapters = (
+    await Promise.all(
+      ["index.js", "asana.js", "gdocs.js", "notion.js", "clickup.js"].map((f) =>
+        readFile(inExtension(`destinations/${f}`), "utf8"),
+      ),
+    )
+  ).join("\n");
+
+  expect(manifest.permissions).toEqual(["storage", "unlimitedStorage", "scripting", "offscreen"]);
+  // Each of them is asked for because something calls it.
+  expect(source).toContain("chrome.storage.local.set");
+  expect(source).toContain("chrome.scripting.executeScript");
+  expect(source).toContain("chrome.offscreen.createDocument");
+  // And neither of the two that were dropped has come back: both only ever
+  // granted what `<all_urls>` already grants.
+  expect(manifest.permissions).not.toContain("activeTab");
+  expect(manifest.permissions).not.toContain("tabs");
+  expect(manifest.host_permissions).toEqual(["<all_urls>"]);
+
+  // `identity` is the one that has to arrive and leave with OAuth. Nothing in
+  // this build reaches `launchWebAuthFlow` — there is no Connection tab and no
+  // client id — so asking for it would be asking for a permission that cannot
+  // be exercised. The day a client id is filled in, it has to come back.
+  const config = JSON.parse(
+    (await readFile(inExtension("background.js"), "utf8")).match(
+      /--- annot:config:start ---\s*\nconst CONFIG = ([\s\S]*?);\n\/\/ --- annot:config:end ---/,
+    )?.[1] ?? "null",
+  );
+  const anyOAuth = Object.values(config?.destinations ?? {}).some((d) => d.oauthClientId);
+  expect(adapters).toContain("chrome.identity.launchWebAuthFlow");
+  expect(manifest.permissions.includes("identity")).toBe(anyOAuth);
+});
+
+test("the store's own description does not promise what this build cannot do", async () => {
+  // The manifest's description *is* the listing's, and it said "send the whole
+  // list to your tracker" — in Bengali, "to Asana" outright — while the build
+  // has no way to connect one. A reviewer installs it, looks for that, and
+  // does not find it.
+  for (const lang of ["en", "bn"]) {
+    const messages = JSON.parse(await readFile(inExtension(`_locales/${lang}/messages.json`), "utf8"));
+    const said = messages.extDescription.message;
+    expect(said.length, lang).toBeLessThanOrEqual(132);
+    expect(said, lang).not.toMatch(/asana|notion|clickup|google docs|tracker|ট্র্যাকার/i);
+  }
 });

@@ -81,13 +81,12 @@ Developer Dashboard → **New item** → zip আপলোড। তারপর 
 
 **Privacy**
 - Single purpose: `Collect design feedback on live web pages and turn it into a report.` এক লাইনে, এটা রিভিউয়ার পড়ে।
-- Permission justification — **manifest এ যা আছে ঠিক তাই, বেশি নয়** (`identity`, `storage`, `unlimitedStorage`, `scripting`, `offscreen`, host `<all_urls>`)। যে permission চাওয়া হয়নি তার ব্যাখ্যা দেওয়া নিজেই একটা লাল পতাকা:
-  - `identity`: destination এ সাইন-ইন উইন্ডো খোলার জন্য (`launchWebAuthFlow`)। ০.২.০ এ কোনো পথ এটায় পৌঁছায় না, কিন্তু manifest এ আছে — সৎভাবে সেটাই লেখো, নয়তো manifest থেকে বাদ দাও।
+- Permission justification — **manifest এ যা আছে ঠিক তাই, বেশি নয়** (`storage`, `unlimitedStorage`, `scripting`, `offscreen`, host `<all_urls>`)। যে permission চাওয়া হয়নি তার ব্যাখ্যা দেওয়া নিজেই একটা লাল পতাকা, আর যেটা চাওয়া হয়েছে কিন্তু কেউ ব্যবহার করতে পারে না সেটা স্টোরের নিজের লেখা রিজেক্ট-কারণ:
   - `scripting`: reviewer টুলবার আইকন চাপলে ওভারলে বসানোর জন্য
   - `storage`, `unlimitedStorage`: অ্যানোটেশন আর স্ক্রিনশট ব্রাউজারে রাখার জন্য
   - `offscreen`: মাইক্রোফোন খোলার জন্য — একটা http প্রোটোটাইপের secure context নেই, তাই রেকর্ডিং extension এর নিজের origin এ হয়। শুধু Writing help চালু থাকলে, এবং প্রতিবার চাপলে।
   - Host `<all_urls>`: প্রোটোটাইপ যেকোনো ডোমেইনে থাকতে পারে (staging, Vercel, Webflow), আর `captureVisibleTab` এর জন্য দরকার
-  - `activeTab` আর `tabs` **চাওয়া হয় না** — দুটোই শুধু ওটাই দিত যা `<all_urls>` এমনিতেই দেয়।
+  - `activeTab`, `tabs` আর `identity` **চাওয়া হয় না**। প্রথম দুটো শুধু ওটাই দিত যা `<all_urls>` এমনিতেই দেয়। `identity` (`launchWebAuthFlow`) Connection এর সাথে ফিরবে — এই বিল্ডে কোনো পথ ওটায় পৌঁছায় না। `release.spec.mjs` দুটোকে বেঁধে রেখেছে: কোনো destination এ `oauthClientId` বসালেই manifest এ `identity` ফেরত চাই, নইলে টেস্ট ফেল।
 - Remote code: **No** (MV3 তে বাইরের স্ক্রিপ্ট লোড করা যায় না; আমরা করি না)
 - Data usage: "Website content" (স্ক্রিনশট, পেজ URL, এলিমেন্টের লেখা), "Personal communications" (অ্যানোটেশনের লেখা), "Authentication information" (Writing help এর API কী, যদি চালু করা হয়)। Writing help চালু থাকলে লেখা — আর মাইক চাপলে অডিও — reviewer এর বাছা provider এ যায়; ওটাও বলো। প্রতিটার পাশে টিক: not sold, not used for unrelated purposes, not for creditworthiness। Certify করো।
 - Privacy policy URL: `docs/PRIVACY.md` কোথাও পাবলিক হোস্ট করো (GitHub Pages, Notion public page, তোমার সাইট)।
