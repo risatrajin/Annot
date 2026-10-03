@@ -2,6 +2,7 @@
   "name": "annot",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Annot \u2014 a Chrome extension for annotating live prototypes.",
   "scripts": {

@@ -1,0 +1,31 @@
+# Every gate that does not need an account. `npm run smoke` is the one run that
+# uses real credentials, and it is deliberately not here — see docs/SMOKE.md.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx prettier --check .
+      # `pretest` runs eslint, the message reconciler and the icon sweep; the
+      # suite loads the real unpacked extension in Chromium.
+      - run: xvfb-run -a npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
