@@ -281,8 +281,15 @@
     .card.compose .tidy { margin: 0; }
     .card.compose .tidy .btn-t { padding: 6px 12px; font: 600 13px/18px var(--annot-font); }
     .card.compose .discard { margin: 10px 16px 12px; }
-    /* The little lists the toolbar opens. */
+    /* The little lists the toolbar opens. They grow upwards from the toolbar,
+       and five labels grew far enough to reach the head — where the ✕ stands
+       at z-index 4 and so painted straight through the rows. The ✕ is the one
+       way to put the card away, so it is not the thing that gives: the menu
+       stops short of the head (26px: 10px of padding, the 3px grip, 10px
+       again) and scrolls inside what is left. 80px is that clearance plus the
+       54px it already stands off the bottom. */
     .note-menu { position: absolute; left: 12px; right: 12px; bottom: 54px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
+      max-height: calc(100% - 80px); overflow-y: auto; scrollbar-width: thin;
       box-shadow: 0 12px 32px rgba(41,37,36,.24); border: 1px solid #f5f5f5; animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
     .note-menu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
       background: transparent; font: 500 14px/20px var(--annot-font); color: #292524; }
@@ -994,9 +1001,13 @@
        fold with nothing to say so. */
     .modal .box.settings { padding: 24px; width: 640px; display: flex; flex-direction: column; overflow: hidden; }
     .modal .settings .pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-    .modal .settings .pane::after { content: ""; display: block; position: sticky; bottom: 0; height: 44px;
-      margin: -44px 0 0; pointer-events: none;
-      background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 78%); }
+    /* Short, and a ramp the whole way: at 44px with a solid white band in the
+       last tenth it did not read as an edge, it read as a line of the copy
+       half rubbed out — which is what it was. 22px is under one line, so what
+       it dims is a row of descenders sliding under the card's own padding. */
+    .modal .settings .pane::after { content: ""; display: block; position: sticky; bottom: 0; height: 22px;
+      margin: -22px 0 0; pointer-events: none;
+      background: linear-gradient(to bottom, rgba(255,255,255,0), #fff); }
     .modal .settings .pane.ended::after { display: none; }
     .modal .settings .lrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; background: #fff; }
     /* The row you type a new one into is one of the list, so it keeps the
