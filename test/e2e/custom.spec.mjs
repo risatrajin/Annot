@@ -226,19 +226,24 @@ test("a line switched off is a line the destination never sees", async ({ demo, 
   expect(fake.state.attachments).toHaveLength(0);
 });
 
-test("a new annotation starts on the label and priority the reviewer picked", async ({ demo, seed }) => {
+test("a new annotation starts on the label the reviewer picked, and on no priority", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
 
   const modal = await openSettings(page, "annotations");
   await modal.locator("#setStartLabel").selectOption("Design");
-  await choose(page, "setStartPrio", "should");
+  // And there is nothing here that picks a priority for it. One was offered
+  // for a few builds and taken out again: it put a judgment on annotations
+  // nobody had judged, and it lives in `sync`, so it followed the reviewer
+  // between machines and survived reinstalling the extension.
+  await expect(modal.locator("#setStartPrio")).toHaveCount(0);
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
   const card = host(page).locator(".card");
   await expect(card.locator("#noteTags")).toContainText("Design");
-  await expect(card.locator("#noteTags")).toContainText("Should");
+  await expect(card.locator("#noteTags")).not.toContainText("Nice");
+  await expect(card.locator("#noteTags")).not.toContainText("Should");
   await card.locator("#t").fill("Starts filed");
   await card.locator('[data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
@@ -947,7 +952,6 @@ test("the three words are three words, and Settings does not ask about them", as
   const modal = await openSettings(page, "annotations");
   await expect(modal.locator("#prio-must")).toHaveCount(0);
   await expect(modal.locator(".box")).not.toContainText("three levels");
-  await expect(modal.locator('#setStartPrio .choice[data-v="must"]')).toContainText("Must");
   await modal.locator('[data-act="close"]').click();
 
   await page.locator('[data-testid="hero-heading"]').click();
@@ -1027,14 +1031,6 @@ test("a picture of a thing is that thing's own icon, and it is a file that is th
       ),
   );
   expect(missing).toEqual([]);
-
-  // The three priorities are one icon in three tones: the tint is what tells
-  // them apart, which is only possible because it is a mask.
-  await host(page).locator('.modal .tab[data-tab="annotations"]').click();
-  const flags = modal.locator('#setStartPrio .choice:not([data-v=""]) .cart');
-  await expect(flags).toHaveCount(3);
-  const tones = await flags.evaluateAll((n) => n.map((i) => getComputedStyle(i).backgroundColor));
-  expect(new Set(tones).size).toBe(3);
 });
 
 test("the report reads as a document, not as a page that was printed", async ({ demo, seed }) => {
@@ -1180,22 +1176,6 @@ test("one heading over everything is a label on the whole page", async ({ demo, 
   await expect(report.locator(".entry")).toHaveCount(3);
   await expect(report.locator(".grp")).toHaveCount(0);
   await report.close();
-});
-
-test("each priority wears a picture of its own", async ({ demo, seed }) => {
-  await seed();
-  const page = await demo();
-  const modal = await openSettings(page, "annotations");
-
-  // A flag in three colours is one icon repeated, and a row of those says
-  // only that something about them differs.
-  const icons = await modal
-    .locator('#setStartPrio .choice:not([data-v=""]) .cart')
-    .evaluateAll((n) =>
-      n.map((i) => (getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage).match(/[^/"]+\.svg/)[0]),
-    );
-  expect(new Set(icons).size).toBe(3);
-  expect(icons).toEqual(["flame.svg", "flag-02.svg", "stars.svg"]);
 });
 
 test("the cursor and its picture are the same file", async ({ demo, seed }) => {

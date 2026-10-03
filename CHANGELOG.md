@@ -53,6 +53,12 @@ pixel to one device pixel.
 
 **Fixed**
 
+- A new annotation no longer starts on a priority. The setting that picked one
+  was offered on the reading that a reviewer working a backlog of "Should"
+  should not have to say so forty times; what it did was put a judgment on
+  annotations nobody had judged, and because it lives in `sync` it followed the
+  reviewer between machines and survived reinstalling the extension. The
+  starting label stays.
 - A preference that changed itself. The choice rows in Settings stand in a
   pane that scrolls, and an up or down arrow meant for that pane walked the row
   under the focus instead — coming round, so from "none" one press backwards

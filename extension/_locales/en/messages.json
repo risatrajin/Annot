@@ -451,7 +451,8 @@
     "message": "Each annotation's heading"
   },
   "settingsComposeStart": {
-    "message": "What a new note starts as"
+    "message": "Which label a new note starts under",
+    "description": "Labels the dropdown for the label a new annotation starts under. There is no starting priority: one was offered for a few builds and taken out again."
   },
   "settingsForget": {
     "message": "Wipe it all"
@@ -1532,9 +1533,6 @@
   },
   "micUnknownMessage": {
     "message": "The recorder does not know how to handle “$1”. This is a bug — reloading the extension is the fix."
-  },
-  "settingsStartLabel": {
-    "message": "…and under which label"
   },
   "connectAnotherTool": {
     "message": "← Choose another tool"

@@ -103,15 +103,6 @@
   // The one place a priority has a colour: the flag on its choice. The report
   // already tints "must" red and "nice" green, and the three read as a scale
   // only when they are shown together.
-  // Three different pictures, not one picture three times: a flag in three
-  // colours is one icon repeated, and a row of those says only that something
-  // about them differs. A blocker burns, a should is flagged, a nice-to-have
-  // is a nice-to-have.
-  const PRIORITY_ART = {
-    must: { icon: "flame", tone: "#dc2626" },
-    should: { icon: "flag-02", tone: "#292524" },
-    nice: { icon: "stars", tone: "#16a34a" },
-  };
   // Renaming these was offered for one build and taken out again: three words
   // nobody outside this browser sees, on a scale that means the same thing
   // whatever it is called. `prefs.priorities` is left in storage and ignored,
@@ -2750,16 +2741,7 @@
     if (settingsTab === "annotations") {
       const start = prefs.compose || {};
       body.innerHTML = `
-        ${choiceRow(
-          "setStartPrio",
-          t("settingsComposeStart"),
-          [
-            ["", t("priorityNone"), ART.icon("close", "#a8a29e")],
-            ...priorities().map((p) => [p.id, p.name, ART.icon(PRIORITY_ART[p.id].icon, PRIORITY_ART[p.id].tone)]),
-          ],
-          start.priority || "",
-        )}
-        <label for="setStartLabel">${t("settingsStartLabel")}</label>
+        <label for="setStartLabel">${t("settingsComposeStart")}</label>
         <select id="setStartLabel"><option value="">${t("noLabel")}</option>${labels()
           .map((l) => `<option value="${esc(l)}"${start.label === l ? " selected" : ""}>${esc(l)}</option>`)
           .join("")}</select>
@@ -2774,7 +2756,6 @@
 `;
 
       $("#setStartLabel", m).addEventListener("change", (e) => savePrefs({ compose: { label: e.target.value } }));
-      wireChoice(m, "setStartPrio", (v) => savePrefs({ compose: { priority: v } }));
 
       // Labels are a list rather than a row of chips now: a label can be
       // renamed and moved, and a chip has room for neither.
@@ -4340,18 +4321,22 @@
   /**
    * What a new note starts as: the last note's labels, because a run of notes
    * about one thing is filed the same way — and, before there is a last note,
-   * whatever the reviewer set as their own default. The default priority is
-   * always offered: it is a judgment about this note, but a reviewer who works
-   * a backlog of "Should" should not have to say so forty times.
+   * whatever the reviewer set as their own default label.
+   *
+   * Never a priority. One was offered for a few builds, on the reading that a
+   * reviewer working a backlog of "Should" should not have to say so forty
+   * times — and what it actually did was put a judgment on notes nobody had
+   * judged. It is stickier than it looks, too: it lives in `sync`, so it
+   * follows the reviewer between machines and survives reinstalling the
+   * extension, and an annotation that arrives already marked says nothing
+   * about where the mark came from. `prefs.compose.priority` is left in
+   * storage and ignored, like `prefs.speech`.
    */
   function startingPick() {
     const last = notes[notes.length - 1];
     const start = prefs.compose || {};
     const fallback = start.label && labels().includes(start.label) ? [start.label] : [];
-    return {
-      labels: last ? [...last.labels] : fallback,
-      priority: PRIORITY_IDS.includes(start.priority) ? start.priority : null,
-    };
+    return { labels: last ? [...last.labels] : fallback, priority: null };
   }
 
   /**

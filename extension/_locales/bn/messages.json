@@ -451,7 +451,8 @@
     "message": "প্রতিটা অ্যানোটেশনের শিরোনাম"
   },
   "settingsComposeStart": {
-    "message": "নতুন নোট যেভাবে শুরু হয়"
+    "message": "নতুন নোট কোন লেবেলে শুরু হবে",
+    "description": "Labels the dropdown for the label a new annotation starts under. There is no starting priority: one was offered for a few builds and taken out again."
   },
   "settingsForget": {
     "message": "সব মুছে ফেলুন"
@@ -1532,9 +1533,6 @@
   },
   "micUnknownMessage": {
     "message": "রেকর্ডার “$1” নিয়ে কী করবে জানে না। এটা একটা বাগ — এক্সটেনশন রিলোড করলেই ঠিক হবে।"
-  },
-  "settingsStartLabel": {
-    "message": "…আর কোন লেবেলে"
   },
   "connectAnotherTool": {
     "message": "← অন্য টুল বাছো"

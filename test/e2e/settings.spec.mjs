@@ -617,34 +617,37 @@ test("a switch that is on still has a knob to see", async ({ demo, seed }) => {
 
 // A preference that changed itself. These rows stand in a pane that scrolls,
 // where up and down are how a reviewer scrolls — and one of those landing on a
-// focused choice walked the row instead. Walking it came round, so from "none",
-// which is first on the row that says what a new annotation starts as, a single
-// press backwards picked the last option: Nice. Every annotation written after
-// that arrived already marked, the setting survives reinstalling the extension
-// because it is in `sync`, and nothing on screen said what had happened.
+// focused choice walked the row instead. Walking it came round, so from the
+// first option a single press backwards picked the *last* one. On the row that
+// said what a new annotation starts as, first was "none" and last was Nice, so
+// every annotation after it arrived already marked; the setting lives in `sync`,
+// so it followed the reviewer between machines and survived reinstalling the
+// extension, and nothing on screen said what had happened. That row is gone
+// now, and this is the rule the rest of them keep.
 test("an arrow meant for the pane does not change what is picked", async ({ demo, seed, worker }) => {
   await seed();
   const page = await demo();
-  await open(page, "annotations");
-  const row = page.locator("#annot-host .modal #setStartPrio");
-  const stored = () => worker.evaluate(() => chrome.storage.sync.get("prefs").then((r) => r.prefs?.compose?.priority));
+  await open(page, "look");
+  const row = page.locator("#annot-host .modal #setMark");
+  const all = row.locator(".choice");
+  const stored = () => worker.evaluate(() => chrome.storage.sync.get("prefs").then((r) => r.prefs?.look?.markers));
+  const checked = () => row.locator('.choice[aria-checked="true"]').getAttribute("data-v");
 
-  const first = row.locator(".choice").first();
-  await first.focus();
+  const was = await checked();
+  await all.first().focus();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowDown");
   await page.waitForTimeout(300);
+  expect(await checked()).toBe(was);
   expect(await stored()).toBeFalsy();
 
-  // And left, at the left end, is nowhere to go — not round to the far end.
-  await page.keyboard.press("ArrowLeft");
-  await page.waitForTimeout(300);
-  expect(await stored()).toBeFalsy();
-  await expect(first).toHaveAttribute("aria-checked", "true");
+  // Left walks it one at a time, and stops: there is no coming round to the
+  // far end, which is the press that set a priority nobody asked for.
+  const n = await all.count();
+  for (let i = 0; i < n + 2; i++) await page.keyboard.press("ArrowLeft");
+  expect(await checked()).toBe(await all.first().getAttribute("data-v"));
 
-  // Right still walks it, one at a time, and stops at the other end.
-  await page.keyboard.press("ArrowRight");
-  await expect(row.locator('.choice[aria-checked="true"]')).toHaveAttribute("data-v", "must");
-  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
-  await expect(row.locator('.choice[aria-checked="true"]')).toHaveAttribute("data-v", "nice");
+  // And right, the same way, at the other end.
+  for (let i = 0; i < n + 2; i++) await page.keyboard.press("ArrowRight");
+  expect(await checked()).toBe(await all.last().getAttribute("data-v"));
 });
