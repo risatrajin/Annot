@@ -87,6 +87,30 @@ for (const key of [...asked].sort()) {
 for (const key of Object.keys(en || {}).sort()) {
   if (!asked.has(key)) problems.push(`in en but nobody asks for it: ${key}`);
 }
+
+// And every manifest string the browser shows a reviewer has to be one of
+// those keys. Nothing else catches this: a sentence typed straight into the
+// manifest asks for no key, so no key is missing and none is unused — it
+// simply renders in English whatever language the browser is in. The toolbar
+// button's tooltip was exactly that, beside a name and a description that
+// were both translated.
+{
+  const m = JSON.parse(manifest);
+  const shown = {
+    name: m.name,
+    description: m.description,
+    "action.default_title": m.action?.default_title,
+    ...Object.fromEntries(
+      Object.entries(m.commands ?? {}).map(([k, v]) => [`commands.${k}.description`, v?.description]),
+    ),
+  };
+  for (const [where, text] of Object.entries(shown)) {
+    if (text == null) continue;
+    if (!/^__MSG_[A-Za-z0-9_]+__$/.test(text)) {
+      problems.push(`manifest.json: ${where} is "${text}", not a __MSG_ key`);
+    }
+  }
+}
 for (const [lang, msgs] of files) {
   if (lang === "en") continue;
   for (const key of Object.keys(en || {})) {

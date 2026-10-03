@@ -17,7 +17,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Annot \u2014 annotate this page"
+    "default_title": "__MSG_actionTitle__"
   },
   "commands": {
     "_execute_action": {

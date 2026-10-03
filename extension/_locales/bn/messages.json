@@ -11,6 +11,10 @@
     "message": "এই সাইটে রিভিউ চালু বা বন্ধ করুন",
     "description": "What the browser-level keyboard shortcut does, shown on Chrome's own shortcuts page."
   },
+  "actionTitle": {
+    "message": "Annot — এই পেজে অ্যানোটেট করুন",
+    "description": "The toolbar button's tooltip, which Chrome shows on hover. The name and the description beside it are translated, so this one is too."
+  },
   "tourWriteTitle": {
     "message": "একটা লিখুন"
   },
