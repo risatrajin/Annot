@@ -3919,12 +3919,17 @@
       b.hidden = !many;
     });
 
-    // A picture is opened to be looked at, so it opens magnified — twice its
-    // own pixels — and the − and + under it step from there. There is no
-    // "fit" and no "actual size": both are words for a picture you have to
-    // do something to before you can read it.
+    // A picture opens at the size it was on the reviewer's screen, and the −
+    // and + under it step from there. It opened at 2× for a few builds, on
+    // the reading that a picture is opened to be looked at — and what that
+    // actually did was open a screenshot of a whole window twice as wide as
+    // the window, so the first thing anyone saw was a corner of it and the
+    // first thing they did was zoom out. 1× is the thing itself; magnifying
+    // is what the + is for. There is still no "fit" and no "actual size":
+    // both are words for a picture you have to do something to before you can
+    // read it.
     const LEVELS = [1, 1.5, 2, 3, 4];
-    const START = LEVELS.indexOf(2);
+    const START = LEVELS.indexOf(1);
     const level = $(".lb-lvl", box);
     let lv = START;
 

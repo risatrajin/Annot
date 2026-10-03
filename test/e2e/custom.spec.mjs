@@ -779,9 +779,13 @@ test("a multiple in the lightbox is of what was on screen, not of the pixels", a
   const natural = await box.locator("img").evaluate((n) => n.naturalWidth);
   const wide = () => box.locator("img").evaluate((n) => Math.round(parseFloat(getComputedStyle(n).width)));
 
-  // 2× means twice what the reviewer was looking at. On a capture that holds
-  // two pixels to the screen's one, that is one image pixel to one device
-  // pixel — nothing interpolated, which is the whole point of opening it.
+  // A multiple is of what the reviewer was looking at, not of the picture's
+  // own pixel count: on a capture holding two pixels to the screen's one, 1×
+  // is half its natural width, and 2× is one image pixel to one device pixel.
+  await expect(box.locator(".lb-lvl")).toHaveText("1×");
+  await expect.poll(wide, { timeout: 4000 }).toBe(Math.round(natural / note.scale));
+  await box.locator('[data-act="in"]').click();
+  await box.locator('[data-act="in"]').click();
   await expect(box.locator(".lb-lvl")).toHaveText("2×");
   await expect.poll(wide, { timeout: 4000 }).toBe(Math.round((natural / note.scale) * 2));
 });
@@ -804,11 +808,13 @@ test("a note from before the scale was recorded opens the way it always did", as
   await host(page).locator(".card.detail .d-open").click();
   const box = host(page).locator(".lightbox");
   const natural = await box.locator("img").evaluate((n) => n.naturalWidth);
+  // No scale recorded means 1, so 1× is its own pixels and nothing about it
+  // changes.
   await expect
     .poll(() => box.locator("img").evaluate((n) => Math.round(parseFloat(getComputedStyle(n).width))), {
       timeout: 4000,
     })
-    .toBe(natural * 2);
+    .toBe(natural);
 });
 
 test("the picture sits in the middle of the window when it fits", async ({ demo, seed }) => {
@@ -819,10 +825,8 @@ test("the picture sits in the middle of the window when it fits", async ({ demo,
   await host(page).locator(".card.detail .d-open").click();
   const box = host(page).locator(".lightbox");
 
-  // Down to 1× it fits, and a picture floating at the top of a dark window
-  // with nothing under it is not a picture anybody framed.
-  await box.locator('[data-act="out"]').click();
-  await box.locator('[data-act="out"]').click();
+  // At 1×, which is where it opens, it fits — and a picture floating at the
+  // top of a dark window with nothing under it is not a picture anybody framed.
   await expect(box.locator(".lb-lvl")).toHaveText("1×");
   await page.waitForTimeout(300);
   const img = await box.locator("img").boundingBox();
