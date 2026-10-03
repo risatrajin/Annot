@@ -295,3 +295,76 @@ test("a toolbar list stops short of the card's ✕", async ({ demo, seed }) => {
   }
   await expect(menu.locator('[data-l="Idea"]')).toBeVisible();
 });
+
+// The caret is drawn at the text's own origin. With the whole of the card's
+// gutter on the wrapper, that origin was the first glyph's, and the W of the
+// placeholder had a caret through it.
+test("the caret has room, and the field still keeps the card's gutter", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const card = await compose(page, '[data-testid="hero-heading"]');
+
+  const m = await card.evaluate((c) => {
+    const ta = c.querySelector("#t");
+    const cs = getComputedStyle(ta);
+    const card0 = c.getBoundingClientRect().left;
+    const ta0 = ta.getBoundingClientRect().left;
+    // The line under the field, which keeps the card's own 16px gutter — the
+    // toolbar below it is at 10, because icon buttons carry their own.
+    const under = c.querySelector(".microw");
+    const row0 = under.getBoundingClientRect().left + parseFloat(getComputedStyle(under).paddingLeft);
+    return {
+      pad: parseFloat(cs.paddingLeft),
+      box: +(ta0 - card0).toFixed(1),
+      text: +(ta0 + parseFloat(cs.paddingLeft) - card0).toFixed(1),
+      under: +(row0 - card0).toFixed(1),
+    };
+  });
+
+  // Room to the left of the first glyph for the caret to stand in...
+  expect(m.pad).toBeGreaterThanOrEqual(2);
+  expect(m.box).toBeLessThan(m.text);
+  // ...and the text still begins where the line under it does, which is the
+  // card's own gutter: the room comes out of the wrapper, not off the edge.
+  expect(Math.abs(m.text - m.under)).toBeLessThanOrEqual(1);
+});
+
+// The row was two icons and a character. `↩` is a glyph of whatever face the
+// card is set in, at whatever size the button inherited, on its own baseline —
+// so it came out smaller and lighter than the two beside it, which are masked
+// out of icons/ui at 20px. Everything in this row is one of those now.
+test("every icon in the toolbar is an icon, not a letter", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+
+  // A line written before is what puts the third one in the row.
+  let card = await compose(page, '[data-testid="hero-heading"]');
+  await card.locator("#t").fill("Spacing is off");
+  await card.locator('[data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  card = await compose(page, "#pricing-copy");
+  const tools = await card.evaluate((c) =>
+    [...c.querySelectorAll(".note-icons .tool")].map((b) => {
+      const g = b.querySelector(".glyph");
+      const r = g?.getBoundingClientRect();
+      return {
+        act: b.dataset.act,
+        masked: !!g && getComputedStyle(g).maskImage !== "none",
+        // Nothing but the icon: a stray character would show up here.
+        text: b.textContent.trim(),
+        w: Math.round(r?.width ?? 0),
+        h: Math.round(r?.height ?? 0),
+        top: Math.round(r?.top ?? 0),
+      };
+    }),
+  );
+
+  expect(tools.map((t) => t.act)).toEqual(["labels", "priority", "again"]);
+  for (const t of tools) {
+    expect(t.masked, t.act).toBe(true);
+    expect(t.text, t.act).toBe("");
+  }
+  // One size, one line: they are the same icon pipeline or they are not level.
+  expect(new Set(tools.map((t) => `${t.w}x${t.h}@${t.top}`)).size).toBe(1);
+});

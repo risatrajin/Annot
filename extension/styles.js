@@ -229,8 +229,12 @@
     .card.compose .note-x .glyph { display: block; width: 20px; height: 20px; background: #292524; opacity: .35;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .card.compose .note-x:hover .glyph { opacity: 1; }
-    .card.compose .note-field { position: relative; padding: 3px 16px 0; min-height: 80px; }
-    .card.compose .note-field textarea { width: 100%; min-height: 74px; border: 0; padding: 0; background: transparent; resize: none;
+    /* 14 here and 2 on the field itself, which is the card's 16 either way —
+       but the caret is drawn at the text's own origin, and with the whole
+       gutter on the wrapper that origin was the first glyph's. The W of the
+       placeholder had a caret through it. */
+    .card.compose .note-field { position: relative; padding: 3px 14px 0; min-height: 80px; }
+    .card.compose .note-field textarea { width: 100%; min-height: 74px; border: 0; padding: 0 2px; background: transparent; resize: none;
       font: 400 16px/23px var(--annot-font); color: #292524; position: relative; z-index: 1; }
     .card.compose .note-field textarea::placeholder { color: rgba(0,0,0,.5); }
     .card.compose .note-field textarea:focus-visible { outline: none; box-shadow: none; }

@@ -4290,7 +4290,7 @@
         <div class="note-icons">
           <button class="tool" type="button" data-act="labels" aria-label="${t("composeLabels")}" title="${t("composeLabels")}" aria-expanded="false">${icon("label-important")}</button>
           <button class="tool" type="button" data-act="priority" aria-label="${t("composePriority")}" title="${t("composePriority")}" aria-expanded="false">${icon("flag-02")}</button>
-          ${again && snippets().length ? `<button class="tool" type="button" data-act="again" aria-label="${t("shotPasted")}" title="${t("shotPasted")}" aria-expanded="false">↩</button>` : ""}
+          ${again && snippets().length ? `<button class="tool" type="button" data-act="again" aria-label="${t("shotPasted")}" title="${t("shotPasted")}" aria-expanded="false">${icon("arrow-turn-backward")}</button>` : ""}
         </div>
         <button class="add" type="button" data-act="${action.act}">${esc(action.label)}</button>
       </div>`;
