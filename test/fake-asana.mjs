@@ -203,6 +203,9 @@ export function createFakeAsana() {
         retryAfter: body.retryAfter ?? null,
         delayMs: body.delayMs ?? 0,
         drop: !!body.drop,
+        // What the service says back. Some real ones quote the credential they
+        // refused, which is the thing `hideAuth` exists for.
+        message: body.message ?? null,
       });
       return json(res, 200, { ok: true, failures: state.failures });
     }
@@ -605,7 +608,7 @@ export function createFakeAsana() {
       return json(
         res,
         failure.status,
-        { errors: [{ message: "Server Error. Please retry." }] },
+        { errors: [{ message: failure.message ?? "Server Error. Please retry." }] },
         failure.retryAfter != null ? { "Retry-After": String(failure.retryAfter) } : {},
       );
     }

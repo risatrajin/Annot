@@ -1,7 +1,7 @@
 // Send has to survive Asana being rate limited, briefly broken, or broken for
 // one note only — without ever creating the same subtask twice.
 
-import { test, expect, sendNow } from "../fixtures.mjs";
+import { test, expect, sendNow, PAT } from "../fixtures.mjs";
 
 const host = (page) => page.locator("#annot-host");
 
@@ -209,4 +209,32 @@ test("a subtask the destination already has is not created a second time", async
 
   // Still one. Sending without reading the marker would have made a second.
   expect([...fake.state.tasks.values()].filter((t) => t.parent).length).toBe(1);
+});
+
+// Some services quote the credential they refused. writing.js has `hideKey`
+// for the AI provider's half of that; this is the other half, and the thing it
+// is protecting is a personal access token with the run of the account.
+test("a destination that quotes the token back does not get to print it", async ({ demo, seed, fake }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Refused, loudly");
+
+  fake.state.failures.push({
+    method: "POST",
+    path: "/subtasks",
+    status: 403,
+    times: 1,
+    message: `Token ${PAT} is not authorised for this project`,
+  });
+
+  await sendNow(host(page).locator(".panel"));
+  const row = host(page).locator(".panel .note-row").first();
+  await expect(row).toContainText(/not authorised/i, { timeout: 20_000 });
+
+  // The service's own words, with the credential taken out of them — and not
+  // the first twelve characters of it either.
+  const shown = await host(page).locator(".panel").innerText();
+  expect(shown).not.toContain(PAT);
+  expect(shown).not.toContain(PAT.slice(0, 12));
+  expect(shown).toContain("…");
 });

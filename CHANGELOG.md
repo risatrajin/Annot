@@ -53,6 +53,11 @@ pixel to one device pixel.
 
 **Fixed**
 
+- A destination that quotes the token it refused no longer gets to print it.
+  The AI provider's half of that rule had `hideKey` from the start; the
+  destination's half had nothing, and the credential there is a personal
+  access token with the run of the account rather than a key in a masked
+  field.
 - Send obeyed nothing. The report has always been of what the list is showing;
   Send counted every note regardless, so a list narrowed to one still offered
   to send three, and a list narrowed to nothing still offered to send them all.

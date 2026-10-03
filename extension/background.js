@@ -390,10 +390,34 @@ function retryAfterMs(res) {
 const backoff = (attempt) =>
   Math.min(CONFIG.maxBackoffMs, CONFIG.backoffMs * 2 ** attempt) * (0.75 + Math.random() / 2);
 
-function httpError(adapter, status, json) {
+/**
+ * A destination's own words, with the credential taken out of them.
+ *
+ * `errorText` is whatever the destination's API said, verbatim, and some
+ * services quote the token they refused. This one is not a key the reviewer
+ * typed into a masked field — it is a personal access token with the run of
+ * their account — so it has even less business appearing in a status line
+ * that is shown, logged by whoever is watching, and kept with the batch.
+ *
+ * writing.js has `hideKey` for exactly this, for the AI provider's half; this
+ * is the same rule on the other half. Cheap, because it only ever runs on an
+ * error.
+ */
+function hideAuth(said, auth) {
+  let text = String(said || "");
+  const secrets = [auth?.token, auth?.refresh_token].filter((s) => typeof s === "string" && s.trim().length >= 8);
+  for (const secret of secrets) {
+    text = text.split(secret.trim()).join("…");
+    // And the long run of it that a service which truncates leaves behind.
+    if (secret.trim().length >= 12) text = text.split(secret.trim().slice(0, 12)).join("…");
+  }
+  return text;
+}
+
+function httpError(adapter, status, json, auth) {
   if (status === 429) return new Error(t("sendRateLimited", adapter.name));
   if (status >= 500) return new Error(t("sendServerError", adapter.name, status));
-  return new Error(adapter.errorText?.(status, json) || `${status}`);
+  return new Error(hideAuth(adapter.errorText?.(status, json), auth) || `${status}`);
 }
 
 // One renewal at a time, however many calls hit a stale credential at once.
@@ -487,7 +511,7 @@ function makeCtx(adapter, { auth = null, container = null, identity = null, opti
       }
 
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw httpError(adapter, res.status, json);
+      if (!res.ok) throw httpError(adapter, res.status, json, ctx.auth);
       return json;
     }
   };
