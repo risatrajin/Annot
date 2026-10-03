@@ -25,100 +25,27 @@
 /** Every word a reviewer reads out of this file. See `t` in content.js. */
 const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
 
-const b64url = (bytes) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-const randomString = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
+import { oauthConnect, oauthRefresh } from "./oauth.js";
 
-async function pkcePair() {
-  const verifier = randomString();
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-  return { verifier, challenge: b64url(digest) };
-}
-
-function coded(message, code) {
-  const err = new Error(message);
-  err.code = code;
-  return err;
-}
-
-/** OAuth token endpoint. Not routed through ctx.http: it is not an API call. */
-async function exchange(config, params) {
-  const body = new URLSearchParams({ client_id: config.oauthClientId, ...params });
-  // Google's installed-app clients are issued a "secret" that is explicitly
-  // not one — it ships inside the app, and PKCE is what actually protects the
-  // exchange. It is a config field rather than a constant so the repo can ship
-  // without it, and so this file never has a credential in it.
-  if (config.oauthClientSecret) body.set("client_secret", config.oauthClientSecret);
-  const res = await fetch(config.oauthTokenUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-    body,
+/**
+ * Google's own half of the sign-in. Everything else — PKCE, the window, the
+ * token endpoint, renewal — is the same for every OAuth destination and lives
+ * in oauth.js. Google has no equivalent of Asana's admin-approval error, so
+ * there is no `onError` here.
+ */
+const connectToGoogle = (ctx) =>
+  oauthConnect(ctx, {
+    name: "Google",
+    noApp: t("googleNoApp"),
+    noCode: t("googleNoCode"),
+    extra: {
+      scope: ctx.config.scopes,
+      // Without both of these Google issues no refresh token, and the
+      // connection quietly dies an hour later.
+      access_type: "offline",
+      prompt: "consent",
+    },
   });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(json.error_description || json.error || `${res.status} ${res.statusText}`);
-    err.status = res.status;
-    throw err;
-  }
-  return json;
-}
-
-const fromTokens = (tokens, previous) => ({
-  method: "oauth",
-  token: tokens.access_token,
-  refresh_token: tokens.refresh_token || previous?.refresh_token || null,
-  expires_at: Date.now() + (Number(tokens.expires_in) || 3600) * 1000,
-});
-
-async function oauthConnect(ctx) {
-  const config = ctx.config;
-  if (!config.oauthClientId) throw new Error(t("googleNoApp"));
-  const redirect_uri = chrome.identity.getRedirectURL();
-  const { verifier, challenge } = await pkcePair();
-  const state = randomString();
-  const url = `${config.oauthAuthorizeUrl}?${new URLSearchParams({
-    client_id: config.oauthClientId,
-    redirect_uri,
-    response_type: "code",
-    scope: config.scopes,
-    state,
-    code_challenge: challenge,
-    code_challenge_method: "S256",
-    // Without both of these Google issues no refresh token, and the
-    // connection quietly dies an hour later.
-    access_type: "offline",
-    prompt: "consent",
-  })}`;
-
-  const cancelled = () => coded("Google sign-in was closed before it finished.", "cancelled");
-
-  let landed;
-  try {
-    landed = await chrome.identity.launchWebAuthFlow({ url, interactive: true });
-  } catch (e) {
-    if (/closed|cancel/i.test(e?.message || "")) throw cancelled();
-    throw new Error(e.message);
-  }
-  if (!landed) throw cancelled();
-
-  const params = new URL(landed).searchParams;
-  const error = params.get("error");
-  if (error) {
-    const detail = params.get("error_description") || error;
-    if (/denied|cancel/i.test(error)) throw cancelled();
-    throw new Error(t("destSaid", "Google", detail));
-  }
-  if (params.get("state") !== state) throw new Error(t("oauthCameBackWrong"));
-  const code = params.get("code");
-  if (!code) throw new Error(t("googleNoCode"));
-
-  return fromTokens(
-    await exchange(config, { grant_type: "authorization_code", code, redirect_uri, code_verifier: verifier }),
-  );
-}
 
 // ---- reading a document ---------------------------------------------------
 
@@ -203,7 +130,7 @@ export const gdocs = {
   },
 
   async connect(ctx) {
-    const auth = await oauthConnect(ctx);
+    const auth = await connectToGoogle(ctx);
     const me = await ctx.with({ auth }).http({ method: "GET", url: ctx.config.userinfoUrl });
     return {
       auth,
@@ -218,19 +145,7 @@ export const gdocs = {
     };
   },
 
-  async refresh(ctx) {
-    const auth = ctx.auth;
-    if (auth?.method !== "oauth" || !auth.refresh_token) return null;
-    try {
-      return fromTokens(
-        await exchange(ctx.config, { grant_type: "refresh_token", refresh_token: auth.refresh_token }),
-        auth,
-      );
-    } catch (e) {
-      if (!e.status || (e.status >= 400 && e.status < 500)) return null;
-      throw e;
-    }
-  },
+  refresh: oauthRefresh,
 
   async revoke(ctx) {
     if (!ctx.auth?.token) return;

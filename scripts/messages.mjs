@@ -26,6 +26,7 @@ const SRC = [
   "offscreen.js",
   "permission.js",
   "destinations/index.js",
+  "destinations/oauth.js",
   "destinations/asana.js",
   "destinations/gdocs.js",
   "destinations/notion.js",
