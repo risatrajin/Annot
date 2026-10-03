@@ -89,7 +89,7 @@ Developer Dashboard → **New item** → zip আপলোড। তারপর 
   - `activeTab`, `tabs` আর `identity` **চাওয়া হয় না**। প্রথম দুটো শুধু ওটাই দিত যা `<all_urls>` এমনিতেই দেয়। `identity` (`launchWebAuthFlow`) Connection এর সাথে ফিরবে — এই বিল্ডে কোনো পথ ওটায় পৌঁছায় না। `release.spec.mjs` দুটোকে বেঁধে রেখেছে: কোনো destination এ `oauthClientId` বসালেই manifest এ `identity` ফেরত চাই, নইলে টেস্ট ফেল।
 - Remote code: **No** (MV3 তে বাইরের স্ক্রিপ্ট লোড করা যায় না; আমরা করি না)
 - Data usage: "Website content" (স্ক্রিনশট, পেজ URL, এলিমেন্টের লেখা), "Personal communications" (অ্যানোটেশনের লেখা), "Authentication information" (Writing help এর API কী, যদি চালু করা হয়)। Writing help চালু থাকলে লেখা — আর মাইক চাপলে অডিও — reviewer এর বাছা provider এ যায়; ওটাও বলো। প্রতিটার পাশে টিক: not sold, not used for unrelated purposes, not for creditworthiness। Certify করো।
-- Privacy policy URL: `docs/PRIVACY.md` কোথাও পাবলিক হোস্ট করো (GitHub Pages, Notion public page, তোমার সাইট)।
+- Privacy policy URL: **https://raajin.notion.site/Annot-Privacy-Policy-3ea771897838815e9a9ae94b8a564d5e** — `docs/PRIVACY.md` এর পাবলিশ করা কপি। দুটো এক লেখা, আর এক থাকতে হবে: স্টোর Notion এর দিকে পাঠায়, কিন্তু রেপোর কপিটা আলাদা কথা বললে পরের রিলিজে কোনটা সত্যি তা কেউ জানবে না।
 
 **Distribution**
 - Visibility: Unlisted (শুরুতে) বা Public
@@ -113,4 +113,4 @@ manifest এ version বাড়াও → নতুন zip → Dashboard এ �
 - টোকেন কোথাও লগ হচ্ছে না (`grep -rn "console.log" extension/`)
 - `npm test` পুরোটা সবুজ
 - `manifest.json` এ `version` বেড়েছে
-- **`docs/PRIVACY.md` এ version লেখা আছে** ("In this version (0.2.0)…") আর সেটা বলে destination যুক্ত করা যায় না। version বাড়ালে ওই লাইন দুটো মিলিয়ে নাও, আর Notion এ পাবলিশ করা কপিটাও — পুরনো হয়ে যাওয়া প্রাইভেসি পলিসি কম বলার চেয়ে খারাপ
+- **`docs/PRIVACY.md` ০.২.০ এর কথা বলে**, আর শুধু ০.২.০ এর: কোনো destination এর নাম নেই, কারণ এই বিল্ডে কিছু যুক্ত করা যায় না। Connection ফেরার দিন "কী কোথায় যায়" সেকশনটা ফিরবে — পেজটা নিজেই বলে "this page will say what goes where before anything does", তাই ওটা প্রতিশ্রুতি। version বাড়ালে তারিখ, version লাইন আর Notion এর কপি তিনটেই মিলিয়ে নাও; পুরনো হয়ে যাওয়া প্রাইভেসি পলিসি কম বলার চেয়ে খারাপ
