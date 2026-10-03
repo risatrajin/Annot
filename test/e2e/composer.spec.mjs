@@ -270,3 +270,31 @@ test("the same line twice is offered once, newest first", async ({ demo, seed })
   await card.locator('[data-act="again"]').click();
   await expect(card.locator(".note-menu .opt.line")).toHaveText(["Spacing is off", "Copy is unclear"]);
 });
+
+// The toolbar's lists grow upwards, and five labels grew far enough to reach
+// the head — where the ✕ stands above them and painted straight through the
+// rows. The ✕ is the only way to put the card away, so it is not what gives.
+test("a toolbar list stops short of the card's ✕", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const card = await compose(page, '[data-testid="hero-heading"]');
+
+  await card.locator('[data-act="labels"]').click();
+  const menu = card.locator(".note-menu");
+  await expect(menu.locator(".opt")).toHaveCount(5);
+
+  const [x, m] = await Promise.all([
+    card.locator(".note-x").boundingBox(),
+    menu.boundingBox(),
+  ]);
+  expect(m.y).toBeGreaterThanOrEqual(x.y + x.height);
+  // Clipping is not losing: whatever does not fit is scrolled to.
+  const cut = await menu.evaluate((n) => n.scrollHeight - n.clientHeight);
+  if (cut > 0) {
+    await menu.locator('[data-l="Idea"]').scrollIntoViewIfNeeded();
+    const last = await menu.locator('[data-l="Idea"]').boundingBox();
+    const box = await menu.boundingBox();
+    expect(last.y + last.height).toBeLessThanOrEqual(box.y + box.height + 1);
+  }
+  await expect(menu.locator('[data-l="Idea"]')).toBeVisible();
+});
