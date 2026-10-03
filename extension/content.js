@@ -15,8 +15,12 @@
   const HOSTS = "#annot-host";
   let claiming = false;
   // The page shares this document, so it can dispatch this event too — and
-  // standing Annot down used to be one line of page script. The token lives in
-  // extension storage, which the page cannot read.
+  // standing Annot down used to be one line of page script. The token is in
+  // extension storage, which the page cannot read, so it cannot invent one.
+  // It can still listen for the event and keep the token off it, which this
+  // does not pretend to stop: a page that wants Annot gone can simply remove
+  // `#annot-host`, which is in its own DOM. What the token is for is the
+  // casual line of script, not a prototype that is actively hostile.
   let claimToken = null;
   const stand = (e) => {
     if (claiming || !claimToken || e.detail !== claimToken) return;

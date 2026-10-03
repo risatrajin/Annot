@@ -41,7 +41,6 @@
 
     /* A press should be felt. Nothing here moves far enough to shift a layout. */
     :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .ico, .link):active { transform: scale(.97); }
-    .marker:active { transform: scale(1.04); }
     :where(.btn-p, .btn-s, .btn-t, .chip, .opt, .dest, .x, .link) { transition: transform var(--annot-fast) var(--annot-ease), background var(--annot-fast) var(--annot-ease), color var(--annot-fast) var(--annot-ease), border-color var(--annot-fast) var(--annot-ease); }
     /* Motion. Everything arrives from where it belongs; nothing travels far,
        and nothing takes longer than a glance. All of it is off under
@@ -590,9 +589,6 @@
     .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* A pasted picture, while the note is being written. Small, so the card
        stays a card: the note is the point, the picture is a reference. */
-    .note-menu.wide { width: 280px; }
-    .note-menu .opt.line { display: block; text-align: left; }
-    .note-menu .opt.line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ref-shelf { position: relative; margin: 8px 0 0; }
     .ref-shelf img { display: block; width: 100%; max-height: 140px; object-fit: contain; object-position: left; background: #f5f5f5; border-radius: 12px; border: 1px solid #f5f5f5; }
     .ref-shelf .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #292524; color: #ffffff; font: 600 12px/1 var(--annot-font); display: grid; place-items: center; padding: 0; }
