@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Annot \u2014 a Chrome extension for annotating live prototypes, into Asana.",
+  "description": "Annot \u2014 a Chrome extension for annotating live prototypes.",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",

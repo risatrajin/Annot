@@ -2,17 +2,19 @@
 
 ## 0.2.0 — 2026-09-19
 
-Second release. Four destinations instead of one, the overlay in two
-languages, and the report is now the same page the reviewer read before
-pressing the button.
+Second release. Reports first and only reports, the overlay in two languages,
+and the report is now the same page the reviewer read before pressing the
+button.
 
-**Where notes go.** Google Docs, Notion and ClickUp join Asana, and Connection
-is the list of all four rather than a card that goes looking for one. Every row
-can be pressed — "coming soon" is gone, because a row a reviewer cannot press
-is a row that should not be in the list. Google Docs signs in; Notion takes an
-internal integration secret and ClickUp a personal API token, both because
-their token exchange needs a client secret that would have to ship inside the
-extension.
+**Nothing has to be connected, and in this build nothing can be.** Settings has
+five tabs and Connection is not one of them. Google Docs, Notion and ClickUp
+are written and driven end to end by the suite alongside Asana, but Asana's
+OAuth app and Google's are yours to register and Google has no token to paste
+instead — so a Connection tab here would be a list where half the rows could
+only explain themselves. It comes back the day there is a client id to fill in;
+a reviewer who is already connected keeps the tab, because a connection nobody
+can change is worse than one nobody can make. Everything below about the four
+destinations is about code that is in this build and not reachable from it.
 
 **The review, on one page.** *Read the review* lays every annotation down a
 single sheet, and the report is now that same sheet on paper: the number on a
@@ -22,7 +24,7 @@ grey, which is what the panel is and what a reader holding paper has no use
 for. An annotation already in the tracker says so; one reviewer's name, browser
 and screen size are said once on the cover instead of under every entry.
 
-**Settings.** Who is reviewing across the top, six tabs over one pane. Anything
+**Settings.** Who is reviewing across the top, five tabs over one pane. Anything
 that is a choice between things you can see is shown as those things — marker
 size as three discs, the pointer as the four pointers, how much page a picture
 holds as the page dimmed around what is kept — rather than as a dropdown, which
@@ -73,17 +75,6 @@ pixel to one device pixel.
   stands itself down and leaves the page as it found it.
 - "Clear list" and "Clear sent" are gone: ticking rows and pressing Remove is
   how a list is emptied, and that one is undoable.
-
-**What ships**
-
-- Reports first, and only reports. Settings has five tabs; Connection is not
-  one of them. The four destinations are built and driven end to end by the
-  suite, but Asana's OAuth app and Google's are yours to register and Google
-  has no token to paste instead — so a Connection tab in this build is a list
-  where half the rows could only explain themselves. Nothing has to be
-  connected to use Annot, which was the rule already. A reviewer who is
-  already connected keeps the tab, because a connection nobody can change is
-  worse than one nobody can make.
 
 **Connecting, on a real account**
 
