@@ -614,3 +614,37 @@ test("a switch that is on still has a knob to see", async ({ demo, seed }) => {
     })
     .toBe(true);
 });
+
+// A preference that changed itself. These rows stand in a pane that scrolls,
+// where up and down are how a reviewer scrolls — and one of those landing on a
+// focused choice walked the row instead. Walking it came round, so from "none",
+// which is first on the row that says what a new annotation starts as, a single
+// press backwards picked the last option: Nice. Every annotation written after
+// that arrived already marked, the setting survives reinstalling the extension
+// because it is in `sync`, and nothing on screen said what had happened.
+test("an arrow meant for the pane does not change what is picked", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  await open(page, "annotations");
+  const row = page.locator("#annot-host .modal #setStartPrio");
+  const stored = () => worker.evaluate(() => chrome.storage.sync.get("prefs").then((r) => r.prefs?.compose?.priority));
+
+  const first = row.locator(".choice").first();
+  await first.focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(300);
+  expect(await stored()).toBeFalsy();
+
+  // And left, at the left end, is nowhere to go — not round to the far end.
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(300);
+  expect(await stored()).toBeFalsy();
+  await expect(first).toHaveAttribute("aria-checked", "true");
+
+  // Right still walks it, one at a time, and stops at the other end.
+  await page.keyboard.press("ArrowRight");
+  await expect(row.locator('.choice[aria-checked="true"]')).toHaveAttribute("data-v", "must");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+  await expect(row.locator('.choice[aria-checked="true"]')).toHaveAttribute("data-v", "nice");
+});

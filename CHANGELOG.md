@@ -53,6 +53,12 @@ pixel to one device pixel.
 
 **Fixed**
 
+- A preference that changed itself. The choice rows in Settings stand in a
+  pane that scrolls, and an up or down arrow meant for that pane walked the row
+  under the focus instead — coming round, so from "none" one press backwards
+  picked the last option. On the row that says what a new annotation starts as
+  that option is Nice, so every annotation after it arrived already marked, and
+  nothing said why. Left and right walk these rows now, and stop at the ends.
 - A create is no longer repeated on a guess. A 5xx or a dropped connection
   says nothing about whether the destination made the thing, and none of these
   APIs takes an idempotency key to settle it — so a retry was a coin flip

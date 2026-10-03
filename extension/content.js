@@ -1973,7 +1973,24 @@
       )
       .join("")}</div>`;
 
-  /** Wires one of those. The arrows walk it, the way a radio group is walked. */
+  /**
+   * Wires one of those. Left and right walk it, the way a row of radios is
+   * walked — and they stop at the ends rather than coming round.
+   *
+   * Both of those used to be otherwise, and together they were a preference
+   * that changed itself. These rows stand in a pane that scrolls, where up and
+   * down are how a reviewer scrolls; one of them landing on a focused choice
+   * walked the row instead. And walking it came round, so from "none" — which
+   * is first on the row that says what a new annotation starts as — a single
+   * press backwards picked the *last* option. Every annotation written after
+   * that arrived already marked Nice, the setting survives reinstalling the
+   * extension because it is in `sync`, and nothing on screen said what had
+   * happened.
+   *
+   * So up and down are not ours: they belong to the pane. Left and right are,
+   * and at either end the key is not taken either — there is nowhere further
+   * to go, and a scroll is what was meant.
+   */
   function wireChoice(m, id, apply) {
     const box = $("#" + id, m);
     if (!box) return;
@@ -1985,12 +2002,12 @@
     };
     all.forEach((b) => (b.onclick = () => pick(b)));
     box.addEventListener("keydown", (e) => {
-      const step =
-        e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!step) return;
-      e.preventDefault();
       const i = all.findIndex((x) => x.getAttribute("aria-checked") === "true");
-      const next = all[(i + step + all.length) % all.length];
+      const next = all[i + step];
+      if (!next) return;
+      e.preventDefault();
       pick(next);
       next.focus();
     });
