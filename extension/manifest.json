@@ -4,6 +4,7 @@
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "version": "0.2.0",
+  "minimum_chrome_version": "109",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2d6+zthWPrG68OUTZgKA7ydUv9GuFLqdkBbsImt1OsvcSzH+n3QSf2bcpGbdghkK4XkV3lGqDVMUGDKzXOZPDjh+PIiEcki+cICAY6t20iJWiuraf040Fn1w5/hC4o1SD8ZYbzmOK305vm0jRUgeAnxa1vCytbnrUAFKi5sZJ0xik6yKlpT5MqrQ+Wvb8NB+SKSZ14+igi8BsuTbfuQaqUyF3Q+mSP1g9d1tgQqT2O623pOFAVtMJHFiGw9+/yuXlPEtL2o0D+1r+beZc6M0zKuYfetkHlHerFT4Tl/WaZaR65k7HvS7LE7kX7nQlZaEXqIniv9R2JW/Xk1kfmoTxwIDAQAB",
   "icons": {
     "16": "icons/16.png",
@@ -37,7 +38,8 @@
   "web_accessible_resources": [
     {
       "resources": ["icons/ui/*.svg", "icons/dest/*.svg", "fonts/*.woff2"],
-      "matches": ["<all_urls>"]
+      "matches": ["<all_urls>"],
+      "use_dynamic_url": true
     }
   ]
 }

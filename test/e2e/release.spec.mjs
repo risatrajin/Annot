@@ -249,7 +249,7 @@ test("the manifest asks for what the code uses and nothing else", async () => {
   ).join("\n");
   const adapters = (
     await Promise.all(
-      ["index.js", "asana.js", "gdocs.js", "notion.js", "clickup.js"].map((f) =>
+      ["index.js", "oauth.js", "asana.js", "gdocs.js", "notion.js", "clickup.js"].map((f) =>
         readFile(inExtension(`destinations/${f}`), "utf8"),
       ),
     )
@@ -278,6 +278,20 @@ test("the manifest asks for what the code uses and nothing else", async () => {
   const anyOAuth = Object.values(config?.destinations ?? {}).some((d) => d.oauthClientId);
   expect(adapters).toContain("chrome.identity.launchWebAuthFlow");
   expect(manifest.permissions.includes("identity")).toBe(anyOAuth);
+
+  // The microphone lives in an offscreen document, and chrome.offscreen landed
+  // in 109. Without a floor the store offers Annot to a browser where the mic
+  // cannot exist, which is a broken install rather than a missing feature.
+  expect(manifest.minimum_chrome_version).toBe("109");
+
+  // Everything a page can reach is reachable by a *dynamic* URL, so probing a
+  // fixed path is not how a site proves Annot is installed. report.html was
+  // taken off this list for the same reason; the icons and the font stayed on
+  // it because the overlay needs them on every page it mounts on.
+  for (const entry of manifest.web_accessible_resources) {
+    expect(entry.use_dynamic_url, entry.resources.join(", ")).toBe(true);
+  }
+  expect(manifest.web_accessible_resources.flatMap((e) => e.resources)).not.toContain("report.html");
 });
 
 test("the store's own description does not promise what this build cannot do", async () => {

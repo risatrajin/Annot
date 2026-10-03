@@ -176,7 +176,12 @@ async function stopRecording() {
   return out;
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  // The same guard the worker keeps, for the same reason: there is no
+  // `externally_connectable`, so nothing outside Annot can reach this today,
+  // and this is what keeps that true if one is ever added. It matters more
+  // here than anywhere — this is the document that holds the microphone.
+  if (sender.id !== chrome.runtime.id) return false;
   if (msg?.to !== "offscreen") return false;
   (async () => {
     switch (msg.type) {
