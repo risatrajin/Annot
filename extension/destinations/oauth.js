@@ -18,7 +18,15 @@
 // replaced.
 
 /** Every word a reviewer reads out of this file. See `t` in content.js. */
-const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+const t = (key, ...subs) => {
+  try {
+    return chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+  } catch {
+    // No runtime to ask: the suite imports these in Node to read what they
+    // offer, and a key is what `t` falls back to everywhere else too.
+    return key;
+  }
+};
 
 export const b64url = (bytes) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))

@@ -23,6 +23,7 @@ const SRC = [
   "report.js",
   "writing.js",
   "avatar.js",
+  "anchor.js",
   "offscreen.js",
   "permission.js",
   "destinations/index.js",
@@ -193,6 +194,15 @@ for (const file of SRC) {
 // positive in this repo: a literal handed to something that shows it, and the
 // text between two tags in a template literal.
 const SHOWS = /\b(?:warn|trouble|toast|say|sayHtml|Error)\s*\(|\.(?:textContent|title)\s*=|\berror:/;
+// A whole sentence, wherever it is written. The two shapes above look at what
+// a line *does* with a string, and the connect steps every destination carries
+// do nothing with theirs — they are entries in an object and items in an array,
+// so a reviewer read four screens of English in a Bengali overlay and no gate
+// here had an opinion. writing.js is the one file this cannot apply to: its
+// PROMPTS are instructions to a model rather than words anybody reads, and the
+// one language-dependent part of them says so in the prompt itself.
+const SENTENCE = /(["`])([A-Z][^"`\\]{24,}?[.?!])\1/g;
+const NO_SENTENCES = new Set(["writing.js"]);
 const LITERAL = /(["`])((?:[^"`\\]|\\.)*?)\1/g;
 const TEXTNODE = /<(?:p|span|b|h[1-6]|li|em|strong|button|figcaption|label|small)\b[^>]*>([^<>${}`"]{12,})</g;
 // `Annot ref:` is read back out of what a destination stored, so translating
@@ -220,6 +230,7 @@ for (const file of SRC) {
     const found = [];
     if (SHOWS.test(line)) for (const m of line.matchAll(LITERAL)) if (reads(m[2])) found.push(m[2]);
     for (const m of line.matchAll(TEXTNODE)) if (reads(m[1])) found.push(m[1]);
+    if (!NO_SENTENCES.has(file)) for (const m of line.matchAll(SENTENCE)) if (reads(m[2])) found.push(m[2]);
     for (const said of found) {
       problems.push(`${file}:${i + 1}: "${said.trim().slice(0, 60)}" is written here, not in _locales`);
     }

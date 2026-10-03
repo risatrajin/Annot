@@ -11,6 +11,16 @@ import { gdocs } from "../../extension/destinations/gdocs.js";
 
 const inExtension = (name) => fileURLToPath(new URL(`../../extension/${name}`, import.meta.url));
 
+// These two are read in Node, where there is no `chrome` for `t` to ask — so
+// it falls back to the key, and an assertion against a key proves only that
+// somebody typed the same key twice. The real messages stand in for it, which
+// also makes a key nobody translated fail here rather than pass quietly.
+const EN = JSON.parse(await readFile(inExtension("_locales/en/messages.json"), "utf8"));
+globalThis.chrome = {
+  ...globalThis.chrome,
+  i18n: { getMessage: (key, subs = []) => (EN[key]?.message ?? "").replace(/\$(\d)/g, (_, i) => subs[i - 1] ?? "") },
+};
+
 const host = (p) => p.locator("#annot-host");
 
 /**
@@ -214,6 +224,7 @@ test("with no Google app registered, Connect offers nothing to press", () => {
   const unset = gdocs.authMethods({ oauthClientId: "" });
   expect(unset.map((m) => m.id)).toEqual(["oauth"]);
   expect(unset[0].ready).toBe(false);
+  expect(unset[0].note).toBe(EN.authGoogleNoApp.message);
   expect(unset[0].note).toMatch(/no Google app registered/);
 
   const set = gdocs.authMethods({ oauthClientId: "1234567890" });
@@ -226,7 +237,7 @@ test("with no Asana app registered, Connect says so instead of failing", () => {
   // and every build reads it from the same place: CONFIG.destinations.asana.
   const unset = asana.authMethods({ oauthClientId: "" });
   expect(unset.map((m) => m.id)).toEqual(["pat"]);
-  expect(unset[0].note).toBe("OAuth is not configured yet — use a token.");
+  expect(unset[0].note).toBe(EN.authAsanaNoOauth.message);
 
   // With one, the OAuth path is offered and there is nothing to explain.
   const set = asana.authMethods({ oauthClientId: "1234567890" });

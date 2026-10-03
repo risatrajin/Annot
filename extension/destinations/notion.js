@@ -22,7 +22,15 @@
 // the connect step says.
 
 /** Every word a reviewer reads out of this file. See `t` in content.js. */
-const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+const t = (key, ...subs) => {
+  try {
+    return chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+  } catch {
+    // No runtime to ask: the suite imports these in Node to read what they
+    // offer, and a key is what `t` falls back to everywhere else too.
+    return key;
+  }
+};
 
 const VERSION = "2022-06-28";
 const text = (content) => [{ type: "text", text: { content: String(content).slice(0, 2000) } }];
@@ -100,8 +108,8 @@ export const notion = {
   limits: { perMinute: 150, uploadGapMs: 400 },
   help: {
     noContainers: {
-      text: "Annot can only see pages you have shared with your integration. Open a page in Notion, press ⋯ → Connections → and add it, then come back and press Refresh.",
-      linkLabel: "Open Notion",
+      text: t("destNoPages"),
+      linkLabel: t("destOpenNotion"),
       url: "https://www.notion.so/",
     },
     appName: "Annot",
@@ -111,21 +119,16 @@ export const notion = {
     return [
       {
         id: "pat",
-        label: "Connect with secret",
-        field: "Notion internal integration secret",
+        label: t("authNotionSecret"),
+        field: t("authNotionField"),
         placeholder: "ntn_…",
         // Steps rather than a paragraph: this is a thing to do in another tab
         // while reading, and the second half of it — sharing the page with
         // the integration — is the one everybody misses, because nothing in
         // Notion asks for it and the list here just comes back empty.
-        where: { label: "Open Notion integrations", url: "https://www.notion.so/my-integrations" },
-        steps: [
-          "In Notion, open Settings → Connections → Develop or manage integrations, and press New integration.",
-          "Name it Annot, pick your workspace, and create it.",
-          "Copy the Internal Integration Secret and paste it below.",
-          "Open the page you want annotations to land in, press ⋯ → Connections, and add Annot. Notion shows an integration only the pages it has been given — without this the list of pages comes back empty.",
-        ],
-        help: "The secret stays in your own browser and is sent only to Notion.",
+        where: { label: t("authNotionWhere"), url: "https://www.notion.so/my-integrations" },
+        steps: [t("authNotionStep1"), t("authNotionStep2"), t("authNotionStep3"), t("authNotionStep4")],
+        help: t("authNotionHelp"),
       },
     ];
   },

@@ -53,6 +53,13 @@ pixel to one device pixel.
 
 **Fixed**
 
+- Four screens of English in a Bengali overlay. Every destination's connect
+  steps, the box it asks you to paste into, the page its steps happen on and
+  what it says when there is nowhere to send notes yet were written into the
+  adapters rather than into `_locales` — and so were the two lines a note gives
+  for why its marker is where it is, because `anchor.js` was never on the
+  reconciler's list at all. The reconciler reads a whole sentence wherever it
+  is written now, not only one a line is visibly about to show.
 - Markers stayed where they were on screen while the page scrolled under
   them. They are placed in document coordinates, which is right when the
   document is what scrolls — and most prototypes are app shells that scroll a

@@ -943,6 +943,18 @@
   "cardWrittenOn": {
     "message": "Written on "
   },
+  "anchorByText": {
+    "message": "Found by its wording. The selector this was written with does not match any more, so this may be a different element that says the same thing.",
+    "description": "Why a marker is where it is: the selector no longer matches, so the element was found by what it says."
+  },
+  "anchorWhere": {
+    "message": "Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.",
+    "description": "Why a marker is where it is: nothing was found, so it sits at the coordinates it was written at."
+  },
+  "cardMarkedThere": {
+    "message": ", and marked there. Press the phone on the bar to see it on that device.",
+    "description": "Follows the device's name on a note written on the device wall. Begins with a comma: it finishes the sentence before it."
+  },
   "embedOpenTab": {
     "message": "open in its own tab ↗"
   },
@@ -1563,5 +1575,141 @@
   },
   "notionUntitled": {
     "message": "Untitled"
+  },
+  "destNoProjects": {
+    "message": "This Asana account has no projects yet. Make one in Asana, then come back and press Refresh.",
+    "description": "Asana, when the reviewer has nowhere to send notes yet."
+  },
+  "destOpenAsana": {
+    "message": "Open Asana",
+    "description": "Button beside that, opening Asana in a tab."
+  },
+  "destNoFolders": {
+    "message": "Annot can only see folders you have made in Google Drive. Make one, then come back and press Refresh.",
+    "description": "Google Drive, when there is no folder to send notes to yet."
+  },
+  "destOpenDrive": {
+    "message": "Open Drive",
+    "description": "Button beside that."
+  },
+  "destNoPages": {
+    "message": "Annot can only see pages you have shared with your integration. Open a page in Notion, press ⋯ → Connections → and add it, then come back and press Refresh.",
+    "description": "Notion, when no page has been shared with the integration."
+  },
+  "destOpenNotion": {
+    "message": "Open Notion",
+    "description": "Button beside that."
+  },
+  "destNoLists": {
+    "message": "This ClickUp account has no lists Annot can see. Make one, then come back and press Refresh.",
+    "description": "ClickUp, when there is no list to send notes to yet."
+  },
+  "destOpenClickUp": {
+    "message": "Open ClickUp",
+    "description": "Button beside that."
+  },
+  "authAsanaOauth": {
+    "message": "Connect with Asana",
+    "description": "The sign-in button for Asana."
+  },
+  "authWithToken": {
+    "message": "Connect with token",
+    "description": "The button for a destination that takes a pasted token."
+  },
+  "authAsanaPatLink": {
+    "message": "Use a personal access token instead",
+    "description": "The quiet link under Asana's sign-in button."
+  },
+  "authAsanaPatField": {
+    "message": "Asana personal access token",
+    "description": "Labels the box the token is pasted into."
+  },
+  "authAsanaWhere": {
+    "message": "Open Asana developer apps",
+    "description": "Opens the page the steps above happen on."
+  },
+  "authAsanaStep1": {
+    "message": "In Asana, press your avatar at the top right and choose My Settings.",
+    "description": "First of Asana's token steps."
+  },
+  "authAsanaStep2": {
+    "message": "Open the Apps tab, then Developer apps, and press Create new token.",
+    "description": "Second of Asana's token steps."
+  },
+  "authAsanaStep3": {
+    "message": "Copy the token and paste it below — Asana shows it once.",
+    "description": "Third of Asana's token steps."
+  },
+  "authAsanaHelp": {
+    "message": "The token stays in your own browser and is sent only to Asana.",
+    "description": "Under Asana's token box."
+  },
+  "authAsanaNoOauth": {
+    "message": "OAuth is not configured yet — use a token.",
+    "description": "Said when this build has no Asana OAuth app registered."
+  },
+  "authGoogleOauth": {
+    "message": "Connect with Google",
+    "description": "The sign-in button for Google Docs."
+  },
+  "authGoogleNoApp": {
+    "message": "This build has no Google app registered yet, and Google has no token to paste instead. Nothing to do here until it does.",
+    "description": "Why Google's button cannot be pressed in this build."
+  },
+  "authNotionSecret": {
+    "message": "Connect with secret",
+    "description": "Notion's connect button."
+  },
+  "authNotionField": {
+    "message": "Notion internal integration secret",
+    "description": "Labels the box Notion's secret is pasted into."
+  },
+  "authNotionWhere": {
+    "message": "Open Notion integrations",
+    "description": "Opens the page Notion's steps happen on."
+  },
+  "authNotionStep1": {
+    "message": "In Notion, open Settings → Connections → Develop or manage integrations, and press New integration.",
+    "description": "First of Notion's steps."
+  },
+  "authNotionStep2": {
+    "message": "Name it Annot, pick your workspace, and create it.",
+    "description": "Second of Notion's steps."
+  },
+  "authNotionStep3": {
+    "message": "Copy the Internal Integration Secret and paste it below.",
+    "description": "Third of Notion's steps."
+  },
+  "authNotionStep4": {
+    "message": "Open the page you want annotations to land in, press ⋯ → Connections, and add Annot. Notion shows an integration only the pages it has been given — without this the list of pages comes back empty.",
+    "description": "Fourth of Notion's steps: the half nothing in Notion asks for."
+  },
+  "authNotionHelp": {
+    "message": "The secret stays in your own browser and is sent only to Notion.",
+    "description": "Under Notion's secret box."
+  },
+  "authClickUpField": {
+    "message": "ClickUp API token",
+    "description": "Labels the box ClickUp's token is pasted into."
+  },
+  "authClickUpWhere": {
+    "message": "Open ClickUp settings",
+    "description": "Opens the page ClickUp's steps happen on."
+  },
+  "authClickUpStep1": {
+    "message": "In ClickUp, press your avatar at the bottom left and choose Settings.",
+    "description": "First of ClickUp's steps."
+  },
+  "authClickUpStep2": {
+    "message": "Open Apps, and under API Token press Generate.",
+    "description": "Second of ClickUp's steps."
+  },
+  "authClickUpStep3": {
+    "message": "Copy the token and paste it below.",
+    "description": "Third of ClickUp's steps."
+  },
+  "authClickUpHelp": {
+    "message": "The token stays in your own browser and is sent only to ClickUp.",
+    "description": "Under ClickUp's token box."
   }
 }

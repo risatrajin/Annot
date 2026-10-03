@@ -943,6 +943,18 @@
   "cardWrittenOn": {
     "message": "লেখা হয়েছে "
   },
+  "anchorByText": {
+    "message": "লেখা দেখে খুঁজে পাওয়া। যে সিলেক্টর দিয়ে এটা লেখা হয়েছিল সেটা আর মেলে না, তাই এটা একই কথা বলা অন্য একটা এলিমেন্টও হতে পারে।",
+    "description": "Why a marker is where it is: the selector no longer matches, so the element was found by what it says."
+  },
+  "anchorWhere": {
+    "message": "আনুমানিক। যে এলিমেন্টে এটা লেখা হয়েছিল সেটা এই স্ক্রিনে আর নেই, তাই মার্কারটা যেখানে লেখা হয়েছিল সেখানেই আছে।",
+    "description": "Why a marker is where it is: nothing was found, so it sits at the coordinates it was written at."
+  },
+  "cardMarkedThere": {
+    "message": ", আর সেখানেই চিহ্নিত। ওই ডিভাইসে দেখতে বারের ফোনটা চাপো।",
+    "description": "Follows the device's name on a note written on the device wall. Begins with a comma: it finishes the sentence before it."
+  },
   "embedOpenTab": {
     "message": "নিজের ট্যাবে খুলুন ↗"
   },
@@ -1563,5 +1575,141 @@
   },
   "notionUntitled": {
     "message": "শিরোনামহীন"
+  },
+  "destNoProjects": {
+    "message": "এই Asana অ্যাকাউন্টে এখনো কোনো প্রজেক্ট নেই। Asana-তে একটা বানিয়ে ফিরে এসে Refresh চাপো।",
+    "description": "Asana, when the reviewer has nowhere to send notes yet."
+  },
+  "destOpenAsana": {
+    "message": "Asana খোলো",
+    "description": "Button beside that, opening Asana in a tab."
+  },
+  "destNoFolders": {
+    "message": "Annot কেবল Google Drive-এ তোমার বানানো ফোল্ডারগুলো দেখতে পায়। একটা বানিয়ে ফিরে এসে Refresh চাপো।",
+    "description": "Google Drive, when there is no folder to send notes to yet."
+  },
+  "destOpenDrive": {
+    "message": "Drive খোলো",
+    "description": "Button beside that."
+  },
+  "destNoPages": {
+    "message": "Annot কেবল সেই পেজগুলো দেখতে পায় যেগুলো তুমি তোমার ইন্টিগ্রেশনের সাথে শেয়ার করেছ। Notion-এ একটা পেজ খুলে ⋯ → Connections চেপে যোগ করো, তারপর ফিরে এসে Refresh চাপো।",
+    "description": "Notion, when no page has been shared with the integration."
+  },
+  "destOpenNotion": {
+    "message": "Notion খোলো",
+    "description": "Button beside that."
+  },
+  "destNoLists": {
+    "message": "এই ClickUp অ্যাকাউন্টে Annot দেখতে পায় এমন কোনো লিস্ট নেই। একটা বানিয়ে ফিরে এসে Refresh চাপো।",
+    "description": "ClickUp, when there is no list to send notes to yet."
+  },
+  "destOpenClickUp": {
+    "message": "ClickUp খোলো",
+    "description": "Button beside that."
+  },
+  "authAsanaOauth": {
+    "message": "Asana দিয়ে যুক্ত হও",
+    "description": "The sign-in button for Asana."
+  },
+  "authWithToken": {
+    "message": "টোকেন দিয়ে যুক্ত হও",
+    "description": "The button for a destination that takes a pasted token."
+  },
+  "authAsanaPatLink": {
+    "message": "বরং একটা personal access token ব্যবহার করো",
+    "description": "The quiet link under Asana's sign-in button."
+  },
+  "authAsanaPatField": {
+    "message": "Asana personal access token",
+    "description": "Labels the box the token is pasted into."
+  },
+  "authAsanaWhere": {
+    "message": "Asana developer apps খোলো",
+    "description": "Opens the page the steps above happen on."
+  },
+  "authAsanaStep1": {
+    "message": "Asana-তে ডান দিকে উপরের অবতারে চেপে My Settings বাছো।",
+    "description": "First of Asana's token steps."
+  },
+  "authAsanaStep2": {
+    "message": "Apps ট্যাব খোলো, তারপর Developer apps, আর Create new token চাপো।",
+    "description": "Second of Asana's token steps."
+  },
+  "authAsanaStep3": {
+    "message": "টোকেনটা কপি করে নিচে বসাও — Asana একবারই দেখায়।",
+    "description": "Third of Asana's token steps."
+  },
+  "authAsanaHelp": {
+    "message": "টোকেনটা তোমার নিজের ব্রাউজারেই থাকে আর কেবল Asana-তে যায়।",
+    "description": "Under Asana's token box."
+  },
+  "authAsanaNoOauth": {
+    "message": "OAuth এখনো সেট করা নেই — টোকেন ব্যবহার করো।",
+    "description": "Said when this build has no Asana OAuth app registered."
+  },
+  "authGoogleOauth": {
+    "message": "Google দিয়ে যুক্ত হও",
+    "description": "The sign-in button for Google Docs."
+  },
+  "authGoogleNoApp": {
+    "message": "এই বিল্ডে এখনো কোনো Google অ্যাপ নিবন্ধিত নেই, আর Google-এ বসানোর মতো কোনো টোকেনও হয় না। ততক্ষণ এখানে করার কিছু নেই।",
+    "description": "Why Google's button cannot be pressed in this build."
+  },
+  "authNotionSecret": {
+    "message": "সিক্রেট দিয়ে যুক্ত হও",
+    "description": "Notion's connect button."
+  },
+  "authNotionField": {
+    "message": "Notion internal integration secret",
+    "description": "Labels the box Notion's secret is pasted into."
+  },
+  "authNotionWhere": {
+    "message": "Notion integrations খোলো",
+    "description": "Opens the page Notion's steps happen on."
+  },
+  "authNotionStep1": {
+    "message": "Notion-এ Settings → Connections → Develop or manage integrations খোলো, আর New integration চাপো।",
+    "description": "First of Notion's steps."
+  },
+  "authNotionStep2": {
+    "message": "নাম দাও Annot, তোমার workspace বাছো, আর বানাও।",
+    "description": "Second of Notion's steps."
+  },
+  "authNotionStep3": {
+    "message": "Internal Integration Secret কপি করে নিচে বসাও।",
+    "description": "Third of Notion's steps."
+  },
+  "authNotionStep4": {
+    "message": "যে পেজে অ্যানোটেশন যাবে সেটা খুলে ⋯ → Connections চেপে Annot যোগ করো। Notion একটা ইন্টিগ্রেশনকে কেবল যে পেজগুলো দেওয়া হয়েছে সেগুলোই দেখায় — এটা ছাড়া পেজের তালিকা খালি আসে।",
+    "description": "Fourth of Notion's steps: the half nothing in Notion asks for."
+  },
+  "authNotionHelp": {
+    "message": "সিক্রেটটা তোমার নিজের ব্রাউজারেই থাকে আর কেবল Notion-এ যায়।",
+    "description": "Under Notion's secret box."
+  },
+  "authClickUpField": {
+    "message": "ClickUp API token",
+    "description": "Labels the box ClickUp's token is pasted into."
+  },
+  "authClickUpWhere": {
+    "message": "ClickUp settings খোলো",
+    "description": "Opens the page ClickUp's steps happen on."
+  },
+  "authClickUpStep1": {
+    "message": "ClickUp-এ বাঁ দিকে নিচের অবতারে চেপে Settings বাছো।",
+    "description": "First of ClickUp's steps."
+  },
+  "authClickUpStep2": {
+    "message": "Apps খোলো, আর API Token-এর নিচে Generate চাপো।",
+    "description": "Second of ClickUp's steps."
+  },
+  "authClickUpStep3": {
+    "message": "টোকেনটা কপি করে নিচে বসাও।",
+    "description": "Third of ClickUp's steps."
+  },
+  "authClickUpHelp": {
+    "message": "টোকেনটা তোমার নিজের ব্রাউজারেই থাকে আর কেবল ClickUp-এ যায়।",
+    "description": "Under ClickUp's token box."
   }
 }

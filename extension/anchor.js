@@ -11,7 +11,18 @@
 // answers with an element. That is why it can live here rather than in the
 // middle of content.js, and why anchor.spec.mjs can be about this alone.
 (function (root) {
-  "use strict";
+  /** Every word a reviewer reads out of this file. See `t` in content.js. */
+  const t = (key, ...subs) => {
+    try {
+      return chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+    } catch {
+      // The extension was reloaded out from under this page: no runtime to
+      // ask, and a key on screen beats a blank.
+      return key;
+    }
+  };
+
+  ("use strict");
 
   // What the element said when the note was written. It is what finds the
   // element again when the selector no longer does: a page is renamed and
@@ -177,11 +188,7 @@
   // Why a marker is where it is. "selector" is the element itself; "text" is
   // an element that says what this one said, which is a good guess and still
   // a guess; "where" is the coordinates it was written at, and nothing more.
-  const ANCHOR_WHY = {
-    text: "Found by its wording. The selector this was written with does not match any more, so this may be a different element that says the same thing.",
-    where:
-      "Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.",
-  };
+  const ANCHOR_WHY = { text: t("anchorByText"), where: t("anchorWhere") };
 
   // Handed over at the bottom, after everything it names exists. A const read
   // before its declaration is a temporal dead zone, and that is exactly how an

@@ -11,7 +11,15 @@
 // credential out of this repo.
 
 /** Every word a reviewer reads out of this file. See `t` in content.js. */
-const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+const t = (key, ...subs) => {
+  try {
+    return chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+  } catch {
+    // No runtime to ask: the suite imports these in Node to read what they
+    // offer, and a key is what `t` falls back to everywhere else too.
+    return key;
+  }
+};
 
 const nameOf = (row) => row?.name || "";
 
@@ -60,8 +68,8 @@ export const clickup = {
   limits: { perMinute: 90, uploadGapMs: 350 },
   help: {
     noContainers: {
-      text: "This ClickUp account has no lists Annot can see. Make one, then come back and press Refresh.",
-      linkLabel: "Open ClickUp",
+      text: t("destNoLists"),
+      linkLabel: t("destOpenClickUp"),
       url: "https://app.clickup.com/",
     },
     appName: "Annot",
@@ -71,16 +79,12 @@ export const clickup = {
     return [
       {
         id: "pat",
-        label: "Connect with token",
-        field: "ClickUp API token",
+        label: t("authWithToken"),
+        field: t("authClickUpField"),
         placeholder: "pk_12345678_ABCDEF…",
-        where: { label: "Open ClickUp settings", url: "https://app.clickup.com/settings/apps" },
-        steps: [
-          "In ClickUp, press your avatar at the bottom left and choose Settings.",
-          "Open Apps, and under API Token press Generate.",
-          "Copy the token and paste it below.",
-        ],
-        help: "The token stays in your own browser and is sent only to ClickUp.",
+        where: { label: t("authClickUpWhere"), url: "https://app.clickup.com/settings/apps" },
+        steps: [t("authClickUpStep1"), t("authClickUpStep2"), t("authClickUpStep3")],
+        help: t("authClickUpHelp"),
       },
     ];
   },

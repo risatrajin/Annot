@@ -5154,7 +5154,7 @@
         ${it.desc ? `<p class="d-desc">${esc(it.desc)}</p>` : ""}
         ${
           where.elsewhere
-            ? `<span class="fine">${t("cardWrittenOn")}<b>${esc(it.device)}</b>, and marked there. Press the phone on the bar to see it on that device.</span>`
+            ? `<span class="fine">${t("cardWrittenOn")}<b>${esc(it.device)}</b>${t("cardMarkedThere")}</span>`
             : where.exact
               ? ""
               : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">${t("cardPointAt")}</button>` : ""}</span>`

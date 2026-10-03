@@ -23,7 +23,15 @@
 // the doc, and the doc links to it.
 
 /** Every word a reviewer reads out of this file. See `t` in content.js. */
-const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+const t = (key, ...subs) => {
+  try {
+    return chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+  } catch {
+    // No runtime to ask: the suite imports these in Node to read what they
+    // offer, and a key is what `t` falls back to everywhere else too.
+    return key;
+  }
+};
 
 import { oauthConnect, oauthRefresh } from "./oauth.js";
 
@@ -94,8 +102,8 @@ export const gdocs = {
   limits: { perMinute: 100, uploadGapMs: 350 },
   help: {
     noContainers: {
-      text: "Annot can only see folders you have made in Google Drive. Make one, then come back and press Refresh.",
-      linkLabel: "Open Drive",
+      text: t("destNoFolders"),
+      linkLabel: t("destOpenDrive"),
       url: "https://drive.google.com/",
     },
     appName: "Annot",
@@ -105,7 +113,7 @@ export const gdocs = {
   // one way in. A build without a client id says so rather than showing a
   // button that cannot work.
   authMethods(config) {
-    if (config.oauthClientId) return [{ id: "oauth", label: "Connect with Google" }];
+    if (config.oauthClientId) return [{ id: "oauth", label: t("authGoogleOauth") }];
     // There is no such thing as a Google personal access token, so with no
     // client id there is no way in at all. `ready: false` is how the connect
     // step knows to say so rather than offer a button that signs in to
@@ -114,9 +122,9 @@ export const gdocs = {
     return [
       {
         id: "oauth",
-        label: "Connect with Google",
+        label: t("authGoogleOauth"),
         ready: false,
-        note: "This build has no Google app registered yet, and Google has no token to paste instead. Nothing to do here until it does.",
+        note: t("authGoogleNoApp"),
       },
     ];
   },

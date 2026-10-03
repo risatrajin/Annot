@@ -5,7 +5,15 @@
 // whatever the destination is. See "Adding a destination" in CLAUDE.md.
 
 /** Every word a reviewer reads out of this file. See `t` in content.js. */
-const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+const t = (key, ...subs) => {
+  try {
+    return chrome.i18n.getMessage(key, subs.length ? subs.map(String) : undefined) || key;
+  } catch {
+    // No runtime to ask: the suite imports these in Node to read what they
+    // offer, and a key is what `t` falls back to everywhere else too.
+    return key;
+  }
+};
 
 import { coded, oauthConnect, oauthRefresh } from "./oauth.js";
 
@@ -61,8 +69,8 @@ export const asana = {
   // Shown when the reviewer has no projects to send to yet.
   help: {
     noContainers: {
-      text: "This Asana account has no projects yet. Make one in Asana, then come back and press Refresh.",
-      linkLabel: "Open Asana",
+      text: t("destNoProjects"),
+      linkLabel: t("destOpenAsana"),
       url: "https://app.asana.com/",
     },
     // Pasted by "Copy a note for your admin" when a workspace gates new apps.
@@ -71,24 +79,20 @@ export const asana = {
 
   authMethods(config) {
     const methods = [];
-    if (config.oauthClientId) methods.push({ id: "oauth", label: "Connect with Asana" });
+    if (config.oauthClientId) methods.push({ id: "oauth", label: t("authAsanaOauth") });
     methods.push({
       id: "pat",
-      label: "Connect with token",
-      link: "Use a personal access token instead",
-      field: "Asana personal access token",
+      label: t("authWithToken"),
+      link: t("authAsanaPatLink"),
+      field: t("authAsanaPatField"),
       placeholder: "1/1234567890:abcdef…",
-      where: { label: "Open Asana developer apps", url: "https://app.asana.com/0/my-apps" },
-      steps: [
-        "In Asana, press your avatar at the top right and choose My Settings.",
-        "Open the Apps tab, then Developer apps, and press Create new token.",
-        "Copy the token and paste it below — Asana shows it once.",
-      ],
-      help: "The token stays in your own browser and is sent only to Asana.",
+      where: { label: t("authAsanaWhere"), url: "https://app.asana.com/0/my-apps" },
+      steps: [t("authAsanaStep1"), t("authAsanaStep2"), t("authAsanaStep3")],
+      help: t("authAsanaHelp"),
       // Said out loud rather than left to be guessed. With no client id there
       // is no "Connect with Asana" button at all, and a reviewer who was told
       // to expect one is owed the reason it is missing.
-      note: config.oauthClientId ? "" : "OAuth is not configured yet — use a token.",
+      note: config.oauthClientId ? "" : t("authAsanaNoOauth"),
     });
     return methods;
   },
