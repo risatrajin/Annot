@@ -238,3 +238,40 @@ test("a destination that quotes the token back does not get to print it", async 
   expect(shown).not.toContain(PAT.slice(0, 12));
   expect(shown).toContain("…");
 });
+
+// The one failure a retry cannot tell from any other: the destination made the
+// thing and only the answer was lost. None of these APIs takes an idempotency
+// key to settle it, so a create is not repeated on a guess — the send loop asks
+// the destination what it has instead.
+test("a create whose answer was lost is not made a second time", async ({ demo, seed, fake }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, '[data-testid="hero-heading"]', "Only one of me, still");
+
+  fake.state.failures.push({ method: "POST", path: "/subtasks", status: 503, times: 1, lost: true });
+
+  await sendNow(host(page).locator(".panel"));
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
+
+  // One attempt, because a create is not retried blind — and one subtask,
+  // because the loop found the one that had landed rather than writing another.
+  const tries = fake.state.calls.filter((c) => c.method === "POST" && /\/subtasks$/.test(c.path));
+  expect(tries).toHaveLength(1);
+  expect(subtasks(fake)).toHaveLength(1);
+  expect(subtasks(fake)[0].name).toBe("Only one of me, still");
+});
+
+// A 429 is the other half of that rule: the destination is saying it did not
+// take the request, so repeating it cannot duplicate anything.
+test("a create is still waited out on a 429", async ({ demo, seed, fake }) => {
+  await seed();
+  const page = await demo();
+  await addNote(page, "#hero-copy", "Rate limited, not lost");
+
+  fake.state.failures.push({ method: "POST", path: "/subtasks", status: 429, times: 1, retryAfter: 1 });
+
+  await sendNow(host(page).locator(".panel"));
+  await expect(host(page).locator(".panel .note-row.sent")).toHaveCount(1, { timeout: 20_000 });
+  expect(fake.state.calls.filter((c) => c.method === "POST" && /\/subtasks$/.test(c.path))).toHaveLength(2);
+  expect(subtasks(fake)).toHaveLength(1);
+});

@@ -53,6 +53,12 @@ pixel to one device pixel.
 
 **Fixed**
 
+- A create is no longer repeated on a guess. A 5xx or a dropped connection
+  says nothing about whether the destination made the thing, and none of these
+  APIs takes an idempotency key to settle it — so a retry was a coin flip
+  between recovering and writing the annotation twice. The retry asks the
+  destination what it has between attempts instead, which is the only state in
+  which trying again cannot duplicate anything.
 - A destination that quotes the token it refused no longer gets to print it.
   The AI provider's half of that rule had `hideKey` from the start; the
   destination's half had nothing, and the credential there is a personal

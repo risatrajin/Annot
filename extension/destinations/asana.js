@@ -156,6 +156,10 @@ export const asana = {
     const { data } = await ctx.http({
       method: "POST",
       path: "/tasks",
+      creates: true,
+      // Not retried on a guess: `findOrCreateParent` looks before it makes one,
+      // so a create whose answer was lost is found by the next press rather
+      // than made twice. See `req.creates`.
       body: {
         data: {
           name,
@@ -177,6 +181,8 @@ export const asana = {
     const { data } = await ctx.http({
       method: "POST",
       path: `/tasks/${parent.id}/subtasks`,
+      creates: true,
+      // One annotation, written once: see `createOnce` and `req.creates`.
       body: { data: { name: title, notes: body } },
     });
     return { id: data.gid, url: data.permalink_url };

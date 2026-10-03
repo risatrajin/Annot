@@ -130,6 +130,10 @@ export const clickup = {
     const task = await ctx.http({
       method: "POST",
       path: `/list/${ctx.container.id}/task`,
+      creates: true,
+      // Not retried on a guess: `findOrCreateParent` looks before it makes one,
+      // so a create whose answer was lost is found by the next press rather
+      // than made twice. See `req.creates`.
       body: {
         name,
         description: `${t("parentLive", origin)}\n${t("parentOpenedBy", reporter)}\n\n${t("parentWhat", clickup.words.item)}`,
@@ -150,6 +154,8 @@ export const clickup = {
     const task = await ctx.http({
       method: "POST",
       path: `/list/${ctx.container.id}/task`,
+      creates: true,
+      // One annotation, written once: see `createOnce` and `req.creates`.
       body: { name: title, description: body, parent: parent.id },
     });
     return { id: task.id, url: task.url };

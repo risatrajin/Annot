@@ -193,7 +193,15 @@ export const gdocs = {
     const already = (found.files || [])[0];
     if (already) return { id: already.id, url: ctx.config.docUrl + already.id, name: already.name };
 
-    const doc = await ctx.http({ method: "POST", url: `${ctx.config.docBase}/documents`, body: { title: name } });
+    // Not retried on a guess: `findOrCreateParent` looks before it makes one,
+    // so a create whose answer was lost is found by the next press rather than
+    // made twice. See `req.creates`.
+    const doc = await ctx.http({
+      method: "POST",
+      url: `${ctx.config.docBase}/documents`,
+      creates: true,
+      body: { title: name },
+    });
     // A new document lands in the root of Drive; this is how it is filed.
     await ctx.http({
       method: "PATCH",
@@ -255,6 +263,9 @@ export const gdocs = {
     await ctx.http({
       method: "POST",
       url: `${ctx.config.docBase}/documents/${parent.id}:batchUpdate`,
+      // One annotation, written once: an append repeated is the annotation
+      // twice down the page. See `createOnce` and `req.creates`.
+      creates: true,
       body: {
         requests: [
           { insertText: { endOfSegmentLocation: { segmentId: "" }, text: heading } },

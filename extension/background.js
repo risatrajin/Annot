@@ -415,9 +415,17 @@ function hideAuth(said, auth) {
 }
 
 function httpError(adapter, status, json, auth) {
-  if (status === 429) return new Error(t("sendRateLimited", adapter.name));
-  if (status >= 500) return new Error(t("sendServerError", adapter.name, status));
-  return new Error(hideAuth(adapter.errorText?.(status, json), auth) || `${status}`);
+  const err =
+    status === 429
+      ? new Error(t("sendRateLimited", adapter.name))
+      : status >= 500
+        ? new Error(t("sendServerError", adapter.name, status))
+        : new Error(hideAuth(adapter.errorText?.(status, json), auth) || `${status}`);
+  // `createOnce` needs to know which kind of failure this was: a 4xx is the
+  // destination refusing, which trying again cannot change, and a 5xx may be a
+  // thing that happened whose answer was lost.
+  err.status = status;
+  return err;
 }
 
 // One renewal at a time, however many calls hit a stale credential at once.
@@ -483,8 +491,17 @@ function makeCtx(adapter, { auth = null, container = null, identity = null, opti
           body: req.raw ? req.raw : req.form ? req.form : req.body !== undefined ? JSON.stringify(req.body) : undefined,
         });
       } catch {
-        // Offline, DNS, a dropped connection: worth another try, then give up.
-        if (attempt >= CONFIG.retries) throw new Error(t("bgUnreachable", adapter.name));
+        // Offline, DNS, a dropped connection: worth another try, then give up
+        // — unless this request makes something. A connection that dropped
+        // says nothing about whether the destination acted on it, and none of
+        // these APIs takes an idempotency key to settle it, so a retry is a
+        // coin flip between recovering and writing the annotation twice. The
+        // send loop looks instead.
+        if (req.creates || attempt >= CONFIG.retries) {
+          const err = new Error(t("bgUnreachable", adapter.name));
+          err.unreachable = true;
+          throw err;
+        }
         await sleep(backoff(attempt++));
         continue;
       }
@@ -503,7 +520,11 @@ function makeCtx(adapter, { auth = null, container = null, identity = null, opti
         await forgetDestination(adapter.id);
         throw authError(REJECTED(adapter.name));
       }
-      if (isRetryable(res.status) && attempt < CONFIG.retries) {
+      // A 429 is the one failure that is safe to repeat whatever the request
+      // was: the destination is saying it did not take it. A 5xx or a 408 may
+      // mean the thing was made and only the answer lost.
+      const worthRepeating = req.creates ? res.status === 429 : isRetryable(res.status);
+      if (worthRepeating && attempt < CONFIG.retries) {
         const wait = retryAfterMs(res) ?? backoff(attempt);
         attempt += 1; // Retry-After must still count against the attempt budget
         await sleep(wait);
@@ -787,6 +808,52 @@ async function alreadySent(ctx, parentId) {
   return map;
 }
 
+/**
+ * One annotation, written once.
+ *
+ * A create is the one call that cannot be repeated on a guess: a 5xx or a
+ * dropped connection says nothing about whether the destination acted, and
+ * none of these APIs takes an idempotency key to settle it. `ctx.http` does
+ * not retry one (see `req.creates`), so the retry happens here, where there is
+ * something better than a guess — the destination itself. Between attempts it
+ * is asked what it has: the item is there and the failure was a lost answer,
+ * or it is not and the attempt genuinely did not land, which is the only state
+ * in which trying again cannot write the annotation twice.
+ *
+ * Giving up is what a read that fails means. Not knowing whether the item is
+ * there is exactly the case this exists to avoid guessing in, so the original
+ * error stands and the note stays pending for the next press, which starts by
+ * reading the same list.
+ *
+ * `seen` is refreshed by the asking, so the rest of the batch gets it free.
+ */
+async function createOnce(ctx, parent, n, body, seen) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await ctx.adapter.createItem(ctx, { parent, title: n.title, body, ref: n.id });
+    } catch (e) {
+      let landed;
+      try {
+        for (const item of await ctx.adapter.listItems(ctx, parent.id)) {
+          const ref = refOf(item.body);
+          if (ref) seen.set(ref, item);
+        }
+        landed = seen.get(n.id);
+      } catch {
+        throw e; // cannot tell, so do not guess
+      }
+      if (landed) return landed;
+      // Only the ambiguous kind is worth another attempt. A 4xx is the
+      // destination refusing — it will refuse the same thing again — and a
+      // credential that has gone stale is the core's to renew, not this
+      // loop's to hammer.
+      const ambiguous = e.unreachable || e.status >= 500;
+      if (!ambiguous || e.code === "auth" || attempt >= CONFIG.retries) throw e;
+      await sleep(backoff(attempt));
+    }
+  }
+}
+
 async function sendBatch({ notes, host, origin }, report) {
   const ctx = await current({ needContainer: true });
   const adapter = ctx.adapter;
@@ -815,9 +882,7 @@ async function sendBatch({ notes, host, origin }, report) {
     const n = notes[i];
     report({ id: n.id, status: "sending", text: t("bgSending", i + 1, notes.length) });
     try {
-      const item =
-        seen.get(n.id) ||
-        (await adapter.createItem(ctx, { parent, title: n.title, body: bodyFor(n, fields, named), ref: n.id }));
+      const item = seen.get(n.id) || (await createOnce(ctx, parent, n, bodyFor(n, fields, named), seen));
 
       // The item exists, so the note counts as sent right now. Anything that
       // fails after this point is a warning on a sent note, not a lost note.

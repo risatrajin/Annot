@@ -57,6 +57,7 @@ export const shim = {
     const { parent } = await ctx.http({
       method: "POST",
       path: "/parents",
+      creates: true,
       body: { container: ctx.container.id, name, body: `${origin} — opened by ${reporter}` },
     });
     return parent;
@@ -68,7 +69,12 @@ export const shim = {
   },
 
   async createItem(ctx, { parent, title, body }) {
-    const { item } = await ctx.http({ method: "POST", path: `/parents/${parent.id}/items`, body: { title, body } });
+    const { item } = await ctx.http({
+      method: "POST",
+      path: `/parents/${parent.id}/items`,
+      creates: true,
+      body: { title, body },
+    });
     return item;
   },
 

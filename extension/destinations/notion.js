@@ -180,6 +180,10 @@ export const notion = {
     const page = await ctx.http({
       method: "POST",
       path: "/pages",
+      creates: true,
+      // Not retried on a guess: `findOrCreateParent` looks before it makes one,
+      // so a create whose answer was lost is found by the next press rather
+      // than made twice. See `req.creates`.
       body: {
         parent: { type: "page_id", page_id: ctx.container.id },
         properties: { title: { title: text(name) } },
@@ -222,6 +226,8 @@ export const notion = {
     const r = await ctx.http({
       method: "PATCH",
       path: `/blocks/${parent.id}/children`,
+      creates: true,
+      // One annotation, written once: see `createOnce` and `req.creates`.
       body: {
         children: [
           { object: "block", type: kind, [kind]: { rich_text: text(title) } },

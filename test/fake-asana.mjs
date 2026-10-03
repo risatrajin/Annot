@@ -206,6 +206,10 @@ export function createFakeAsana() {
         // What the service says back. Some real ones quote the credential they
         // refused, which is the thing `hideAuth` exists for.
         message: body.message ?? null,
+        // The one failure a retry cannot tell from any other: the request was
+        // carried out and only the answer was lost. Everything else about this
+        // request happens as usual; what the client gets back is the error.
+        lost: !!body.lost,
       });
       return json(res, 200, { ok: true, failures: state.failures });
     }
@@ -602,7 +606,20 @@ export function createFakeAsana() {
       call.status = "dropped";
       return;
     }
-    if (failure) {
+    if (failure?.lost) {
+      // Let the request be carried out, and swap the answer for the error on
+      // the way back out. A fake that only ever refuses before doing the work
+      // cannot be used to prove a retry does not write the thing twice.
+      const real = res;
+      call.status = failure.status;
+      call.lostAnswer = true;
+      res = {
+        writeHead() {},
+        end() {
+          json(real, failure.status, { errors: [{ message: failure.message ?? "Server Error. Please retry." }] });
+        },
+      };
+    } else if (failure) {
       call.status = failure.status;
       call.scriptedFailure = true;
       return json(
