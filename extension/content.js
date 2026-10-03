@@ -611,6 +611,9 @@
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", onResize);
+    // Capture, because a scroll event does not bubble: this is how a pane
+    // scrolling inside the page is heard at all.
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     watchRoutes();
     await load();
     // The first review on any site starts by asking who is reviewing. Once a
@@ -1363,13 +1366,12 @@
           // it — and the wall goes back to 1:1 so the picture is of the phone's
           // own rendering rather than of the shrunken one on the wall.
           ensureVisible: () => {
-            const view = doc.defaultView;
-            const keep = { x: view.scrollX, y: view.scrollY };
+            const where = keepScroll(n);
             n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
             const back = atFullSize(f);
             return () => {
               back();
-              view.scrollTo(keep.x, keep.y);
+              where();
             };
           },
           rel_x: (e.clientX - rect.left) / (rect.width || 1),
@@ -1598,6 +1600,34 @@
   }
 
   /**
+   * Anything that scrolled, not just the window.
+   *
+   * A marker is placed in *document* coordinates, which is right for a page
+   * the document scrolls: the host is at the document's origin, so the whole
+   * overlay moves with it and a marker stays glued to its element for free.
+   * That was the only case Annot handled, and it is not the shape most
+   * prototypes are. An app shell gives `html, body` `overflow: hidden` and
+   * scrolls a pane inside itself — `scrollY` is 0 for ever, the document never
+   * moves, and a marker pinned once sat still on screen while the thing it was
+   * about slid away underneath it. The reviewer is then looking at a number
+   * with no relationship to anything, which is worse than no number.
+   *
+   * A scroll event does not bubble, so this listens in the capture phase,
+   * where every one of them passes through the document on its way down. The
+   * work is a measure of every marker, so it is held to one a frame.
+   */
+  let scrollFrame = 0;
+  function onScroll() {
+    if (orphaned() || scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      if (orphaned()) return;
+      renderMarkers();
+      renderFrames();
+    });
+  }
+
+  /**
    * A single-page prototype changes screens without ever loading a page, and
    * nothing here would notice: the markers for the old screen would sit over
    * the new one's content.
@@ -1700,6 +1730,9 @@
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("keydown", onKey, true);
     window.removeEventListener("resize", onResize);
+    document.removeEventListener("scroll", onScroll, true);
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame = 0;
     stopWatchingRoutes();
     frameWatch?.disconnect();
     zoomWatch?.disconnect();
@@ -3764,11 +3797,11 @@
         return { rect: { x: b.left, y: b.top, w: b.width, h: b.height } };
       },
       ensureVisible: () => {
-        const keep = { x: scrollX, y: scrollY };
+        const back = keepScroll(n);
         const b = n.getBoundingClientRect();
         if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth)
           n.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-        return () => scrollTo(keep.x, keep.y);
+        return back;
       },
       rel_x: (at.x - r.left) / (r.width || 1),
       rel_y: (at.y - r.top) / (r.height || 1),
@@ -3794,6 +3827,36 @@
    * written on is not on this screen any more and the marker is falling back
    * to the coordinates it was written at — which is a guess, and says so.
    */
+  /**
+   * Everything that can scroll between `n` and the top, remembered so it can be
+   * put back.
+   *
+   * `scrollIntoView` moves whichever ancestor actually scrolls, which on an app
+   * shell is a pane and not the window — and the old restore was a single
+   * `scrollTo(keptX, keptY)` on a window that had never moved. So Annot took
+   * its picture and left the reviewer's page scrolled somewhere they had not
+   * put it, with no way back but their own scrollbar.
+   */
+  function keepScroll(n) {
+    const kept = [];
+    const top = n.ownerDocument?.documentElement;
+    for (let e = n; e && e !== top; e = e.parentElement) {
+      if (e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth)
+        kept.push({ e, top: e.scrollTop, left: e.scrollLeft });
+    }
+    const view = n.ownerDocument?.defaultView || window;
+    const page = { x: view.scrollX, y: view.scrollY };
+    return () => {
+      // Outermost first: putting a pane back before the thing holding it can
+      // leave the pane clamped against a length it no longer has.
+      for (const k of kept.reverse()) {
+        k.e.scrollTop = k.top;
+        k.e.scrollLeft = k.left;
+      }
+      view.scrollTo(page.x, page.y);
+    };
+  }
+
   function locate(it) {
     // A note written on a device is placed against that device's frame while
     // the wall is up: judging it against the page behind said "approximate"

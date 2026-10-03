@@ -53,6 +53,15 @@ pixel to one device pixel.
 
 **Fixed**
 
+- Markers stayed where they were on screen while the page scrolled under
+  them. They are placed in document coordinates, which is right when the
+  document is what scrolls — and most prototypes are app shells that scroll a
+  pane inside themselves instead, so `scrollY` never changed, nothing told the
+  overlay anything had moved, and a number sat still while the thing it was
+  about slid away. Every scroll is heard now, not just the window's.
+- And the picture put the page back wrong for the same reason: the shutter
+  scrolls what it is photographing into view, and the restore only ever moved
+  the window — so a reviewer's pane was left somewhere they had not put it.
 - A new annotation no longer starts on a priority. The setting that picked one
   was offered on the reading that a reviewer working a backlog of "Should"
   should not have to say so forty times; what it did was put a judgment on
