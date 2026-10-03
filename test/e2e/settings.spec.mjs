@@ -584,6 +584,61 @@ test("the camera sits on the picture it changes", async ({ demo, seed }) => {
   await expect(modal.locator("#setFile")).toHaveCount(1);
 });
 
+// The switch, from the file's own frames (149-57): a 74×44 track carrying a
+// 46×36 knob inset 4. What makes it this switch and not any other is that the
+// knob is a *stadium* rather than a disc, and that it is white on both sides —
+// off used to be a white track with an ink border and an ink knob, which is a
+// different control wearing the same name.
+test("the switch is the designed one: a stadium knob, white either way", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const modal = await open(page, "carries");
+  const sw = modal.locator("#field-screenshot");
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+
+  const read = () =>
+    page.evaluate(() => {
+      const n = document.getElementById("annot-host").shadowRoot.querySelector("#field-screenshot");
+      const k = n.querySelector(".knob");
+      const t = n.getBoundingClientRect();
+      const kb = k.getBoundingClientRect();
+      return {
+        tw: t.width,
+        th: t.height,
+        kw: kb.width,
+        kh: kb.height,
+        top: +(kb.top - t.top).toFixed(1),
+        left: +(kb.left - t.left).toFixed(1),
+        right: +(t.right - kb.right).toFixed(1),
+        track: getComputedStyle(n).backgroundColor,
+        knob: getComputedStyle(k).backgroundColor,
+      };
+    });
+
+  const on = await read();
+  // The file's proportions, whatever the row sizes it to.
+  expect(on.kw / on.tw).toBeCloseTo(46 / 74, 2);
+  expect(on.kh / on.th).toBeCloseTo(36 / 44, 1);
+  // A stadium: wider than it is tall. A disc here is somebody else's switch.
+  expect(on.kw).toBeGreaterThan(on.kh + 4);
+  // Thrown: ink track, white knob, and the knob is at the right-hand end.
+  expect(on.track).toBe("rgb(41, 37, 36)");
+  expect(on.knob).toBe("rgb(255, 255, 255)");
+  expect(on.right).toBeLessThan(on.left);
+  expect(on.right).toBeCloseTo(on.th * (4 / 44), 0);
+
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await expect.poll(async () => (await read()).track).toBe("rgb(212, 212, 212)");
+  const off = await read();
+  // Still white, and now at the left-hand end. The travel is the only thing
+  // that moved — the knob did not change colour to say which way it is thrown.
+  expect(off.knob).toBe("rgb(255, 255, 255)");
+  expect(off.left).toBeLessThan(off.right);
+  expect(off.left).toBeCloseTo(on.right, 0);
+  expect(off.kw).toBe(on.kw);
+});
+
 test("a switch that is on still has a knob to see", async ({ demo, seed }) => {
   await seed();
   const page = await demo();

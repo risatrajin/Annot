@@ -1150,12 +1150,18 @@
     .switchrow .ico { flex: none; width: 26px; height: 26px; background: #292524;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
     .sw2:disabled { cursor: default; }
-    .sw2 { flex: none; width: 48px; height: 28px; margin-top: 2px; border-radius: 999px; border: 1px solid #292524; background: #fff; padding: 2px; display: flex; align-items: center; transition: background var(--annot-slow) var(--annot-ease), border-color var(--annot-slow) var(--annot-ease); }
-    .sw2 .knob { width: 22px; height: 22px; border-radius: 50%; background: #292524; transition: transform var(--annot-slow) var(--annot-ease); }
-    .sw2[aria-checked="true"] { background: #292524; border-color: #292524; }
+    /* The switch, from the file's own frames: a 74×44 track carrying a 46×36
+       knob inset 4, which is 50×30 and 31×24 here — the proportions are the
+       design's, the size is the row's. The knob is a stadium rather than a
+       disc, which is the thing that makes it this switch and not any other,
+       and it is white on both sides: off was a white track with an ink border
+       and an ink knob, which is a different control wearing the same name. */
+    .sw2 { flex: none; width: 50px; height: 30px; margin-top: 2px; border-radius: 999px; border: 0; background: #d4d4d4; padding: 3px; display: flex; align-items: center; transition: background var(--annot-slow) var(--annot-ease); }
+    .sw2 .knob { width: 31px; height: 24px; border-radius: 999px; background: #fff; border: 1px solid #cccccc; transition: transform var(--annot-slow) var(--annot-ease), border-color var(--annot-slow) var(--annot-ease); }
+    .sw2[aria-checked="true"] { background: #292524; }
     /* A knob the colour of the track it has slid onto is no knob at all: on
        read as a plain black pill with nothing in it. */
-    .sw2[aria-checked="true"] .knob { background: #fff; transform: translateX(20px); }
+    .sw2[aria-checked="true"] .knob { border-color: #292524; transform: translateX(13px); }
     .modal .av.big { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }
     .modal .av img, .bar .av img, .card .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .modal .chip.set { display: inline-flex; align-items: center; gap: 6px; }
