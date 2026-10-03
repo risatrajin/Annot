@@ -283,10 +283,7 @@ test("a toolbar list stops short of the card's ✕", async ({ demo, seed }) => {
   const menu = card.locator(".note-menu");
   await expect(menu.locator(".opt")).toHaveCount(5);
 
-  const [x, m] = await Promise.all([
-    card.locator(".note-x").boundingBox(),
-    menu.boundingBox(),
-  ]);
+  const [x, m] = await Promise.all([card.locator(".note-x").boundingBox(), menu.boundingBox()]);
   expect(m.y).toBeGreaterThanOrEqual(x.y + x.height);
   // Clipping is not losing: whatever does not fit is scrolled to.
   const cut = await menu.evaluate((n) => n.scrollHeight - n.clientHeight);
