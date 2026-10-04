@@ -7571,7 +7571,14 @@ with the rest of the first page empty anyway. */
     };
     oneAuthor = only((it) => it.author_name);
     oneBrowser = only(justBrowser);
-    oneScreen = only(justScreen);
+    // Not `justScreen`, which is empty for a note written on a device because
+    // the device has already said it on the annotation. `only` drops empties
+    // so that one annotation missing a browser does not stop the rest from
+    // agreeing — and an empty screen is not a missing fact here, it is a
+    // *different* screen. A review of one desktop note and one written on a
+    // phone had the cover telling the reader every annotation was written at
+    // the desktop's size.
+    oneScreen = only((it) => it.device || justScreen(it));
     const counted = priorities()
       .map((p) => ({ p, n: rows.filter(({ it }) => it.priority === p.id).length }))
       .filter(({ n }) => n);

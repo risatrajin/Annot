@@ -60,6 +60,14 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- The cover claimed every annotation was written at one screen size when they
+  were not. A note written on a phone records no desktop size — the device has
+  already said it — and the cover read that absence as agreement, so a review
+  of one desktop note and one phone note told the reader both were the
+  desktop's.
+- A toast ran off the side of a narrow window. It steps clear of the panel,
+  and below the width where the panel pushes the page there is nothing beside
+  it to step into.
 - Every picture ever taken on the device wall was of the wrong thing. The
   shutter hides Annot's furniture so none of it lands in the photograph, and
   it does that by hiding the host — which the wall lives inside. So the phone

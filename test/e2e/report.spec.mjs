@@ -181,3 +181,41 @@ test("a report carries the picture the page needs, not the one the note kept", a
   expect(kept[0].screenshot.length).toBe(big.length);
   await report.close();
 });
+
+// The cover says the browser and the screen once when every annotation agrees,
+// and says nothing when they do not. `only` drops empty values so that one
+// annotation missing a browser does not stop the rest agreeing — and the
+// screen of a note written on a device is empty, because the device has
+// already said it on the annotation itself. An empty screen is not a missing
+// fact there, it is a *different* screen, so a review of one desktop note and
+// one written on a phone had the cover telling the reader that every
+// annotation was written at the desktop's size.
+test("the cover does not claim one screen when the annotations were on two", async ({ demo, seed, context }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "On the desktop");
+
+  await host(page).locator('.bar [data-act="mobile"]').click();
+  await expect(host(page).locator(".wall")).toBeVisible();
+  await page.waitForTimeout(900);
+  const inner = host(page).locator('.wall .dev[data-id="ip15"] iframe').contentFrame();
+  await inner.locator("#pricing-copy").first().click();
+  await host(page).locator(".card #t").fill("On the phone");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(2);
+  await host(page).locator('.bar [data-act="desktop"]').click();
+
+  const [report] = await Promise.all([
+    context.waitForEvent("page"),
+    host(page).locator('.panel [data-act="report"]').click(),
+  ]);
+  await report.waitForLoadState();
+
+  const on = await report.locator(".cover .facts").innerText();
+  expect(on).toContain("Chrome");
+  // The desktop's size is not everybody's.
+  expect(on).not.toMatch(/\d{3,4}×\d{3,4}/);
+  // And each annotation still carries its own, which is where it belongs.
+  await expect(report.locator(".entry").first()).toContainText("Desktop (");
+  await expect(report.locator(".entry").nth(1)).toContainText("iPhone 15");
+});
