@@ -60,6 +60,17 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- Pressing a row for a note on another screen could take the reviewer off the
+  origin review was switched on for, and Annot was then simply gone — no bar,
+  no panel, nothing but the toolbar icon to switch it on again. A screen is
+  identified by its route, which has no origin in it, so a note written before
+  the prototype's address changed sent the page to the address it remembered.
+  It goes to that route on the origin it is already on.
+- Settings said "there is more below" by fading the copy out into white,
+  which reads as a broken sentence rather than as an edge — the scrollbar here
+  is an overlay one that takes no width at all, so something had to say it. It
+  is a hairline at the edge now, and the row cut in half by that edge is the
+  signal every scrolling list already uses.
 - Browse left the markers on the page. Browse is the page on its own, and a
   marker is a button: it covered the very thing it was written on, and
   pressing the page there opened Annot's card instead of doing what the page

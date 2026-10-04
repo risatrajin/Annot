@@ -6993,7 +6993,16 @@
             // written on a device there is not even a marker out here to find
             // — those belong to the device and are drawn on the wall.
             waitOn(it.id);
-            location.href = it.page_url;
+            // The *route* on this origin, not the whole URL the note stored.
+            // `routeOf` drops the origin, so a note written before the
+            // prototype moved — http to https, one port to another, an IP to
+            // a name — is still "another screen" here, and following its URL
+            // took the reviewer off this origin. Review is switched on per
+            // origin, so nothing mounted there: the bar was gone, and the
+            // only way back was the toolbar icon. Everything in this list
+            // belongs to this origin by construction, because that is the key
+            // it is stored under.
+            location.href = location.origin + routeOf(it.page_url);
             return;
           }
           showNote(it);

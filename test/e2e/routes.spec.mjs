@@ -179,3 +179,42 @@ test("a cover follows the frame it is over", async ({ demo, seed }) => {
   const after = await cover.boundingBox();
   expect(Math.abs(after.y - frame.y)).toBeLessThan(2);
 });
+
+// Pressing a row for a note on another screen leaves this one, and `routeOf`
+// drops the origin — so a note written before the prototype moved (http to
+// https, one port to another, an IP to a name) is still "another screen" here,
+// and following the URL it stored took the reviewer off this origin entirely.
+// Review is switched on per origin, so nothing mounted there: the bar was
+// gone and the only way back was the toolbar icon. Which is what "the
+// extension crashed" looks like.
+test("opening a note never leaves the origin review was switched on for", async ({ demo, seed, worker, fake }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "Written before the address changed");
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // The same server under a name it is also reachable by, which is a different
+  // origin as far as a browser — and as far as `activeOrigins` — is concerned.
+  const elsewhere = `${fake.url.replace("127.0.0.1", "localhost")}/demo/index.html#/pricing`;
+  await worker.evaluate(async (url) => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const list = all[key];
+    list[0].page_url = url;
+    await chrome.storage.local.set({ [key]: list });
+  }, elsewhere);
+  await page.reload();
+  await page.locator("#annot-host .bar").waitFor();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+
+  await host(page).locator(".panel .note-row .open").first().click();
+  await page.waitForTimeout(2500);
+
+  // The screen it asked for, on the origin it was already on.
+  const at = await page.evaluate(() => ({ origin: location.origin, route: location.pathname + location.hash }));
+  expect(at.origin).toBe(fake.url);
+  expect(at.route).toBe("/demo/index.html#/pricing");
+  // And Annot is still there, which is the whole of it.
+  await expect(page.locator("#annot-host")).toHaveCount(1);
+  await expect(host(page).locator(".bar")).toHaveCount(1);
+});
