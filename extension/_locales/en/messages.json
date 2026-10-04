@@ -31,7 +31,8 @@
     "message": "Every screen at once"
   },
   "tourSizesText": {
-    "message": "The phone puts the page on ten devices at once, live. A note written on one remembers which device it was."
+    "message": "The phone puts the page on every device at once, live. A note written on one remembers which device it was.",
+    "description": "Tour step three, beside the phone on the bar. Never a count of the devices: the list grows and shrinks, and a number in copy nobody updates is a number that goes wrong."
   },
   "tourDoneTitle": {
     "message": "When you're done"

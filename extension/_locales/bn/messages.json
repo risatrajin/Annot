@@ -31,7 +31,8 @@
     "message": "একসাথে সব স্ক্রিন"
   },
   "tourSizesText": {
-    "message": "ফোনের আইকন পেজটাকে একসাথে অনেকগুলো ডিভাইসে দেখায়, লাইভ। কোনো ডিভাইসে লেখা নোট মনে রাখে সেটা কোন ডিভাইস ছিল।"
+    "message": "ফোনের আইকন পেজটাকে একসাথে প্রতিটা ডিভাইসে দেখায়, লাইভ। কোনো ডিভাইসে লেখা নোট মনে রাখে সেটা কোন ডিভাইস ছিল।",
+    "description": "Tour step three, beside the phone on the bar. Never a count of the devices: the list grows and shrinks, and a number in copy nobody updates is a number that goes wrong."
   },
   "tourDoneTitle": {
     "message": "শেষ হলে"

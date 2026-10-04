@@ -60,6 +60,9 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- The tour said the wall puts the page on "ten devices" while there were
+  fourteen. There is no count in it now — the list grows and shrinks, and a
+  number in copy nobody updates is a number that goes wrong.
 - The sheet printed "No label" on an annotation that had none, which is a
   label saying there is no label. The report, which is the same page on paper,
   printed nothing — and nothing is what the row says best.

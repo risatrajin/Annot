@@ -189,3 +189,16 @@ test("a step waits behind the card it asked the reviewer to open", async ({ cont
   await expect(host(page).locator(".card")).toHaveCount(0);
   await expect(coach(page)).toContainText("Step 1 of 4");
 });
+
+// The step about the wall said "ten devices" while there were fourteen. A
+// count in copy is a count nobody updates when the list grows, so there is
+// none — the product's own word for the wall is "every screen".
+test("the step about the wall does not count the devices", async ({ demo, seed, worker }) => {
+  await seed({ local: { hints: {} } });
+  const page = await demo();
+  const text = await worker.evaluate(() => chrome.i18n.getMessage("tourSizesText"));
+  expect(text).toBeTruthy();
+  expect(text).not.toMatch(/\b\d+\b/);
+  expect(text).not.toMatch(/\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen)\b/i);
+  void page;
+});
