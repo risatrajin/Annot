@@ -1001,13 +1001,16 @@
        fold with nothing to say so. */
     .modal .box.settings { padding: 24px; width: 640px; display: flex; flex-direction: column; overflow: hidden; }
     .modal .settings .pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-    /* Short, and a ramp the whole way: at 44px with a solid white band in the
-       last tenth it did not read as an edge, it read as a line of the copy
-       half rubbed out — which is what it was. 22px is under one line, so what
-       it dims is a row of descenders sliding under the card's own padding. */
-    .modal .settings .pane::after { content: ""; display: block; position: sticky; bottom: 0; height: 22px;
-      margin: -22px 0 0; pointer-events: none;
-      background: linear-gradient(to bottom, rgba(255,255,255,0), #fff); }
+    /* A hairline, not a fade. The pane has to say there is more below it —
+       the scrollbar here is an overlay one and takes no width at all, so it
+       says nothing until it is already being used — and every version of
+       saying it with white over the content read as the copy being broken
+       rather than as an edge, because that is what washing out the last line
+       of a sentence looks like. This is the same hairline the rest of the
+       card is drawn with, at the edge the content runs past, and it touches
+       no pixel of the text. */
+    .modal .settings .pane::after { content: ""; display: block; position: sticky; bottom: 0; height: 1px;
+      margin: -1px 0 0; pointer-events: none; background: #e7e5e4; }
     .modal .settings .pane.ended::after { display: none; }
     .modal .settings .lrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; background: #fff; }
     /* The row you type a new one into is one of the list, so it keeps the
