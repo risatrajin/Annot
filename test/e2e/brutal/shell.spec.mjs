@@ -87,3 +87,47 @@ test("the pane is where the reviewer left it after a picture is taken", async ({
   // Back at the top, where they left it.
   await expect.poll(where, { timeout: 5000 }).toBe(0);
 });
+
+// And the same thing one level down. The wall puts the page in an iframe of a
+// phone's exact size, and a scroll event does not cross a document boundary
+// any more than it bubbles — so the listener on the page heard nothing from
+// inside the phone, and the one inside the phone was on its `window`, which a
+// pane scrolling within it never reaches either.
+test("a mark follows its element when a pane inside the phone scrolls", async ({ open }) => {
+  const page = await open("shell.html");
+  await host(page).locator('.bar [data-act="mobile"]').click();
+  await expect(host(page).locator(".wall")).toBeVisible();
+  await page.waitForTimeout(900);
+
+  const dev = host(page).locator('.wall .dev[data-id="ip15"]');
+  const frame = await (await dev.locator("iframe").elementHandle()).contentFrame();
+
+  await frame.evaluate(() => {
+    const n = document.getElementById("row-2");
+    const r = n.getBoundingClientRect();
+    n.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }),
+    );
+  });
+  await host(page).locator(".card #t").fill("Wrong inside the phone");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  const mark = dev.locator(".marks .marker").first();
+  await expect(mark).toHaveCount(1);
+  const gap = async () => {
+    const top = await mark.evaluate((n) => parseFloat(n.style.top));
+    const row = await frame.evaluate(() => document.getElementById("row-2").getBoundingClientRect().top);
+    return { top, row, dy: +(top - row).toFixed(1) };
+  };
+  const before = await gap();
+
+  await frame.evaluate(() => document.getElementById("pane").scrollBy(0, 300));
+  await page.waitForTimeout(500);
+  const after = await gap();
+
+  // The phone's own window never moved; its pane did.
+  expect(await frame.evaluate(() => scrollY)).toBe(0);
+  expect(before.row - after.row).toBeGreaterThan(200);
+  expect(after.dy, `was ${before.dy} from the row, now ${after.dy}`).toBeCloseTo(before.dy, 0);
+});

@@ -1225,16 +1225,33 @@
         const device = MOBILE_SIZES.find((d) => d.id === f.closest(".dev").dataset.id);
         wireFrame(f, device);
         renderFrameMarks();
-        // The frame scrolls on its own, and the marks scroll with it.
+        // The frame scrolls on its own, and the marks scroll with it — and so
+        // does anything inside it that scrolls. This listens on the frame's
+        // *document*, in the capture phase, for the same reason the page does:
+        // a scroll event does not bubble, so a pane inside the phone reached
+        // the frame's window no more than the page's pane reached ours. The
+        // marks sat still on the device while the screen moved under them.
+        //
+        // Only the frame's own scroll is worth passing on to the other
+        // devices, though. A pane that moved inside this one has not moved
+        // `scrollY` at all, so syncing on it would scroll every other frame
+        // to a position nothing is at.
         try {
-          const view = f.contentDocument.defaultView;
-          view.addEventListener(
+          const doc = f.contentDocument;
+          const view = doc.defaultView;
+          let frame = 0;
+          doc.addEventListener(
             "scroll",
-            () => {
-              renderFrameMarks();
-              scrollTogether(view);
+            (e) => {
+              const itself = e.target === doc || e.target === view;
+              if (frame) return;
+              frame = requestAnimationFrame(() => {
+                frame = 0;
+                renderFrameMarks();
+                if (itself) scrollTogether(view);
+              });
             },
-            { passive: true },
+            { capture: true, passive: true },
           );
         } catch {
           /* gone */

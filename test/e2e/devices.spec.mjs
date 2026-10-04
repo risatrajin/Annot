@@ -550,7 +550,7 @@ test("a note written on the fourth copy inside a frame stays there, and survives
     banner.style.height = "160px";
     banner.style.background = "#ffe";
     b.prepend(banner);
-    b.ownerDocument.defaultView.dispatchEvent(new Event("scroll"));
+    b.ownerDocument.dispatchEvent(new Event("scroll"));
   });
   const off = await wall.evaluate((w, sel) => {
     const dev = w.querySelector('.dev[data-id="ip15"]');
@@ -582,7 +582,7 @@ test("a note in a frame whose element has gone says it is a guess", async ({ dem
   // element itself goes, so the note has only its selector to go on.
   await inner.locator(".wall").evaluate((n) => {
     n.remove();
-    n.ownerDocument.defaultView.dispatchEvent(new Event("scroll"));
+    n.ownerDocument.dispatchEvent(new Event("scroll"));
   });
   await expect(host(page).locator(".wall .marks .marker")).toHaveClass(/approx/);
 

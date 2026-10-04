@@ -60,6 +60,11 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- The same thing inside the device wall. A scroll event does not cross a
+  document boundary either, so nothing on the page heard a phone scrolling —
+  and the frame's own listener was on its `window`, which a pane inside it
+  never reaches. Marks sat still on the device while the screen moved under
+  them.
 - Markers stayed where they were on screen while the page scrolled under
   them. They are placed in document coordinates, which is right when the
   document is what scrolls — and most prototypes are app shells that scroll a
