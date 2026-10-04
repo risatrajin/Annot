@@ -5401,7 +5401,7 @@
       <div class="mark"><span class="n">${n}</span><span class="thread" aria-hidden="true"></span></div>
       <div class="said">
         <div class="top">
-          <div class="tags">${tags || `<span class="tag none">${t("noLabel")}</span>`}</div>
+          <div class="tags">${tags}</div>
           <span class="ago">${when(it.created)}</span>
           <button class="more" type="button" data-act="entry-menu" aria-expanded="false" aria-label="${t("sheetMore", n)}" title="${t("sheetMoreShort")}"><i class="glyph" style="--glyph:url(${iconUrl("more-vertical")})"></i></button>
         </div>

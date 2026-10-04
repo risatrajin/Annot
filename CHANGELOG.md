@@ -60,6 +60,9 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- The sheet printed "No label" on an annotation that had none, which is a
+  label saying there is no label. The report, which is the same page on paper,
+  printed nothing — and nothing is what the row says best.
 - Pressing a row for a note on another screen could take the reviewer off the
   origin review was switched on for, and Annot was then simply gone — no bar,
   no panel, nothing but the toolbar icon to switch it on again. A screen is
