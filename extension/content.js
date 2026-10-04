@@ -1100,8 +1100,17 @@
     if (had) render(); // the page's own markers come back with the page
   }
 
-  function openWall() {
+  /**
+   * `only` is a device id to open on, and it is set *before* the wall is built
+   * rather than after. `onWall()` prefers it, so the other thirteen figures
+   * are `hidden` from the start and their lazy iframes never begin — which is
+   * the whole point: pressing one annotation's row opened fourteen copies of
+   * the prototype, and on a real application that is not a slow wall, it is a
+   * tab that gives up.
+   */
+  function openWall(only = null) {
     if (wall) return;
+    alone = only;
     tourDid("sizes");
     // The wall is Annot's own furniture, and what is pointed at inside a frame
     // is a page of its own: the cursor goes back to being the page's.
@@ -1194,6 +1203,10 @@
       together = !together;
       e.currentTarget.setAttribute("aria-pressed", String(together));
     };
+
+    // Preset by `openWall(only)`, so the way back to all of them has to be
+    // offered from the first paint rather than only once one was singled out.
+    $('[data-act="all"]', wall).hidden = !alone;
 
     showOnly = (id) => {
       alone = id;
@@ -1439,9 +1452,9 @@
    * width, and the frames do the real thing — so the button that used to
    * squeeze the document opens every screen instead, and desktop closes it.
    */
-  function setViewport(next) {
+  function setViewport(next, only = null) {
     viewport = next;
-    if (next === "mobile") openWall();
+    if (next === "mobile") openWall(only);
     else closeWall();
     paintBar();
   }
@@ -1631,11 +1644,10 @@
   function showNote(it) {
     if (it.device && !wall) {
       const device = MOBILE_SIZES.find((d) => labelOf(d) === it.device);
-      setViewport("mobile");
-      // The frames have to load before there is a mark to open against, and
-      // `alone` is what puts this one device in front of the rest.
-      if (device) showOnly(device.id);
-      // Painted again as each frame arrives; the card can wait for the first.
+      // On that device and no other, and decided before the wall is built: a
+      // figure that is hidden from the first paint never loads its frame.
+      setViewport("mobile", device?.id ?? null);
+      // Painted again as the frame arrives; the card can wait for it.
       setTimeout(() => openDetail(it), 400);
       return;
     }

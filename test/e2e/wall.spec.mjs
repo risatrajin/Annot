@@ -158,4 +158,31 @@ test("pressing a device note's row takes the reviewer to that device", async ({ 
   await expect(w.locator(".dev:not([hidden])")).toHaveCount(1);
   await expect(host(page).locator(".card.detail")).toBeVisible();
   await expect(host(page).locator(".card.detail")).toContainText("Only wrong on the phone");
+
+  // And one frame loads, not fourteen. The device is chosen before the wall is
+  // built, so the other thirteen figures are hidden from the first paint and
+  // their lazy frames never begin — pressing one annotation's row used to open
+  // fourteen copies of the prototype, which on a real application is not a slow
+  // wall but a tab that gives up.
+  const frames = await page.evaluate(() => {
+    const w = document.getElementById("annot-host").shadowRoot.querySelector(".wall");
+    const all = [...w.querySelectorAll("iframe")];
+    const loaded = all.filter((f) => {
+      try {
+        return !!f.contentDocument?.body?.children.length;
+      } catch {
+        return true; // cross-origin means it loaded
+      }
+    });
+    return { total: all.length, loaded: loaded.length };
+  });
+  expect(frames.total).toBeGreaterThan(1);
+  expect(frames.loaded).toBe(1);
+
+  // The way back to all of them is offered from that first paint, not only
+  // once a device has been singled out by hand.
+  await expect(w.locator('[data-act="all"]')).toBeVisible();
+  await w.locator('[data-act="all"]').click();
+  await expect(w.locator(".dev:not([hidden])").first()).toBeVisible();
+  expect(await w.locator(".dev:not([hidden])").count()).toBeGreaterThan(1);
 });

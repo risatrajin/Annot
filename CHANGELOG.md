@@ -72,9 +72,9 @@ pixel to one device pixel.
   never reaches. Marks sat still on the device while the screen moved under
   them.
 - Pressing the row of a note written on a phone now opens the wall on that
-  phone and opens the note there. It scrolled the desktop to the phone's
-  coordinates, which are nothing out here, and said to press the phone on the
-  bar instead.
+  phone — and on that phone alone, with one frame loading rather than
+  fourteen. It scrolled the desktop to the phone's coordinates, which are
+  nothing out here, and said to press the phone on the bar instead.
 - Markers stayed where they were on screen while the page scrolled under
   them. They are placed in document coordinates, which is right when the
   document is what scrolls — and most prototypes are app shells that scroll a
