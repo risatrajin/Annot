@@ -736,3 +736,84 @@ test("a device shows the marks for the screen it is on, not every screen", async
   await expect(dev.locator(".marks .marker")).toHaveCount(1);
   await expect(dev.locator(".marks .marker")).toHaveText("1");
 });
+
+// Taking the reviewer to the right phone showing the wrong screen is taking
+// them to a device where the note they asked for has no mark at all: its
+// element is not there, so it is filtered out, and the card says the marker
+// sits where it was written while nothing sits anywhere.
+test("pressing the row takes the device to the screen the note was written on", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await page.waitForTimeout(800);
+
+  const dev = wall.locator('.dev[data-id="ip15"]');
+  const inner = dev.locator("iframe").contentFrame();
+
+  // Written on a screen of its own, which the frame then leaves.
+  await inner.locator("body").evaluate(() => {
+    location.hash = "#/pricing";
+  });
+  await page.waitForTimeout(500);
+  await inner.locator("#pricing-copy").first().click();
+  await host(page).locator(".card #t").fill("Only on the pricing screen");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  await inner.locator("body").evaluate(() => {
+    location.hash = "";
+  });
+  await page.waitForTimeout(600);
+  await expect(dev.locator(".marks .marker")).toHaveCount(0);
+
+  // Off the wall, and back in through the row.
+  await host(page).locator('.bar [data-act="desktop"]').click();
+  await expect(host(page).locator(".wall")).toHaveCount(0);
+  await host(page).locator(".panel .note-row .open").first().click();
+  await expect(host(page).locator(".wall")).toBeVisible();
+
+  // The frame is on that screen, and the mark is there to open against.
+  const back = host(page).locator('.wall .dev[data-id="ip15"]');
+  await expect(back.locator(".marks .marker")).toHaveCount(1, { timeout: 10_000 });
+  await expect(host(page).locator(".card.detail")).toContainText("Only on the pricing screen");
+});
+
+// "Point at it" puts the panel away and waits for a click. A note written on a
+// device is pointed at something inside that phone — and the frame's own click
+// handler wrote a new note instead, so the panel went and nothing could be
+// pointed at.
+test("a note on a device can be pointed at something inside the phone", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await page.waitForTimeout(800);
+
+  const inner = wall.locator('.dev[data-id="ip15"] iframe').contentFrame();
+  await inner.locator('[data-testid="hero-heading"]').first().click();
+  await host(page).locator(".card #t").fill("On the wrong thing");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // The next build does not have that element, so the note is a guess and the
+  // card offers to be pointed at something — which is where this starts.
+  await inner
+    .locator('[data-testid="hero-heading"]')
+    .first()
+    .evaluate((n) => n.remove());
+  await page.waitForTimeout(400);
+  await host(page).locator(".panel .note-row .open").first().click();
+  await expect(host(page).locator('.card.detail [data-act="repoint"]')).toBeVisible({ timeout: 10_000 });
+  await host(page).locator('.card.detail [data-act="repoint"]').click();
+
+  // The next click inside the phone moves the note rather than writing one.
+  await inner.locator("#pricing-copy").first().click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await expect(host(page).locator(".card #t")).toHaveCount(0);
+
+  const saved = await storedNotes(worker);
+  expect(saved).toHaveLength(1);
+  expect(saved[0].selector).toContain("pricing-copy");
+  // Still the phone's own screen and coordinates, not the page's behind it.
+  expect(saved[0].device).toBe("iPhone 15 393×852");
+  expect(saved[0].edited).toBeTruthy();
+});

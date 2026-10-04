@@ -60,6 +60,15 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- Pressing a device note's row took the reviewer to the right phone showing
+  the wrong screen — where that note has no mark at all, since its element is
+  not there. The frame goes to the note's screen now. A device note also went
+  down the branch that leaves the page for another route, which sent the whole
+  page to a phone's screen and shut the wall.
+- "Point at it" on a note written on a device put the panel away and then had
+  nowhere to point: the frame's click handler wrote a new note instead of
+  ending the repoint, and what it recorded would have been the page's route
+  and coordinates rather than the phone's.
 - A device showed the marks for every screen at once. The page's markers have
   filtered by route from the start and the wall's never did, so a note written
   on one screen of a phone was drawn on whichever screen that phone had got to

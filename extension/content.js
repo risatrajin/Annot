@@ -1382,6 +1382,11 @@
         if (card?.dirty?.()) return nudge(card);
         const n = under(e);
         if (!n) return;
+        // "Point at it" put the panel away and then waited for a click on the
+        // page — and a note written on a device is pointed at something inside
+        // that phone, where this handler wrote a *new* note instead. The page's
+        // own click has always ended a repoint here; the frames never did.
+        if (repoint) return void pointHere(n, e, n.getBoundingClientRect(), doc);
         if (!me) return askWhoIsReviewing();
         ui.hover.hidden = true;
 
@@ -1642,22 +1647,51 @@
    * on that device and the note opens against its own mark.
    */
   function showNote(it) {
-    if (it.device && !wall) {
+    if (it.device) {
       const device = MOBILE_SIZES.find((d) => labelOf(d) === it.device);
       // On that device and no other, and decided before the wall is built: a
       // figure that is hidden from the first paint never loads its frame.
-      setViewport("mobile", device?.id ?? null);
-      // Painted again as the frame arrives; the card can wait for it.
-      setTimeout(() => openDetail(it), 400);
-      return;
-    }
-    if (it.device) {
-      setTimeout(() => openDetail(it), 0);
+      if (!wall) setViewport("mobile", device?.id ?? null);
+      // And on the screen it was written on. Taking the reviewer to the right
+      // phone showing the wrong screen is taking them to a device where the
+      // note they asked for has no mark at all — the element is not there, so
+      // it is filtered out, and the card says the marker sits where it was
+      // written while nothing sits anywhere.
+      setTimeout(
+        () => {
+          showFrameRoute(device?.id, it);
+          setTimeout(() => openDetail(it), 200);
+        },
+        wall ? 0 : 400,
+      );
       return;
     }
     const { y } = locate(it);
     scrollTo({ top: y - innerHeight / 2, behavior: "smooth" });
     setTimeout(() => openDetail(it), 250);
+  }
+
+  /**
+   * Puts the device's frame on the screen a note was written on.
+   *
+   * A frame is walked through on its own, so the one showing when the wall
+   * opens is whatever it loaded with — the page's screen, not the note's. Its
+   * marks are filtered by its own route, so a note from another screen has no
+   * mark there to open against.
+   */
+  function showFrameRoute(id, it) {
+    if (!wall || !id) return;
+    const f = $(`.dev[data-id="${CSS.escape(id)}"] iframe`, wall);
+    if (!f) return;
+    try {
+      const doc = f.contentDocument;
+      if (!doc || routeOf(doc.location.href) === routeOf(it.page_url)) return;
+      // `location.replace` rather than `href`: walking a reviewer's frame back
+      // through Annot's own navigations is not history they asked for.
+      doc.defaultView.location.replace(it.page_url);
+    } catch {
+      /* navigated somewhere Annot cannot read */
+    }
   }
 
   function onResize() {
@@ -4547,7 +4581,7 @@
    * belongs is rewritten; everything that is a record of when it was written —
    * the words, the picture, who wrote it — is left alone.
    */
-  async function pointHere(n, e, r) {
+  async function pointHere(n, e, r, doc = document) {
     const it = notes.find((x) => x.id === repoint);
     stopRepoint(true);
     if (!it) return;
@@ -4557,12 +4591,16 @@
       anchorText = it.anchorText;
     try {
       element = describe(n);
-      selector = selectorFor(n);
+      selector = selectorFor(n, doc);
       tag = n.tagName.toLowerCase();
       anchorText = textOf(n);
     } catch {
       /* keep what the note had */
     }
+    // Everything here is the clicked document's own: a note on a device is
+    // pointed at something inside that phone, and the page behind the wall is
+    // neither where it is nor what it says it is on.
+    const view = doc.defaultView || window;
     const at = {
       element,
       selector,
@@ -4570,10 +4608,10 @@
       anchorText,
       rel_x: (e.clientX - r.left) / (r.width || 1),
       rel_y: (e.clientY - r.top) / (r.height || 1),
-      abs_x: e.clientX + scrollX,
-      abs_y: e.clientY + scrollY,
-      page_url: location.href,
-      page_title: document.title,
+      abs_x: e.clientX + view.scrollX,
+      abs_y: e.clientY + view.scrollY,
+      page_url: doc.location.href,
+      page_title: doc.title,
       edited: Date.now(),
     };
     await commit(editing(it.id, (note) => ({ ...note, ...at })));
@@ -6914,7 +6952,12 @@
           const it = notes.find((n) => n.id === open.closest(".note-row").dataset.id);
           // A note on another page means leaving this one. Never with unsaved
           // work in a composer, and never without saying that is what happened.
-          if (!onThisRoute(it)) {
+          //
+          // A note written on a device is not on another page: its route is
+          // the *frame's*, and the frame is what goes there. Sending the top
+          // page to a phone's screen left the reviewer somewhere they had not
+          // asked to be, with the wall shut.
+          if (!it.device && !onThisRoute(it)) {
             if (card?.dirty?.()) return nudge(card);
             toast(t("panelOpening", routeOf(it.page_url)));
             // What was pressed, kept across the navigation it causes. Without
