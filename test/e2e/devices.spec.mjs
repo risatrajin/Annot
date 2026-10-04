@@ -690,3 +690,49 @@ test("the composer's own marker is not drawn over the wall", async ({ demo, seed
     ),
   ).toEqual([{ id: "ip16p", marks: ["3"] }]);
 });
+
+// A frame is walked through on its own, and every note ever written on this
+// device was drawn on whatever screen it happened to be at. The element is on
+// another screen, so each one fell back to the coordinates it was written at
+// and stood there calling itself approximate — numbers over a screen they have
+// nothing to do with. The page's own markers have filtered by route from the
+// start; these never did.
+test("a device shows the marks for the screen it is on, not every screen", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const wall = await openWall(page);
+  await page.waitForTimeout(800);
+
+  const dev = wall.locator('.dev[data-id="ip15"]');
+  const inner = dev.locator("iframe").contentFrame();
+  const writeIn = async (sel, title) => {
+    await inner.locator(sel).first().scrollIntoViewIfNeeded();
+    await inner.locator(sel).first().click();
+    await host(page).locator(".card #t").fill(title);
+    await host(page).locator('.card [data-act="add"]').click();
+  };
+
+  await writeIn('[data-testid="hero-heading"]', "On the front screen");
+  await expect(dev.locator(".marks .marker")).toHaveCount(1);
+
+  // The frame routes to another screen, the way a reviewer walks a prototype.
+  await inner.locator("body").evaluate(() => {
+    location.hash = "#/pricing";
+  });
+  await page.waitForTimeout(600);
+
+  // The first note's screen is not this one, so its mark is not here either.
+  await expect(dev.locator(".marks .marker")).toHaveCount(0);
+
+  await writeIn("#pricing-copy", "On the pricing screen");
+  await expect(dev.locator(".marks .marker")).toHaveCount(1);
+  await expect(dev.locator(".marks .marker")).toHaveText("2");
+
+  // And back: the first one again, on its own screen, and only it.
+  await inner.locator("body").evaluate(() => {
+    location.hash = "";
+  });
+  await page.waitForTimeout(600);
+  await expect(dev.locator(".marks .marker")).toHaveCount(1);
+  await expect(dev.locator(".marks .marker")).toHaveText("1");
+});

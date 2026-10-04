@@ -1239,6 +1239,23 @@
         // devices, though. A pane that moved inside this one has not moved
         // `scrollY` at all, so syncing on it would scroll every other frame
         // to a position nothing is at.
+        // A frame is walked through on its own, so its route changes without
+        // the page's doing. The marks are of the screen it is showing, and
+        // nothing repainted them when that screen changed — so the one note
+        // on the screen you had just left stayed on the one you had arrived
+        // at. The same three the page watches, less the 400ms poll: a frame
+        // navigating with pushState reloads nothing and is the gap this
+        // leaves, the same gap the page covers by polling itself.
+        try {
+          const view = f.contentDocument.defaultView;
+          const again = () => renderFrameMarks();
+          view.addEventListener("hashchange", again);
+          view.addEventListener("popstate", again);
+          view.navigation?.addEventListener?.("navigatesuccess", again);
+        } catch {
+          /* gone */
+        }
+
         try {
           const doc = f.contentDocument;
           const view = doc.defaultView;
@@ -6046,12 +6063,26 @@
         doc = null;
       }
       if (!doc) continue;
+      // The screen this device is showing, which is not necessarily the one
+      // the page behind the wall is on: a frame is walked through on its own.
+      // Without this every note ever written on this device was drawn on
+      // whatever screen the frame happened to be at — the element is on
+      // another screen, so each one fell back to the coordinates it was
+      // written at and stood there calling itself approximate. The page's own
+      // markers have filtered by route from the start; these never did.
+      let route = null;
+      try {
+        route = routeOf(doc.location.href);
+      } catch {
+        continue; // navigated somewhere Annot cannot read
+      }
       const label = labelOf(device);
       const sx = doc.defaultView?.scrollX || 0;
       const sy = doc.defaultView?.scrollY || 0;
 
       notes.forEach((it, i) => {
         if (it.device !== label) return;
+        if (routeOf(it.page_url) !== route) return;
         // On the element it was written on, the same as on the page: this
         // frame holds the whole page, repeated components and all, and the
         // coordinates alone cannot tell one copy of a card from another once

@@ -60,6 +60,12 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- A device showed the marks for every screen at once. The page's markers have
+  filtered by route from the start and the wall's never did, so a note written
+  on one screen of a phone was drawn on whichever screen that phone had got to
+  — and since its element is not there, each one sat at the coordinates it was
+  written at, calling itself approximate, over a screen it has nothing to do
+  with. Nothing repainted them when the frame's own route changed, either.
 - The same thing inside the device wall. A scroll event does not cross a
   document boundary either, so nothing on the page heard a phone scrolling —
   and the frame's own listener was on its `window`, which a pane inside it
