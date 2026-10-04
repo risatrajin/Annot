@@ -463,3 +463,41 @@ test("a new mount is a clean list, not the last one's search", async ({ demo, se
   await expect(host(page).locator(".panel #q")).toHaveValue("");
   await expect(host(page).locator('.panel [data-act="sift"]')).not.toHaveClass(/on/);
 });
+
+// A toast is centred in the page, and shifted clear of the panel when the
+// panel pushed the page aside. Below `PUSH_MIN` the panel stands *over* the
+// page instead — there is no sliver beside it to centre anything in — and
+// shifting into one that is not there put the toast half off the window.
+test("a toast stays inside the window at any width", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("A note to toast about");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  await page.waitForTimeout(3000); // the one that came with it
+
+  const box = () =>
+    page.evaluate(() => {
+      const t = document.getElementById("annot-host").shadowRoot.querySelector(".toast");
+      if (!t) return null;
+      const r = t.getBoundingClientRect();
+      return { x: r.x, right: r.right, shifted: t.classList.contains("shifted"), vw: innerWidth };
+    });
+
+  for (const width of [1280, 900, 620, 420]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(400);
+    // The markers' eye says what it did, which is a toast at this width.
+    await host(page).locator('.panel [data-act="marks"]').click();
+    await page.waitForTimeout(300);
+    const t = await box();
+    expect(t, `a toast at ${width}`).toBeTruthy();
+    expect(t.x, `left edge at ${width}`).toBeGreaterThanOrEqual(0);
+    expect(t.right, `right edge at ${width}`).toBeLessThanOrEqual(t.vw);
+    // And it only steps aside for a panel the page was actually pushed by.
+    if (width <= 620) expect(t.shifted, `shifted at ${width}`).toBe(false);
+    await host(page).locator('.panel [data-act="marks"]').click();
+    await page.waitForTimeout(2800);
+  }
+});

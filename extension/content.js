@@ -7648,7 +7648,12 @@ with the rest of the first page empty anyway. */
   // the middle of, which has to keep saying so until it is over. The caller
   // owns what it gets back and is the one that takes it away.
   function toast(m, { sticky = false } = {}) {
-    const note = el("div", "toast" + (panelOpen ? " shifted" : ""), `<i></i>${esc(m)}`);
+    // Shifted only when the page was actually pushed. Below `PUSH_MIN` the
+    // panel stands over the page instead, and centring in the sliver left
+    // beside it put the toast half off the right of the window — on a
+    // 420px window there is no sliver to centre anything in.
+    const beside = panelOpen && panelWidth() && innerWidth - panelWidth() >= PUSH_MIN;
+    const note = el("div", "toast" + (beside ? " shifted" : ""), `<i></i>${esc(m)}`);
     root.appendChild(note);
     if (sticky) return note;
     setTimeout(() => {

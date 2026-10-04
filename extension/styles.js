@@ -1261,7 +1261,8 @@
     /* A toast is something to read, never something to press — and a sticky
        one sits over the page for as long as the reviewer is pointing at
        something, which is exactly when they need to click through it. */
-    .toast { pointer-events: none; animation: annot-toast-in var(--annot-slow) var(--annot-ease) both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #292524; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--annot-font); box-shadow: 0 12px 32px rgba(41,37,36,.2); display: flex; gap: 10px; align-items: center; }
+    .toast { pointer-events: none; animation: annot-toast-in var(--annot-slow) var(--annot-ease) both; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2147483004; background: #fff; color: #292524; padding: 12px 16px; border-radius: 24px; font: 400 14px/20px var(--annot-font); box-shadow: 0 12px 32px rgba(41,37,36,.2); display: flex; gap: 10px; align-items: center;
+      max-width: min(420px, calc(100vw - 32px)); box-sizing: border-box; }
     .toast.out { animation: annot-fade var(--annot-slow) var(--annot-ease) reverse both; }
     .toast i { width: 10px; height: 10px; border-radius: 50%; background: #292524; }
     /* Motion is part of the design, and it is the first thing to go when the
