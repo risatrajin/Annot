@@ -131,3 +131,39 @@ test("a mark follows its element when a pane inside the phone scrolls", async ({
   expect(before.row - after.row).toBeGreaterThan(200);
   expect(after.dy, `was ${before.dy} from the row, now ${after.dy}`).toBeCloseTo(before.dy, 0);
 });
+
+// An app shell that also routes: `html` and `body` never scroll, a pane does,
+// and the screens are hash routes that rewrite that pane. The two together are
+// the shape most prototypes are, and each half has broken Annot on its own.
+test("an app shell that routes keeps each screen's annotations to that screen", async ({ open }) => {
+  const page = await open("portal.html");
+  // On a named screen first: an address with no hash and one with `#/home` are
+  // two routes, which is what a route *is*, even where the app renders the
+  // same thing for both.
+  await page.evaluate(() => (location.hash = "#/home"));
+  await page.waitForTimeout(600);
+
+  await write(page, "#card-1", "Home: the first card is tall");
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+
+  // The pane scrolls under it, and the marker goes along.
+  await page.locator("#pane").evaluate((n) => n.scrollBy(0, 200));
+  await page.waitForTimeout(400);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+
+  // Another screen: its annotation is not this screen's.
+  await page.evaluate(() => (location.hash = "#/office"));
+  await page.waitForTimeout(700);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(0);
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  await write(page, "#card-2", "Onboarding: the step count is wrong");
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+  await expect(host(page).locator(".layer .marker")).toHaveText("2");
+
+  // And back, where the first one is waiting and the second is not.
+  await page.evaluate(() => (location.hash = "#/home"));
+  await page.waitForTimeout(700);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+  await expect(host(page).locator(".layer .marker")).toHaveText("1");
+});

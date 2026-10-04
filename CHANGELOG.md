@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — 2026-09-19
+## 0.2.0 — 2026-10-04
 
 Second release. Reports first and only reports, the overlay in two languages,
 and the report is now the same page the reviewer read before pressing the
