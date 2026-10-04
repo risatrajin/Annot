@@ -817,3 +817,65 @@ test("a note on a device can be pointed at something inside the phone", async ({
   expect(saved[0].device).toBe("iPhone 15 393×852");
   expect(saved[0].edited).toBeTruthy();
 });
+
+// The wall lives inside the host like everything else, and the shutter hides
+// the host so none of Annot's furniture lands in the picture — which hid the
+// phone being photographed. `captureVisibleTab` came back with the desktop
+// page that was behind it, and the crop then cut that at the device's
+// coordinates. Every picture ever taken on the wall was of the wrong thing.
+test("a picture taken on a device is a picture of that device", async ({ demo, seed, worker }) => {
+  await seed();
+  const page = await demo();
+
+  // The page behind the wall is painted a colour nothing else is, so the
+  // picture says for itself which of the two it is of. The frame is its own
+  // load of the same URL, so its page stays as it was.
+  await page.evaluate(() => {
+    document.documentElement.style.background = "#ff00ff";
+    document.body.style.background = "#ff00ff";
+  });
+
+  const wall = await openWall(page);
+  await page.waitForTimeout(800);
+  await wall.locator('.dev[data-id="ip15"] [data-only]').click();
+  await page.waitForTimeout(600);
+
+  const inner = wall.locator('.dev[data-id="ip15"] iframe').contentFrame();
+  await inner.locator("#pricing-copy").first().click();
+  await host(page).locator(".card #t").fill("Photographed on the phone");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  const shot = await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const note = all[key].at(-1);
+    return all["shot:" + note.id]?.screenshot || null;
+  });
+  expect(shot, "a picture was taken").toBeTruthy();
+
+  const magenta = await page.evaluate(async (src) => {
+    const img = new Image();
+    await new Promise((ok, no) => {
+      img.onload = ok;
+      img.onerror = no;
+      img.src = src;
+    });
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, c.width, c.height);
+    let hit = 0;
+    // The dim over everything but the element darkens it, so this asks for
+    // magenta rather than for that exact magenta.
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 70 && data[i + 2] > 70 && data[i + 1] < data[i] * 0.5) hit += 1;
+    }
+    return hit / (data.length / 4);
+  }, shot);
+
+  // None of the page behind the wall is in it. It was almost all of it.
+  expect(magenta, `${Math.round(magenta * 100)}% of the picture is the page behind the wall`).toBeLessThan(0.02);
+});

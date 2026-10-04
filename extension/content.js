@@ -4711,7 +4711,7 @@
       // hidden here rather than only for the length of the capture.
       c.style.visibility = "hidden";
       mine.style.visibility = "hidden";
-      const taken = await withOverlayHidden(() => screenshot(d)).catch(() => null);
+      const taken = await withOverlayHidden(() => screenshot(d), { keepWall: !!d.device }).catch(() => null);
       const shot = taken?.url || null;
       const note = {
         id: "n-" + Date.now().toString(36),
@@ -5611,12 +5611,14 @@
       return { x: box.left + r.left * zoom, y: box.top + r.top * zoom, w: r.width * zoom, h: r.height * zoom };
     };
     const rect = where();
-    const taken = await withOverlayHidden(() =>
-      screenshot({
-        rect,
-        rectNow: () => ({ rect: where() }),
-        client: { x: rect.x + rect.w * it.rel_x, y: rect.y + rect.h * it.rel_y },
-      }),
+    const taken = await withOverlayHidden(
+      () =>
+        screenshot({
+          rect,
+          rectNow: () => ({ rect: where() }),
+          client: { x: rect.x + rect.w * it.rel_x, y: rect.y + rect.h * it.rel_y },
+        }),
+      { keepWall: true },
     ).catch(() => null);
     const shot = taken?.url || null;
 
@@ -5678,14 +5680,35 @@
    * Nothing of Annot's belongs in a picture of the page. The dim and the halo
    * that mark the element are painted onto the crop afterwards, never into it.
    */
-  async function withOverlayHidden(fn) {
+  async function withOverlayHidden(fn, { keepWall = false } = {}) {
     const host = root?.host;
     if (!host) return fn();
     host.style.visibility = "hidden";
+    // Except when the picture is *of* a device. The wall lives inside the host
+    // like everything else, so hiding the host hid the phone being
+    // photographed — and `captureVisibleTab` came back with the desktop page
+    // that was behind it, which the crop then cut at the device's coordinates.
+    // Every picture ever taken on the wall was of the wrong thing.
+    //
+    // `visibility` is inherited and a descendant can take it back, so the wall
+    // is shown again and Annot's own furniture *within* it — the header, the
+    // device dropdown and the marks of every note already written — is put
+    // back under the rule the host set.
+    const show = keepWall && wall ? wall : null;
+    const hid = [];
+    if (show) {
+      show.style.visibility = "visible";
+      for (const n of $$(".wall-top, .marks, .picks, figcaption", show)) {
+        hid.push([n, n.style.visibility]);
+        n.style.visibility = "hidden";
+      }
+    }
     try {
       return await fn();
     } finally {
       host.style.visibility = "";
+      if (show) show.style.visibility = "";
+      for (const [n, v] of hid) n.style.visibility = v;
     }
   }
 

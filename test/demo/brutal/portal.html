@@ -1,0 +1,221 @@
+<!doctype html><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Advisor Portal</title>
+<!--
+  Built to the shape of the prototypes Annot is actually reviewed on, so the
+  exploratory runs meet what a reviewer meets: an app shell whose html/body
+  never scroll, a sidebar that becomes a bottom bar under 700px, panes that
+  scroll inside themselves, and hash routes that rewrite the pane rather than
+  loading a page.
+-->
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+  body {
+    font:
+      15px/1.5 system-ui,
+      sans-serif;
+    color: #111;
+    display: flex;
+  }
+  nav {
+    width: 212px;
+    flex: none;
+    background: #f7f7f8;
+    border-right: 1px solid #e6e6e8;
+    padding: 16px 12px;
+  }
+  nav h1 {
+    font-size: 17px;
+    margin: 0 0 18px;
+  }
+  nav a {
+    display: block;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #333;
+    text-decoration: none;
+  }
+  nav a.on {
+    background: #e8eefc;
+    color: #1a53d0;
+    font-weight: 600;
+  }
+  main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+  }
+  .pane {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 22px;
+    min-width: 0;
+  }
+  .side {
+    width: 320px;
+    flex: none;
+    overflow-y: auto;
+    border-left: 1px solid #e6e6e8;
+    padding: 22px;
+    background: #fafafb;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e6e6e8;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 0 0 14px;
+  }
+  h2 {
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+  .muted {
+    color: #6b6b72;
+    font-size: 13px;
+  }
+  button {
+    font: inherit;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid #d8d8dc;
+    background: #fff;
+  }
+  button.p {
+    background: #1a53d0;
+    border-color: #1a53d0;
+    color: #fff;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #efeff1;
+  }
+  .row:first-of-type {
+    border-top: 0;
+  }
+  .grow {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .tabs {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    body {
+      flex-direction: column;
+    }
+    nav {
+      width: auto;
+      border-right: 0;
+      border-bottom: 1px solid #e6e6e8;
+      padding: 10px 12px;
+    }
+    nav h1 {
+      margin: 0;
+    }
+    nav .links {
+      display: none;
+    }
+    main {
+      flex-direction: column;
+      min-height: 0;
+    }
+    .pane {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .side {
+      display: none;
+    }
+    .tabs {
+      display: flex;
+      flex: none;
+      border-top: 1px solid #e6e6e8;
+      background: #fff;
+    }
+    .tabs a {
+      flex: 1 1 0;
+      text-align: center;
+      padding: 10px 0 14px;
+      font-size: 11px;
+      color: #555;
+      text-decoration: none;
+    }
+    .tabs a.on {
+      color: #1a53d0;
+      font-weight: 600;
+    }
+  }
+</style>
+<body>
+  <nav>
+    <h1>Advisor Portal</h1>
+    <div class="links">
+      <a href="#/home" data-r="/home">Dashboard</a>
+      <a href="#/requests" data-r="/requests">Requests</a>
+      <a href="#/office" data-r="/office">Onboarding</a>
+    </div>
+  </nav>
+  <main>
+    <div class="pane" id="pane"></div>
+    <aside class="side" id="side"></aside>
+  </main>
+  <div class="tabs">
+    <a href="#/home" data-r="/home">Home</a>
+    <a href="#/requests" data-r="/requests">Inbox</a>
+    <a href="#/office" data-r="/office">Alerts</a>
+  </div>
+  <script>
+    const SCREENS = {
+      "/home": {
+        title: "Good morning, Rachel",
+        sub: "5 leads waiting · 5 things need you today",
+        rows: ["Review David Lin's policy file", "Follow up with Sofia Costa", "Finish Marcus Webb onboarding"],
+      },
+      "/requests": {
+        title: "Recent requests",
+        sub: "Compliance is waiting on you for these files.",
+        rows: ["Canada Life · WL-3348771", "Sun Life · SL-9920114", "Manulife · MN-4410237"],
+      },
+      "/office": {
+        title: "Onboarding",
+        sub: "Three people part-way through.",
+        rows: ["Priya Nair · Referral", "Marcus Webb · Website", "Thomas Olsen · Cold outreach"],
+      },
+    };
+    const route = () => location.hash.replace(/^#/, "") || "/home";
+    function paint() {
+      const r = route();
+      const s = SCREENS[r] || SCREENS["/home"];
+      document.querySelectorAll("[data-r]").forEach((a) => a.classList.toggle("on", a.dataset.r === r));
+      document.getElementById("pane").innerHTML = `
+        <h2 id="hello">${s.title}</h2>
+        <p class="muted" id="sub">${s.sub}</p>
+        ${s.rows
+          .map(
+            (t, i) => `<div class="card" id="card-${i + 1}">
+              <div class="row"><div class="grow"><b>${t}</b><div class="muted">Step ${i + 1} of 6</div></div>
+                <button id="act-${i + 1}" class="${i ? "" : "p"}">${i ? "Open" : "Resume"}</button></div>
+            </div>`,
+          )
+          .join("")}
+        ${Array.from({ length: 14 }, (_, i) => `<div class="card" id="filler-${i + 1}">Row ${i + 1} — scrolls inside the pane</div>`).join("")}`;
+      document.getElementById("side").innerHTML = `
+        <div class="card"><b>Prospects</b><div class="muted">Three waiting</div></div>
+        ${Array.from({ length: 10 }, (_, i) => `<div class="card" id="aside-${i + 1}">Aside ${i + 1}</div>`).join("")}`;
+      document.title = "Advisor Portal — " + (SCREENS[r] ? r : "/home");
+    }
+    addEventListener("hashchange", paint);
+    paint();
+  </script>
+</body>

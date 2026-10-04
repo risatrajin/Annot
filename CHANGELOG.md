@@ -60,6 +60,11 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- Every picture ever taken on the device wall was of the wrong thing. The
+  shutter hides Annot's furniture so none of it lands in the photograph, and
+  it does that by hiding the host — which the wall lives inside. So the phone
+  being photographed was hidden too, `captureVisibleTab` came back with the
+  desktop page behind it, and the crop cut that at the device's coordinates.
 - Pressing a device note's row took the reviewer to the right phone showing
   the wrong screen — where that note has no mark at all, since its element is
   not there. The frame goes to the note's screen now. A device note also went
