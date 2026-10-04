@@ -681,3 +681,43 @@ test("what has to keep clear of the panel reads its real width", async ({ demo, 
   expect(m.toastRight).toBeLessThanOrEqual(m.panelLeft);
   expect(m.toastLeft).toBeGreaterThanOrEqual(0);
 });
+
+// Browse is the page on its own: nothing of Annot's over it and nothing beside
+// it. `renderFrames` has said that from the start and `renderMarkers` did not,
+// so a marker stayed — over the very button it was written on, covering it and
+// opening Annot's card when the reviewer pressed the page.
+test("Browse leaves nothing of Annot's over the page", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.evaluate(() => {
+    window.__hits = 0;
+    document.addEventListener("click", () => (window.__hits += 1), true);
+  });
+
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("Written on the heading");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  const marker = host(page).locator(".layer .marker");
+  await expect(marker).toHaveCount(1);
+  const where = await marker.boundingBox();
+
+  await host(page).locator('.bar [data-act="browse"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(0);
+  await expect(marker).toHaveCount(0);
+
+  // Nothing of Annot's is on top of the page where that marker was, and
+  // pressing there is the page's own press and nothing else.
+  const mid = { x: where.x + where.width / 2, y: where.y + where.height / 2 };
+  const before = await page.evaluate(() => window.__hits);
+  await page.mouse.click(mid.x, mid.y);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__hits)).toBeGreaterThan(before);
+  await expect(host(page).locator(".card")).toHaveCount(0);
+
+  // And they come back with the mode, because the mode is what carries them.
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await expect(host(page).locator(".panel")).toHaveCount(1);
+  await expect(marker).toHaveCount(1);
+});

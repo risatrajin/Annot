@@ -60,6 +60,10 @@ pixel to one device pixel.
   for why its marker is where it is, because `anchor.js` was never on the
   reconciler's list at all. The reconciler reads a whole sentence wherever it
   is written now, not only one a line is visibly about to show.
+- Browse left the markers on the page. Browse is the page on its own, and a
+  marker is a button: it covered the very thing it was written on, and
+  pressing the page there opened Annot's card instead of doing what the page
+  does.
 - The cover claimed every annotation was written at one screen size when they
   were not. A note written on a phone records no desktop size — the device has
   already said it — and the cover read that absence as agreement, so a review

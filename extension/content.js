@@ -6253,7 +6253,11 @@
     // written on, not on the page underneath it — and while the preview is up
     // there is no page to see: markers drawn over its cards landed on whatever
     // happened to be at those pixels.
-    if (wall || preview || marksOff) {
+    // Browse is the page on its own: nothing of Annot's over it and nothing
+    // beside it. `renderFrames` has said that from the start and this did not,
+    // so a marker stayed — over the very button it was written on, covering it
+    // and opening Annot's card when the reviewer pressed the page.
+    if (!review || wall || preview || marksOff) {
       $$(".marker:not(.active)", ui.layer).forEach((m) => m.remove());
       return;
     }
