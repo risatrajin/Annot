@@ -907,6 +907,12 @@
   };
   // One device on its own, at the size it really is. null is the whole wall.
   let alone = null;
+  /**
+   * One device in front of the rest, or `null` for all of them again. Set by
+   * `openWall`, because it is the open wall's own — pressing a device note's
+   * row in the panel is the same act as pressing that device's caption.
+   */
+  let showOnly = () => {};
   // Scrolling one frame scrolls the rest with it, which is the whole point of
   // putting them side by side.
   let together = false,
@@ -1081,6 +1087,7 @@
     // about the wall that is open, not preferences that outlive it.
     landscape = false;
     alone = null;
+    showOnly = () => {};
     together = false;
     driver = null;
     const had = !!wall;
@@ -1188,23 +1195,19 @@
       e.currentTarget.setAttribute("aria-pressed", String(together));
     };
 
-    const showAll = () => {
-      alone = null;
-      $('[data-act="all"]', wall).hidden = true;
+    showOnly = (id) => {
+      alone = id;
+      $('[data-act="all"]', wall).hidden = !alone;
       paintPicks();
       refit();
       renderFrameMarks();
     };
-    $('[data-act="all"]', wall).onclick = showAll;
+    $('[data-act="all"]', wall).onclick = () => showOnly(null);
     $$("[data-only]", wall).forEach(
       (b) =>
         (b.onclick = (e) => {
           e.stopPropagation();
-          alone = alone === b.dataset.only ? null : b.dataset.only;
-          $('[data-act="all"]', wall).hidden = !alone;
-          paintPicks();
-          refit();
-          renderFrameMarks();
+          showOnly(alone === b.dataset.only ? null : b.dataset.only);
         }),
     );
 
@@ -1595,13 +1598,37 @@
     if (!waited || Date.now() - waited.at > WAIT_MS) return;
     const it = notes.find((n) => n.id === waited.id);
     if (!it || !onThisRoute(it)) return;
-    // A note written on a device has no marker out here to scroll to; its card
-    // opens in the middle and says which phone it belongs to.
-    if (!it.device) {
-      const { y } = locate(it);
-      scrollTo({ top: y - innerHeight / 2, behavior: "smooth" });
+    showNote(it);
+  }
+
+  /**
+   * Takes the reviewer to a note, wherever it was written.
+   *
+   * A note written on a device has no marker on the page — its marks belong to
+   * the wall — so pressing its row scrolled the desktop to a phone's
+   * coordinates, which are nothing out here, and opened a card in the middle
+   * saying to press the phone on the bar. The row already carries that phone's
+   * icon; pressing it is the reviewer saying "show me", so the wall comes up
+   * on that device and the note opens against its own mark.
+   */
+  function showNote(it) {
+    if (it.device && !wall) {
+      const device = MOBILE_SIZES.find((d) => labelOf(d) === it.device);
+      setViewport("mobile");
+      // The frames have to load before there is a mark to open against, and
+      // `alone` is what puts this one device in front of the rest.
+      if (device) showOnly(device.id);
+      // Painted again as each frame arrives; the card can wait for the first.
+      setTimeout(() => openDetail(it), 400);
+      return;
     }
-    setTimeout(() => openDetail(it), it.device ? 0 : 250);
+    if (it.device) {
+      setTimeout(() => openDetail(it), 0);
+      return;
+    }
+    const { y } = locate(it);
+    scrollTo({ top: y - innerHeight / 2, behavior: "smooth" });
+    setTimeout(() => openDetail(it), 250);
   }
 
   function onResize() {
@@ -6856,9 +6883,7 @@
             location.href = it.page_url;
             return;
           }
-          const { y } = locate(it);
-          scrollTo({ top: y - innerHeight / 2, behavior: "smooth" });
-          setTimeout(() => openDetail(it), 250);
+          showNote(it);
         }),
     );
     $('[data-act="preview"]', p)?.addEventListener("click", () => openSheet(shown));

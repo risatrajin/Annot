@@ -337,10 +337,16 @@ test("a note's marker stays on the device it was written on", async ({ demo, see
   await host(page).locator('.bar [data-act="desktop"]').click();
   await expect(host(page).locator(".layer .marker")).toHaveCount(0);
 
-  // It is still in the list, and opening it from there says where it lives.
+  // It is still in the list, and opening it from there takes the reviewer back
+  // to the phone it was written on rather than explaining where that is. The
+  // row carries the device's own icon; pressing it is "show me".
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
   await host(page).locator(".panel .note-row .open").first().click();
-  await expect(host(page).locator(".card")).toContainText("Written on Galaxy S24 360×780");
+  await expect(host(page).locator(".wall")).toBeVisible();
+  await expect(host(page).locator('.wall .dev[data-id="s24"]')).toBeVisible();
+  await expect(host(page).locator(".wall .dev:not([hidden])")).toHaveCount(1);
+  await expect(host(page).locator(".card.detail")).toContainText("Cramped here");
+  await expect(host(page).locator('.wall .dev[data-id="s24"] .marks .marker')).toHaveCount(1);
 });
 
 test("the marks scroll with the frame they are in", async ({ demo, seed }) => {

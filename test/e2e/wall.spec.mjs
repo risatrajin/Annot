@@ -123,3 +123,39 @@ test("the frames can be made to scroll together", async ({ demo, seed }) => {
     });
   await expect.poll(() => topOf(b)).toBe(880);
 });
+
+// The row carries the phone's own icon, so pressing it is the reviewer saying
+// "show me". It used to scroll the desktop to a phone's coordinates — which
+// are nothing out here — and open a card in the middle saying to press the
+// phone on the bar instead.
+test("pressing a device note's row takes the reviewer to that device", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  const w = await openWall(page);
+  await page.waitForTimeout(800);
+
+  const frame = await (await w.locator('.dev[data-id="ip15"] iframe').elementHandle()).contentFrame();
+  await frame.evaluate(() => {
+    const n = document.querySelector('[data-testid="hero-heading"]');
+    const r = n.getBoundingClientRect();
+    n.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, clientX: r.left + 5, clientY: r.top + 5 }),
+    );
+  });
+  await host(page).locator(".card #t").fill("Only wrong on the phone");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // Back to the page, which is where a reviewer reads the list from.
+  await host(page).locator('.bar [data-act="desktop"]').click();
+  await expect(host(page).locator(".wall")).toHaveCount(0);
+
+  await host(page).locator(".panel .note-row .open").first().click();
+
+  // The wall comes back, on that device and no other, with the note open.
+  await expect(host(page).locator(".wall")).toBeVisible();
+  await expect(w.locator('.dev[data-id="ip15"]')).toBeVisible();
+  await expect(w.locator(".dev:not([hidden])")).toHaveCount(1);
+  await expect(host(page).locator(".card.detail")).toBeVisible();
+  await expect(host(page).locator(".card.detail")).toContainText("Only wrong on the phone");
+});
