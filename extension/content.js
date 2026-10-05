@@ -5280,6 +5280,21 @@
    * somewhere other than over the page. `repoint` is false where there is no
    * page under the card to point at: over a device frame, and in the preview.
    */
+  /**
+   * The element is not on this screen at all — not found by its selector, not
+   * found by its wording, so the marker is at the coordinates it was written
+   * at and nothing on the page answers to it. A note written on a device and
+   * read on the desktop is a different state and is not this one.
+   */
+  const isGone = (where) => !where.exact && !where.elsewhere && (where.how || "where") === "where";
+  /**
+   * The ids whose element `renderMarkers` could not find on this screen, so the
+   * row can say so without doing the same search again. Filled there because
+   * that is where every note on this route is already located, and read by the
+   * panel, which `render()` paints after it.
+   */
+  const gone = new Set();
+
   function detailHTML(it, i, where, { repoint = true } = {}) {
     const ico = (act, name, label, on = null) =>
       `<button class="d-ico${act === "del" ? " del" : ""}" type="button" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}"${on === null ? "" : ` aria-pressed="${on}"`}><i class="glyph" style="--glyph:url(${iconUrl(name)})"></i></button>`;
@@ -5307,21 +5322,35 @@
                 // into the middle of one. Inline, it broke the sentence across
                 // it and left the last word stranded beside a control twice
                 // the height of the type it was sitting in.
-                `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}</span>${repoint ? `<button class="btn-t d-point" type="button" data-act="repoint">${t("cardPointAt")}</button>` : ""}`
+                // Pointing is offered where there is something to point at:
+                // an element found by its wording may be the wrong one. Where
+                // nothing was found at all there is nothing on this screen
+                // that would be right, and the card says so and stops.
+                `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}</span>${repoint && !isGone(where) ? `<button class="btn-t d-point" type="button" data-act="repoint">${t("cardPointAt")}</button>` : ""}`
         }
         ${it.screenshot ? "" : `<span class="fine">${t("noShotCard")}</span>`}
         <span class="fine">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}</span>
       </div>
       ${before ? `<div class="d-shot"><div class="shots${after ? " two" : ""}">${shot(before, after ? t("shotBefore") : "")}${after ? shot(after, t("shotAfter")) : ""}</div></div>` : ""}
       ${safeShot(it.ref) ? `<figure class="ref"><img src="${esc(safeShot(it.ref))}" alt=""><figcaption>${t("pastedWithNote")}</figcaption></figure>` : ""}
-      <div class="d-acts">
+      ${
+        isGone(where)
+          ? // Nothing here to edit against, photograph or point at. What is
+            // left is the only two things a reviewer does with an annotation
+            // whose element has gone: say it was done, or say it is not wanted.
+            `<div class="d-acts two">
+        <button class="d-fixed" type="button" data-act="fixed">${t("cardFixed")}</button>
+        <button class="btn-t d-drop" type="button" data-act="del">${t("panelRemove")}</button>
+      </div>`
+          : `<div class="d-acts">
         <div class="d-icons">
           ${ico("del", "delete-02", t("cardRemove"))}
           ${ico("edit", "pen-line", t("cardEdit"))}
           ${ico("copyref", "copy-01", t("cardCopyRef"))}
         </div>
         <button class="d-retake" type="button" data-act="retake">${it.after ? t("cardRetakeAgain") : t("cardRetake")}</button>
-      </div>
+      </div>`
+      }
       <div class="d-status"><span class="fine" data-line="retake"></span><span class="fine" data-line="ref"></span></div>`;
   }
 
@@ -5373,6 +5402,13 @@
       leave();
       await removeWithUndo((n) => n.id === it.id, t("sayRemoved"));
     };
+    // The same act, and a different thing said about it: one of these is the
+    // review being answered and the other is it being withdrawn. Both are a
+    // press away from being undone.
+    $('[data-act="fixed"]', c)?.addEventListener("click", async () => {
+      leave();
+      await removeWithUndo((n) => n.id === it.id, t("sayFixedOne"));
+    });
     $('[data-act="edit"]', c).onclick = () => {
       leave();
       openEditor(it);
@@ -6310,12 +6346,15 @@
     // numbers stack until only the last one can be read or pressed. They are
     // gathered into one marker instead, which says how many are under it.
     const spots = [];
+    gone.clear();
     notes.forEach((it, i) => {
       if (!onThisRoute(it)) return;
       // A note written on a device belongs to that device, and is drawn on it
       // when the wall is up. Nothing of the wall's is drawn out here.
       if (it.device) return;
-      const { x, y, exact, how } = locate(it);
+      const at = locate(it);
+      const { x, y, exact, how } = at;
+      if (isGone(at)) gone.add(it.id);
       const near = spots.find((sp) => Math.abs(sp.x - x) < CLOSE && Math.abs(sp.y - y) < CLOSE);
       if (near) near.notes.push({ it, i, exact, how });
       else spots.push({ x, y, notes: [{ it, i, exact, how }] });
@@ -6743,6 +6782,10 @@
     const dot = `<span class="dot" aria-hidden="true"></span>`;
     const state = [
       statusPill(it),
+      // Said on the row as well as on the card: a reviewer reading the list
+      // wants to know which of these the prototype no longer has anything for,
+      // without opening each one to find out.
+      gone.has(it.id) ? `<span class="pill gone">${t("rowGone")}</span>` : "",
       it.priority ? `<span class="pill ${priorityClass(it.priority)}">${esc(priorityName(it.priority))}</span>` : "",
       // The screen is not state: it is where this was written. A pill around
       // a route made an object out of an address, and its border pushed the

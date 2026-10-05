@@ -1712,5 +1712,17 @@
   "authClickUpHelp": {
     "message": "The token stays in your own browser and is sent only to ClickUp.",
     "description": "Under ClickUp's token box."
+  },
+  "cardFixed": {
+    "message": "Fixed",
+    "description": "On an annotation whose element is gone: the thing it asked for was done. Removes it, the same as Remove, and says a different thing about why."
+  },
+  "sayFixedOne": {
+    "message": "Done, and off the list.",
+    "description": "After pressing Fixed, beside Undo."
+  },
+  "rowGone": {
+    "message": "Gone",
+    "description": "A tag on a row whose element is no longer on the screen it was written on."
   }
 }

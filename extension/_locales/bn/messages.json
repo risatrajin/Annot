@@ -1712,5 +1712,17 @@
   "authClickUpHelp": {
     "message": "টোকেনটা তোমার নিজের ব্রাউজারেই থাকে আর কেবল ClickUp-এ যায়।",
     "description": "Under ClickUp's token box."
+  },
+  "cardFixed": {
+    "message": "হয়ে গেছে",
+    "description": "On an annotation whose element is gone: the thing it asked for was done. Removes it, the same as Remove, and says a different thing about why."
+  },
+  "sayFixedOne": {
+    "message": "হয়ে গেছে, তালিকা থেকে বাদ।",
+    "description": "After pressing Fixed, beside Undo."
+  },
+  "rowGone": {
+    "message": "নেই",
+    "description": "A tag on a row whose element is no longer on the screen it was written on."
   }
 }
