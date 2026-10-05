@@ -1635,14 +1635,30 @@
    */
   const WAITED = "annotOpenNext";
   const WAIT_MS = 30_000;
-  const waitOn = (id) => {
-    if (!id) return;
-    try {
-      chrome.storage.local.set({ [WAITED]: { id, at: Date.now() } });
-    } catch {
-      // Storage is gone, which only costs the card opening itself.
-    }
-  };
+  /**
+   * What was pressed, kept across the navigation it causes — and *landed*
+   * before that navigation is made. `location.href` throws this content
+   * script's world away, and a `set` still in flight goes with it: the
+   * reviewer arrived on the right screen with nothing open, and the row
+   * worked only the second time, when there was no navigation left to lose
+   * it. Bounded, because going to the screen is what was asked for and the
+   * card opening is what comes with it: a storage that never answers must not
+   * leave the reviewer unable to get there at all.
+   */
+  const waitOn = (id) =>
+    new Promise((done) => {
+      if (!id) return done();
+      const go = setTimeout(done, 1000);
+      const settle = () => {
+        clearTimeout(go);
+        done();
+      };
+      try {
+        chrome.storage.local.set({ [WAITED]: { id, at: Date.now() } }).then(settle, settle);
+      } catch {
+        settle(); // storage is gone, which only costs the card opening itself
+      }
+    });
   async function openWhatWasWaitedOn() {
     let waited = null;
     try {
@@ -7057,7 +7073,7 @@
     $("#bulkLabel", p)?.addEventListener("change", (e) => bulkLabel(e.target.value));
     $$(".note-row .open", p).forEach(
       (open) =>
-        (open.onclick = () => {
+        (open.onclick = async () => {
           const it = notes.find((n) => n.id === open.closest(".note-row").dataset.id);
           // A note on another page means leaving this one. Never with unsaved
           // work in a composer, and never without saying that is what happened.
@@ -7074,7 +7090,7 @@
             // on the other screen with no memory of the row, and for a note
             // written on a device there is not even a marker out here to find
             // — those belong to the device and are drawn on the wall.
-            waitOn(it.id);
+            await waitOn(it.id);
             // The *route* on this origin, not the whole URL the note stored.
             // `routeOf` drops the origin, so a note written before the
             // prototype moved — http to https, one port to another, an IP to
@@ -7085,6 +7101,13 @@
             // belongs to this origin by construction, because that is the key
             // it is stored under.
             location.href = location.origin + routeOf(it.page_url);
+            // A screen that differs only by its hash is the same document:
+            // nothing loads, so nothing mounts, so nothing collects what was
+            // just put aside — and the row did nothing until it was pressed a
+            // second time, by which point it was no longer another screen.
+            // Where the address really is another document this line never
+            // runs, because the world it is in has gone.
+            setTimeout(openWhatWasWaitedOn, 60);
             return;
           }
           showNote(it);
