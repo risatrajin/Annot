@@ -189,7 +189,14 @@
   const routeOf = (url) => {
     try {
       const u = new URL(url, location.href);
-      return (u.pathname || "/") + u.search + u.hash;
+      // A trailing slash is not a different screen. Every router settles its
+      // own address a tick after it loads — a slash added, a slash dropped —
+      // and a note written a moment either side of that remembered the other
+      // spelling. Then its row went to the right page and nothing opened,
+      // because the screen it had asked for was not, by the letter, the screen
+      // it had arrived at. "/" is the root and stays itself.
+      const path = (u.pathname || "/").replace(/(.)\/+$/, "$1");
+      return path + u.search + u.hash;
     } catch {
       return String(url || "/");
     }
@@ -573,8 +580,22 @@
   }
 
   async function build() {
+    // Three round trips that do not depend on each other: the settings message,
+    // the two debug flags, and the claim token. One after another they cost the
+    // sum of three, and the settings one is the one that has to wake a sleeping
+    // service worker — which on a cold press is most of the wait before
+    // anything is on screen. Started together they cost the longest instead.
+    // The claim is still finished before the host is put in the page, because
+    // it sweeps `#annot-host` nodes and would carry off the one about to be
+    // made.
+    //
+    // `load()` is not one of them. It is the one that reports what it could not
+    // do, and it reports it into the overlay — started before the overlay
+    // exists, a storage that refuses to be read said so into nothing.
+    const settings = send({ type: "settings" });
+    const flags = chrome.storage.local.get(["annotDebug", "annotDestinations"]);
     await claim();
-    takeSettings(await send({ type: "settings" }), { first: true });
+    takeSettings(await settings, { first: true });
     // `all: initial` is what keeps the page's styling out of the overlay — but
     // the two properties it is specified *not* to reset are direction and
     // unicode-bidi, so on a page with dir="rtl" the whole overlay flipped: the
@@ -590,7 +611,7 @@
     // Closed in production so the page cannot reach into the overlay. The
     // annotDebug flag opens it, which is how the Playwright suite drives the UI.
     loadFont();
-    const { annotDebug, annotDestinations } = await chrome.storage.local.get(["annotDebug", "annotDestinations"]);
+    const { annotDebug, annotDestinations } = await flags;
     destinationsOn = !!annotDestinations;
     root = host.attachShadow({ mode: annotDebug ? "open" : "closed" });
     root.appendChild(Object.assign(el("style"), { textContent: css }));
@@ -1632,7 +1653,11 @@
     }
     if (!waited || Date.now() - waited.at > WAIT_MS) return;
     const it = notes.find((n) => n.id === waited.id);
-    if (!it || !onThisRoute(it)) return;
+    // No route check. The reviewer pressed that row — this *is* the answer to
+    // it, and arriving somewhere the note does not recognise is not a reason
+    // to do nothing and say nothing. `showNote` already handles an element
+    // that is not on this screen: the card opens and says so.
+    if (!it) return;
     showNote(it);
   }
 
@@ -1647,6 +1672,9 @@
    * on that device and the note opens against its own mark.
    */
   function showNote(it) {
+    // The reviewer asked for this one. Whatever opens from here is theirs, and
+    // the app settling its own address underneath must not take it away.
+    askedAt = Date.now();
     if (it.device) {
       const device = MOBILE_SIZES.find((d) => labelOf(d) === it.device);
       // On that device and no other, and decided before the wall is built: a
@@ -1747,6 +1775,8 @@
    */
   let routeTimer = null;
   let lastRoute = "";
+  /** When a card was last opened because the reviewer asked for it. */
+  let askedAt = 0;
   function watchRoutes() {
     lastRoute = here();
     addEventListener("popstate", onRoute);
@@ -1766,8 +1796,13 @@
     lastRoute = now;
     // The screen under the cursor is gone; anything hanging over it should go
     // with it. A composer being written is left alone — it holds the route it
-    // was opened on.
-    if (!card?.dirty?.()) closeCard();
+    // was opened on, and so is a card that has only just been opened on
+    // purpose: every router settles its own address a tick after it loads, and
+    // that tidy-up arrives here as a screen change. A reviewer who pressed a
+    // row saw the card they asked for appear and then vanish on its own, which
+    // is indistinguishable from the press having done nothing.
+    const justAsked = askedAt && Date.now() - askedAt < 3000;
+    if (!card?.dirty?.() && !justAsked) closeCard();
     ui.hover.hidden = true;
     clearBubble();
     render();

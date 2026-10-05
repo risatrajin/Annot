@@ -228,6 +228,13 @@ export function createFakeAsana() {
     }
 
     // ---- static demo page ----------------------------------------------
+    // A deep link the server will not serve, the way an app that needs a
+    // session or has retired a record answers one: a redirect, taken before a
+    // single line of script has run anywhere.
+    if (path.startsWith("/demo") && url.searchParams.has("redirected")) {
+      res.writeHead(302, { Location: "/demo/brutal/settles.html?landed" });
+      return res.end();
+    }
     if (path === "/" || path.startsWith("/demo")) {
       const rel =
         path === "/" || path === "/demo" || path === "/demo/"

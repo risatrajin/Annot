@@ -66,6 +66,15 @@ pixel to one device pixel.
 - The sheet printed "No label" on an annotation that had none, which is a
   label saying there is no label. The report, which is the same page on paper,
   printed nothing — and nothing is what the row says best.
+- Pressing a row went to the right page and then did nothing at all — no card,
+  no marker, no word about why. Three causes, all of them the same mistake
+  about what a screen is. A trailing slash counted as a different screen, and
+  every router adds or drops one a tick after it loads. The note was only
+  opened if the address still matched on arrival, so a redirect the app took
+  meant silence. And the card that did open was closed again by the app
+  settling its own address, which arrives as a screen change — the reviewer saw
+  it appear and vanish, which is indistinguishable from the press doing
+  nothing.
 - Pressing a row for a note on another screen could take the reviewer off the
   origin review was switched on for, and Annot was then simply gone — no bar,
   no panel, nothing but the toolbar icon to switch it on again. A screen is

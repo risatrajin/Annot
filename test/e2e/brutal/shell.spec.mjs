@@ -167,3 +167,75 @@ test("an app shell that routes keeps each screen's annotations to that screen", 
   await expect(host(page).locator(".layer .marker")).toHaveCount(1);
   await expect(host(page).locator(".layer .marker")).toHaveText("1");
 });
+
+// Every router settles its own address a tick after it loads — a slash added,
+// a slash dropped, a deep link canonicalised — and it does that after Annot has
+// mounted and decided. A note written a moment either side of that remembered
+// the other spelling, so pressing its row went to the right page and then did
+// nothing at all: no card, no marker, no word about why.
+test("a note opens after the app has settled its own address", async ({ open, worker, fake }) => {
+  const page = await open("settles.html");
+  await page.waitForTimeout(600);
+
+  await page.locator("#card-3").click();
+  await host(page).locator(".card #t").fill("On the deep link");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // The spelling the note remembers is the one before the app settled it.
+  await worker.evaluate(async (url) => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const list = all[key];
+    list[0].page_url = url;
+    await chrome.storage.local.set({ [key]: list });
+  }, `${fake.url}/demo/brutal/settles.html`);
+
+  await page.goto(`${fake.url}/demo/index.html`);
+  await page.locator("#annot-host .bar").waitFor();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  await host(page).locator(".panel .note-row .open").first().click();
+
+  // It arrives, and it opens what was asked for.
+  await expect(host(page).locator(".card.detail")).toBeVisible({ timeout: 10_000 });
+  await expect(host(page).locator(".card.detail")).toContainText("On the deep link");
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+});
+
+// And the harsher shape: a deep link the server will not serve, the way an app
+// that needs a session or has retired a record answers one — a redirect, taken
+// before a single line of script has run anywhere. The address the reviewer
+// ends on is not the one Annot asked for, so a route check on arrival meant
+// the press did nothing and said nothing. The reviewer asked for that
+// annotation; it opens.
+test("a note opens even where the app sent the reviewer somewhere else", async ({ open, worker, fake }) => {
+  const page = await open("settles.html");
+  await page.waitForTimeout(600);
+  await page.locator("#card-2").click();
+  await host(page).locator(".card #t").fill("Where the app would not go");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  await worker.evaluate(async (url) => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const list = all[key];
+    list[0].page_url = url;
+    await chrome.storage.local.set({ [key]: list });
+  }, `${fake.url}/demo/brutal/settles.html?redirected`);
+
+  await page.goto(`${fake.url}/demo/index.html`);
+  await page.locator("#annot-host .bar").waitFor();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+  await host(page).locator(".panel .note-row .open").first().click();
+
+  await expect(host(page).locator(".card.detail")).toBeVisible({ timeout: 10_000 });
+  await expect(host(page).locator(".card.detail")).toContainText("Where the app would not go");
+  // The app took them to its own address rather than the one Annot asked for,
+  // and the annotation they pressed is open anyway. What it then says about
+  // its element is the card's business; doing nothing at all was not an answer
+  // to the press.
+  expect(await page.evaluate(() => location.search)).toBe("?landed");
+});

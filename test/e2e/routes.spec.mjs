@@ -218,3 +218,17 @@ test("opening a note never leaves the origin review was switched on for", async 
   await expect(page.locator("#annot-host")).toHaveCount(1);
   await expect(host(page).locator(".bar")).toHaveCount(1);
 });
+
+// A trailing slash is not a different screen. Every router settles its own
+// address a tick after it loads, and a marker that vanished because of one was
+// a note Annot could no longer find its way back to.
+test("a trailing slash is the same screen", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await write(page, '[data-testid="hero-heading"]', "On the page");
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+
+  await page.evaluate(() => history.replaceState({}, "", location.pathname + "/" + location.hash));
+  await page.waitForTimeout(700);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(1);
+});
