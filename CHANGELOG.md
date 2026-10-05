@@ -66,6 +66,11 @@ pixel to one device pixel.
 - The sheet printed "No label" on an annotation that had none, which is a
   label saying there is no label. The report, which is the same page on paper,
   printed nothing — and nothing is what the row says best.
+- On a note whose marker is a guess, "Point at it" sat in the middle of the
+  sentence explaining why — breaking it across the button and leaving the last
+  word on its own beside a control twice the height of the type. It is a line
+  of its own under the reason now, and the reason itself is two lines rather
+  than three.
 - Pressing a row went to the right page and then did nothing at all — no card,
   no marker, no word about why. Three causes, all of them the same mistake
   about what a screen is. A trailing slash counted as a different screen, and

@@ -945,11 +945,11 @@
     "message": "লেখা হয়েছে "
   },
   "anchorByText": {
-    "message": "লেখা দেখে খুঁজে পাওয়া। যে সিলেক্টর দিয়ে এটা লেখা হয়েছিল সেটা আর মেলে না, তাই এটা একই কথা বলা অন্য একটা এলিমেন্টও হতে পারে।",
+    "message": "লেখা দেখে পাওয়া — যে সিলেক্টর দিয়ে লেখা হয়েছিল সেটা আর মেলে না, তাই এটা একই কথা বলা অন্য এলিমেন্টও হতে পারে।",
     "description": "Why a marker is where it is: the selector no longer matches, so the element was found by what it says."
   },
   "anchorWhere": {
-    "message": "আনুমানিক। যে এলিমেন্টে এটা লেখা হয়েছিল সেটা এই স্ক্রিনে আর নেই, তাই মার্কারটা যেখানে লেখা হয়েছিল সেখানেই আছে।",
+    "message": "আনুমানিক — এই এলিমেন্টটা আর স্ক্রিনে নেই, তাই মার্কারটা যেখানে লেখা হয়েছিল সেখানেই আছে।",
     "description": "Why a marker is where it is: nothing was found, so it sits at the coordinates it was written at."
   },
   "cardMarkedThere": {

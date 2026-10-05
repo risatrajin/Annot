@@ -945,11 +945,11 @@
     "message": "Written on "
   },
   "anchorByText": {
-    "message": "Found by its wording. The selector this was written with does not match any more, so this may be a different element that says the same thing.",
+    "message": "Found by its wording — the selector it was written with no longer matches, so this may be a different element that says the same thing.",
     "description": "Why a marker is where it is: the selector no longer matches, so the element was found by what it says."
   },
   "anchorWhere": {
-    "message": "Approximate. The element this was written on is not on this screen any more, so the marker sits where it was written.",
+    "message": "Approximate — this element is not on the screen any more, so the marker sits where it was written.",
     "description": "Why a marker is where it is: nothing was found, so it sits at the coordinates it was written at."
   },
   "cardMarkedThere": {

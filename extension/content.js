@@ -5303,7 +5303,11 @@
             ? `<span class="fine">${t("cardWrittenOn")}<b>${esc(it.device)}</b>${t("cardMarkedThere")}</span>`
             : where.exact
               ? ""
-              : `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}${repoint ? ` <button class="btn-t" type="button" data-act="repoint">${t("cardPointAt")}</button>` : ""}</span>`
+              : // The offer is its own line under the reason, not a pill dropped
+                // into the middle of one. Inline, it broke the sentence across
+                // it and left the last word stranded beside a control twice
+                // the height of the type it was sitting in.
+                `<span class="fine">${esc(ANCHOR_WHY[where.how] || ANCHOR_WHY.where)}</span>${repoint ? `<button class="btn-t d-point" type="button" data-act="repoint">${t("cardPointAt")}</button>` : ""}`
         }
         ${it.screenshot ? "" : `<span class="fine">${t("noShotCard")}</span>`}
         <span class="fine">${t("cardOn")}<b>${esc(it.element)}</b>${it.device ? ` · <b>${esc(it.device)}</b>` : ""}</span>

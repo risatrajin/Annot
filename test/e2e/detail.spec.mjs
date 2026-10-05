@@ -272,3 +272,44 @@ test("before and after are two pictures in the same window", async ({ demo, seed
   await box.click({ position: { x: 5, y: 300 } });
   await expect(box).toHaveCount(0);
 });
+
+// The offer to point a guessing marker at something is its own line under the
+// reason, not a pill dropped into the middle of one. Inline, it broke the
+// sentence across itself and left the last word stranded beside a control
+// twice the height of the type it was sitting in.
+test("the offer to point at it stands under the reason, not inside it", async ({ demo, seed }) => {
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("On something that will not last");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // The next build does not have it, so the marker is a guess and the card
+  // offers to be pointed at something.
+  await page.evaluate(() => document.querySelector('[data-testid="hero-heading"]')?.remove());
+  await page.waitForTimeout(600);
+  await host(page).locator(".panel .note-row .open").first().click();
+
+  const point = host(page).locator('.card.detail [data-act="repoint"]');
+  await expect(point).toBeVisible();
+
+  const laid = await host(page)
+    .locator(".card.detail")
+    .evaluate((c) => {
+      const why = [...c.querySelectorAll(".fine")].find((n) => /approximate/i.test(n.textContent));
+      const b = c.querySelector('[data-act="repoint"]');
+      return {
+        insideTheSentence: !!why?.contains(b),
+        sentenceBottom: why.getBoundingClientRect().bottom,
+        buttonTop: b.getBoundingClientRect().top,
+        sentenceLeft: Math.round(why.getBoundingClientRect().left),
+        buttonLeft: Math.round(b.getBoundingClientRect().left),
+      };
+    });
+  // Not a child of the sentence, and standing below it rather than within it.
+  expect(laid.insideTheSentence).toBe(false);
+  expect(laid.buttonTop).toBeGreaterThanOrEqual(laid.sentenceBottom - 1);
+  // And starting where the sentence starts, not wherever the text ran out.
+  expect(Math.abs(laid.buttonLeft - laid.sentenceLeft)).toBeLessThanOrEqual(1);
+});

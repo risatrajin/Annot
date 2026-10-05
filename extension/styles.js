@@ -133,6 +133,12 @@
     .card.detail h4 { margin: 0; padding: 0; font: 600 18px/normal var(--annot-font); color: #0c0a09; }
     .card.detail .d-desc { margin: 10px 0 0; white-space: pre-wrap; font: 400 13px/18px var(--annot-font); color: rgba(0,0,0,.8); }
     .card.detail .fine { display: block; margin: 8px 0 0; font: 400 12px/16px var(--annot-font); color: #777169; }
+    /* The offer that follows a reason: its own line, and the quiet one of the
+       two. A sentence that explains why a marker is a guess is not improved by
+       a control standing in the middle of it. */
+    .card.detail .d-point { display: inline-flex; margin: 8px 0 0; padding: 5px 12px; border-radius: 999px;
+      border: 1px solid #d6d3d1; background: #fff; font: 600 12px/16px var(--annot-font); color: #292524; }
+    .card.detail .d-point:hover { border-color: #a8a29e; background: #fafafa; }
     .card.detail .fine.warn { color: #dc2626; }
     .card.detail .fine.ok { color: #16a34a; }
     /* 202px is the most it may be, not what it is. It was a fixed height, so
