@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Annot — the screens</title>
+    <meta
+      name="description"
+      content="Annot is a Chrome extension for reviewing a live prototype. Hover, click, write, and hand the list over as one PDF."
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #0c0a09;
+        --body: #4e4e4e;
+        --quiet: #777169;
+        --line: #e7e5e4;
+        --card: #fff;
+        --ground: #f5f5f5;
+        --primary: #292524;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--ground);
+      }
+      body {
+        margin: 0 auto;
+        max-width: 880px;
+        padding: 64px 24px 96px;
+        color: var(--body);
+        font:
+          400 17px/1.5 Inter,
+          "Helvetica Neue",
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      h1,
+      h2 {
+        color: var(--ink);
+        font-weight: 560;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 44px;
+        line-height: 1.05;
+      }
+      h2 {
+        margin: 56px 0 8px;
+        font-size: 26px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      a {
+        color: var(--ink);
+      }
+      .lede {
+        max-width: 38em;
+        font-size: 19px;
+        color: var(--ink);
+      }
+      .how {
+        margin: 28px 0 8px;
+        padding: 20px 22px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      .how h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+      }
+      code {
+        font:
+          500 0.92em ui-monospace,
+          "SF Mono",
+          Menlo,
+          Consolas,
+          monospace;
+        color: var(--ink);
+      }
+      figure {
+        margin: 16px 0 0;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      figcaption {
+        margin-top: 8px;
+        color: var(--quiet);
+        font-size: 14px;
+      }
+      footer {
+        margin-top: 64px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--quiet);
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Annot 0.2.0</p>
+    <h1>Review a live prototype.</h1>
+    <p class="lede">
+      Hover the page and the section under the cursor lights up. Click it and write what should change. The notes
+      collect beside the page, and the whole review comes out as one PDF. There is no server and no account.
+    </p>
+    <div class="how">
+      <h2>Try it</h2>
+      <p>
+        Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, choose
+        <strong>Load unpacked</strong>, and pick the <code>extension/</code> folder. Open any page and click the Annot
+        icon, or press <code>Alt+Shift+A</code>.
+      </p>
+      <p>
+        These eight screens are this build, with nothing connected. The button on the list is
+        <strong>Make the PDF</strong>.
+      </p>
+    </div>
+
+    <h2>Hover</h2>
+    <p>
+      The bar sits on the bottom edge. The section under the pointer is outlined, and the tag says a click writes a
+      note.
+    </p>
+    <figure>
+      <img src="screens/01-hover.jpg" alt="The heading under the cursor, outlined, with the bar along the bottom" />
+    </figure>
+
+    <h2>Composer</h2>
+    <p>
+      A click opens a card beside the thing it is about. The first line is the title and the rest is the description.
+      <strong>Add to list</strong> files it.
+    </p>
+    <figure>
+      <img src="screens/02-composer.jpg" alt="The composer beside the heading, with Copy picked and the note written" />
+    </figure>
+
+    <h2>The list</h2>
+    <p>
+      The panel stands beside the page. Each row is the label, the number, the day, and the title, and the markers on
+      the page carry the same numbers. The notes stay in the browser until you make the PDF.
+    </p>
+    <figure>
+      <img src="screens/03-panel.jpg" alt="Two annotations in the panel, and their markers on the page" />
+    </figure>
+
+    <h2>A note</h2>
+    <p>
+      Pressing a marker opens the note: who wrote it, the label, what was said, and the crop of the element. Retake
+      takes the picture again.
+    </p>
+    <figure>
+      <img src="screens/04-note.jpg" alt="Note 1 open beside the heading it was written on" />
+    </figure>
+
+    <h2>Every screen</h2>
+    <p>
+      The phone on the bar opens fourteen real device sizes. A click inside one writes the note against that device.
+    </p>
+    <figure>
+      <img src="screens/05-devices.jpg" alt="The device wall, with the prototype in each frame" />
+    </figure>
+
+    <h2>Read it back</h2>
+    <p>The review, as one sheet: the address, then every annotation with its number, its label, and its picture.</p>
+    <figure>
+      <img src="screens/06-review.jpg" alt="The review as one sheet, both annotations and their crops" />
+    </figure>
+
+    <h2>The report</h2>
+    <p>The same sheet, as a document. Save as PDF prints it. Save as HTML writes one file.</p>
+    <figure>
+      <img src="screens/07-report.jpg" alt="The report: cover, then both annotations with their pictures" />
+    </figure>
+
+    <h2>Settings</h2>
+    <p>
+      Who is reviewing, then Writing help, Annotations, On a note, Appearance, and Remove Data. Writing help stays off
+      until you bring your own key.
+    </p>
+    <figure>
+      <img src="screens/08-settings.jpg" alt="Settings, on the Writing help tab, with the switch off" />
+    </figure>
+
+    <footer>
+      <p>
+        Annot 0.2.0. Nothing you write leaves the browser unless you turn Writing help on and press one of its buttons.
+      </p>
+    </footer>
+  </body>
+</html>
