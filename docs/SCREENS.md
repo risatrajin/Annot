@@ -4,8 +4,9 @@ Photographed from this build, on the suite's own prototype, with nothing
 connected. 0.2.0 is reports first: the panel's primary action is **Make the
 PDF**, and Settings has no Connection tab.
 
-The same pages are the preview site in `preview/`. Regenerate the pictures
-with `node scripts/shoot-screens.mjs`.
+The same pages are up at <https://annot-screens.vercel.app>. The site
+itself is `preview/`. Regenerate the pictures with
+`node scripts/shoot-screens.mjs`.
 
 ## Hover
 

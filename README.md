@@ -40,7 +40,8 @@ tested, but not reachable in 0.2.0 — see the changelog for why.
 ## The screens
 
 Eight screens, photographed from this build:
-[docs/SCREENS.md](docs/SCREENS.md). Hover, the composer, the list, a note,
+[docs/SCREENS.md](docs/SCREENS.md). The same pages are up at
+<https://annot-screens.vercel.app>. Hover, the composer, the list, a note,
 every device, the sheet, the report, and Settings.
 
 ## Try it
