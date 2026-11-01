@@ -232,3 +232,56 @@ test("a trailing slash is the same screen", async ({ demo, seed }) => {
   await page.waitForTimeout(700);
   await expect(host(page).locator(".layer .marker")).toHaveCount(1);
 });
+
+// Pressing a row for a note on another screen worked the *second* time and
+// not the first. What is pressed is kept in storage across the navigation it
+// causes, and the write was made and not waited for: `location.href` throws
+// this content script's world away, and a `set` still in flight goes with it.
+// The second press needed no navigation, so nothing was there to lose it —
+// which is why it looked like the row simply had to be pressed twice.
+test("pressing a row opens the annotation on the first press, not the second", async ({ demo, seed }) => {
+  await seed();
+  // The write that is kept across the navigation takes 400ms here, so a
+  // navigation made without waiting for it loses it, the way a real browser
+  // loses one nobody waited for.
+  const page = await demo("?fail=slow-open#/");
+  await write(page, '[data-testid="hero-heading"]', "On the first screen");
+
+  await page.evaluate(() => history.pushState({}, "", "#/pricing"));
+  await page.waitForTimeout(700);
+  await expect(host(page).locator(".layer .marker")).toHaveCount(0);
+
+  // One press, and the annotation is open on the screen it was written on.
+  await host(page).locator(".panel .note-row .open").first().click();
+  await expect(host(page).locator(".card.detail")).toBeVisible({ timeout: 15_000 });
+  await expect(host(page).locator(".card.detail h4")).toHaveText("On the first screen");
+  expect(await page.evaluate(() => location.hash)).toBe("#/");
+});
+
+// The other half of the same press: a screen that is a different document, so
+// the navigation really does throw this overlay away. What was put aside has
+// to have landed before it goes, or the reviewer arrives on the right screen
+// with nothing open and no sign that anything was asked for.
+test("a row for a screen that is a whole page load opens it too", async ({ demo, seed, worker }) => {
+  await seed();
+  // `routeOf` keeps the query, so this page and the bare one are two screens
+  // — and going between them is a real load rather than a hash change.
+  const page = await demo("?fail=slow-open");
+  await write(page, '[data-testid="hero-heading"]', "On the screen with the query");
+
+  await worker.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const key = Object.keys(all).find((k) => k.startsWith("notes:"));
+    const list = all[key];
+    list[0].page_url = list[0].page_url.replace("?fail=slow-open", "");
+    await chrome.storage.local.set({ [key]: list });
+  });
+  await page.reload();
+  await page.locator("#annot-host .bar").waitFor();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+
+  await host(page).locator(".panel .note-row .open").first().click();
+  await expect(host(page).locator(".card.detail")).toBeVisible({ timeout: 15_000 });
+  await expect(host(page).locator(".card.detail h4")).toHaveText("On the screen with the query");
+  expect(await page.evaluate(() => location.search)).toBe("");
+});

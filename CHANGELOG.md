@@ -66,6 +66,19 @@ pixel to one device pixel.
 - The sheet printed "No label" on an annotation that had none, which is a
   label saying there is no label. The report, which is the same page on paper,
   printed nothing — and nothing is what the row says best.
+- Pressing a row for an annotation on another screen worked the second time
+  and not the first. What was pressed is kept in storage across the navigation
+  it causes, and that write was made and not waited for: `location.href`
+  throws the content script's world away, and a `set` still in flight goes
+  with it. And where the screen differs only by its hash, nothing loads at
+  all, so nothing mounted to collect it either. The second press worked
+  because by then it was no longer another screen.
+- An annotation whose element the prototype no longer has anywhere did not
+  look any different from one that was fine, and its card offered four things
+  to do with it — edit it against nothing, photograph nothing, copy a
+  reference to nothing, point at nothing. The card is two buttons now, Fixed
+  and Remove, and the row wears a quiet "Gone" so a list can be answered
+  without opening each one.
 - On a note whose marker is a guess, "Point at it" sat in the middle of the
   sentence explaining why — breaking it across the button and leaving the last
   word on its own beside a control twice the height of the type. It is a line

@@ -285,9 +285,16 @@ test("the offer to point at it stands under the reason, not inside it", async ({
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  // The next build does not have it, so the marker is a guess and the card
-  // offers to be pointed at something.
-  await page.evaluate(() => document.querySelector('[data-testid="hero-heading"]')?.remove());
+  // The next build rebuilt it: the selector no longer matches, but something on
+  // the screen still says what it said — which is the state where pointing at
+  // the right one is worth offering. (Where nothing is found at all there is
+  // nothing to point at, and that card has two buttons instead.)
+  await page.evaluate(() => {
+    const n = document.querySelector('[data-testid="hero-heading"]');
+    const copy = document.createElement(n.tagName);
+    copy.textContent = n.textContent;
+    n.replaceWith(copy);
+  });
   await page.waitForTimeout(600);
   await host(page).locator(".panel .note-row .open").first().click();
 
@@ -297,7 +304,7 @@ test("the offer to point at it stands under the reason, not inside it", async ({
   const laid = await host(page)
     .locator(".card.detail")
     .evaluate((c) => {
-      const why = [...c.querySelectorAll(".fine")].find((n) => /approximate/i.test(n.textContent));
+      const why = [...c.querySelectorAll(".fine")].find((n) => /wording/i.test(n.textContent));
       const b = c.querySelector('[data-act="repoint"]');
       return {
         insideTheSentence: !!why?.contains(b),
@@ -312,4 +319,62 @@ test("the offer to point at it stands under the reason, not inside it", async ({
   expect(laid.buttonTop).toBeGreaterThanOrEqual(laid.sentenceBottom - 1);
   // And starting where the sentence starts, not wherever the text ran out.
   expect(Math.abs(laid.buttonLeft - laid.sentenceLeft)).toBeLessThanOrEqual(1);
+});
+
+// An annotation whose element the prototype no longer has anywhere. It was not
+// obvious that anything was missing, and the card offered four things to do
+// with it — edit it against nothing, photograph nothing, copy a reference to
+// nothing, point at nothing. There are two things a reviewer does with one of
+// these: say the thing was done, or say it is not wanted.
+test("an annotation whose element is gone says so, and offers the two things left", async ({
+  demo,
+  seed,
+  page: _p,
+  worker,
+}) => {
+  void _p;
+  await seed();
+  const page = await demo();
+  await page.locator('[data-testid="hero-heading"]').click();
+  await host(page).locator(".card #t").fill("On something the next build drops");
+  await host(page).locator('.card [data-act="add"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+
+  // The next build does not have it, and the reviewer comes back to that screen.
+  await page.addInitScript(() => {
+    addEventListener("DOMContentLoaded", () => {
+      const go = () => document.querySelector('[data-testid="hero-heading"]')?.remove();
+      go();
+      setTimeout(go, 50);
+      setTimeout(go, 200);
+    });
+  });
+  await page.reload();
+  await page.locator("#annot-host .bar").waitFor();
+  await host(page).locator('.bar [data-act="feedback"]').click();
+
+  // The list says it, so it is answerable without opening each one.
+  await expect(host(page).locator(".panel .note-row .pill.gone")).toHaveCount(1, { timeout: 10_000 });
+
+  await host(page).locator(".panel .note-row .open").first().click();
+  const acts = host(page).locator(".card.detail .d-acts");
+  await expect(acts).toBeVisible();
+
+  // Two buttons, and only two. Nothing to edit against, photograph or point at.
+  await expect(acts.locator("button")).toHaveCount(2);
+  await expect(host(page).locator('.card.detail [data-act="fixed"]')).toBeVisible();
+  await expect(host(page).locator('.card.detail [data-act="del"]')).toBeVisible();
+  await expect(host(page).locator('.card.detail [data-act="retake"]')).toHaveCount(0);
+  await expect(host(page).locator('.card.detail [data-act="edit"]')).toHaveCount(0);
+  await expect(host(page).locator('.card.detail [data-act="copyref"]')).toHaveCount(0);
+  await expect(host(page).locator('.card.detail [data-act="repoint"]')).toHaveCount(0);
+
+  // Fixed takes it off the list, and says a different thing about why.
+  await host(page).locator('.card.detail [data-act="fixed"]').click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(0);
+  const undo = host(page).locator('[data-act="undo"]');
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
+  expect(await storedNotes(worker)).toHaveLength(1);
 });

@@ -161,6 +161,14 @@
     .card.detail .d-shot figcaption { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px;
       background: rgba(41,37,36,.72); color: #fff; font: 600 11px/15px var(--annot-font); }
     .card.detail .d-acts { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; }
+    /* Nothing on this screen to edit against, photograph or point at, so the
+       row is the only two things left: the review answered, or withdrawn. */
+    .card.detail .d-acts.two { gap: 8px; }
+    .card.detail .d-fixed { flex: 1 1 auto; height: 32px; border: 0; border-radius: 999px; background: #292524; color: #fff;
+      font: 600 13px/16px var(--annot-font); }
+    .card.detail .d-drop { flex: 0 0 auto; height: 32px; padding: 0 16px; border: 1px solid #d6d3d1; border-radius: 999px;
+      background: #fff; font: 600 13px/16px var(--annot-font); color: #292524; }
+    .card.detail .d-drop:hover { border-color: #dc2626; color: #dc2626; }
     .card.detail .d-icons { display: flex; align-items: center; gap: 10px; flex: 1 0 0; min-width: 0; }
     .card.detail .d-ico { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 40px; background: #fff; transition: background var(--annot-fast) var(--annot-ease); }
     .card.detail .d-ico .glyph { width: 24px; height: 24px; background: #292524; opacity: .75;
@@ -351,6 +359,10 @@
     /* A label is a tile on its row now, not a pill, so the five coloured pills
        went with it. The one left says where a note went. */
     .pill.sent { background: #292524; color: #fff; }
+    /* The prototype has nothing for this one any more. A state, not a label,
+       and the quietest of the three a row can wear: it is a fact about the
+       page rather than something that went wrong. */
+    .pill.gone { background: #f0efed; color: #777169; }
     /* The bar (Mavcil 73-245): one pill standing on the bottom edge of the
        page, with a concave tail flaring out of each bottom corner — so it
        reads as attached to the edge rather than floating over it. */

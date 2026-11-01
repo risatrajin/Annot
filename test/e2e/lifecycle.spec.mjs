@@ -247,7 +247,11 @@ test("a retake scrolls to the element and puts the page back", async ({ demo, se
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
 
-test("an element that is gone says so, and keeps the first picture", async ({ demo, seed }) => {
+// Photographing nothing is not one of the things a reviewer does with an
+// annotation whose element is gone, so Retake is not offered there — and the
+// picture it was written with stays, because that is the whole of the evidence
+// left.
+test("an element that is gone has nothing to retake, and keeps the first picture", async ({ demo, seed }) => {
   await seed();
   const page = await demo();
   await addNote(page, { target: "#pricing-copy", title: "Middle tier is wrong" });
@@ -255,11 +259,8 @@ test("an element that is gone says so, and keeps the first picture", async ({ de
   await page.evaluate(() => document.querySelector("#pricing-copy").remove());
   await host(page).locator(".panel .note-row").first().click();
   const card = host(page).locator(".card");
-  await card.locator('[data-act="retake"]').click();
-
-  await expect(card.locator('[data-line="retake"]')).toHaveText(
-    "That element has left the page. Open the screen it was written on and retake it there.",
-  );
+  await expect(card.locator(".d-acts.two")).toBeVisible();
+  await expect(card.locator('[data-act="retake"]')).toHaveCount(0);
   await expect(card.locator(".shots img")).toHaveCount(1);
 });
 

@@ -72,8 +72,13 @@ test("two elements saying the same thing is not a way to tell them apart", async
   await expect(marker).toHaveAttribute("title", /not on the screen any more/);
 });
 
-test("a note whose element is gone can be pointed at one again", async ({ demo, seed, fake, worker }) => {
-  await seed({ local: { [`notes:${fake.url}`]: [note(fake, { anchorText: "nothing on this page says this" })] } });
+// Pointing is offered where there is something on this screen that might be the
+// right thing: the selector no longer matches, but an element says what this
+// one said, so the marker is on a guess worth correcting. Where nothing at all
+// was found there is nothing here to point at, and the card says so and offers
+// the two things that are left instead.
+test("a note found by its wording can be pointed at the right element", async ({ demo, seed, fake, worker }) => {
+  await seed({ local: { [`notes:${fake.url}`]: [note(fake)] } });
   const page = await demo();
   const marker = host(page).locator(".marker").first();
   await expect(marker).toHaveClass(/approx/);
@@ -103,7 +108,7 @@ test("a note whose element is gone can be pointed at one again", async ({ demo, 
 });
 
 test("pointing again can be called off, and the note is left alone", async ({ demo, seed, fake, worker }) => {
-  await seed({ local: { [`notes:${fake.url}`]: [note(fake, { anchorText: "nothing on this page says this" })] } });
+  await seed({ local: { [`notes:${fake.url}`]: [note(fake)] } });
   const page = await demo();
 
   await host(page).locator(".marker").first().click();

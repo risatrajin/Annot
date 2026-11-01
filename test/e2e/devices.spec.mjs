@@ -794,12 +794,18 @@ test("a note on a device can be pointed at something inside the phone", async ({
   await host(page).locator('.card [data-act="add"]').click();
   await expect(host(page).locator(".panel .note-row")).toHaveCount(1);
 
-  // The next build does not have that element, so the note is a guess and the
-  // card offers to be pointed at something — which is where this starts.
+  // The next build rebuilt that element: the selector no longer matches, but
+  // the words are still on the screen, so the card offers to be pointed at the
+  // right one — which is where this starts. (An element gone altogether has
+  // nothing to point at, and that card carries two buttons instead.)
   await inner
     .locator('[data-testid="hero-heading"]')
     .first()
-    .evaluate((n) => n.remove());
+    .evaluate((n) => {
+      const copy = n.ownerDocument.createElement(n.tagName);
+      copy.textContent = n.textContent;
+      n.replaceWith(copy);
+    });
   await page.waitForTimeout(400);
   await host(page).locator(".panel .note-row .open").first().click();
   await expect(host(page).locator('.card.detail [data-act="repoint"]')).toBeVisible({ timeout: 10_000 });

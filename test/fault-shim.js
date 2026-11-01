@@ -7,6 +7,9 @@
 //   ?fail=read-notes   chrome.storage.local.get refuses to read them back
 //   ?fail=hints        chrome.storage.local.set refuses to write `hints`
 //   ?fail=capture      the screenshot is refused, the way Chrome refuses one
+//   ?fail=slow-open    the write that is kept across a navigation takes its
+//                      time, so a navigation made without waiting for it
+//                      throws that write away with the world that made it
 (() => {
   const want = new URLSearchParams(location.search).get("fail");
   if (!want) return;
@@ -23,6 +26,21 @@
         return Promise.resolve(refused);
       }
       return real(msg, cb);
+    };
+  }
+
+  // Not a refusal: a write that has not landed yet. `location.href` tears this
+  // world down, so a delayed call nobody waited for never reaches the
+  // extension at all — which is what a real browser does to one.
+  if (want === "slow-open") {
+    const real = chrome.storage.local.set.bind(chrome.storage.local);
+    chrome.storage.local.set = (items, cb) => {
+      if (!items || !("annotOpenNext" in items)) return real(items, cb);
+      if (cb) {
+        setTimeout(() => real(items, cb), 400);
+        return;
+      }
+      return new Promise((done, fail) => setTimeout(() => real(items).then(done, fail), 400));
     };
   }
 
