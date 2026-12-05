@@ -1142,22 +1142,26 @@
       "wall",
       `
       <div class="wall-top">
-        <b>${t("wallEvery")}</b>
-        <span class="fine">${esc(t("wallEveryWhat", routeOf(url)))}</span>
-        <button class="btn-t" type="button" data-act="picks" aria-expanded="false"><span id="pickCount"></span> ▾</button>
-        <button class="btn-t ico-t" type="button" data-act="turn" aria-pressed="false" title="${t("wallLandscape")}" aria-label="${t("wallLandscape")}">${ART.turn(true)}</button>
-        <button class="btn-t" type="button" data-act="together" aria-pressed="false" title="${t("wallTogether")}">${t("wallScrollTogether")}</button>
-        <button class="btn-t" type="button" data-act="all" hidden>${t("wallShowAll")}</button>
-        <label class="zoom">${t("wallZoom")}
-          <select id="wallZoom" aria-label="${t("wallZoom")}">
-            <option value="fit" selected>${t("wallFit")}</option>
-            <option value="1">100%</option>
-            <option value="0.75">75%</option>
-            <option value="0.5">50%</option>
-          </select>
-        </label>
-        <button class="btn-t" type="button" data-act="wall-reload">${t("wallReload")}</button>
-        <button class="x" type="button" data-act="wall-close" aria-label="${t("close")}">✕</button>
+        <div class="wall-title">
+          <b>${t("wallEvery")}</b>
+          <span class="fine">${esc(t("wallEveryWhat", routeOf(url)))}</span>
+        </div>
+        <div class="wall-acts">
+          <button class="btn-t" type="button" data-act="picks" aria-expanded="false"><span id="pickCount"></span> ▾</button>
+          <button class="btn-t ico-t" type="button" data-act="turn" aria-pressed="false" title="${t("wallLandscape")}" aria-label="${t("wallLandscape")}">${ART.turn(true)}</button>
+          <button class="btn-t" type="button" data-act="together" aria-pressed="false" title="${t("wallTogether")}">${t("wallScrollTogether")}</button>
+          <button class="btn-t" type="button" data-act="all" hidden>${t("wallShowAll")}</button>
+          <label class="zoom"><span class="zoom-lab">${t("wallZoom")}</span>
+            <select id="wallZoom" aria-label="${t("wallZoom")}">
+              <option value="fit" selected>${t("wallFit")}</option>
+              <option value="1">100%</option>
+              <option value="0.75">75%</option>
+              <option value="0.5">50%</option>
+            </select>
+          </label>
+          <button class="btn-t" type="button" data-act="wall-reload">${t("wallReload")}</button>
+          <button class="x" type="button" data-act="wall-close" aria-label="${t("close")}">✕</button>
+        </div>
       </div>
       <div class="wall-scroll">${MOBILE_SIZES.map(
         (d) => `

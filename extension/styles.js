@@ -220,7 +220,10 @@
     /* The composer, to the design: one field, a toolbar under it, one button.
        320 wide, 10px corners, and the toolbar floating on the card's own
        translucent white. */
-    .card.compose { width: 320px; padding: 2px 0 0; background: #fff; border-radius: 10px;
+    /* overflow visible so the label menu can stand taller than the card —
+       clipping it to what is left above the toolbar is what made one row of
+       "Issue" look like the whole dropdown. */
+    .card.compose { width: 320px; padding: 2px 0 0; background: #fff; border-radius: 10px; overflow: visible;
       box-shadow: 0 16px 48px rgba(41,37,36,.22); }
     .card.compose .note-head { position: relative; display: grid; place-items: center; padding: 10px 0; }
     .card.compose .note-grip { width: 36px; height: 3px; padding: 0; border: 0; border-radius: 40px; background: #d6d3d1; cursor: grab; }
@@ -263,9 +266,12 @@
     .card.compose .tool.off:hover { background: transparent; }
     .card.compose .tool .glyph { width: 20px; height: 20px; display: block; background: #292524;
       -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
-    .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #fff; }
-    .card.compose .tool[aria-pressed="true"] { background: #fff; }
-    .card.compose .tool[aria-pressed="true"] .glyph { background: #292524; }
+    /* Open is a quiet plate; picked is the ink disc — otherwise a label that
+       is already on and a press that only opened the menu look the same. */
+    .card.compose .tool:hover, .card.compose .tool[aria-expanded="true"] { background: #f0efed; }
+    .card.compose .tool[aria-pressed="true"] { background: #292524; }
+    .card.compose .tool[aria-pressed="true"] .glyph { background: #fff; }
+    .card.compose .tool[aria-pressed="true"][aria-expanded="true"] { background: #0c0a09; }
     /* The composer's mic is one of its tools, and pulses in place. */
     .card.compose .mic.tool { position: relative; border: 0; background: transparent; }
     .card.compose .mic.tool .glyph { width: 20px; height: 20px; }
@@ -305,14 +311,20 @@
        stops short of the head (26px: 10px of padding, the 3px grip, 10px
        again) and scrolls inside what is left. 80px is that clearance plus the
        54px it already stands off the bottom. */
-    .note-menu { position: absolute; left: 12px; right: 12px; bottom: 54px; z-index: 3; background: #fff; border-radius: 12px; padding: 6px;
-      max-height: calc(100% - 80px); overflow-y: auto; scrollbar-width: thin;
-      box-shadow: 0 12px 32px rgba(41,37,36,.24); border: 1px solid #f5f5f5; animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
-    .note-menu .opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px;
-      background: transparent; font: 500 14px/20px var(--annot-font); color: #292524; }
+    /* Grown for a finger and a glance: 14/18 was a desktop list packed into a
+       320px card, and on a phone it read as a shrunk control rather than the
+       thing you came to press. */
+    /* A real dropdown: fixed height of its own, rising from the toolbar and
+       allowed to stand taller than the card. Tying max-height to the card
+       (calc(100% - 80px)) clipped five labels down to one visible row. */
+    .note-menu { position: absolute; left: 8px; right: 8px; bottom: 52px; z-index: 6; background: #fff; border-radius: 12px; padding: 8px;
+      height: 240px; max-height: 240px; overflow-y: auto; scrollbar-width: thin;
+      box-shadow: 0 16px 40px rgba(41,37,36,.28); border: 1px solid #e7e5e4; animation: annot-pop var(--annot-slow) var(--annot-ease) both; }
+    .note-menu .opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px;
+      background: transparent; font: 500 15px/22px var(--annot-font); color: #292524; }
     .note-menu .opt:hover { background: #f5f5f5; }
-    .note-menu .opt .box { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1px solid #d6d3d1; display: grid; place-items: center;
-      font: 700 11px/1 var(--annot-font); color: transparent; }
+    .note-menu .opt .box { width: 22px; height: 22px; flex: none; border-radius: 6px; border: 1.5px solid #d6d3d1; display: grid; place-items: center;
+      font: 700 12px/1 var(--annot-font); color: transparent; }
     .note-menu .opt[aria-checked="true"] .box { background: #292524; border-color: #292524; color: #fff; }
     .card { animation: annot-pop var(--annot-slow) var(--annot-ease) both; position: absolute; z-index: 2147483003; width: 340px; background: #fff; color: #292524; border-radius: 16px; box-shadow: 0 16px 48px rgba(41,37,36,.22); padding: 24px; font-size: 14px; line-height: 20px; }
     .card h4 { margin: 0 0 4px; font: 600 16px/24px var(--annot-font); padding-right: 28px; }
@@ -784,20 +796,37 @@
        #292524, so the bar dissolved into the wall and into the sheet — the one
        piece of furniture that must never be hard to find. */
     .wall { position: fixed; inset: 0 var(--annot-panel, 0px) 0 0; z-index: 2147482900; background: #1c1917; color: #ffffff; display: flex; flex-direction: column;
-      animation: annot-fade var(--annot-slow) var(--annot-ease) both; }
-    .wall-top { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
+      animation: annot-fade var(--annot-slow) var(--annot-ease) both; container-type: inline-size; }
+    /* Title on one line, controls on the next when the row runs out — a single
+       flex row of eight things made "9 of 14 devices" wrap into a tall oval
+       and the Zoom select shrink to a chip the size of its caret. */
+    .wall-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.12); }
+    .wall-top .wall-title { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .wall-top b { font: 600 16px/24px var(--annot-font); }
-    .wall-top .fine { flex: 1 1 auto; margin: 0; color: #a8a29e; font: 400 12px/16px var(--annot-font); }
-    .wall-top .zoom { display: flex; align-items: center; gap: 8px; font: 600 12px/16px var(--annot-font); color: #a8a29e; }
-    /* The same chevron, in white, on the one select that stands on the dark. */
-    .wall-top select { appearance: none; -webkit-appearance: none; background: #1c1917; color: #ffffff; border: 1px solid rgba(255,255,255,.2);
-      border-radius: 10px; padding: 6px 30px 6px 10px; font: 600 12px/16px var(--annot-font);
+    .wall-top .fine { margin: 0; color: #a8a29e; font: 400 12px/16px var(--annot-font);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .wall-top .wall-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 auto; justify-content: flex-end; }
+    .wall-top .wall-acts > * { flex: none; }
+    .wall-top [data-act="picks"] { white-space: nowrap; max-width: none; }
+    .wall-top .zoom { display: flex; align-items: center; gap: 8px; font: 600 13px/18px var(--annot-font); color: #a8a29e; }
+    /* Same height and weight as the pills beside it — 12px padding made Fit
+       look like a caption rather than a control. */
+    .wall-top select { appearance: none; -webkit-appearance: none; background: #1c1917; color: #ffffff; border: 1px solid rgba(255,255,255,.3);
+      border-radius: 9999px; padding: 7px 32px 7px 14px; font: 600 13px/18px var(--annot-font); min-width: 4.5em;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat; background-position: right 8px center; background-size: 16px 16px;
+      background-repeat: no-repeat; background-position: right 10px center; background-size: 16px 16px;
       transition: border-color var(--annot-fast) var(--annot-ease); }
     .wall-top select:hover { border-color: rgba(255,255,255,.45); }
     .wall-top select:focus-visible { outline: 0; border-color: #ffffff; }
     .wall-top .btn-t { background: transparent; color: #ffffff; border-color: rgba(255,255,255,.3); }
+    /* The wall's own width, not the window's — with the panel open the wall
+       is already the narrow thing, and a viewport query would still see a
+       thousand pixels. */
+    @container (max-width: 720px) {
+      .wall-top .fine { display: none; }
+      .wall-top .wall-acts { justify-content: flex-start; width: 100%; }
+      .wall-top .zoom .zoom-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    }
     /* .btn-t:hover fills with #f0efed, which on the wall is white type on a
        near-white pill: the words went. Up here the ground is dark, so hover
        is a little more light rather than a lot. */
@@ -1158,12 +1187,12 @@
     .modal .settings .pane { border-top: 0; margin-top: 16px; padding-top: 0; }
     .modal .settings .about { margin-top: 20px; }
     .modal .settings .err:empty { margin: 0; }
-    .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 14px 0 0; }
+    .switchrow { display: flex; align-items: flex-start; gap: 16px; margin: 14px 0 0; position: relative; }
     .switchrow:first-of-type { margin-top: 0; }
     .switchrow.off { opacity: .45; }
-    .switchrow .grow { flex: 1 1 auto; font: 400 14px/20px var(--annot-font); color: #4e4e4e; }
+    .switchrow .grow { flex: 1 1 auto; font: 400 14px/20px var(--annot-font); color: #4e4e4e; min-width: 0; }
     .switchrow .grow b { display: block; font: 600 15px/22px var(--annot-font); color: #292524; }
-    .switchrow .fine { margin: 4px 0 0; }
+    .switchrow .fine { margin: 4px 0 0; display: block; }
     .switchrow.boxed { align-items: center; gap: 17px; margin-top: 10px; padding: 15px 14px; border: 1px solid #e7e5e4; border-radius: 10px; }
     .switchrow.boxed .grow b { margin-bottom: 6px; }
     .switchrow.boxed .fine { margin: 0; color: #4e4e4e; }

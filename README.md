@@ -1,109 +1,121 @@
 # Annot
 
-Review a live prototype the way you would review a document. Switch Annot on,
-hover the page and the section under the cursor lights up, click it and write
-what should change. Every annotation lands in a list on the right with a
-cropped screenshot of the thing it is about, and the whole review comes out as
-one PDF.
+Review a live prototype the way you would review a document.
 
-It is a Chrome extension (Manifest V3) and nothing else. **There is no server,
-no account to make, and no analytics.** What you write stays in your own
-browser until you ask for it back.
+Switch Annot on, hover the page — the section under the cursor lights up —
+click it and write what should change. Every annotation lands in a list beside
+the page with a cropped screenshot of the thing it is about. When you are done,
+one button hands the whole review back as a PDF.
+
+It is a Chrome extension (Manifest V3) and nothing else. **No server, no
+account, no analytics.** What you write stays in your browser until you ask for
+it back.
 
 <p>
-  <img src="store/1-hover.png" width="420" alt="The section under the cursor, highlighted">
-  <img src="store/3-list.png" width="420" alt="The annotations, in the panel beside the page">
+  <img src="preview/screens/01-hover.jpg" width="420" alt="The section under the cursor, highlighted">
+  <img src="preview/screens/03-panel.jpg" width="420" alt="Annotations in the panel beside the page">
 </p>
+
+<p>
+  <img src="preview/screens/02-composer.jpg" width="420" alt="The composer card open on a heading">
+  <img src="preview/screens/07-report.jpg" width="420" alt="The PDF report with cover and notes">
+</p>
+
+**See every screen:** [docs/SCREENS.md](docs/SCREENS.md) · live at
+[annot-screens.vercel.app](https://annot-screens.vercel.app)
 
 ## What it does
 
-- **Point at anything.** The element under the cursor is outlined; one click
-  opens a small card to write in. The screenshot is cropped to that element,
-  with the rest of the page dimmed around it.
+- **Point at anything.** The element under the cursor is outlined. One click
+  opens a small card. The screenshot is cropped to that element, with the rest
+  of the page dimmed around it.
 - **A list beside the page, not over it.** The panel pushes the page aside and
   the markers follow, so nothing is hidden behind it.
 - **Every screen at once.** Fourteen real device sizes in real iframes — the
-  page's own media queries answer the height, not just the width — and an
-  annotation written in one remembers which device it was written on.
-- **One PDF.** The report is the same page you read before pressing the button,
-  on paper: cover, then every annotation with its picture. Save as HTML works
-  too, as one self-contained file.
-- **Your words, your keys.** Writing help (tidy an annotation, summarise a
-  review, dictate instead of typing) is one switch, off by default, and runs on
-  an API key you supply for a provider you pick. Nothing is sent without a
-  press.
+  page’s own media queries answer the height, not just the width — and a note
+  written in one remembers which device it was on.
+- **One PDF.** Cover, then every annotation with its picture. Save as HTML
+  works too, as one self-contained file.
+- **Your words, your keys.** Writing help (tidy, summarise, dictate) is one
+  switch, off by default, and runs on an API key you supply. Nothing is sent
+  without a press.
 - **English and Bengali.**
 
-Sending a review on to Asana, Google Docs, Notion or ClickUp is written and
-tested, but not reachable in 0.2.0 — see the changelog for why.
+Sending a review on to Asana, Google Docs, Notion or ClickUp is built and
+tested end to end, but not offered in the UI in **0.2.0** — reports first. See
+[CHANGELOG.md](CHANGELOG.md).
 
-## The screens
+## Install (unpacked)
 
-Eight screens, photographed from this build:
-[docs/SCREENS.md](docs/SCREENS.md). The same pages are up at
-<https://annot-screens.vercel.app>. Hover, the composer, the list, a note,
-every device, the sheet, the report, and Settings.
+1. Clone the repo:
 
-## Try it
+   ```bash
+   git clone https://github.com/risatrajin/annot.git
+   cd annot
+   ```
 
-```bash
-git clone <this repo> && cd annot
-```
+2. Open `chrome://extensions`, turn on **Developer mode**, press **Load
+   unpacked**, and pick the **`extension/`** folder — not the repo root.
+3. Open any page and click the Annot icon in the toolbar (or press
+   `Alt+Shift+A`).
 
-Open `chrome://extensions`, switch on **Developer mode**, press **Load
-unpacked** and pick the `extension/` folder. Then open any page and click the
-Annot icon in the toolbar (or `Alt+Shift+A`).
+Chrome, Edge, Brave, and other Chromium browsers all work the same way for
+Load unpacked. The suite itself runs in Playwright’s Chromium.
 
 ## Develop
 
 ```bash
 npm install
 npx playwright install chromium
-npm test        # 429 end-to-end tests against a fake API
+npm test        # end-to-end against fake destination APIs
 npm run check   # lint, format, i18n, unused assets, then the suite
-npm run package # builds annot-<version>.zip for the store
+npm run package # builds annot-<version>.zip for the Chrome Web Store
 ```
 
-`npm test` loads the real unpacked extension in Chromium and drives it the way
-a reviewer does. `test/e2e/brutal/` is the adversarial pass: pages that rewrite
-themselves, lie about coordinates, swallow every event, or are simply enormous
-— and one where the page under review is the attacker.
+`npm test` loads the real unpacked extension and drives it the way a reviewer
+does. `test/e2e/brutal/` is the adversarial pass: pages that rewrite themselves,
+lie about coordinates, swallow events, or are simply enormous — and one where
+the page under review is the attacker.
+
+Real accounts (optional): [docs/SMOKE.md](docs/SMOKE.md).
 
 ## Where things are
 
-| | |
+| Path | What it is |
 | --- | --- |
-| `extension/` | the extension itself — plain JS, no bundler, no framework |
-| `extension/destinations/` | one adapter per destination; the core knows none of their APIs |
-| `test/` | the Playwright suite, the fake APIs, and the brutal pass |
-| `CLAUDE.md` | the full brief: architecture, every rule, and why each one is there |
-| `docs/DESIGN.md` | the design tokens |
-| `docs/PRIVACY.md` | the privacy policy, as published for the store |
-| `docs/PUBLISHING.md` | Chrome Web Store steps (Bengali) |
-| `docs/TESTING.md` | how the suite is put together |
-| `docs/SMOKE.md` | the run that uses real accounts, and never runs in CI |
+| `extension/` | The extension — plain JS, no bundler, no framework |
+| `extension/destinations/` | One adapter per destination; the core knows none of their APIs |
+| `preview/` | The screen gallery site (also on Vercel) |
+| `test/` | Playwright suite, fake APIs, and the brutal pass |
+| `CLAUDE.md` | Full brief: architecture, every rule, and why |
+| `docs/DESIGN.md` | Design tokens |
+| `docs/PRIVACY.md` | Privacy policy, as published for the store |
+| `docs/PUBLISHING.md` | Chrome Web Store steps |
+| `docs/TESTING.md` | How the suite is put together |
+| `docs/SMOKE.md` | Real-account smoke run (never in CI) |
+| `docs/HANDOFF-CURSOR.md` | Handoff for continuing the work in Cursor |
 
 ## Privacy
 
-Annotations, screenshots and settings live in your browser's extension storage.
-Nothing is uploaded to make the PDF. The only network calls Annot makes at all
-are to the AI provider you chose, if you switched Writing help on, when you
-press one of its buttons. [docs/PRIVACY.md](docs/PRIVACY.md) is the long
-version. Security reports: [SECURITY.md](SECURITY.md).
+Annotations, screenshots and settings live in your browser’s extension storage.
+Nothing is uploaded to make the PDF. The only network calls Annot makes are to
+the AI provider you chose — if you switched Writing help on — when you press
+one of its buttons.
+
+[docs/PRIVACY.md](docs/PRIVACY.md) is the long version. Security reports:
+[SECURITY.md](SECURITY.md).
 
 ## Credits
 
 Type is [Inter](https://github.com/rsms/inter) by Rasmus Andersson and the
 Inter Project Authors, bundled in `extension/fonts/` under the
-[SIL Open Font License 1.1](extension/fonts/OFL-Inter.txt) so Annot never asks
-Google for it.
+[SIL Open Font License 1.1](extension/fonts/OFL-Inter.txt).
 
 Reviewer avatars use the **Loops** style from
 [DiceBear](https://www.dicebear.com/styles/loops/), vendored in
-`extension/loops.js` so Annot draws them offline. It is by DiceBear, released
-under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+`extension/loops.js` so Annot draws them offline ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
 
-The design language is [ElevenLabs'](docs/DESIGN.md), installed with
+The design language is [ElevenLabs’](docs/DESIGN.md), installed with
 `npx getdesign@latest add elevenlabs`.
 
 ## Licence
