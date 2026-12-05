@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="58.0169" height="112.995" viewBox="0 0 58.0169 112.995" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Paper clip shadow" filter="url(#filter0_d_0_6)">
+<path d="M25.2471 7.73907C22 -1.64392 3.59941 -0.601367 2.51702 11.9093L25.2471 97.3987C29.5767 113.037 55.5539 109.909 53.3891 92.186L31.7414 31.7178" stroke="#393B35" stroke-width="3"/>
+</g>
+<defs>
+<filter id="filter0_d_0_6" x="0" y="0" width="58.0169" height="112.995" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="1" dy="2"/>
+<feGaussianBlur stdDeviation="1"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.376471 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_6"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_6" result="shape"/>
+</filter>
+</defs>
+</svg>
