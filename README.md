@@ -11,14 +11,14 @@ It is a Chrome extension (Manifest V3) and nothing else. **No server, no
 account, no analytics.** What you write stays in your browser until you ask for
 it back.
 
-<p>
-  <img src="preview/screens/01-hover.jpg" width="420" alt="The section under the cursor, highlighted">
-  <img src="preview/screens/03-panel.jpg" width="420" alt="Annotations in the panel beside the page">
+<p align="center">
+  <img src="preview/readme/hero-duo.jpg" width="920" alt="Annot on a live page — hover highlight, then the list beside the page">
 </p>
 
-<p>
-  <img src="preview/screens/02-composer.jpg" width="420" alt="The composer card open on a heading">
-  <img src="preview/screens/07-report.jpg" width="420" alt="The PDF report with cover and notes">
+<p align="center">
+  <img src="preview/readme/hero-composer.jpg" width="450" alt="The composer card open on a heading">
+  &nbsp;
+  <img src="preview/readme/hero-report.jpg" width="450" alt="The PDF report with cover and notes">
 </p>
 
 **See every screen:** [docs/SCREENS.md](docs/SCREENS.md) · live at
