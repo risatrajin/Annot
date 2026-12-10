@@ -13,28 +13,9 @@ it back.
 
 ### How it works
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="preview/readme/01-note.jpg" alt="Click something on a live site and leave a note">
-      <p><sub>Click anything. Leave a note.</sub></p>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="preview/readme/02-phones.jpg" alt="Same page open on real phone sizes">
-      <p><sub>Catch what breaks on small screens.</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="preview/readme/03-list.jpg" alt="Notes listed beside the page">
-      <p><sub>Every note, beside the page.</sub></p>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="preview/readme/04-pdf.jpg" alt="The review as one PDF">
-      <p><sub>Hand the whole review over as one PDF.</sub></p>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="preview/readme/gallery.jpg" width="920" alt="Click anything, check every screen, list beside the page, hand over one PDF">
+</p>
 
 More screens: [docs/SCREENS.md](docs/SCREENS.md) · [annot-screens.vercel.app](https://annot-screens.vercel.app)
 
