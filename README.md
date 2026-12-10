@@ -14,9 +14,9 @@ it back.
 ### How it works
 
 <p align="center">
-  <img src="preview/readme/01-note.jpg" width="48%" alt="Click anything. Leave a note.">
+  <img src="preview/readme/01-note-v2.jpg" width="48%" alt="Click anything. Leave a note.">
   &nbsp;
-  <img src="preview/readme/02-phones.jpg" width="48%" alt="Catch what breaks on small screens.">
+  <img src="preview/readme/02-phones-v2.jpg" width="48%" alt="Catch what breaks on small screens.">
 </p>
 <p align="center">
   <b>Click anything. Leave a note.</b>
@@ -25,9 +25,9 @@ it back.
 </p>
 
 <p align="center">
-  <img src="preview/readme/03-list.jpg" width="48%" alt="Every note, beside the page.">
+  <img src="preview/readme/03-list-v2.jpg" width="48%" alt="Every note, beside the page.">
   &nbsp;
-  <img src="preview/readme/04-pdf.jpg" width="48%" alt="Hand the whole review over as one PDF.">
+  <img src="preview/readme/04-pdf-v2.jpg" width="48%" alt="Hand the whole review over as one PDF.">
 </p>
 <p align="center">
   <b>Every note, beside the page.</b>
