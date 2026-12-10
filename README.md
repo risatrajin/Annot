@@ -15,23 +15,23 @@ it back.
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="50%" align="center" valign="top">
       <img src="preview/readme/01-note.jpg" alt="Click something on a live site and leave a note">
-      <p><b>1 · Click anything</b><br>Hover lights up the section. One click opens a note on that spot.</p>
+      <p><sub>Click anything. Leave a note.</sub></p>
     </td>
-    <td width="50%" valign="top">
+    <td width="50%" align="center" valign="top">
       <img src="preview/readme/02-phones.jpg" alt="Same page open on real phone sizes">
-      <p><b>2 · Check every screen</b><br>Open real phone sizes. A note remembers which device it was on.</p>
+      <p><sub>Catch what breaks on small screens.</sub></p>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
+    <td width="50%" align="center" valign="top">
       <img src="preview/readme/03-list.jpg" alt="Notes listed beside the page">
-      <p><b>3 · List beside the page</b><br>Every note sits in a panel next to the prototype — nothing hidden underneath.</p>
+      <p><sub>Every note, beside the page.</sub></p>
     </td>
-    <td width="50%" valign="top">
+    <td width="50%" align="center" valign="top">
       <img src="preview/readme/04-pdf.jpg" alt="The review as one PDF">
-      <p><b>4 · Hand over one PDF</b><br>Cover, then every note with its picture. Or save as one HTML file.</p>
+      <p><sub>Hand the whole review over as one PDF.</sub></p>
     </td>
   </tr>
 </table>
