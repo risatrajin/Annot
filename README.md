@@ -14,7 +14,25 @@ it back.
 ### How it works
 
 <p align="center">
-  <img src="preview/readme/gallery.jpg" width="920" alt="Click anything, check every screen, list beside the page, hand over one PDF">
+  <img src="preview/readme/01-note.jpg" width="48%" alt="Click anything. Leave a note.">
+  &nbsp;
+  <img src="preview/readme/02-phones.jpg" width="48%" alt="Catch what breaks on small screens.">
+</p>
+<p align="center">
+  <b>Click anything. Leave a note.</b>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <b>Catch what breaks on small screens.</b>
+</p>
+
+<p align="center">
+  <img src="preview/readme/03-list.jpg" width="48%" alt="Every note, beside the page.">
+  &nbsp;
+  <img src="preview/readme/04-pdf.jpg" width="48%" alt="Hand the whole review over as one PDF.">
+</p>
+<p align="center">
+  <b>Every note, beside the page.</b>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <b>Hand the whole review over as one PDF.</b>
 </p>
 
 More screens: [docs/SCREENS.md](docs/SCREENS.md) · [annot-screens.vercel.app](https://annot-screens.vercel.app)
