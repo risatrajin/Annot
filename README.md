@@ -12,13 +12,13 @@ account, no analytics.** What you write stays in your browser until you ask for
 it back.
 
 <p align="center">
-  <img src="preview/readme/hero-duo.jpg" width="920" alt="Annot on a live page — hover highlight, then the list beside the page">
+  <img src="preview/readme/hero-duo.jpg" width="920" alt="Annot on a live website — leave a note on what you clicked, catch what breaks on small screens">
 </p>
 
 <p align="center">
-  <img src="preview/readme/hero-composer.jpg" width="450" alt="The composer card open on a heading">
+  <img src="preview/readme/site-4.jpg" width="450" alt="A note open on the hero of a live site">
   &nbsp;
-  <img src="preview/readme/hero-report.jpg" width="450" alt="The PDF report with cover and notes">
+  <img src="preview/readme/site-3.jpg" width="450" alt="Settings and appearance on a real page">
 </p>
 
 **See every screen:** [docs/SCREENS.md](docs/SCREENS.md) · live at
