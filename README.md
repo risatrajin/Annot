@@ -16,18 +16,22 @@ it back.
 <table>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="preview/readme/01-note-v2.jpg" alt="Click anything. Leave a note.">
+<img src="preview/readme/01-note-v2.jpg" alt=""><br>
+Click anything. Leave a note.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="preview/readme/02-phones-v2.jpg" alt="Catch what breaks on small screens.">
+<img src="preview/readme/02-phones-v2.jpg" alt=""><br>
+Catch what breaks on small screens.
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="preview/readme/03-list-v2.jpg" alt="Every note, beside the page.">
+<img src="preview/readme/03-list-v2.jpg" alt=""><br>
+Every note, beside the page.
 </td>
 <td width="50%" align="center" valign="top">
-<img src="preview/readme/04-pdf-v2.jpg" alt="Hand the whole review over as one PDF.">
+<img src="preview/readme/04-pdf-v2.jpg" alt=""><br>
+Hand the whole review over as one PDF.
 </td>
 </tr>
 </table>

@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
-"""Apple-quiet README tiles with caption baked under each screen (aligned)."""
+"""Apple-quiet README tiles. Captions live under each image in README.md."""
 
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "design/Crome"
 OUT = ROOT / "preview/readme"
 OUT.mkdir(parents=True, exist_ok=True)
 
-CANVAS = (1400, 980)
+CANVAS = (1400, 900)
 SHOT = (1280, 800)
 RADIUS = 20
 BG = (245, 245, 247)
-CAPTION_Y = 900
 
 STORY = [
-    ("1.png", "01-note-v2.jpg", "Click anything. Leave a note."),
-    ("2.png", "02-phones-v2.jpg", "Catch what breaks on small screens."),
-    ("4.png", "03-list-v2.jpg", "Every note, beside the page."),
-    ("5.png", "04-pdf-v2.jpg", "Hand the whole review over as one PDF."),
+    ("1.png", "01-note-v2.jpg"),
+    ("2.png", "02-phones-v2.jpg"),
+    ("4.png", "03-list-v2.jpg"),
+    ("5.png", "04-pdf-v2.jpg"),
 ]
 
 
@@ -55,31 +54,21 @@ def soft_shadow(size, radius, offset=(0, 14), blur=28, alpha=48):
     return Image.alpha_composite(layer, core), blur * 2
 
 
-try:
-    FONT = ImageFont.truetype("/System/Library/Fonts/Supplemental/Helvetica.ttc", 32)
-except Exception:
-    FONT = ImageFont.load_default()
-
-
-def tile(src, name, caption):
+def tile(src, name):
     canvas = Image.new("RGB", CANVAS, BG).convert("RGBA")
     window = rounded(cover_crop(Image.open(SRC / src), *SHOT), RADIUS)
     shadow, pad = soft_shadow(SHOT, RADIUS)
     cx = (CANVAS[0] - SHOT[0]) // 2
-    cy = 36
+    cy = (CANVAS[1] - SHOT[1]) // 2 - 4
     canvas.paste(shadow, (cx - pad, cy - pad), shadow)
     canvas.paste(window, (cx, cy), window)
-    draw = ImageDraw.Draw(canvas)
-    bbox = draw.textbbox((0, 0), caption, font=FONT)
-    tw = bbox[2] - bbox[0]
-    draw.text(((CANVAS[0] - tw) // 2, CAPTION_Y), caption, fill=(110, 110, 115), font=FONT)
     canvas.convert("RGB").save(OUT / name, "JPEG", quality=92, optimize=True)
     print("wrote", name)
 
 
-keep = {n for _, n, _ in STORY}
+keep = {n for _, n in STORY}
 for old in OUT.glob("*.jpg"):
     if old.name not in keep:
         old.unlink()
-for src, name, caption in STORY:
-    tile(src, name, caption)
+for src, name in STORY:
+    tile(src, name)
