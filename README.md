@@ -13,27 +13,24 @@ it back.
 
 ### How it works
 
-<p align="center">
-  <img src="preview/readme/01-note-v2.jpg" width="48%" alt="Click anything. Leave a note.">
-  &nbsp;
-  <img src="preview/readme/02-phones-v2.jpg" width="48%" alt="Catch what breaks on small screens.">
-</p>
-<p align="center">
-  <b>Click anything. Leave a note.</b>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b>Catch what breaks on small screens.</b>
-</p>
-
-<p align="center">
-  <img src="preview/readme/03-list-v2.jpg" width="48%" alt="Every note, beside the page.">
-  &nbsp;
-  <img src="preview/readme/04-pdf-v2.jpg" width="48%" alt="Hand the whole review over as one PDF.">
-</p>
-<p align="center">
-  <b>Every note, beside the page.</b>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b>Hand the whole review over as one PDF.</b>
-</p>
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="preview/readme/01-note-v2.jpg" alt="Click anything. Leave a note.">
+</td>
+<td width="50%" align="center" valign="top">
+<img src="preview/readme/02-phones-v2.jpg" alt="Catch what breaks on small screens.">
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<img src="preview/readme/03-list-v2.jpg" alt="Every note, beside the page.">
+</td>
+<td width="50%" align="center" valign="top">
+<img src="preview/readme/04-pdf-v2.jpg" alt="Hand the whole review over as one PDF.">
+</td>
+</tr>
+</table>
 
 More screens: [docs/SCREENS.md](docs/SCREENS.md) · [annot-screens.vercel.app](https://annot-screens.vercel.app)
 
