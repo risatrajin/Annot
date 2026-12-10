@@ -11,18 +11,32 @@ It is a Chrome extension (Manifest V3) and nothing else. **No server, no
 account, no analytics.** What you write stays in your browser until you ask for
 it back.
 
-<p align="center">
-  <img src="preview/readme/hero-duo.jpg" width="920" alt="Annot on a live website — leave a note on what you clicked, catch what breaks on small screens">
-</p>
+### How it works
 
-<p align="center">
-  <img src="preview/readme/site-4.jpg" width="450" alt="A note open on the hero of a live site">
-  &nbsp;
-  <img src="preview/readme/site-3.jpg" width="450" alt="Settings and appearance on a real page">
-</p>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="preview/readme/01-note.jpg" alt="Click something on a live site and leave a note">
+      <p><b>1 · Click anything</b><br>Hover lights up the section. One click opens a note on that spot.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="preview/readme/02-phones.jpg" alt="Same page open on real phone sizes">
+      <p><b>2 · Check every screen</b><br>Open real phone sizes. A note remembers which device it was on.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="preview/readme/03-list.jpg" alt="Notes listed beside the page">
+      <p><b>3 · List beside the page</b><br>Every note sits in a panel next to the prototype — nothing hidden underneath.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="preview/readme/04-pdf.jpg" alt="The review as one PDF">
+      <p><b>4 · Hand over one PDF</b><br>Cover, then every note with its picture. Or save as one HTML file.</p>
+    </td>
+  </tr>
+</table>
 
-**See every screen:** [docs/SCREENS.md](docs/SCREENS.md) · live at
-[annot-screens.vercel.app](https://annot-screens.vercel.app)
+More screens: [docs/SCREENS.md](docs/SCREENS.md) · [annot-screens.vercel.app](https://annot-screens.vercel.app)
 
 ## What it does
 
